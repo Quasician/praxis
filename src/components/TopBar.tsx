@@ -110,7 +110,7 @@ export function TopBar() {
   );
 }
 
-/** 5.4: something Praxis depends on isn't working: say what, and open the connections panel. */
+/** 5.5: something Praxis depends on isn't working: say what, and open the connections panel. */
 function ConnectionsChip() {
   const { rows } = useConnections();
   const bad = rows.filter((r) => r.state === "error");

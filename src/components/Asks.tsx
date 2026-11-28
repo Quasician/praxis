@@ -1,5 +1,6 @@
 // 5.0 One thing asking at a time: the spot at the top of Today where check-ins, the leftovers note and what's new take
 // turns (see domain/asks.ts). Nothing shows while a ritual is open.
+import { recordUse } from "../domain/usage";
 import { pickAsk, type AskKind } from "../domain/asks";
 import { RITUALS, useUi } from "../state/ui";
 import { updateConfig } from "../data/actions";
@@ -44,10 +45,10 @@ export function AskSlot() {
 
 const markDay = (choice: "spread" | "kept") => updateConfigFresh((c: Config) => {
   const day = ymd(new Date()), r = c.history?.[day] || { planned: [] };
-  return { ...c, history: { ...c.history, [day]: { ...r, overload: choice } } };
+  return { ...c, history: { ...c.history, [day]: { ...r, overload: choice } }, usage: recordUse(c.usage, "ask:overload", day) || c.usage };
 });
 
-/** 5.4: the day holds more than your limit: offer to spread the extras over the coming days (or keep it as it is, today). */
+/** 5.5: the day holds more than your limit: offer to spread the extras over the coming days (or keep it as it is, today). */
 function OverloadCard({ over, more }: { over: NonNullable<ReturnType<typeof overload>>; more: number }) {
   const { cfg, connected, events } = useData();
   const active = useActive(connected);

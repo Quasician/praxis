@@ -28,7 +28,7 @@ test("settings save: activity playlists set outside the window survive too", () 
   assert.deepEqual((mergeIncomingConfig({ activityMusic: rules }, { x: 1 }) as { activityMusic: unknown }).activityMusic, rules);
 });
 
-// 5.4: saves send only what changed.
+// 5.5: saves send only what changed.
 
 test("patch: only the parts that changed, and what was removed", () => {
   const before = { a: 1, b: { x: 1 }, c: "keep", gone: true };

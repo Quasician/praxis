@@ -1,4 +1,4 @@
-// 5.4 A daily limit that counts everything on the day, repeating tasks included. The planner only limits what it adds,
+// 5.5 A daily limit that counts everything on the day, repeating tasks included. The planner only limits what it adds,
 // so a day could arrive already holding 9 hours before any plan; this notices that and offers to spread the extras.
 import { blockMinutes } from "../lib/tasks";
 import { parseDue, startOfToday } from "../lib/dates";

@@ -1,4 +1,4 @@
-// 5.4 Connections: one place that says whether each thing Praxis depends on is working, so a quiet failure (a signed-out
+// 5.5 Connections: one place that says whether each thing Praxis depends on is working, so a quiet failure (a signed-out
 // service, a weather check that stopped) shows up in red instead of being found by accident. Pure.
 import type { AreteToday } from "./arete";
 

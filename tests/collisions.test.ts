@@ -1,4 +1,4 @@
-// 5.4 repeating tasks that keep landing on the same day.
+// 5.5 repeating tasks that keep landing on the same day.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { collisions, datesOf, rhythmOf } from "../src/domain/collisions";

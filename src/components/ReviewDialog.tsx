@@ -1,4 +1,5 @@
 // 4.0 The weekly review: the week against the plan, what the record says, and a decision for every stalled project.
+import { noteUse } from "../data/usage";
 import { useEffect, useMemo, useState } from "react";
 import { addDays, startOfToday, ymd } from "../lib/dates";
 import { adjustment, bands, insights, recordDays, span, weakHours } from "../domain/record";
@@ -190,7 +191,7 @@ function Stalled({ p, answer, busy, run }: { p: ReviewProject; answer?: { d: Dec
   );
 }
 
-/** 5.4 Repeating tasks that pile onto the same day. Shown in the review with one button to spread them out. */
+/** 5.5 Repeating tasks that pile onto the same day. Shown in the review with one button to spread them out. */
 function Repeats({ clashes, active, spread, onSpread }: { clashes: Collision[]; active: import("../lib/types").Task[]; spread: boolean; onSpread: () => void }) {
   const first = clashes[0];
   const nice = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
@@ -205,7 +206,7 @@ function Repeats({ clashes, active, spread, onSpread }: { clashes: Collision[]; 
       <p className="dialog-sub">Bills and other date-bound tasks stay where they are. The ones that move keep their rhythm from the new date, so they stop landing together.</p>
       {next.length > 0 && (
         <button type="button" id="review-spread" className="ghost-btn" disabled={spread}
-          onClick={async () => { onSpread(); await bulkPlace(next.map((m) => [active.find((t) => t.id === m.id)!, m.to]), "apart"); }}>
+          onClick={async () => { onSpread(); noteUse("review:spread"); await bulkPlace(next.map((m) => [active.find((t) => t.id === m.id)!, m.to]), "apart"); }}>
           {spread ? "Spread out" : `Spread ${next.length === 1 ? "it" : `these ${next.length}`} out`}
         </button>
       )}

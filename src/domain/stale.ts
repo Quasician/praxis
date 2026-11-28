@@ -1,4 +1,4 @@
-// 5.4 Stale one-off tasks: ones that keep rolling forward day after day (clean shoes, set up toothbrush…) quietly pad
+// 5.5 Stale one-off tasks: ones that keep rolling forward day after day (clean shoes, set up toothbrush…) quietly pad
 // every day. After a few rollovers, or three weeks sitting on today, each gets one decision instead: do it today, make it
 // smaller, park it in Someday, or mark it done. Pure.
 import { startOfToday, parseDue, ymd } from "../lib/dates";

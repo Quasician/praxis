@@ -171,7 +171,7 @@ try {
     if (any(a) > 1) throw new Error("two asks at once");
     let noted = false, sawOverload = false;
     while (a.ci || a.ol || a.st) {   // answer what's waiting, and the next one takes its turn
-      // 5.4: the day over its limit, and stale tasks, take their turns in the same spot.
+      // 5.5: the day over its limit, and stale tasks, take their turns in the same spot.
       if (a.ol) { sawOverload = true; await page.click(".cv-left #ol-keep"); await tick(1000); a = await waitFor(async () => { const x = await asks(); return any(x) ? x : null; }, "the next ask"); continue; }
       if (a.st) { await page.click(".cv-left #stale-today"); await tick(1000); a = await waitFor(async () => { const x = await asks(); return any(x) ? x : null; }, "the next ask"); continue; }
       if (!/\d+ more thing/.test(await page.locator(".cv-left #check-in .ci-more").textContent())) throw new Error("the check-in doesn't say something else is waiting");
@@ -196,7 +196,7 @@ try {
   await check("one settings page with search", async () => {
     await page.click("#menu-btn"); await page.click("#settings-btn"); await tick(500);
     for (const k of ["status", "look", "planner", "reminders", "calendars", "wallpaper", "claude", "app"]) if (!(await page.locator(`.settings-nav [data-section="${k}"]`).count())) throw new Error(`no ${k} section`);
-    // 5.4: the connections panel says Todoist is working.
+    // 5.5: the connections panel says Todoist is working.
     await page.click('.settings-nav [data-section="status"]'); await tick(300);
     if ((await page.locator('#connections [data-conn="todoist"]').getAttribute("data-state")) !== "ok") throw new Error("the connections panel doesn't show Todoist as working");
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "connections.png") });
@@ -355,7 +355,7 @@ try {
     await page.mouse.click(60, 400); await tick(500);          // the sky, left of the panel
     if (await page.locator("#cv-drawer").count()) throw new Error("a click outside didn't close the areas panel");
     await page.click('[data-view="day"]'); await tick(500);
-    // 5.4: a setting written outside the window (here straight to the server) survives the window's next save.
+    // 5.5: a setting written outside the window (here straight to the server) survives the window's next save.
     await fetch(`${BASE}/api/config/patch`, { method: "POST", headers: { "Content-Type": "application/json", "X-Planner": "1" }, body: JSON.stringify({ set: { contextMusic: { body: "spotify:playlist:0BDbaNoELziaHCH2UpK54o" } }, unset: [] }) });
     await page.click("#menu-btn"); await page.click("#settings-btn"); await page.click('[data-section="look"]'); await page.click("#canvas-layout"); await page.click("#settings-close"); await tick(1500);   // off: the tabs
     if ((await config()).contextMusic?.body !== "spotify:playlist:0BDbaNoELziaHCH2UpK54o") throw new Error("a save from the window rolled back a setting written elsewhere");

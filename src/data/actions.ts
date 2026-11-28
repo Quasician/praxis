@@ -59,7 +59,7 @@ const hold = (patch: ConfigPatch, d: 1 | -1) => {
   for (const k of [...Object.keys(patch.set), ...patch.unset]) { const n = (inFlight.get(k) || 0) + d; if (n > 0) inFlight.set(k, n); else inFlight.delete(k); }
 };
 /**
- * 5.4: send only what changed, and take the server's copy back for everything else, so a change made elsewhere (the
+ * 5.5: send only what changed, and take the server's copy back for everything else, so a change made elsewhere (the
  * wallpaper's weather, playlists set by Claude, a second window) is never rolled back by a save from this one.
  */
 async function sendPatch(patch: ConfigPatch): Promise<Config> {
@@ -77,7 +77,7 @@ async function sendPatch(patch: ConfigPatch): Promise<Config> {
 
 /**
  * Change settings. The change shows up immediately; saves are serialized so overlapping changes can't clobber each other,
- * and each save sends only the parts it changed (5.4).
+ * and each save sends only the parts it changed (5.5).
  */
 export function updateConfig(fn: (c: Config) => Config): Promise<Config> {
   const cached = queryClient.getQueryData<Config>(qk.config);
@@ -326,7 +326,7 @@ export function updateConfigFresh(fn: (c: Config) => Config): Promise<Config> {
     const cur = await api<Config>("/api/config");
     const next = fn(cur);
     queryClient.setQueryData(qk.config, next);
-    const patch = diffConfig(cur as Record<string, unknown>, next as Record<string, unknown>);   // 5.4: only what changed
+    const patch = diffConfig(cur as Record<string, unknown>, next as Record<string, unknown>);   // 5.5: only what changed
     hold(patch, 1);
     return sendPatch(patch);
   };

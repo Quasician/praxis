@@ -1,4 +1,5 @@
-// 5.4 One stale task at a time, in the ask slot: do it today, make it smaller, park it in Someday, or it's done already.
+// 5.5 One stale task at a time, in the ask slot: do it today, make it smaller, park it in Someday, or it's done already.
+import { recordUse } from "../domain/usage";
 import { useState } from "react";
 import { staleTasks } from "../domain/stale";
 import { useData } from "../data/useData";
@@ -18,7 +19,7 @@ export function useStale(): Task[] {
 
 const decide = (id: string) => updateConfigFresh((c: Config) => {
   const mem = c.taskMemory?.[id];
-  return { ...c, staleDecided: { ...(c.staleDecided || {}), [id]: ymd(new Date()) }, ...(mem ? { taskMemory: { ...c.taskMemory, [id]: { ...mem, moves: 0 } } } : {}) };
+  return { ...c, staleDecided: { ...(c.staleDecided || {}), [id]: ymd(new Date()) }, usage: recordUse(c.usage, "ask:stale", ymd(new Date())) || c.usage, ...(mem ? { taskMemory: { ...c.taskMemory, [id]: { ...mem, moves: 0 } } } : {}) };
 });
 
 export function StaleCard({ more }: { more: number }) {
