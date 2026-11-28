@@ -4,6 +4,12 @@
 export interface News { v: string; title: string; lines: string[] }
 
 export const NEWS: News[] = [
+  { v: "5.1.5", title: "Whole names, tidier areas", lines: [
+    "Constellation names on your wallpaper are shown in full: long ones wrap onto a second line instead of ending in “…”.",
+    "New Todoist projects join an area by themselves when their name fits one, like Training into Health.",
+    "Praxis tells you when it places one; move it any time in Edit areas.",
+    "The Areas and Numbers panel closes when you click outside it, and its ✕ is no longer hidden under the top bar.",
+  ] },
   { v: "5.1.4", title: "Your year, edge to edge", lines: [
     "Your year along the horizon now runs the full width of the screen, with each month's name centred on its own stretch.",
     "“Today” marks the bright right end of the band.",

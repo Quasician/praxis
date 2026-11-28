@@ -6,7 +6,7 @@ import { drawSkyIcon } from "./skyIcons";
 import type { SkyIcon, Weather } from "./weather";
 import {
   D_W, D_H, ARC, clamp, mix, rng, lightAt, trailOf, skyWeather, weatherLook, weatherColours, cloudColours, realSky,
-  placeProjects, historyStars, mottoFit, fieldStars, onArc, openArc, type ProjectIn, type History, type SkyWeather,
+  placeProjects, LABEL_LINE, historyStars, mottoFit, fieldStars, onArc, openArc, type ProjectIn, type History, type SkyWeather,
 } from "./model";
 
 export interface MottoArt { bmp: ImageBitmap; w: number; h: number }
@@ -304,9 +304,14 @@ export class LivingSkyRenderer {
       g.save(); g.setTransform(1, 0, 0, 1, 0, (H - D_H * k) / 2); g.globalAlpha = 1; g.drawImage(this.clouds.canvas, 0, 0); g.restore();
     }
 
-    // ---- your projects, in gold (counts only: names never appear on the wallpaper)
+    // ---- your projects, in gold, each named underneath
     const constO = (0.55 + 0.45 * L.night) * (1 - wx.cover * 0.3);
-    for (const p of placeProjects(job.projects || [])) {
+    const lsg = g as Ctx & { letterSpacing: string };
+    const measure = (t: string, kind: "name" | "count") => {
+      g.font = kind === "name" ? `600 10px ${FONT}` : `400 10px ${FONT}`; lsg.letterSpacing = kind === "name" ? "1.6px" : "0.6px";
+      const w = g.measureText(t).width; lsg.letterSpacing = "0px"; return w;
+    };
+    for (const p of placeProjects(job.projects || [], measure)) {
       const o = constO * (1 - 0.6 * p.dim);
       g.globalAlpha = o * 0.62; g.strokeStyle = "#ffd38a"; g.lineWidth = 0.6;
       g.beginPath(); for (const [x0, y0, x1, y1] of p.lines) { g.moveTo(x0, y0); g.lineTo(x1, y1); } g.stroke();
@@ -321,15 +326,20 @@ export class LivingSkyRenderer {
           g.beginPath(); g.arc(s.x, s.y, 2.6, 0, Math.PI * 2); g.fill(); g.stroke();
         }
       }
-      // The project's name, then how far along it is ("PRAXIS 5.0  3 / 5"), centred under the constellation.
+      // The project's whole name, wrapped and centred under the constellation, then how far along it is ("3 / 5").
       g.save(); g.globalAlpha = o * 0.95; g.fillStyle = "#ffe2b0"; g.textBaseline = "top"; g.textAlign = "left";
       g.shadowColor = "rgba(5,10,30,0.55)"; g.shadowBlur = 6 * k;
-      const ls = g as Ctx & { letterSpacing: string };
-      g.font = `600 10px ${FONT}`; ls.letterSpacing = "1.6px"; const nw = p.label.name ? g.measureText(p.label.name).width : 0;
-      g.font = `400 10px ${FONT}`; ls.letterSpacing = "0.6px"; const cw = g.measureText(p.label.t).width;
-      const gap = p.label.name ? 8 : 0, x0 = p.label.x - (nw + gap + cw) / 2;
-      if (p.label.name) { g.font = `600 10px ${FONT}`; ls.letterSpacing = "1.6px"; g.fillText(p.label.name, x0, p.label.y); }
-      g.globalAlpha = o * 0.8; g.font = `400 10px ${FONT}`; ls.letterSpacing = "0.6px"; g.fillText(p.label.t, x0 + nw + gap, p.label.y);
+      const ls = g as Ctx & { letterSpacing: string }, lb = p.label, cw = measure(lb.t, "count");
+      lb.lines.forEach((line, j) => {
+        const nw = measure(line, "name"), withCount = j === lb.lines.length - 1 && !lb.countOwnLine;
+        const x0 = lb.x - (nw + (withCount ? 8 + cw : 0)) / 2, y = lb.y + j * LABEL_LINE;
+        g.globalAlpha = o * 0.95; g.font = `600 10px ${FONT}`; ls.letterSpacing = "1.6px"; g.fillText(line, x0, y);
+        if (withCount) { g.globalAlpha = o * 0.8; g.font = `400 10px ${FONT}`; ls.letterSpacing = "0.6px"; g.fillText(lb.t, x0 + nw + 8, y); }
+      });
+      if (lb.countOwnLine || !lb.lines.length) {
+        g.globalAlpha = o * 0.8; g.font = `400 10px ${FONT}`; ls.letterSpacing = "0.6px";
+        g.fillText(lb.t, lb.x - cw / 2, lb.y + lb.lines.length * LABEL_LINE);
+      }
       ls.letterSpacing = "0px"; g.restore();
     }
 

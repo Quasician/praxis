@@ -8,7 +8,7 @@ import { plain } from "../lib/text";
 import type { Config, Due, Duration, Task } from "../lib/types";
 import { queryClient, qk } from "./queries";
 import { toast } from "../state/ui";
-import { seedAreas } from "../domain/areas";
+import { adoptProjects, seedAreas } from "../domain/areas";
 import { fetchAll } from "../lib/api";
 import type { Project } from "../lib/types";
 
@@ -68,12 +68,23 @@ export function updateConfig(fn: (c: Config) => Config): Promise<Config> {
   return p;
 }
 
-/** Make sure settings exist; on first run guess areas from project names. */
+/** Make sure settings exist; on first run guess areas from project names. New projects since then join an area by name. */
 export async function ensureConfig(): Promise<Config> {
   const cfg: Config = queryClient.getQueryData<Config>(qk.config) ?? (await queryClient.fetchQuery({ queryKey: qk.config, queryFn: () => api<Config>("/api/config") })) ?? {};
-  if (Array.isArray(cfg.areas)) return cfg;
   const projects = queryClient.getQueryData<Project[]>(qk.projects) || (await fetchAll<Project>("/projects"));
-  return updateConfig((c) => (Array.isArray(c.areas) ? c : { ...c, areas: seedAreas(projects) }));
+  if (!Array.isArray(cfg.areas)) {
+    return updateConfig((c) => (Array.isArray(c.areas) ? c : { ...c, areas: seedAreas(projects), areasSeen: projects.map((p) => p.id) }));
+  }
+  const peek = adoptProjects(cfg.areas, projects, cfg.areasSeen);
+  if (!peek.placed.length && cfg.areasSeen && peek.seen.length === cfg.areasSeen.length) return cfg;
+  let placed: { project: string; area: string }[] = [];
+  const out = await updateConfig((c) => {
+    const r = adoptProjects(c.areas || [], projects, c.areasSeen);
+    placed = r.placed;
+    return { ...c, areas: r.areas, areasSeen: r.seen };
+  });
+  if (placed.length) toast(`Put ${placed.map((x) => `${x.project} in ${x.area}`).join(", ")}. Change it in Edit areas.`);
+  return out;
 }
 
 // ---------- tasks ----------

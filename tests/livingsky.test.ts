@@ -1,7 +1,7 @@
 // 5.1 the living sky: the maths behind the wallpaper (no drawing).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ARC, MOTTO_ZONE, SLOTS, TRAIL_FADE, historyStars, lightAt, mottoFit, onArc, placeProjects, realSky, shortName, skyWeather, trailOf } from "../src/livingsky/model";
+import { ARC, MOTTO_ZONE, SLOTS, TRAIL_FADE, historyStars, lightAt, mottoFit, onArc, placeProjects, realSky, labelName, wrapLabel, roughMeasure, LABEL_LINE, skyWeather, trailOf } from "../src/livingsky/model";
 
 const at = (s: string) => new Date(s);   // tests run in America/Los_Angeles
 
@@ -80,13 +80,44 @@ test("constellations: every slot stays clear of the motto zone, the arc and the 
   assert.equal(placed[0].label.t, "2 / 5");
 });
 
-test("constellations: each is labelled with its project's name, kept short", () => {
+test("constellations: each is labelled with its project's whole name, wrapped instead of cut short", () => {
   const placed = placeProjects([{ id: "a", name: "Praxis 5.0", steps: [{ lit: true }, { lit: false }] }, { id: "b", steps: [{ lit: false }] }]);
-  assert.equal(placed[0].label.name, "PRAXIS 5.0");
-  assert.equal(placed[1].label.name, "");
-  assert.equal(shortName("Learn the **Moonlight** sonata, all three movements"), "LEARN THE MOONLIG…");
-  assert.equal(shortName("[Arete](https://github.com/Quasician/arete) v1"), "ARETE V1");
-  assert.equal(shortName("Moonlight Sonata, first movement"), "MOONLIGHT SONATA…");
+  assert.deepEqual(placed[0].label.lines, ["PRAXIS 5.0"]);
+  assert.equal(placed[0].label.countOwnLine, false);
+  assert.deepEqual(placed[1].label.lines, []);
+  assert.equal(labelName("Learn the **Moonlight** sonata, all three movements"), "LEARN THE MOONLIGHT SONATA, ALL THREE MOVEMENTS");
+  assert.equal(labelName("[Arete](https://github.com/Quasician/arete) v1"), "ARETE V1");
+  // Thomas's real projects (Nov 2026): no ellipsis, every word kept, in order.
+  const names = ["Strength block goals by Feb 28", "Drawing course: Module 2, Form & Proportion", "Rowing program finish: 2k test", "Meditation setup"];
+  const all = placeProjects(names.map((n, i) => ({ id: String(i), name: n, steps: Array.from({ length: 9 }, () => ({ lit: false })) })));
+  all.forEach((p, i) => {
+    assert.ok(!p.label.lines.join(" ").includes("…"), `${names[i]} was cut short`);
+    assert.equal(p.label.lines.join(" "), labelName(names[i]));
+    assert.ok(p.label.lines.length <= 3);
+  });
+  // Only an absurdly long name is shortened, after three full lines.
+  const huge = wrapLabel(labelName("one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen"), 150, roughMeasure);
+  assert.equal(huge.length, 3);
+  assert.ok(huge[2].endsWith("…"));
+});
+
+test("constellations: wrapped labels stay on screen and clear of the motto, the arc, the year and each other", () => {
+  const overlaps = (a: { x0: number; y0: number; x1: number; y1: number }, b: typeof a) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+  // Worst case: every slot full, every name long enough for three lines with the count under them.
+  const long = "Strength endurance mobility and tendon block goals by Feb 28 at the latest";
+  const placed = placeProjects(SLOTS.map((_, i) => ({ id: String(i), name: long, steps: Array.from({ length: 12 }, () => ({ lit: false })) })));
+  const boxes = placed.map((p) => ({ x0: p.label.x - p.label.w / 2, x1: p.label.x + p.label.w / 2, y0: p.label.y, y1: p.label.y + p.label.h }));
+  boxes.forEach((r, i) => {
+    assert.ok(placed[i].label.h <= 4 * LABEL_LINE);
+    assert.ok(r.x0 >= 0 && r.x1 <= 1680, `label ${i} off screen`);
+    assert.ok(!overlaps(r, { x0: MOTTO_ZONE.x0, x1: MOTTO_ZONE.x1, y0: MOTTO_ZONE.y0, y1: MOTTO_ZONE.y1 }), `label ${i} vs motto`);
+    assert.ok(r.y1 < 560, `label ${i} reaches the year`);
+    boxes.forEach((q, j) => { if (j > i) assert.ok(!overlaps(r, q), `labels ${i} and ${j}`); });
+    for (let t = 0; t <= 1; t += 0.002) {
+      const p = onArc(t);
+      assert.ok(!(p.x > r.x0 - 4 && p.x < r.x1 + 4 && p.y > r.y0 - 4 && p.y < r.y1 + 4), `label ${i} touches the arc at t=${t.toFixed(3)}`);
+    }
+  });
 });
 
 test("history: one star per finished thing in the last year, today on the right, older days dimmer", () => {

@@ -1675,7 +1675,10 @@ body { background-image: linear-gradient(180deg, color-mix(in srgb, var(--sky-no
 .cv-sky-actions .ghost-btn { background: var(--glass); backdrop-filter: blur(10px); }
 
 /* The pull-in panel: the numbers (or the areas), over the right of the canvas. */
-.cv-drawer { position: absolute !important; z-index: 5 !important; top: 12px; right: 12px; bottom: 12px; width: min(1180px, 72vw); display: flex; flex-direction: column;
+/* 5.1.5: starts below the top bar, which used to sit over its ✕. */
+.cv-scrim { position: absolute !important; inset: 0; z-index: 4 !important; background: rgba(6, 12, 30, .12); animation: cv-fade .2s var(--ease); }
+@keyframes cv-fade { from { opacity: 0; } }
+.cv-drawer { position: absolute !important; z-index: 5 !important; top: 78px; right: 12px; bottom: 12px; width: min(1180px, 72vw); display: flex; flex-direction: column;
   background: color-mix(in srgb, var(--bg) 94%, transparent); backdrop-filter: blur(16px); border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 24px 60px rgba(0, 0, 0, .3); animation: cv-pull .28s var(--ease); }
 @keyframes cv-pull { from { transform: translateX(40px); opacity: 0; } }
 .cv-drawer-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px 6px 28px; }
@@ -1684,7 +1687,7 @@ body { background-image: linear-gradient(180deg, color-mix(in srgb, var(--sky-no
 .cv-drawer .areas-view.side { padding: 0 28px 24px; }
 .cv-drawer .pv-numbers-head h2 { display: none; }
 .cv-drawer .areas-view.side .areas-head h2 { display: none; }
-@media (prefers-reduced-motion: reduce) { .cv-drawer { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .cv-drawer, .cv-scrim { animation: none; } }
 
 /* ---------- 4.2: Progress, findings first ---------- */
 .pv-says li.warn { border-left-color: var(--late); }

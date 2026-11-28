@@ -119,7 +119,8 @@ function useBackgroundJobs() {
   useDayTrace(connected);   // 5.0: where today's blocks sat, so the day shows what happened
 
   // First-run settings (areas guessed from project names).
-  useEffect(() => { if (configQ.isSuccess && projectsQ.isSuccess) ensureConfig().catch(() => undefined); }, [configQ.isSuccess, projectsQ.isSuccess]);
+  // 5.1.5: runs again whenever Todoist's project list changes, so a new project finds its area.
+  useEffect(() => { if (configQ.isSuccess && projectsQ.isSuccess) ensureConfig().catch(() => undefined); }, [configQ.isSuccess, projectsQ.isSuccess, projectsQ.dataUpdatedAt]);
 
   // Propose a plan the first time Praxis opens each day.
   const autoChecked = useRef(false);

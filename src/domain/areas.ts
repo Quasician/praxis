@@ -10,7 +10,7 @@ export const AREA_COLORS = ["blue", "green", "violet", "sky_blue", "orange", "re
 
 const SEED_AREAS = [
   { name: "Career", color: "blue", match: /career|work|job|resume|interview|portfolio/i },
-  { name: "Health", color: "green", match: /rowing|workout|exercise|fitness|health|gym|run|supplement|sleep/i },
+  { name: "Health", color: "green", match: /rowing|workout|exercise|fitness|health|gym|run|supplement|sleep|training|strength|lift|walk/i },
   { name: "Hobbies", color: "violet", match: /hobb|book|read|piano|music|photo|camera|hik|game|art|draw|writing/i },
   { name: "Home", color: "sky_blue", match: /daily|weekly|shopping|grocer|meal|home|chore|errand|clean|apartment/i },
   { name: "Money", color: "olive_green", match: /financ|money|budget|tax|invest/i },
@@ -31,6 +31,29 @@ export function seedAreas(projects: Project[]): Area[] {
   }
   const order = SEED_AREAS.map((s) => s.name);
   return areas.sort((a, b) => order.indexOf(a.name) - order.indexOf(b.name));
+}
+
+/**
+ * 5.1.5: new Todoist projects join an area by themselves when their name fits one (Training → Health, Finances → Money).
+ * Each project is considered once (`seen`), so taking a project out of an area later sticks. With no `seen` list yet,
+ * every project that isn't in an area counts as new. Returns the updated areas and what was placed where.
+ */
+export function adoptProjects(areas: Area[], projects: Project[], seen: string[] | undefined): { areas: Area[]; seen: string[]; placed: { project: string; area: string }[] } {
+  const known = new Set(seen ?? areas.flatMap((a) => a.projects));
+  const owned = new Set(areas.flatMap((a) => a.projects));
+  const next = areas.map((a) => ({ ...a, projects: [...a.projects] }));
+  const placed: { project: string; area: string }[] = [];
+  for (const p of projects) {
+    if (p.inbox_project || p.is_inbox_project || p.is_archived || known.has(p.id) || owned.has(p.id)) continue;
+    const seed = SEED_AREAS.find((x) => x.match.test(p.name));
+    const area = seed && next.find((a) => a.name.trim().toLowerCase() === seed.name.toLowerCase());
+    if (!area) continue;
+    area.projects.push(p.id); owned.add(p.id);
+    placed.push({ project: p.name, area: area.name });
+  }
+  const live = projects.filter((p) => !p.is_archived).map((p) => p.id);
+  const nextSeen = [...new Set([...(seen ?? []), ...live])];
+  return { areas: placed.length ? next : areas, seen: nextSeen, placed };
 }
 
 export const startOfWeek = () => { const d = startOfToday(); return addDays(d, -((d.getDay() + 6) % 7)); };

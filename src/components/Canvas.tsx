@@ -69,6 +69,8 @@ export function CanvasView() {
           <button type="button" className="primary" id="cv-new-project" onClick={() => useUi.getState().openDialog("constellation")}>+ New project</button>
         </div>
       )}
+      {/* 5.1.5: a click anywhere outside the panel closes it (the top bar stays usable). */}
+      {(numbers || drawer) && <div className="cv-scrim" id="cv-scrim" aria-hidden="true" onPointerDown={closeDrawer} />}
       {(numbers || drawer) && (
         <div className="cv-drawer" id="cv-drawer" role="region" aria-label={numbers ? "Numbers" : "Areas"}>
           <div className="cv-drawer-head">

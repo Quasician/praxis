@@ -252,6 +252,13 @@ try {
     await page.click('[data-view="progress"]'); await tick(); await page.waitForSelector("#cv-drawer #pv-says");
     await page.keyboard.press("Escape"); await tick(500);
     if (await page.locator("#cv-drawer").count()) throw new Error("the numbers didn't close");
+    // 5.1.5: the panel's ✕ isn't hidden under the top bar, and a click outside the panel closes it.
+    await page.click('[data-view="areas"]'); await tick(); await page.click("#cv-areas"); await page.waitForSelector("#cv-drawer");
+    await page.click("#cv-drawer-close"); await tick(500);   // a real click: fails if something sits over the ✕
+    if (await page.locator("#cv-drawer").count()) throw new Error("the ✕ didn't close the areas panel");
+    await page.click("#cv-areas"); await page.waitForSelector("#cv-drawer");
+    await page.mouse.click(60, 400); await tick(500);          // the sky, left of the panel
+    if (await page.locator("#cv-drawer").count()) throw new Error("a click outside didn't close the areas panel");
     await page.click('[data-view="day"]'); await tick(500);
     await page.click("#menu-btn"); await page.click("#settings-btn"); await page.click('[data-section="look"]'); await page.click("#canvas-layout"); await page.click("#settings-close"); await tick(1500);   // off: the tabs
     await page.waitForSelector("main.layout #list li.task");
