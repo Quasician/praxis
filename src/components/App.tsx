@@ -5,6 +5,8 @@ import { willpower } from "../lib/tasks";
 import type { Task } from "../lib/types";
 import { plannerCfg } from "../domain/planner";
 import { observeTasks } from "../domain/triage";
+import { movedAway } from "../domain/focuslock";
+import { plain as plainText } from "../lib/text";
 import { ensureConfig, updateConfig } from "../data/actions";
 import { acceptPlan, computePlan, proposePlan } from "../data/planActions";
 import { queryClient, qk, refreshAll, startTodoistWatch, useActive } from "../data/queries";
@@ -117,6 +119,16 @@ function useBackgroundJobs() {
   // 4.6: keep the day in step with Todoist, also while the window is hidden.
   useEffect(() => (connected ? startTodoistWatch() : undefined), [connected]);
   useDayTrace(connected);   // 5.0: where today's blocks sat, so the day shows what happened
+
+  // 5.1.8: a block moved to later (here, in Todoist or on your phone) takes its focus timer and lock with it.
+  const focus = configQ.data?.focus;
+  useEffect(() => {
+    if (!focus) return;
+    const task = [...(todayQ.data || []), ...(activeQ.data || [])].find((t) => t.id === focus.taskId);
+    if (!task || !movedAway(focus, task, Date.now())) return;
+    updateConfig((c) => (c.focus?.taskId === focus.taskId && c.focus.startedAt === focus.startedAt ? { ...c, focus: null } : c)).catch(() => undefined);
+    toast(`“${plainText(task.content).slice(0, 60)}” moved, so its focus timer stopped${focus.lock ? " and nothing is locked" : ""}.`);
+  }, [focus?.taskId, focus?.startedAt, todayQ.dataUpdatedAt, activeQ.dataUpdatedAt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // First-run settings (areas guessed from project names).
   // 5.1.5: runs again whenever Todoist's project list changes, so a new project finds its area.

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { SAMPLES_KEEP } from "../domain/progress";
 import { minOfDay, parseDue, sameDay, startOfToday, ymd } from "../lib/dates";
-import { blockMinutes, sortTasks, willpower } from "../lib/tasks";
+import { blockMinutes, dueKey, lockFor, sortTasks, willpower } from "../lib/tasks";
 import { lockCfg, niceName } from "../domain/focuslock";
 import { plain } from "../lib/text";
 import type { Task } from "../lib/types";
@@ -90,7 +90,7 @@ export function NowCard({ mini = false }: { mini?: boolean }) {
 
   const start = () => {
     try { if ("Notification" in window && Notification.permission === "default") Notification.requestPermission(); } catch { /* ignore */ }
-    updateConfig((c) => ({ ...c, focus: { taskId: task.id, content: task.content, startedAt: new Date().toISOString(), minutes: FOCUS_MIN, lock: true } }));
+    updateConfig((c) => ({ ...c, focus: { taskId: task.id, content: task.content, startedAt: new Date().toISOString(), minutes: FOCUS_MIN, lock: lockFor(task, cfg), due: dueKey(task) } }));
   };
   const stop = () => updateConfig((c) => ({ ...c, focus: null }));
   const more = () => updateConfig((c) => (c.focus ? { ...c, focus: { ...c.focus, minutes: Math.ceil(elapsed / 60) + 5 } } : c));

@@ -5,6 +5,9 @@
 // stays usable, so the work itself is never in the way. Getting out early is possible but slow, and it goes in the record.
 // Pure rules here; the desktop app (electron/focus.ts) watches the window in front and shows the cards.
 
+import { parseDue } from "../lib/dates";
+import type { Due } from "../lib/types";
+
 export interface FocusLockCfg {
   gate: boolean;            // a full-screen gate when a block starts
   committedOnly: boolean;   // only for blocks you committed to in the morning (off: every planned block)
@@ -66,6 +69,28 @@ export function lockedUntil(focus: LockFocus | null | undefined, now: number, cf
   if (!cfg.lock || !focus || !focus.lock || focus.unlockedAt) return null;
   const end = Date.parse(focus.startedAt) + focus.minutes * 60_000;
   return Number.isFinite(end) && now < end ? end : null;
+}
+
+/**
+ * 5.1.8: has the timer's block been moved away from now? Then the timer (and its lock) should stop: a block moved to
+ * 1 PM shouldn't keep Firefox locked at 10:30. A move to a time that's already here, or no change, keeps it running.
+ * Timers from before 5.1.8 didn't note the due: for those, a block now starting after the timer would have ended counts.
+ */
+export function movedAway(focus: LockFocus & { due?: string | null }, task: { due: Due | null }, now: number): boolean {
+  const cur = task.due ? task.due.datetime || task.due.date || null : null;
+  const p = parseDue(task.due);
+  const startOf = (x: NonNullable<typeof p>) => (x.hasTime ? +x.d : null);
+  const today = new Date(now); today.setHours(0, 0, 0, 0);
+  const laterDay = (x: NonNullable<typeof p>) => { const d = new Date(x.d); d.setHours(0, 0, 0, 0); return +d > +today; };
+  if (focus.due !== undefined) {
+    if (cur === focus.due) return false;
+    if (!p) return false;                        // the date was taken off: nothing says it moved away from now
+    const st = startOf(p);
+    return st !== null ? st > now : laterDay(p);
+  }
+  if (!p) return false;
+  const st = startOf(p), end = Date.parse(focus.startedAt) + focus.minutes * 60_000;
+  return st !== null ? st > now && st >= end : laterDay(p);
 }
 
 /** Should this block's start open the gate? Every planned block, or only the ones you committed to. */

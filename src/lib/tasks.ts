@@ -21,6 +21,15 @@ export function willpower(t: Task, cfg?: Pick<PlannerSettings, "deepLabel" | "li
   return 2;
 }
 
+/**
+ * 5.1.8: does a focus timer on this task lock your apps and sites? Only deep work does. A chore or a light task (laundry,
+ * an email to answer) never locks you out of the browser it might need.
+ */
+/** The task's due as one string ("2026-11-28T10:15:00" or "2026-11-28"), to notice when it moves. */
+export const dueKey = (t: Pick<Task, "due">) => (t.due ? t.due.datetime || t.due.date || null : null);
+
+export const lockFor = (t: Task, cfg?: Pick<PlannerSettings, "deepLabel" | "lightLabel">) => willpower(t, cfg) === 3;
+
 export function sortTasks(list: Task[], mode: "overdue" | "today" | "inbox") {
   return [...list].sort((a, b) => {
     const da = parseDue(a.due), db = parseDue(b.due);

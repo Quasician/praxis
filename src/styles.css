@@ -1859,3 +1859,7 @@ dialog.settings-dialog { width: min(980px, calc(100vw - 40px)); max-width: none;
 
 /* 5.1.7: the week head when the draft changes nothing. */
 .week-set { display: inline-flex; align-items: center; padding: 7px 12px; border-radius: 10px; font-size: 13px; color: var(--ink-2); background: color-mix(in srgb, var(--done) 12%, transparent); border: 1px solid color-mix(in srgb, var(--done) 30%, transparent); }
+
+/* 5.1.8: the gate's "Needs the browser" switch (deep blocks only). */
+.gate-free { display: inline-flex; align-items: center; gap: 10px; margin-top: 18px; font-size: 15px; color: var(--ink-2); cursor: pointer; }
+.gate-free input { width: 18px; height: 18px; accent-color: var(--accent); }

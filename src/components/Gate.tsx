@@ -26,7 +26,7 @@ function useClock(ms = 1000) {
   return now;
 }
 
-interface GateJob { key: string; taskId: string; title: string; start: number; end: number; main?: boolean }
+interface GateJob { key: string; taskId: string; title: string; start: number; end: number; main?: boolean; deep?: boolean }
 
 export function GateCard() {
   useDoc();
@@ -36,6 +36,7 @@ export function GateCard() {
   const [why, setWhy] = useState("");
   const [sent, setSent] = useState(false);
   const [err, setErr] = useState("");
+  const [free, setFree] = useState(false);   // 5.1.8: "Needs the browser": start this deep block without the lock
   const send = (action: string, body: Record<string, unknown> = {}) => {
     setSent(true);
     api("/api/desktop/gate", { method: "POST", body: { action, ...body } }).catch((e) => { setSent(false); setErr(`Couldn't reach Praxis: ${(e as Error).message}`); });
@@ -58,11 +59,23 @@ export function GateCard() {
           <>
             <p className="gate-sub">Start it now, give it a new time, or skip it. Nothing else until you choose.</p>
             <div className="gate-row">
-              <button type="button" className="primary gate-big" id="gate-start" disabled={sent} onClick={() => send("start")}>Start · {span(left)} left</button>
+              <button type="button" className="primary gate-big" id="gate-start" disabled={sent} onClick={() => send("start", { free })}>Start · {span(left)} left</button>
               <button type="button" className="ghost-btn gate-big" id="gate-move" disabled={sent} onClick={() => setStep("move")}>Move it</button>
               <button type="button" className="ghost-btn gate-big" id="gate-skip" disabled={sent} onClick={() => setStep("skip")}>Skip it</button>
             </div>
-            <p className="gate-note">Starting runs a focus timer to the end of the block, with your locked apps and sites out of reach.</p>
+            {g.deep ? (
+              <>
+                <label className="gate-free" id="gate-free-label">
+                  <input type="checkbox" id="gate-free" checked={free} disabled={sent} onChange={(e) => setFree(e.target.checked)} />
+                  Needs the browser: don't lock anything for this block
+                </label>
+                <p className="gate-note" id="gate-note">{free
+                  ? "Starting runs a focus timer to the end of the block. Nothing gets locked."
+                  : "Starting runs a focus timer to the end of the block, with your locked apps and sites out of reach."}</p>
+              </>
+            ) : (
+              <p className="gate-note" id="gate-note">Starting runs a focus timer to the end of the block. It's not deep work, so nothing gets locked.</p>
+            )}
           </>
         )}
         {step === "move" && (

@@ -112,6 +112,7 @@ export interface Sample { wp: number; est: number; actual: number; at: string; g
 export interface Focus { taskId: string; content: string; startedAt: string; minutes: number; guess?: number;
   lock?: boolean;              // 4.7: the focus lock is on for this timer (while the setting is on)
   unlockedAt?: string | null;  // you unlocked early
+  due?: string | null;         // 5.1.8: the task's due when the timer started (a move after that stops the timer)
 }
 
 /** canvas: the one canvas instead of the four tabs (4.1 preview; the default since 4.4, false = the tabs). */

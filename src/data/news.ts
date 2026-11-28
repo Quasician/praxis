@@ -4,6 +4,11 @@
 export interface News { v: string; title: string; lines: string[] }
 
 export const NEWS: News[] = [
+  { v: "5.1.8", title: "The lock, only when it should", lines: [
+    "The focus lock now only comes on for deep work. Chores, light tasks and anything without a deep label never lock Firefox.",
+    "When a deep block starts, tick “Needs the browser” on its card to start it with nothing locked.",
+    "Moving a block to later stops its focus timer and lifts the lock, whether you move it in Praxis, Todoist or on your phone.",
+  ] },
   { v: "5.1.7", title: "A clearer week", lines: [
     "From Friday on, the week view starts with tomorrow, so the weekend shows ahead of next week.",
     "When the week is already planned, it says so and there's no Accept button to press.",

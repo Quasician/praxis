@@ -4,7 +4,7 @@ import { parseDue, sameDay, minOfDay, ymd } from "../lib/dates";
 import { plain } from "../lib/text";
 import type { Config, Project, Task } from "../lib/types";
 import type { Slot } from "../domain/nudges";
-import { blockMinutes } from "../lib/tasks";
+import { blockMinutes, dueKey, lockFor } from "../lib/tasks";
 import { blockOf, withGate, withUnlock } from "../domain/actuals";
 import { plannerCfg } from "../domain/planner";
 import { answerBlock } from "../data/actuals";
@@ -248,7 +248,7 @@ export function useDesktopBridge() {
         const d = parseDue(t.due);
         if (!d?.hasTime || !sameDay(d.d, now)) return [];
         const start = d.d.getTime();
-        return [{ id: t.id, title: plain(t.content), start, end: start + blockMinutes(t) * 60_000 }];
+        return [{ id: t.id, title: plain(t.content), start, end: start + blockMinutes(t) * 60_000, ...(lockFor(t, plannerCfg(queryClient.getQueryData<Config>(qk.config))) ? { deep: true } : {}) }];
       });
     };
     // 3.6: the capture hotkey sends the clipboard here; it becomes a task in your Inbox (kept for later if Todoist is down).
@@ -308,18 +308,19 @@ export function useDesktopBridge() {
       const t = find(e);
       if (!t) return;
       useUi.getState().setNowTask(t.id);
-      updateConfigFresh((c) => ({ ...c, focus: { taskId: t.id, content: t.content, startedAt: new Date().toISOString(), minutes: FOCUS_MIN, lock: true } }));
+      updateConfigFresh((c) => ({ ...c, focus: { taskId: t.id, content: t.content, startedAt: new Date().toISOString(), minutes: FOCUS_MIN, lock: lockFor(t, plannerCfg(c)), due: dueKey(t) } }));
     };
     // 4.7: the block gate. Start runs a locked focus timer for the rest of the block; Move gives it a new time today;
     // Skip notes the reason (the check-in won't ask about it again). Every choice goes in the day's record.
-    const gateOf = (e: Event) => { try { return JSON.parse((e as CustomEvent<string>).detail || "{}") as { taskId?: string; end?: number; at?: number; reason?: string }; } catch { return {}; } };
+    const gateOf = (e: Event) => { try { return JSON.parse((e as CustomEvent<string>).detail || "{}") as { taskId?: string; end?: number; at?: number; reason?: string; free?: boolean }; } catch { return {}; } };
     const today = () => ymd(new Date());
     const onGateStart = (e: Event) => {
       const g = gateOf(e), t = todayTasks().find((x) => x.id === g.taskId);
       if (!t) return;
       useUi.getState().setNowTask(t.id);
       const minutes = Math.max(5, Math.ceil(((g.end || Date.now() + blockMinutes(t) * 60_000) - Date.now()) / 60_000));
-      updateConfigFresh((c) => withGate({ ...c, focus: { taskId: t.id, content: t.content, startedAt: new Date().toISOString(), minutes, lock: true } }, today(), t.id, "start"));
+      // 5.1.8: only deep work locks, and "Needs the browser" on the gate starts even a deep block without the lock.
+      updateConfigFresh((c) => withGate({ ...c, focus: { taskId: t.id, content: t.content, startedAt: new Date().toISOString(), minutes, lock: !g.free && lockFor(t, plannerCfg(c)), due: dueKey(t) } }, today(), t.id, "start"));
     };
     const onGateMove = (e: Event) => {
       const g = gateOf(e), t = todayTasks().find((x) => x.id === g.taskId);
