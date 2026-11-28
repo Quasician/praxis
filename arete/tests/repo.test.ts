@@ -77,3 +77,16 @@ test('a database from a newer Arete is refused rather than damaged', async () =>
   fs.writeFileSync(file, Buffer.from(db.export()))
   await assert.rejects(Store.open(file, wasm), /newer version of Arete/)
 })
+
+test('nights from Garmin: saved by morning, a later read of the same night replaces it', async () => {
+  const { repo } = await fresh()
+  assert.equal(repo.hasNights(), false)
+  repo.saveNights([
+    { date: '2026-11-27', minutes: 440, score: 81, hrvAvg: 52, hrvWeekly: 55, hrvStatus: 'BALANCED' },
+    { date: '2026-11-28', minutes: 300, score: null, hrvAvg: null, hrvWeekly: null, hrvStatus: null }
+  ])
+  repo.saveNights([{ date: '2026-11-28', minutes: 372, score: 66, hrvAvg: 41, hrvWeekly: 50, hrvStatus: 'LOW' }])
+  assert.equal(repo.hasNights(), true)
+  assert.deepEqual(repo.listNights('2026-11-28', '2026-11-28'), [{ date: '2026-11-28', minutes: 372, score: 66, hrvAvg: 41, hrvWeekly: 50, hrvStatus: 'LOW' }])
+  assert.equal(repo.listNights('2026-11-01', '2026-11-30').length, 2)
+})

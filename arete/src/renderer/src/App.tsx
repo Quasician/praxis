@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, errorText, useSettings, useSyncRefresh, useUpdateStatus } from './api'
 import { useUi, type Page } from './store'
 import { timeAgo } from './format'
+import { SOURCE_NAMES, type SyncSource } from '@shared/types'
 import { WeekPage } from './pages/WeekPage'
 import { ActivityPage } from './pages/ActivityPage'
 import { FoodPage } from './pages/FoodPage'
@@ -65,7 +66,6 @@ export function App() {
   )
 }
 
-const SOURCE_NAMES: Record<string, string> = { hevy: 'Hevy', concept2: 'Concept2', todoist: 'Todoist' }
 
 function SyncPanel() {
   const settings = useSettings().data
@@ -74,7 +74,7 @@ function SyncPanel() {
   const [error, setError] = useState<string | null>(null)
   const version = useQuery({ queryKey: ['appInfo'], queryFn: () => api.appInfo() }).data?.version
 
-  const hasKeys = settings && (settings.secrets.hevy || settings.secrets.concept2 || settings.secrets.todoist)
+  const hasKeys = settings && (settings.secrets.hevy || settings.secrets.concept2 || settings.secrets.todoist || settings.secrets.withingsToken || settings.secrets.garmin)
   const statuses = settings ? Object.entries(settings.lastSync) : []
 
   async function syncNow() {
@@ -99,12 +99,12 @@ function SyncPanel() {
           </button>
           {statuses.map(([source, s]) => (
             <div key={source} className={s.ok ? 'sync-line' : 'sync-line bad'} title={s.message}>
-              {SOURCE_NAMES[source] ?? source}: {s.ok ? timeAgo(s.at) : 'needs attention'}
+              {SOURCE_NAMES[source as SyncSource] ?? source.charAt(0).toUpperCase() + source.slice(1)}: {s.ok ? timeAgo(s.at) : 'needs attention'}
             </div>
           ))}
         </>
       ) : (
-        <div className="sync-line">Add your Hevy, Concept2 and Todoist keys in Settings to connect them.</div>
+        <div className="sync-line">Connect Hevy, Concept2, Todoist, Withings or Garmin in Settings.</div>
       )}
       {error && <div className="sync-line bad">{error}</div>}
       <UpdateNotice />

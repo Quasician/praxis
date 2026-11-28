@@ -90,6 +90,7 @@ function KeysCard({ settings }: { settings: PublicSettings }) {
         />
       ))}
       <WithingsConnect settings={settings} />
+      <GarminConnect settings={settings} />
     </section>
   )
 }
@@ -197,6 +198,110 @@ function WithingsConnect({ settings }: { settings: PublicSettings }) {
         )}
       </div>
       {busy && <p className="subtle small">Sign in to Withings in your browser and allow Arete. This page updates when you’re done.</p>}
+      {error && <p className="error small">{error}</p>}
+    </div>
+  )
+}
+
+const GARMIN_KEY_PAGE = 'https://connect.garmin.com/app/settings/personalApiToken'
+
+/**
+ * Garmin: your own Personal API key, made in Garmin Connect on the web. Arete reads last night's sleep and HRV with it,
+ * so Praxis can suggest how the morning starts. Garmin doesn't say when a key runs out, so you give the date.
+ */
+function GarminConnect({ settings }: { settings: PublicSettings }) {
+  const qc = useQueryClient()
+  const [key, setKey] = useState('')
+  const [until, setUntil] = useState(settings.garminKeyExpires ?? '')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const saved = settings.secrets.garmin
+  const status = settings.lastSync.garmin
+  const today = toLocalDate(new Date())
+  const left = saved && settings.garminKeyExpires
+    ? Math.round((Date.parse(`${settings.garminKeyExpires}T12:00:00`) - Date.parse(`${today}T12:00:00`)) / 864e5)
+    : null
+  async function run(fn: () => Promise<PublicSettings>, sync = false) {
+    setError(null)
+    setBusy(true)
+    try {
+      qc.setQueryData(keys.settings, await fn())
+      if (sync) await api.syncNow()
+      void qc.invalidateQueries()
+    } catch (err) {
+      setError(errorText(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+  function save(e: FormEvent) {
+    e.preventDefault()
+    const newKey = key.trim()
+    void run(async () => {
+      if (newKey) await api.setSecret('garmin', newKey)
+      const s = await api.updateSettings({ garminKeyExpires: until || null })
+      setKey('')
+      return s
+    }, !!newKey)
+  }
+  return (
+    <div className="key-row" id="garmin-connect">
+      <div className="key-info">
+        <strong>Garmin</strong>
+        <span className={saved ? 'pill ok' : 'pill'}>{saved ? 'Saved' : 'Not set'}</span>
+        <p className="subtle small">
+          Reads last night’s sleep and HRV from your watch, so Praxis can suggest how your morning starts. Make a Personal
+          API key in Garmin Connect on the web (Settings → Personal API Key), choose how long it lasts, and paste it here.
+          Garmin shows the key only once.{' '}
+          <a href={GARMIN_KEY_PAGE} target="_blank" rel="noreferrer">
+            Open Garmin Connect
+          </a>
+        </p>
+        {status && (
+          <p className={status.ok ? 'subtle small' : 'error small'}>
+            Last sync {timeAgo(status.at)}: {status.message}
+          </p>
+        )}
+        {left != null && left <= 14 && (
+          <p className="error small">
+            {left <= 0 ? 'The key has run out.' : `The key runs out in ${left} day${left === 1 ? '' : 's'}.`} Make a new one in
+            Garmin Connect and save it here.
+          </p>
+        )}
+      </div>
+      <form className="form-row tight" onSubmit={save}>
+        <input
+          type="password"
+          autoComplete="off"
+          spellCheck={false}
+          aria-label="Garmin Personal API key"
+          placeholder={saved ? 'Key saved (paste to replace)' : 'Personal API key'}
+          value={key}
+          onChange={(e) => setKey(e.target.value)}
+        />
+        <label className="subtle small">
+          The key runs out on{' '}
+          <input type="date" aria-label="The Garmin key runs out on" value={until} onChange={(e) => setUntil(e.target.value)} />
+        </label>
+        <button
+          className="button small"
+          type="submit"
+          disabled={busy || (!key.trim() && until === (settings.garminKeyExpires ?? ''))}
+        >
+          {busy ? 'Saving…' : 'Save'}
+        </button>
+        {saved && (
+          <button
+            className="button small ghost"
+            type="button"
+            disabled={busy}
+            onClick={() => run(async () => { await api.setSecret('garmin', null); return api.updateSettings({ garminKeyExpires: null }) })}
+          >
+            Remove
+          </button>
+        )}
+      </form>
+      <p className="subtle small">The key is encrypted on this PC. Arete reminds you two weeks before the date above.</p>
       {error && <p className="error small">{error}</p>}
     </div>
   )

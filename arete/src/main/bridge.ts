@@ -8,6 +8,8 @@ import { goalProgress } from '../shared/goals.ts'
 import { liftHistories } from '../shared/progress.ts'
 import type { Routine } from '../shared/progression.ts'
 import { listRoutines } from './sync/hevyRoutines.ts'
+import { addDays } from '../shared/logic.ts'
+import { garminConnected, syncGarmin } from './garmin.ts'
 import type { Repo } from './repo.ts'
 import type { Settings } from './settings.ts'
 import { log } from './log.ts'
@@ -75,7 +77,8 @@ function writeNow(): void {
       units,
       program: settings.program,
       routines,
-      goals
+      goals,
+      ...(garminConnected(settings) ? { nights: repo.listNights(addDays(today, -29), today) } : {})
     })
     // Only write when something changed (or it's been a while), so Praxis isn't woken for nothing.
     const body = JSON.stringify({ ...data, writtenAt: '' })
@@ -142,6 +145,28 @@ export async function refreshBridgeRoutines(): Promise<void> {
   }
 }
 
+/**
+ * Mornings: last night only reaches Garmin once your watch syncs to your phone after you wake. Until it's in, look every
+ * 15 minutes between 5 and 11, so the morning commit has it soon after.
+ */
+const MORNING_EVERY_MS = 15 * 60_000
+let lookingForNight = false
+async function morningLook(): Promise<void> {
+  if (!opts || lookingForNight || !garminConnected(opts.settings)) return
+  const now = new Date(), today = toLocalDate(now)
+  if (now.getHours() < 5 || now.getHours() >= 11 || opts.repo.listNights(today, today).some((n) => n.minutes != null)) return
+  lookingForNight = true
+  try {
+    const message = await syncGarmin(opts.settings, opts.repo, now)
+    opts.settings.recordSync('garmin', { at: now.toISOString(), ok: true, message })
+    scheduleBridgeWrite()
+  } catch (err) {
+    log('garmin morning look FAILED', err)
+  } finally {
+    lookingForNight = false
+  }
+}
+
 export function startBridge(o: BridgeOptions): void {
   opts = o
   ownFile = process.env['ARETE_BRIDGE_FILE'] || path.join(o.dataDir, 'bridge', ARETE_FILE)
@@ -150,4 +175,5 @@ export function startBridge(o: BridgeOptions): void {
   scheduleBridgeWrite()
   setInterval(scheduleBridgeWrite, REFRESH_MS).unref?.()
   setInterval(poll, POLL_MS).unref?.()
+  setInterval(() => void morningLook(), MORNING_EVERY_MS).unref?.()
 }

@@ -62,6 +62,16 @@ export const meals = sqliteTable(
   (t) => [index('meals_date').on(t.date)]
 )
 
+export const nights = sqliteTable('nights', {
+  date: text('date').primaryKey(),
+  minutes: integer('minutes'),
+  score: integer('score'),
+  hrvAvg: real('hrv_avg'),
+  hrvWeekly: real('hrv_weekly'),
+  hrvStatus: text('hrv_status'),
+  source: text('source').notNull()
+})
+
 /**
  * Each entry upgrades the database by one version. Never edit a released
  * entry; add a new one instead.
@@ -122,5 +132,17 @@ export const MIGRATIONS: string[] = [
     state TEXT NOT NULL
   );
   CREATE UNIQUE INDEX habit_tasks_habit_date ON habit_tasks (habit_id, date);
+  `,
+  // 4: nights from Garmin (sleep and HRV), one row per morning.
+  `
+  CREATE TABLE nights (
+    date TEXT PRIMARY KEY,
+    minutes INTEGER,
+    score INTEGER,
+    hrv_avg REAL,
+    hrv_weekly REAL,
+    hrv_status TEXT,
+    source TEXT NOT NULL
+  );
   `
 ]

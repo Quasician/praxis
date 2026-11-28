@@ -6,6 +6,8 @@ import { addDays } from '../../shared/logic.ts'
 import { mapConcept2Result, mapHevyWorkout, type Concept2Result, type HevyWorkout } from './map.ts'
 import { syncWithings, withingsConnected } from '../withings.ts'
 import { WithingsError } from '../importers/withingsApi.ts'
+import { garminConnected, syncGarmin } from '../garmin.ts'
+import { GarminError } from '../importers/garminApi.ts'
 
 const MAX_PAGES = 200
 const TIMEOUT_MS = 20_000
@@ -26,7 +28,7 @@ async function getJson<T>(url: string, headers: Record<string, string>): Promise
 }
 
 function describeError(err: unknown, service: string): string {
-  if (err instanceof WithingsError) return err.message
+  if (err instanceof WithingsError || err instanceof GarminError) return err.message
   if (err instanceof HttpError) {
     if (err.status === 401 || err.status === 403) return `${service} rejected the key. Check it in Settings.`
     if (err.status === 429) return `${service} asked us to slow down. Arete will try again later.`
@@ -126,6 +128,17 @@ export function syncAll(settings: Settings, repo: Repo): Promise<SyncReport> {
       }
       settings.recordSync('withings', status)
       results.withings = status
+    }
+    // Garmin: your nights, once you've saved your Personal API key in Settings.
+    if (garminConnected(settings)) {
+      let status: SyncStatus
+      try {
+        status = { at: new Date().toISOString(), ok: true, message: await syncGarmin(settings, repo) }
+      } catch (err) {
+        status = { at: new Date().toISOString(), ok: false, message: describeError(err, 'Garmin') }
+      }
+      settings.recordSync('garmin', status)
+      results.garmin = status
     }
     return { results }
   })().finally(() => {

@@ -50,6 +50,8 @@ interface StoredSettings {
   lastSync: Partial<Record<SyncSource, SyncStatus>>
   /** Withings' updatetime from the last sync (0: read everything next time). */
   withingsLastUpdate: number
+  /** The day the Garmin key runs out, as you typed it from Garmin Connect (its API doesn't say). */
+  garminKeyExpires: string | null
 }
 
 const DEFAULTS: StoredSettings = {
@@ -72,7 +74,8 @@ const DEFAULTS: StoredSettings = {
   program: null,
   secrets: {},
   lastSync: {},
-  withingsLastUpdate: 0
+  withingsLastUpdate: 0,
+  garminKeyExpires: null
 }
 
 function validPlan(plan: unknown): plan is WeeklyPlan {
@@ -190,7 +193,8 @@ export class Settings {
         program: validProgram(parsed.program) ? (parsed.program ?? null) : null,
         secrets: parsed.secrets ?? {},
         lastSync: parsed.lastSync ?? {},
-        withingsLastUpdate: Number.isFinite(parsed.withingsLastUpdate) && (parsed.withingsLastUpdate as number) >= 0 ? (parsed.withingsLastUpdate as number) : 0
+        withingsLastUpdate: Number.isFinite(parsed.withingsLastUpdate) && (parsed.withingsLastUpdate as number) >= 0 ? (parsed.withingsLastUpdate as number) : 0,
+        garminKeyExpires: validDateOrNull(parsed.garminKeyExpires) ? (parsed.garminKeyExpires ?? null) : null
       }
     } catch {
       return structuredClone(DEFAULTS)
@@ -240,7 +244,8 @@ export class Settings {
       program: this.data.program,
       secrets,
       canEncrypt: safeStorage.isEncryptionAvailable(),
-      lastSync: this.data.lastSync
+      lastSync: this.data.lastSync,
+      garminKeyExpires: this.data.garminKeyExpires
     }
   }
 
@@ -300,6 +305,10 @@ export class Settings {
     if (patch.program !== undefined) {
       if (!validProgram(patch.program)) throw new Error('Invalid program')
       this.data.program = patch.program
+    }
+    if (patch.garminKeyExpires !== undefined) {
+      if (!validDateOrNull(patch.garminKeyExpires)) throw new Error('Invalid date for the Garmin key')
+      this.data.garminKeyExpires = patch.garminKeyExpires
     }
     this.save()
   }

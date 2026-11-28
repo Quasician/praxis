@@ -177,12 +177,21 @@ export interface SunLocation {
 /** Typical minutes for sessions logged without a duration, by activity type. */
 export type TypicalMinutes = Partial<Record<ActivityKind, number>>
 
-export const SECRET_NAMES = ['hevy', 'concept2', 'anthropic', 'todoist', 'withingsClientId', 'withingsSecret', 'withingsToken'] as const
+export const SECRET_NAMES = ['hevy', 'concept2', 'anthropic', 'todoist', 'withingsClientId', 'withingsSecret', 'withingsToken', 'garmin'] as const
 /** Keys you type in. The Withings sign-in token is kept by Arete itself and can't be set from the window. */
-export const TYPED_SECRETS: SecretName[] = ['hevy', 'concept2', 'anthropic', 'todoist', 'withingsClientId', 'withingsSecret']
+export const TYPED_SECRETS: SecretName[] = ['hevy', 'concept2', 'anthropic', 'todoist', 'withingsClientId', 'withingsSecret', 'garmin']
 export type SecretName = (typeof SECRET_NAMES)[number]
 
-export type SyncSource = 'hevy' | 'concept2' | 'todoist' | 'withings'
+export type SyncSource = 'hevy' | 'concept2' | 'todoist' | 'withings' | 'garmin'
+
+/** How each connection is named wherever Arete shows it (every source must have one). */
+export const SOURCE_NAMES: Record<SyncSource, string> = {
+  hevy: 'Hevy',
+  concept2: 'Concept2',
+  todoist: 'Todoist',
+  withings: 'Withings',
+  garmin: 'Garmin'
+}
 
 export interface SyncStatus {
   at: string
@@ -216,6 +225,8 @@ export interface PublicSettings {
   secrets: Record<SecretName, boolean>
   canEncrypt: boolean
   lastSync: Partial<Record<SyncSource, SyncStatus>>
+  /** The day your Garmin Personal API key runs out, as Garmin showed it when you made it (Garmin's API doesn't say). */
+  garminKeyExpires: string | null
 }
 
 export interface SettingsPatch {
@@ -233,6 +244,7 @@ export interface SettingsPatch {
   progression?: ProgressionSettings
   plan?: WeeklyPlan
   program?: TrainingProgram | null
+  garminKeyExpires?: string | null
 }
 
 export interface DayView {

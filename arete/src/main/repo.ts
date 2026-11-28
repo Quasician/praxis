@@ -1,7 +1,8 @@
 // Reads and writes for activities, weights and meals.
 import { and, asc, between, desc, eq } from 'drizzle-orm'
 import type { Store } from './db.ts'
-import { activities, habitTasks, meals, weights } from './schema.ts'
+import { activities, habitTasks, meals, nights, weights } from './schema.ts'
+import type { Night } from '../shared/readiness.ts'
 import { ACTIVITY_KINDS, MEAL_SLOTS } from '../shared/types.ts'
 import type {
   Activity,
@@ -292,6 +293,35 @@ export class Repo {
     }
     if (added || updated) this.store.changed()
     return { added, updated }
+  }
+
+  // ---------- nights (Garmin) ----------
+
+  /** Saves nights from your watch (a night already here is replaced: Garmin may finish it later). */
+  saveNights(rows: Night[]): number {
+    for (const r of rows) {
+      assertDate(r.date)
+      const values = { minutes: r.minutes, score: r.score, hrvAvg: r.hrvAvg, hrvWeekly: r.hrvWeekly, hrvStatus: r.hrvStatus, source: 'garmin' }
+      this.db.insert(nights).values({ date: r.date, ...values }).onConflictDoUpdate({ target: nights.date, set: values }).run()
+    }
+    if (rows.length) this.store.changed()
+    return rows.length
+  }
+
+  listNights(from: string, to: string): Night[] {
+    assertDate(from)
+    assertDate(to)
+    return this.db
+      .select()
+      .from(nights)
+      .where(between(nights.date, from, to))
+      .orderBy(asc(nights.date))
+      .all()
+      .map((r) => ({ date: r.date, minutes: r.minutes, score: r.score, hrvAvg: r.hrvAvg, hrvWeekly: r.hrvWeekly, hrvStatus: r.hrvStatus }))
+  }
+
+  hasNights(): boolean {
+    return !!this.db.select({ d: nights.date }).from(nights).limit(1).get()
   }
 
   deleteWeight(id: number): void {

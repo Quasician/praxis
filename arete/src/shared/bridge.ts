@@ -8,6 +8,7 @@ import { addDays, programWeek, KG_PER_LB } from './logic.ts'
 import { habitStatus, type DoneLevel, type Habit, type HabitStatus, type Stage } from './habits.ts'
 import { latestPerformance, type Performed, type Routine, type RoutineSet } from './progression.ts'
 import type { GoalProgress } from './goals.ts'
+import { readiness, type Night, type Readiness } from './readiness.ts'
 import type { Activity, ActivityKind, ActivitySource, Meal, TrainingProgram, Units } from './types.ts'
 
 export const BRIDGE_VERSION = 1
@@ -95,6 +96,8 @@ export interface AreteToday {
   program: BridgeProgram | null
   /** Hevy routines with their next targets and what you did last time. */
   routines: BridgeRoutine[]
+  /** How the morning should open (Full or Low) and why, once Garmin is connected. */
+  readiness: Readiness | null
 }
 
 /** What the start card needs beyond habits and activities. All optional, so older callers still work. */
@@ -103,6 +106,8 @@ export interface BridgeExtras {
   program?: TrainingProgram | null
   routines?: Routine[]
   goals?: GoalProgress[]
+  /** Your nights from Garmin, when it's connected (undefined: not connected, so no readiness). */
+  nights?: Night[]
 }
 
 export interface PraxisBlock {
@@ -266,7 +271,8 @@ export function areteToday(
     units,
     program: week != null && extras.program ? { name: extras.program.name, kind: extras.program.kind, week, weeks: extras.program.weeks } : null,
     // Last performance looks at every lift you've logged, not just the last 60 days.
-    routines: bridgeRoutines(extras.routines ?? [], activities, extras.goals ?? [], units)
+    routines: bridgeRoutines(extras.routines ?? [], activities, extras.goals ?? [], units),
+    readiness: extras.nights ? readiness(extras.nights, recent, today) : null
   }
 }
 
