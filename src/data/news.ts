@@ -4,6 +4,9 @@
 export interface News { v: string; title: string; lines: string[] }
 
 export const NEWS: News[] = [
+  { v: "5.2.1", title: "A playlist per activity", lines: [
+    "Give an activity its own playlist in Planner settings (say, walks get your Walking playlist). It wins over the context's.",
+  ] },
   { v: "5.2.0", title: "One context at a time", lines: [
     "Your plan keeps the same kind of work together (money, home, creative, body…) and holds at most four kinds a day.",
     "When the kind of work changes, a 10-minute seam gives you time to land. Deep work goes into your best hours.",

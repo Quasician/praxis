@@ -65,6 +65,22 @@ export function musicLink(s: string | null | undefined): string | null {
   try { const u = new URL(v); return u.protocol === "https:" && /(^|\.)spotify\.com$/.test(u.hostname) ? v : null; } catch { return null; }
 }
 
+/**
+ * 5.2.1: the playlist for a task. An activity rule wins (any of its comma-separated words in the task's title, e.g.
+ * "walk" or "row, lift"), then the context's playlist. Only valid Spotify links come back.
+ */
+export function musicFor(t: Pick<Task, "content">, ctx: Ctx, cfg: { contextMusic?: Partial<Record<Ctx, string>>; activityMusic?: { match: string; link: string }[] } | null | undefined): string | null {
+  const title = (t.content || "").toLowerCase().replace(/\[([^\]]+)\]\([^)]+\)/g, "$1");
+  for (const r of cfg?.activityMusic || []) {
+    const words = (r.match || "").toLowerCase().split(",").map((w) => w.trim()).filter(Boolean);
+    if (words.some((w) => new RegExp(`(^|[^a-z0-9])${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`).test(title))) {
+      const link = musicLink(r.link);
+      if (link) return link;
+    }
+  }
+  return musicLink(cfg?.contextMusic?.[ctx]);
+}
+
 /** "15:30-18:00" → [930, 1080], or null. */
 export function parseWindow(s: string | null | undefined): [number, number] | null {
   const m = (s || "").trim().match(/^(\d{1,2}):(\d{2})\s*[-–]\s*(\d{1,2}):(\d{2})$/);

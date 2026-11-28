@@ -7,7 +7,7 @@ import type { Slot } from "../domain/nudges";
 import { blockMinutes, dueKey, lockFor } from "../lib/tasks";
 import { blockOf, withGate, withUnlock } from "../domain/actuals";
 import { plannerCfg } from "../domain/planner";
-import { CONTEXTS, contextOf, firstLink, musicLink } from "../domain/contexts";
+import { CONTEXTS, contextOf, firstLink, musicFor } from "../domain/contexts";
 import { resumeOf } from "../domain/resume";
 import { answerBlock } from "../data/actuals";
 import { completeTask, reconcileSoon, scheduleTask, updateConfigFresh } from "../data/actions";
@@ -253,7 +253,7 @@ export function useDesktopBridge() {
         if (!d?.hasTime || !sameDay(d.d, now)) return [];
         const start = d.d.getTime();
         // 5.2: what the start card shows and opens.
-        const ctx = contextOf(t, projects.get(t.project_id) || ""), link = firstLink(t), music = musicLink(config?.contextMusic?.[ctx]);
+        const ctx = contextOf(t, projects.get(t.project_id) || ""), link = firstLink(t), music = musicFor(t, ctx, config);
         const host = link ? new URL(link).hostname.replace(/^www\./, "") : "";
         const tiny = config?.tiny?.[t.id] || (host ? `Open ${host} and find where to start` : ""), note = resumeOf(config, t.id);
         return [{

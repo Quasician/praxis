@@ -21,3 +21,8 @@ test("settings save: context playlists set outside the window survive a window t
   assert.deepEqual((mergeIncomingConfig({ contextMusic: music }, { x: 1 }) as { contextMusic: unknown }).contextMusic, music);
   assert.deepEqual((mergeIncomingConfig({ contextMusic: music }, { contextMusic: {} }) as { contextMusic: unknown }).contextMusic, {}, "clearing them in the settings still works");
 });
+
+test("settings save: activity playlists set outside the window survive too", () => {
+  const rules = [{ match: "walk", link: "spotify:playlist:x" }];
+  assert.deepEqual((mergeIncomingConfig({ activityMusic: rules }, { x: 1 }) as { activityMusic: unknown }).activityMusic, rules);
+});

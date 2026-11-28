@@ -14,6 +14,7 @@ export function mergeIncomingConfig(cur: Cfg, next: Cfg): Cfg {
   // 5.2: context playlists can be set from outside the window (by Claude, in the settings file); an older window's copy
   // that doesn't have them yet mustn't drop them. Saving the planner settings sends them, so clearing them still works.
   if (cur.contextMusic && !("contextMusic" in out)) out.contextMusic = cur.contextMusic;
+  if (cur.activityMusic && !("activityMusic" in out)) out.activityMusic = cur.activityMusic;
   if ("wallpaper" in cur) out.wallpaper = cur.wallpaper;
   return out;
 }
