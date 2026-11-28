@@ -40,6 +40,7 @@ export const PLANNER_DEFAULTS: PlannerSettings = {
   seam: 10,
   peakWeekday: "15:30-18:00",
   peakWeekend: "08:30-12:00",
+  dayLimit: 300,
 };
 export const plannerCfg = (config?: Config | null): PlannerSettings => ({ ...PLANNER_DEFAULTS, ...((config && config.planner) || {}) });
 

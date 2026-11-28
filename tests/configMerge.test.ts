@@ -2,6 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mergeIncomingConfig } from "../server/configMerge";
+import { applyConfigPatch, diffConfig, emptyPatch } from "../src/lib/configPatch";
 
 test("settings save: the wallpaper's fresh weather survives a save from a window that loaded it hours ago", () => {
   const cur = { lastOpen: "2026-11-28", wallpaper: { enabled: true, weather: { kind: "clear", tempC: 12, at: "2026-11-28T17:25:00Z" } } };
@@ -25,4 +26,19 @@ test("settings save: context playlists set outside the window survive a window t
 test("settings save: activity playlists set outside the window survive too", () => {
   const rules = [{ match: "walk", link: "spotify:playlist:x" }];
   assert.deepEqual((mergeIncomingConfig({ activityMusic: rules }, { x: 1 }) as { activityMusic: unknown }).activityMusic, rules);
+});
+
+// 5.6: saves send only what changed.
+
+test("patch: only the parts that changed, and what was removed", () => {
+  const before = { a: 1, b: { x: 1 }, c: "keep", gone: true };
+  const after = { a: 2, b: { x: 1 }, c: "keep", d: [1] };
+  assert.deepEqual(diffConfig(before, after), { set: { a: 2, d: [1] }, unset: ["gone"] });
+  assert.equal(emptyPatch(diffConfig(before, { ...before })), true);
+});
+
+test("patch: what someone else wrote stays; the window can't touch the wallpaper or odd keys", () => {
+  const disk = { history: { d1: 1 }, wallpaper: { weather: "fresh" }, contextMusic: { body: "x" }, focus: null };
+  const out = applyConfigPatch(disk, { set: { focus: { taskId: "t" }, wallpaper: { weather: "stale" }, "__proto__": 1, "a.b": 2 }, unset: ["contextMusic", "wallpaper"] });
+  assert.deepEqual(out, { history: { d1: 1 }, wallpaper: { weather: "fresh" }, focus: { taskId: "t" } });
 });

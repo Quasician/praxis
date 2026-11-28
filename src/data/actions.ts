@@ -9,6 +9,7 @@ import type { Config, Due, Duration, Task } from "../lib/types";
 import { queryClient, qk } from "./queries";
 import { toast } from "../state/ui";
 import { adoptProjects, seedAreas } from "../domain/areas";
+import { diffConfig, emptyPatch, type ConfigPatch } from "../lib/configPatch";
 import { fetchAll } from "../lib/api";
 import type { Project } from "../lib/types";
 
@@ -52,16 +53,49 @@ const errMsg = (e: unknown) => (todoistDown(e) ? "Todoist is having trouble righ
 
 // ---------- settings ----------
 let saveChain: Promise<unknown> = Promise.resolve();
+/** Parts of the settings with a save still on its way (they keep the window's value when the server's copy comes back). */
+const inFlight = new Map<string, number>();
+const hold = (patch: ConfigPatch, d: 1 | -1) => {
+  for (const k of [...Object.keys(patch.set), ...patch.unset]) { const n = (inFlight.get(k) || 0) + d; if (n > 0) inFlight.set(k, n); else inFlight.delete(k); }
+};
 /**
- * Change settings. The change shows up immediately; saves are serialized so overlapping
- * changes can't clobber each other (each save sends the latest full settings).
+ * 5.6: send only what changed, and take the server's copy back for everything else, so a change made elsewhere (the
+ * wallpaper's weather, playlists set by Claude, a second window) is never rolled back by a save from this one.
+ */
+async function sendPatch(patch: ConfigPatch): Promise<Config> {
+  if (emptyPatch(patch)) return queryClient.getQueryData<Config>(qk.config) || {};
+  try {
+    const server = await api<Config>("/api/config/patch", { method: "POST", body: patch });
+    hold(patch, -1);
+    const mine = queryClient.getQueryData<Config>(qk.config) || {};
+    const merged: Config = { ...server };
+    for (const k of inFlight.keys()) { const v = (mine as Record<string, unknown>)[k]; if (v === undefined) delete (merged as Record<string, unknown>)[k]; else (merged as Record<string, unknown>)[k] = v; }
+    queryClient.setQueryData(qk.config, merged);
+    return merged;
+  } catch (e) { hold(patch, -1); throw e; }
+}
+
+/**
+ * Change settings. The change shows up immediately; saves are serialized so overlapping changes can't clobber each other,
+ * and each save sends only the parts it changed (5.6).
  */
 export function updateConfig(fn: (c: Config) => Config): Promise<Config> {
   const cached = queryClient.getQueryData<Config>(qk.config);
-  if (cached) queryClient.setQueryData(qk.config, fn(cached));
+  let patch: ConfigPatch | null = null;
+  if (cached) {
+    const next = fn(cached);
+    queryClient.setQueryData(qk.config, next);
+    patch = diffConfig(cached as Record<string, unknown>, next as Record<string, unknown>);
+    hold(patch, 1);
+  }
   const run = async () => {
-    if (!cached) queryClient.setQueryData(qk.config, fn(await api<Config>("/api/config")));
-    return api<Config>("/api/config", { method: "POST", body: queryClient.getQueryData<Config>(qk.config) });
+    if (!patch) {
+      const cur = await api<Config>("/api/config"), next = fn(cur);
+      queryClient.setQueryData(qk.config, next);
+      patch = diffConfig(cur as Record<string, unknown>, next as Record<string, unknown>);
+      hold(patch, 1);
+    }
+    return sendPatch(patch);
   };
   const p = saveChain.then(run, run);
   saveChain = p.catch(() => undefined);
@@ -292,8 +326,9 @@ export function updateConfigFresh(fn: (c: Config) => Config): Promise<Config> {
     const cur = await api<Config>("/api/config");
     const next = fn(cur);
     queryClient.setQueryData(qk.config, next);
-    await api("/api/config", { method: "POST", body: next });
-    return next;
+    const patch = diffConfig(cur as Record<string, unknown>, next as Record<string, unknown>);   // 5.6: only what changed
+    hold(patch, 1);
+    return sendPatch(patch);
   };
   const p = saveChain.then(run, run);   // the same line as updateConfig: one save at a time, in order
   saveChain = p.catch(() => undefined);

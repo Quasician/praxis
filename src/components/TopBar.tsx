@@ -15,6 +15,7 @@ import { updateConfig } from "../data/actions";
 import { flush, usePending } from "../data/pending";
 import { copyDiagnostics } from "../lib/diagnostics";
 import { toast } from "../state/ui";
+import { useConnections } from "../data/health";
 
 const VIEWS: { id: View; label: string; title: string }[] = [
   { id: "day", label: "Day", title: "Plan your day (D)" },
@@ -64,6 +65,7 @@ export function TopBar() {
       <div className="actions">
         <StreakChip />
         <UpdatedChip />
+        <ConnectionsChip />
         {pending.count > 0 && <button id="pending-chip" className="pending-chip" title="Todoist couldn't be reached, so these changes are kept here and sent as soon as it's back. Click to try now." onClick={() => flush()}>
           {pending.count} change{pending.count === 1 ? "" : "s"} waiting for Todoist</button>}
         <span id="sync-status" className="sync-status">{status}</span>
@@ -105,6 +107,18 @@ export function TopBar() {
         </div>
       </div>
     </header>
+  );
+}
+
+/** 5.6: something Praxis depends on isn't working: say what, and open the connections panel. */
+function ConnectionsChip() {
+  const { rows } = useConnections();
+  const bad = rows.filter((r) => r.state === "error");
+  if (!bad.length) return null;
+  return (
+    <button type="button" className="conn-chip" id="conn-chip" title={bad.map((r) => `${r.name}: ${r.detail}`).join("\n")} onClick={() => openSettings("status")}>
+      ⚠ {bad.length === 1 ? `${bad[0].name} isn't working` : `${bad.length} connections aren't working`}
+    </button>
   );
 }
 

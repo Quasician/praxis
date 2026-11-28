@@ -12,8 +12,54 @@ import { Dialog } from "./common";
 import { PlannerBody } from "./PlannerSettings";
 import { RemindersBody } from "./RemindersDialog";
 import { WallpaperBody } from "./WallpaperDialog";
+import { useConnections } from "../data/health";
+import { usageReport } from "../domain/usage";
+import { ymd } from "../lib/dates";
 
-type Key = "look" | "planner" | "reminders" | "calendars" | "wallpaper" | "claude" | "app";
+/** 5.6: whether each thing Praxis depends on is working. */
+function ConnectionsSection() {
+  const { rows } = useConnections();
+  return (
+    <div className="conn" id="connections">
+      <h3>Connections</h3>
+      <p className="dialog-sub">Whether everything Praxis and Arete depend on is working right now. Anything red also shows in the top bar.</p>
+      <ul className="conn-list">
+        {rows.map((r) => (
+          <li key={r.id} className={`conn-row ${r.state}`} data-conn={r.id} data-state={r.state}>
+            <span className="conn-dot" aria-hidden="true" />
+            <span className="conn-name">{r.name}</span>
+            <span className="conn-detail">{r.detail}{r.fix && r.state !== "ok" ? ` ${r.fix}` : ""}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** 5.6 What you use: which parts of Praxis you've opened in the last 30 days, so the rest can go. */
+function UsageSection() {
+  const { config } = useData();
+  const r = usageReport(config?.usage, ymd(new Date()));
+  const when = (d: string | null) => (d ? new Date(`${d}T12:00:00`).toLocaleDateString([], { month: "short", day: "numeric" }) : "");
+  return (
+    <div className="conn" id="usage">
+      <h3>What you use</h3>
+      {!r.ready ? (
+        <p className="dialog-sub">Praxis started keeping track{r.since ? ` on ${when(r.since)}` : " today"}. After two weeks this shows what you never open, so it can go. Only the days are kept, nothing about your tasks.</p>
+      ) : (
+        <>
+          <p className="dialog-sub">Days used in the last 30. Anything in “Not opened” is a candidate to remove: tell Claude which ones and they'll be taken out.</p>
+          <ul className="conn-list">
+            {r.used.map((u) => <li key={u.key} className="conn-row ok" data-use={u.key}><span className="conn-dot" /><span className="conn-name">{u.name}</span><span className="conn-detail">{u.days30} {u.days30 === 1 ? "day" : "days"} · last {when(u.last)}</span></li>)}
+          </ul>
+          {r.unused.length > 0 && <><h4>Not opened in 30 days</h4><p className="dialog-sub" id="usage-unused">{r.unused.map((u) => u.name).join(", ")}</p></>}
+        </>
+      )}
+    </div>
+  );
+}
+
+type Key = "status" | "look" | "planner" | "reminders" | "calendars" | "wallpaper" | "claude" | "app";
 interface Section { key: Key; label: string; words: string; render: () => ReactNode }
 
 export function SettingsDialog() {
@@ -29,6 +75,7 @@ function Body() {
   const [q, setQ] = useState("");
   const close = () => useUi.getState().closeDialog("settings");
   const sections: Section[] = useMemo(() => [
+    { key: "status", label: "Connections", words: "connections status sync working broken error usage use unused prune todoist calendar weather wallpaper arete withings hevy concept2 claude", render: () => <><ConnectionsSection /><UsageSection /></> },
     { key: "look", label: "Look", words: "theme dark light auto warm evening colors canvas tabs horizon classic day layout focus mode", render: () => <Look /> },
     { key: "planner", label: "Planner", words: "work hours day start end shutdown wind down plan auto morning commit energy weekly letter learn chime deep light labels", render: () => <PlannerBody /> },
     { key: "reminders", label: "Reminders, gate and lock", words: "reminders nudges heads up notifications sound chime block gate full screen lock focus firefox steam reddit apps sites shutdown time check", render: () => <RemindersBody /> },

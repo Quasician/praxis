@@ -3,8 +3,8 @@
 // first, and wait while a ritual (morning, shutdown, review…) is open. On the desktop, reminders take turns the same way
 // (electron/main.ts): one at a time, gentle ones spaced out, nothing while the block gate is up.
 
-export type AskKind = "check-in" | "heal-note" | "whats-new";
-export const ASK_ORDER: AskKind[] = ["check-in", "heal-note", "whats-new"];
+export type AskKind = "check-in" | "overload" | "stale" | "heal-note" | "whats-new";
+export const ASK_ORDER: AskKind[] = ["check-in", "overload", "stale", "heal-note", "whats-new"];
 
 /** Which ask shows now (null: none, or held while a ritual is open), and how many wait behind it. */
 export function pickAsk(due: Partial<Record<AskKind, boolean>>, hold = false): { now: AskKind | null; waiting: number } {

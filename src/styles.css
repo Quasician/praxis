@@ -1899,3 +1899,23 @@ dialog.settings-dialog { width: min(980px, calc(100vw - 40px)); max-width: none;
 /* 5.5: Arete's suggestion under "How's today?". */
 .mc-energy-why { flex-basis: 100%; margin: 6px 0 0; font-size: 13px; line-height: 1.5; color: var(--ink-2); }
 .mc-energy-why b { color: var(--ink); font-weight: 600; }
+
+/* 5.6: connections. */
+.conn-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.conn-row { display: grid; grid-template-columns: 12px 190px 1fr; gap: 10px; align-items: baseline; padding: 7px 10px; border-radius: 10px; background: color-mix(in srgb, var(--line) 25%, transparent); }
+.conn-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--done); align-self: center; }
+.conn-row.warn .conn-dot { background: #d9a13b; }
+.conn-row.error .conn-dot { background: #d9534f; }
+.conn-row.off .conn-dot { background: var(--ink-3); }
+.conn-name { font-weight: 600; }
+.conn-detail { color: var(--ink-2); font-size: 13px; }
+.conn-row.error .conn-detail { color: color-mix(in srgb, #d9534f 80%, var(--ink)); }
+.conn-chip { border: 1px solid color-mix(in srgb, #d9534f 50%, transparent); background: color-mix(in srgb, #d9534f 14%, var(--glass, transparent)); color: inherit; border-radius: 999px; padding: 4px 12px; font-size: 12.5px; cursor: pointer; }
+
+/* 5.6: the day's limit and stale tasks, in the ask slot. */
+.overload, .stale { margin: 0 0 10px; padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, #d9a13b 9%, var(--panel)); border: 1px solid color-mix(in srgb, #d9a13b 30%, var(--line)); font-size: 13px; display: grid; gap: 8px; }
+.ol-q { font-weight: 600; font-size: 14px; }
+.ol-sub { margin: 0; color: var(--ink-2); }
+.ol-list { margin: 0; padding-left: 18px; color: var(--ink-2); }
+.ol-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ol-row button { padding: 4px 12px; font-size: 12.5px; border-radius: 999px; }

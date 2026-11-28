@@ -128,6 +128,8 @@ What that changes:
 - **Workouts answer their blocks.** When a block for one of Arete's habits ends and a matching workout came in (same kind, started near the block), Praxis records it as done with the workout's real length and doesn't ask. If the workout hasn't arrived, Praxis asks Arete to sync, every 10 minutes for an hour.
 - **One tiny version.** An Arete habit's tiny version is its minimum from Arete (read-only in the morning commit), and doing it in Praxis logs the minimum in Arete instead of the full length.
 
+- **The habit week in the weekly review (5.6).** Arete adds last week's habit review to its file (each habit's kept count, what slipped, its suggestions), and Praxis's weekly review shows it, so there's one weekly review. With Praxis running, Arete no longer adds its own "Arete weekly review" task.
+
 - **A start card for workouts (5.4).** When a block for one of Arete's habits starts, its card shows the habit's stage and strength, the program week (for the program's own kind, like rowing), and today's session: for lifting, the Hevy routine's next targets beside what you did last time (the routine is the one named on a `Hevy routine: Upper A` line in the task's description, else the name after the colon); for anything else, today's length and your last session. The habit's minimum replaces "First 2 minutes".
 
 - **Mornings that know how you slept (5.5).** With Garmin connected in Arete, the morning commit opens on Full or Low and says why under "How's today?": last night's sleep against your own average, your HRV status and yesterday's training. Picking another keeps yours. Slammed is never suggested; that's about your calendar.
@@ -544,6 +546,7 @@ Pushes that don't change the version are only checked, not released.
 - ~~3.6: never rot: offline queue, self-healing days, capture hotkey~~ ✓
 - ~~3.7: rewards: sky events, constellation legends, the Sunday letter, optional sound~~ ✓
 - ~~3.8: finish the theme: sunrise and sunset rituals, ideas as clouds, Areas in the sky, the Horizon clouds over as the day fills~~ ✓
+- ~~5.6: a day's limit, one decision for stale tasks, repeats that pile up, one weekly review, connections, contexts and notes in Todoist for the phone, patch saves, what you use~~ ✓
 - ~~5.5: the morning commit opens on Arete's suggestion (Garmin sleep, HRV, yesterday's training)~~ ✓
 - ~~5.4: a start card for workouts: Hevy targets, last time, program week and the minimum~~ ✓
 - ~~5.3: Praxis and Arete share a bridge: workouts answer their blocks, one tiny version per habit~~ ✓

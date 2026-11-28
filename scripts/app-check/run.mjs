@@ -144,7 +144,7 @@ try {
     const id = (await fake.tasks()).find((t) => t.content === "Stand-up notes").id;
     await waitFor(() => fake.sent.some((c) => c.type === "item_update" && c.args?.id === id && c.args?.due?.date?.includes("T10:15")), "the move sent to Todoist");
     await page.click("#cmd-undo"); await tick(1500);
-    await waitFor(() => fake.sent.filter((c) => c.type === "item_update" && c.args?.id === id).at(-1)?.args?.due?.date?.includes("T09:45"), "the undo sent to Todoist");
+    await waitFor(() => fake.sent.filter((c) => c.type === "item_update" && c.args?.id === id && c.args?.due).at(-1)?.args?.due?.date?.includes("T09:45"), "the undo sent to Todoist");
     await page.keyboard.press("Escape"); await tick(300);
     await cmd("push stand-up 30 min"); await page.keyboard.press("Escape");
     await waitFor(async () => { await tick(1000); return (await page.locator(`#timeline .ghost-block[data-id="${id}"]`).count()) === 1; }, "a ghost where the moved block was", 20000);
@@ -164,20 +164,26 @@ try {
     await fetch(`${BASE}/api/config`, { method: "POST", headers: { "Content-Type": "application/json", "X-Planner": "1" }, body: JSON.stringify({ ...cfg, lastSeenVersion: "4.6.0" }) });
     await page.reload(); await tick(3000);
     await page.click('[data-view="day"]'); await tick(800);
-    const asks = async () => ({ ci: await page.locator(".cv-left #check-in").count(), wn: await page.locator(".cv-left #whats-new").count() });
-    let a = await waitFor(async () => { const x = await asks(); return x.ci + x.wn ? x : null; }, "an ask in the Today pane");
-    if (a.ci && a.wn) throw new Error("two asks at once");
-    let noted = false;
-    while (a.ci) {   // answer what's waiting, and the next one takes its turn
-      if (!(await page.locator(".cv-left #check-in .ci-more").textContent()).includes("1 more thing")) throw new Error("the check-in doesn't say something else is waiting");
+    const asks = async () => ({ ci: await page.locator(".cv-left #check-in").count(), wn: await page.locator(".cv-left #whats-new").count(),
+      ol: await page.locator(".cv-left #overload").count(), st: await page.locator(".cv-left #stale").count() });
+    const any = (x) => x.ci + x.wn + x.ol + x.st;
+    let a = await waitFor(async () => { const x = await asks(); return any(x) ? x : null; }, "an ask in the Today pane");
+    if (any(a) > 1) throw new Error("two asks at once");
+    let noted = false, sawOverload = false;
+    while (a.ci || a.ol || a.st) {   // answer what's waiting, and the next one takes its turn
+      // 5.6: the day over its limit, and stale tasks, take their turns in the same spot.
+      if (a.ol) { sawOverload = true; await page.click(".cv-left #ol-keep"); await tick(1000); a = await waitFor(async () => { const x = await asks(); return any(x) ? x : null; }, "the next ask"); continue; }
+      if (a.st) { await page.click(".cv-left #stale-today"); await tick(1000); a = await waitFor(async () => { const x = await asks(); return any(x) ? x : null; }, "the next ask"); continue; }
+      if (!/\d+ more thing/.test(await page.locator(".cv-left #check-in .ci-more").textContent())) throw new Error("the check-in doesn't say something else is waiting");
       // 5.2: "Didn't happen" asks for the first step for next time; the first one gets a note, the rest go without.
       while (await page.locator(".cv-left #check-in .ci-skipped").count()) {
         await page.locator(".cv-left #check-in .ci-skipped").first().click(); await tick(800);
         if (!noted) { await page.locator(".cv-left #check-in .ci-note-input").first().fill("Start with the bank's phone number"); noted = true; }
         await page.locator(".cv-left #check-in .ci-note-save").first().click(); await tick(800);
       }
-      a = await waitFor(async () => { const x = await asks(); return x.ci + x.wn ? x : null; }, "the next ask");
+      a = await waitFor(async () => { const x = await asks(); return any(x) ? x : null; }, "the next ask");
     }
+    if (sawOverload && (await config()).history?.[today]?.overload !== "kept") throw new Error("keeping an overloaded day wasn't remembered");
     if (noted && !Object.values((await config()).resume || {}).some((n) => n.text === "Start with the bank's phone number")) throw new Error("the where-I-left-off note wasn't kept");
     const text = await page.locator(".cv-left #whats-new").textContent();
     // The card shows the newest notes (at most three versions' worth): it must lead with the newest one in src/data/news.ts.
@@ -189,7 +195,11 @@ try {
   });
   await check("one settings page with search", async () => {
     await page.click("#menu-btn"); await page.click("#settings-btn"); await tick(500);
-    for (const k of ["look", "planner", "reminders", "calendars", "wallpaper", "claude", "app"]) if (!(await page.locator(`.settings-nav [data-section="${k}"]`).count())) throw new Error(`no ${k} section`);
+    for (const k of ["status", "look", "planner", "reminders", "calendars", "wallpaper", "claude", "app"]) if (!(await page.locator(`.settings-nav [data-section="${k}"]`).count())) throw new Error(`no ${k} section`);
+    // 5.6: the connections panel says Todoist is working.
+    await page.click('.settings-nav [data-section="status"]'); await tick(300);
+    if ((await page.locator('#connections [data-conn="todoist"]').getAttribute("data-state")) !== "ok") throw new Error("the connections panel doesn't show Todoist as working");
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "connections.png") });
     await page.fill("#settings-search", "lock"); await tick(300);
     const shown = await page.$$eval(".settings-nav [data-section]", (els) => els.map((e) => e.dataset.section));
     if (shown.join() !== "reminders") throw new Error(`searching "lock" shows: ${shown.join()}`);
@@ -314,7 +324,7 @@ try {
     await page.click("#mc-commit"); await tick(3000);
     await waitFor(async () => (await config()).history?.[today]?.committedAt, "today's commitment in the settings");
     if (!fake.sent.some((c) => c.type === "item_update" && c.args?.due?.date?.startsWith(today))) throw new Error("no block was sent to Todoist");
-    if (fake.sent.some((c) => c.type === "item_update" && c.args?.id === gone)) throw new Error("the commit rescheduled a task finished meanwhile");
+    if (fake.sent.some((c) => c.type === "item_update" && c.args?.id === gone && c.args?.due)) throw new Error("the commit rescheduled a task finished meanwhile");
   });
   await check("the weekly review sets a stalled project down", async () => {
     await page.click("#menu-btn"); await page.click("#review-btn"); await tick(2000);
@@ -345,7 +355,10 @@ try {
     await page.mouse.click(60, 400); await tick(500);          // the sky, left of the panel
     if (await page.locator("#cv-drawer").count()) throw new Error("a click outside didn't close the areas panel");
     await page.click('[data-view="day"]'); await tick(500);
+    // 5.6: a setting written outside the window (here straight to the server) survives the window's next save.
+    await fetch(`${BASE}/api/config/patch`, { method: "POST", headers: { "Content-Type": "application/json", "X-Planner": "1" }, body: JSON.stringify({ set: { contextMusic: { body: "spotify:playlist:0BDbaNoELziaHCH2UpK54o" } }, unset: [] }) });
     await page.click("#menu-btn"); await page.click("#settings-btn"); await page.click('[data-section="look"]'); await page.click("#canvas-layout"); await page.click("#settings-close"); await tick(1500);   // off: the tabs
+    if ((await config()).contextMusic?.body !== "spotify:playlist:0BDbaNoELziaHCH2UpK54o") throw new Error("a save from the window rolled back a setting written elsewhere");
     await page.waitForSelector("main.layout #list li.task");
     await page.click('[data-view="areas"]'); await tick(); await waitFor(async () => (await page.locator(".sky-con").count()) >= 2, "the Sky tab");
     await page.click("#menu-btn"); await page.click("#settings-btn"); await page.click("#canvas-layout"); await page.click("#settings-close"); await tick(1500);   // and back on
@@ -373,6 +386,10 @@ try {
     if (!fits) throw new Error("the strip's card is cut off at the bottom");
     if (SHOTS) await strip.screenshot({ path: path.join(SHOTS, "strip-card.png") });
     await strip.close();
+  });
+  await check("today's tasks carry their context to Todoist as a label, for the phone (5.6)", async () => {
+    await waitFor(() => fake.sent.some((c) => c.type === "item_update" && (c.args?.labels || []).some((l) => /^ctx-[a-z]+$/.test(l))), "a @ctx- label sent to Todoist");
+    if (fake.sent.some((c) => c.type === "item_update" && c.args?.labels && c.args?.due)) throw new Error("a label change also moved a task");
   });
   await check("diagnostics gather nothing private", async () => {
     const d = await (await fetch(`${BASE}/api/diagnostics`, { headers: { "X-Planner": "1" } })).json();
