@@ -15,3 +15,9 @@ test("settings save: the Claude choice is kept when an older window leaves it ou
   assert.deepEqual(mergeIncomingConfig({ ai: { provider: "code" } }, { x: 1 }), { x: 1, ai: { provider: "code" } });
   assert.deepEqual(mergeIncomingConfig({}, { x: 1 }), { x: 1 });
 });
+
+test("settings save: context playlists set outside the window survive a window that loaded before them", () => {
+  const music = { body: "https://open.spotify.com/playlist/x" };
+  assert.deepEqual((mergeIncomingConfig({ contextMusic: music }, { x: 1 }) as { contextMusic: unknown }).contextMusic, music);
+  assert.deepEqual((mergeIncomingConfig({ contextMusic: music }, { contextMusic: {} }) as { contextMusic: unknown }).contextMusic, {}, "clearing them in the settings still works");
+});
