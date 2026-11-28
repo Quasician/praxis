@@ -1,12 +1,14 @@
+# Publishes a new Arete release whenever main gets a new version number, the same way Praxis does.
+#
+# Bump "version" in package.json and push to main: this checks the app, tags the commit (v1.2.3), builds the Windows
+# installer and publishes it to GitHub Releases, where installed copies pick it up within about half an hour. Pushes
+# that don't change the version don't release anything. Pushing a v* tag yourself, or Run workflow, also works.
 name: Release
 
-# Bump "version" in package.json and push to main: this workflow tags that
-# version, builds the Windows installer and publishes it as a GitHub release.
-# Installed copies of Arete find the release and update themselves.
 on:
   push:
     branches: [main]
-    paths: [package.json]
+    tags: ["v*"]
   workflow_dispatch:
 
 permissions:
@@ -17,76 +19,88 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  windows:
-    runs-on: windows-latest
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.v.outputs.tag }}
+      release: ${{ steps.v.outputs.release }}
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Work out the version and whether it is already released
-        id: version
+      - uses: actions/checkout@v5
+      - id: v
+        name: Is this a new version?
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           tag="v$(node -p "require('./package.json').version")"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          # Released means the release exists AND has the update manifest, so an
-          # interrupted upload gets finished on the next run instead of skipped.
-          if gh release view "$tag" --json assets --jq '.assets[].name' 2>/dev/null | grep -qx latest.yml; then
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            echo "release=true" >> "$GITHUB_OUTPUT"            # a tag pushed by hand
+          # Released means the release exists AND has the update manifest, so an interrupted upload gets finished on
+          # the next run instead of skipped.
+          elif gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' 2>/dev/null | grep -qx latest.yml; then
             echo "$tag is already released; nothing to do."
-            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "release=false" >> "$GITHUB_OUTPUT"
           else
-            echo "skip=false" >> "$GITHUB_OUTPUT"
+            echo "release=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: actions/setup-node@v4
-        if: steps.version.outputs.skip == 'false'
+  # Nothing is published until the tests pass and the app type-checks and builds.
+  check:
+    needs: version
+    if: needs.version.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
+      - run: npm ci
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      - run: npm test
+      - run: npm run build
 
-      - if: steps.version.outputs.skip == 'false'
-        run: npm ci
-
-      - if: steps.version.outputs.skip == 'false'
-        run: npm test
-
-      - name: Tag the release
-        if: steps.version.outputs.skip == 'false'
+  windows:
+    needs: [version, check]
+    if: needs.version.outputs.release == 'true'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - name: Tag the version
+        if: github.ref_type != 'tag'
         shell: bash
         run: |
-          tag="${{ steps.version.outputs.tag }}"
-          # A failed earlier run may have created the tag already; reuse it.
-          if ! git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null; then
-            git tag "$tag"
-            git push origin "$tag"
-          fi
-
-      - name: Create a draft release to upload into
-        if: steps.version.outputs.skip == 'false'
+          tag="${{ needs.version.outputs.tag }}"
+          git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null && exit 0
+          git tag "$tag" "$GITHUB_SHA"
+          git push origin "refs/tags/$tag"
+      # Create the release up front, as a draft. Without this, electron-builder's parallel uploads each create a
+      # release and the files end up split across duplicates. Installed copies don't see drafts, so they never pick
+      # up a half-uploaded release.
+      - name: Create draft release
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          tag="${{ steps.version.outputs.tag }}"
-          if ! gh release view "$tag" > /dev/null 2>&1; then
-            gh release create "$tag" --draft --title "Arete ${tag#v}" --notes "Arete ${tag#v}"
-          fi
-
-      - name: Build and upload
-        if: steps.version.outputs.skip == 'false'
+          tag="${{ needs.version.outputs.tag }}"
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --draft --verify-tag --title "Arete ${tag#v}" --notes "Arete ${tag#v}. Installed copies update automatically."
+      - name: Build and upload installer
         run: npm run release:win
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Publish the release
-        if: steps.version.outputs.skip == 'false'
+      - name: Publish release
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          tag="${{ steps.version.outputs.tag }}"
+          tag="${{ needs.version.outputs.tag }}"
           gh release view "$tag" --json assets --jq '.assets[].name' | grep -qx latest.yml
           gh release edit "$tag" --draft=false --latest

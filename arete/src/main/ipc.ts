@@ -11,6 +11,7 @@ import { connectWithings, disconnectWithings } from './withings.ts'
 import { checkForUpdates, getUpdateStatus, installUpdate } from './updater.ts'
 import { applyOpenAtLogin } from './startup.ts'
 import { estimateMeal } from './estimate.ts'
+import { claudeCodeStatus } from './claudeCode.ts'
 import { inRecovery, startQueuedHabit, syncHabitTasks } from './habitSync.ts'
 import { announceWins } from './announce.ts'
 import { refreshBridgeRoutines, scheduleBridgeWrite } from './bridge.ts'
@@ -118,13 +119,17 @@ export function registerIpc(repo: Repo, settings: Settings, getWindow: () => Bro
   handle('listMeals', (date: string) => repo.listMeals(date))
   handle('listMealsRange', (from: string, to: string) => repo.listMealsRange(from, to))
   handle('estimateMeal', async (id: number) => {
-    const key = settings.getSecret('anthropic')
-    if (!key) throw new Error('Add an Anthropic API key in Settings to estimate calories.')
     const meal = repo.getMeal(id)
     if (!meal) throw new Error('That meal no longer exists.')
-    const estimate = await estimateMeal(key, meal)
+    const estimate = await estimateMeal(meal, settings.getSecret('anthropic'))
     return repo.saveMealEstimate(id, estimate)
   })
+  // How meal estimates reach Claude: Claude Code on this PC (your subscription), else the Anthropic key.
+  handle('claudeStatus', async (fresh?: boolean) => {
+    const cli = await claudeCodeStatus(fresh === true)
+    return { claudeCode: cli, apiKey: !!settings.getSecret('anthropic'), via: cli.loggedIn ? 'claude-code' : settings.getSecret('anthropic') ? 'api' : null }
+  })
+  handle('listNights', (from: string, to: string) => repo.listNights(from, to))
   handle('addMeal', (input: NewMeal) => repo.addMeal(input))
   // 0.15: the menu the grocery autopilot put in Todoist, read at most every 10 minutes.
   handle('plannedMeals', async (date: string) => {

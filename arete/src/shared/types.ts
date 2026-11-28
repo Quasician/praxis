@@ -1,4 +1,5 @@
 // Types shared by the main process, the preload bridge and the window.
+import type { Night } from './readiness.ts'
 import type { Habit } from './habits.ts'
 import type { LiftGoal } from './goals.ts'
 import type { Change, ProgressionSettings } from './progression.ts'
@@ -184,6 +185,13 @@ export const SECRET_NAMES = ['hevy', 'concept2', 'anthropic', 'todoist', 'within
 export const TYPED_SECRETS: SecretName[] = ['hevy', 'concept2', 'anthropic', 'todoist', 'withingsClientId', 'withingsSecret', 'garmin']
 export type SecretName = (typeof SECRET_NAMES)[number]
 
+/** How meal estimates reach Claude: Claude Code on this PC first, else an Anthropic API key. */
+export interface ClaudeStatus {
+  claudeCode: { installed: boolean; loggedIn: boolean; version: string }
+  apiKey: boolean
+  via: 'claude-code' | 'api' | null
+}
+
 export type SyncSource = 'hevy' | 'concept2' | 'todoist' | 'withings' | 'garmin'
 
 /** How each connection is named wherever Arete shows it (every source must have one). */
@@ -320,6 +328,8 @@ export interface AreteApi {
   listMealsRange(from: string, to: string): Promise<Meal[]>
   /** Estimates calories and protein from the meal's description. Needs an Anthropic key. */
   estimateMeal(id: number): Promise<Meal>
+  claudeStatus(fresh?: boolean): Promise<ClaudeStatus>
+  listNights(from: string, to: string): Promise<Night[]>
   addMeal(input: NewMeal): Promise<Meal>
   deleteMeal(id: number): Promise<void>
   /** 0.15: the grocery plan's meals for a day (from the @arete-menu Todoist task). Empty without a Todoist token. */

@@ -15,7 +15,7 @@ import {
   type TrainingProgram,
   type WeeklyPlan
 } from '@shared/types'
-import { api, errorText, keys, useSettings, useUpdateSettings, useUpdateStatus } from '../api'
+import { api, errorText, keys, useClaudeStatus, useSettings, useUpdateSettings, useUpdateStatus } from '../api'
 import { timeAgo } from '../format'
 import { guessLocation, sunTimes } from '@shared/sun'
 import { useTheme, type ThemeName } from '../theme'
@@ -35,8 +35,8 @@ const KEY_HELP: Record<KeyName, { label: string; help: string; url: string }> = 
     url: 'https://app.todoist.com/app/settings/integrations/developer'
   },
   anthropic: {
-    label: 'Anthropic API key',
-    help: 'Estimates calories and protein from meal descriptions on the Food page (a fraction of a cent per meal). Create one at console.anthropic.com under API keys.',
+    label: 'Anthropic API key (optional)',
+    help: 'Not needed when Claude Code is signed in on this PC: meal estimates go through it, on your Claude subscription. A key is only a fallback (a fraction of a cent per meal). Create one at console.anthropic.com under API keys.',
     url: 'https://console.anthropic.com/settings/keys'
   },
   concept2: {
@@ -89,6 +89,7 @@ function KeysCard({ settings }: { settings: PublicSettings }) {
           status={name === 'anthropic' ? undefined : settings.lastSync[name]}
         />
       ))}
+      <ClaudeLine />
       <WithingsConnect settings={settings} />
       <GarminConnect settings={settings} />
     </section>
@@ -199,6 +200,45 @@ function WithingsConnect({ settings }: { settings: PublicSettings }) {
       </div>
       {busy && <p className="subtle small">Sign in to Withings in your browser and allow Arete. This page updates when you’re done.</p>}
       {error && <p className="error small">{error}</p>}
+    </div>
+  )
+}
+
+/** Where meal estimates go: Claude Code on this PC (your subscription), else the Anthropic key. */
+function ClaudeLine() {
+  const qc = useQueryClient()
+  const status = useClaudeStatus()
+  const s = status.data
+  const [checking, setChecking] = useState(false)
+  async function recheck() {
+    setChecking(true)
+    try {
+      qc.setQueryData(keys.claude, await api.claudeStatus(true))
+    } finally {
+      setChecking(false)
+    }
+  }
+  const text = !s
+    ? 'Checking for Claude Code…'
+    : s.claudeCode.loggedIn
+      ? `Meal estimates use Claude Code on this PC${s.claudeCode.version ? ` (${s.claudeCode.version})` : ''}, on your Claude subscription. No key needed.`
+      : s.claudeCode.installed
+        ? `Claude Code is installed but not signed in: open a terminal, run claude, and sign in.${s.apiKey ? ' Until then, estimates use your Anthropic key.' : ''}`
+        : s.apiKey
+          ? 'Meal estimates use your Anthropic key. With Claude Code signed in on this PC (as Praxis uses it), no key is needed.'
+          : 'Meal estimates need Claude Code signed in on this PC (as Praxis uses it), or an Anthropic key.'
+  return (
+    <div className="key-row" id="claude-line">
+      <div className="key-info">
+        <strong>Claude</strong>
+        <span className={s?.via ? 'pill ok' : 'pill'}>{s?.via === 'claude-code' ? 'Claude Code' : s?.via === 'api' ? 'API key' : 'Not set'}</span>
+        <p className="subtle small">{text}</p>
+      </div>
+      <div className="form-row tight">
+        <button className="button small ghost" type="button" disabled={checking} onClick={() => void recheck()}>
+          {checking ? 'Checking…' : 'Check again'}
+        </button>
+      </div>
     </div>
   )
 }

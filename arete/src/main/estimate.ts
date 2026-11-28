@@ -1,5 +1,6 @@
-// Estimates a meal's calories and protein from a plain description, using
-// Claude. The key is read in the main process only.
+// Estimates a meal's calories and protein from a plain description, using Claude: through Claude Code on this PC
+// (your Claude subscription) when it's signed in, else an Anthropic API key. The key is read in the main process only.
+import { askClaudeCode, claudeCodeStatus } from './claudeCode.ts'
 
 const MODEL = 'claude-haiku-5-5'
 const PORTION_HINT = {
@@ -25,9 +26,37 @@ Reply with one JSON object and nothing else:
 - Assume typical restaurant or cafeteria portions unless the description says otherwise.
 - Never refuse; if the description is vague, give a wide range.`
 
-export async function estimateMeal(
+const SCHEMA = {
+  type: 'object',
+  properties: {
+    kcal: { type: 'number' },
+    kcal_low: { type: 'number' },
+    kcal_high: { type: 'number' },
+    protein_g: { type: 'number' },
+    note: { type: 'string' }
+  },
+  required: ['kcal', 'kcal_low', 'kcal_high', 'protein_g', 'note']
+}
+
+type MealInput = { description: string; portion: keyof typeof PORTION_HINT; slot: string }
+const ask = (meal: MealInput) => `Meal (${meal.slot}, ${PORTION_HINT[meal.portion]}): ${meal.description}`
+
+/** How Arete can reach Claude right now: Claude Code first (no key, no API cost), else the API key. */
+export async function estimateWith(apiKey: string | null): Promise<'claude-code' | 'api' | null> {
+  if ((await claudeCodeStatus()).loggedIn) return 'claude-code'
+  return apiKey ? 'api' : null
+}
+
+export async function estimateMeal(meal: MealInput, apiKey: string | null): Promise<MealEstimate> {
+  const via = await estimateWith(apiKey)
+  if (via === 'claude-code') return parseEstimate(JSON.stringify(await askClaudeCode(SYSTEM, ask(meal), SCHEMA)))
+  if (via === 'api') return estimateWithKey(apiKey!, meal)
+  throw new Error('Sign in to Claude Code on this PC (or add an Anthropic API key in Settings) to estimate calories.')
+}
+
+async function estimateWithKey(
   apiKey: string,
-  meal: { description: string; portion: keyof typeof PORTION_HINT; slot: string }
+  meal: MealInput
 ): Promise<MealEstimate> {
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
@@ -43,7 +72,7 @@ export async function estimateMeal(
       messages: [
         {
           role: 'user',
-          content: `Meal (${meal.slot}, ${PORTION_HINT[meal.portion]}): ${meal.description}`
+          content: ask(meal)
         }
       ]
     }),

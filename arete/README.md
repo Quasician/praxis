@@ -12,16 +12,17 @@ In Aristotle's ethics, *arete* (excellence) isn't inborn. It's built through rep
 - **Weekly progression in Hevy:** after each workout syncs, Arete sets the next targets in your Hevy routines with double progression: same weight and one more rep until every working set reaches the top of its range (6–10 for goal lifts, 8–12 otherwise), then one weight step heavier and back to the bottom. Bodyweight exercises add a rep, holds add 5 seconds. Only weights and target reps change, a copy of the routines is kept first, and there's a preview. Each goal shows when a rep a session would reach it. Off until you turn it on.
 - **Week:** your weekly plan next to what actually happened, with one-click check-ins and progress through a training program ("week 5 of 12").
 - **Activity:** lifting imported from Hevy, rowing imported from the Concept2 Logbook, and anything else logged by hand. Includes a rowing pace chart.
-- **Food:** meals described in plain words. With an Anthropic API key, Arete estimates calories and protein (with a range) from the description.
+- **Food:** meals described in plain words. Arete estimates calories and protein (with a range) from the description through Claude Code on this PC when it's signed in (your Claude subscription, the same way Praxis uses Claude; no tools, no files), or with an Anthropic API key as a fallback.
 - **Weight:** weigh-ins with a 7-day trend line, so daily water swings don't hide the real direction. Import the ZIP that Withings emails you (Withings app → Profile → Settings → Export All Health Data); re-importing never duplicates readings. Or connect Withings in Settings (your own free Withings developer app's Client ID and secret, then one sign-in) and new weigh-ins sync every hour; the sign-in comes back through the `gh-pages` branch's callback page, since Withings won't redirect to localhost.
 
+- **Sleep:** with Garmin connected, the Progress page shows your sleep week by week (Monday to Sunday): time asleep per night, Sleep Score and overnight HRV, with the last four full weeks' averages.
 - **Progress:** weekly active minutes against the 150–300 minute guideline, estimated one-rep max per exercise from Hevy, and VO2max estimated from Concept2 2,000 m tests (Concept2's formula) against men's FRIEND registry percentiles, with the test protocol.
 - **Calories vs. weight:** estimated daily burn from what you logged and your weight trend over 21 days.
 - **Garmin:** with your own Garmin Personal API key (made in Garmin Connect on the web, Settings → Personal API Key) saved in Settings, Arete reads your nights (sleep, Sleep Score, HRV and its status) every hour, and every 15 minutes between 5 and 11 in the morning until last night is in. From those and yesterday's training it suggests how Praxis's morning commit opens: Low after a short night with a hard day (a lower-body day, intervals, a hike or two hours of training), a very short night, or a short night with low HRV; otherwise Full. Sleep is compared with your own four-week average. Garmin's API doesn't say when a key runs out, so you give the date and Arete reminds you two weeks and three days before.
 - **Praxis:** with Praxis installed, each app writes one small file on this PC and reads the other's. Arete writes `%APPDATA%\Arete\bridge\arete-today.json` (habits with their Todoist tasks and minimum versions, today's workouts from Hevy and Concept2, how many meals are logged; no weights, calories or meal descriptions). Praxis answers a habit block from the real workout instead of asking, and shows each habit's minimum as its tiny version. For a workout block's start card the file also carries each habit's last session, the training program's week, and your Hevy routines' next targets beside your last sets (read again after each sync), with each routine's most pressing goal. From Praxis's file (`%APPDATA%\Praxis\bridge\praxis-today.json`), a tiny version done in Praxis logs the minimum here, and when Praxis is waiting on a workout Arete syncs early. Since 0.15 the file also says whether each sync (Hevy, Concept2, Todoist, Withings, Garmin) last worked, for Praxis's connections panel, and carries last week's habit review, which Praxis shows in its weekly review; while Praxis is running Arete skips its own "Arete weekly review" task.
 - **Meals from the grocery plan:** the weekly grocery autopilot adds a Todoist task labelled `@arete-menu` to Groceries & Meals, one meal per line (`2026-12-04 | dinner | Miso-glazed salmon, rice, bok choy | 640 | 42`: date, slot, what, kcal, protein). The Food page lists today's planned meals not yet logged, each with an "Ate this" button that logs it with the plan's numbers. Ate something else? Log it as usual.
 - **Lighting:** colours follow the time of day, light from dawn through golden hour and dark at dusk and night, from sunrise and sunset times (or fixed light or dark).
-- **App:** starts with Windows (can be turned off in Settings), and checks for updates at start-up, every six hours, or on demand, with a restart-to-update button.
+- **App:** starts with Windows (can be turned off in Settings), and updates like Praxis: it checks at start-up, every half hour and whenever you come back to it (or on demand from the taskbar), downloads in the background, then installs right away if Arete is minimized, or asks Restart now / Later if you're using it (Later installs it the next time you quit).
 
 Planned next: planned meals from the grocery rotation.
 
@@ -35,7 +36,7 @@ Everything stays on your PC, in Arete's data folder (`%APPDATA%\Arete`): the dat
 
 ## Install and updates
 
-Download `Arete-Setup-<version>.exe` from [Releases](https://github.com/Quasician/arete/releases), run it, then right-click Arete on the taskbar and choose **Pin to taskbar**. Installed copies check for new releases on start and every six hours, and update themselves.
+Download `Arete-Setup-<version>.exe` from [Releases](https://github.com/Quasician/arete/releases), run it, then right-click Arete on the taskbar and choose **Pin to taskbar**. Installed copies check for new releases at start-up, every half hour and when you come back to Arete, and update themselves.
 
 ## Development
 
@@ -52,7 +53,7 @@ npm run dist:win   # build a local Windows installer (on Windows)
 ### Releasing
 
 1. Bump `version` in `package.json` and push to `main`.
-2. The **Release** workflow tags that version, builds the installer on Windows and publishes the release. A version that's already released is skipped, and a failed run can be re-run from the Actions tab.
+2. The **Release** workflow (the same steps as Praxis's) runs the tests and a build, then tags that version, builds the installer on Windows and publishes the release. A version that's already released is skipped, and a failed run can be re-run from the Actions tab.
 
 ## Stack
 

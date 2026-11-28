@@ -13,6 +13,8 @@ import {
   type LiftHistory
 } from '@shared/progress'
 import type { Activity, Meal, PublicSettings, WeightEntry } from '@shared/types'
+import { recentSleep, weeklySleep, type SleepWeek } from '@shared/sleep'
+import { hm, type Night } from '@shared/readiness'
 import { MIN_LOGGED_DAYS, MIN_MEALS_PER_DAY, WINDOW_DAYS, balanceAt, balanceSeries, loggedDays } from '@shared/energy'
 import { api, errorText, keys, useSettings } from '../api'
 import { useUi } from '../store'
@@ -36,15 +38,18 @@ export function ProgressPage() {
     queryFn: () => api.listMealsRange(mealsFrom, today)
   })
 
+  const nightsFrom = addDays(weekStartOf(today), -7 * (WEEKS - 1))
+  const nights = useQuery({ queryKey: keys.nights(nightsFrom, today), queryFn: () => api.listNights(nightsFrom, today) })
+
   if (!settings) return <div className="page" />
-  const error = activities.error ?? weights.error ?? meals.error
+  const error = activities.error ?? weights.error ?? meals.error ?? nights.error
 
   return (
     <div className="page">
       <header className="page-header">
         <div>
           <h1>Progress</h1>
-          <p className="subtle">Training volume, strength and aerobic fitness over time.</p>
+          <p className="subtle">Training volume, strength, aerobic fitness and sleep over time.</p>
         </div>
       </header>
       {error && <p className="error">{errorText(error)}</p>}
@@ -58,6 +63,7 @@ export function ProgressPage() {
           <AerobicCard activities={activities.data ?? []} weights={weights.data ?? []} settings={settings} />
         </div>
       </div>
+      <SleepCard nights={nights.data ?? []} settings={settings} today={today} />
     </div>
   )
 }
@@ -475,4 +481,148 @@ function ordinal(n: number): string {
   const s = ['th', 'st', 'nd', 'rd']
   const v = n % 100
   return `${n}${s[(v - 20) % 10] || s[v] || s[0]}`
+}
+
+// ---------- sleep (Garmin) ----------
+
+/** One weekly chart of one measure: bars for time asleep, a line for the rest. The week still under way is drawn lighter. */
+function SleepChart({
+  weeks,
+  value,
+  kind,
+  unit,
+  label,
+  tip,
+  min,
+  max
+}: {
+  weeks: SleepWeek[]
+  value: (w: SleepWeek) => number | null
+  kind: 'bar' | 'line'
+  unit: string
+  label: string
+  tip: (w: SleepWeek) => string
+  min?: number | ((v: { min: number; max: number }) => number)
+  max?: number | ((v: { min: number; max: number }) => number)
+}) {
+  const chartTheme = useChartPalette()
+  const option = useMemo(() => {
+    const data = weeks.map((w) => {
+      const v = value(w)
+      const color = w.partial ? chartTheme.muted : chartTheme.primary
+      return { value: v, itemStyle: { color, borderRadius: kind === 'bar' ? [4, 4, 0, 0] : undefined } }
+    })
+    return {
+      ...baseOption(chartTheme),
+      grid: { left: 44, right: 12, top: 24, bottom: 28 },
+      tooltip: {
+        ...(baseOption(chartTheme).tooltip as object),
+        formatter: (params: { dataIndex: number }[]) => {
+          const w = weeks[params[0].dataIndex]
+          return `Week of ${monthDay(w.weekStart)}${w.partial ? ' (so far)' : ''}<br/>${w.nights ? tip(w) : 'No nights from Garmin'}`
+        }
+      },
+      xAxis: {
+        type: 'category',
+        data: weeks.map((w) => monthDay(w.weekStart)),
+        axisLine: { lineStyle: { color: chartTheme.grid } },
+        axisTick: { show: false }
+      },
+      yAxis: { type: 'value', name: unit, min, max, scale: min == null, splitLine: { lineStyle: { color: chartTheme.grid } } },
+      series: [
+        kind === 'bar'
+          ? { name: label, type: 'bar', barMaxWidth: 22, data }
+          : {
+              name: label,
+              type: 'line',
+              data,
+              connectNulls: false,
+              symbolSize: 8,
+              showAllSymbol: true,
+              lineStyle: { color: chartTheme.primary, width: 2 },
+              itemStyle: { color: chartTheme.primary }
+            }
+      ]
+    }
+  }, [weeks, value, kind, unit, label, tip, min, max, chartTheme])
+  return <Chart option={option} height={220} />
+}
+
+function SleepCard({ nights, settings, today }: { nights: Night[]; settings: PublicSettings; today: string }) {
+  const setPage = useUi((s) => s.setPage)
+  const weeks = useMemo(() => weeklySleep(nights, WEEKS, today), [nights, today])
+  const recent = useMemo(() => recentSleep(nights, today), [nights, today])
+  const hours = (m: number | null) => (m == null ? null : Math.round((m / 60) * 100) / 100)
+
+  if (!nights.length) {
+    return (
+      <section className="card">
+        <h2>Sleep</h2>
+        <p className="subtle small">
+          {settings.secrets.garmin
+            ? 'No nights from Garmin yet. They come in on the next sync, four weeks at once the first time.'
+            : 'Connect Garmin and your nights show here, week by week: time asleep, Sleep Score and overnight HRV.'}{' '}
+          {!settings.secrets.garmin && (
+            <button className="link" onClick={() => setPage('settings')}>
+              Connect Garmin in Settings
+            </button>
+          )}
+        </p>
+      </section>
+    )
+  }
+  return (
+    <section className="card">
+      <h2>Sleep, week by week</h2>
+      <p className="subtle small">
+        {recent.nights
+          ? `The last four full weeks: ${recent.avgMinutes != null ? `${hm(recent.avgMinutes)} a night` : ''}${recent.avgScore != null ? ` · Sleep Score ${recent.avgScore}` : ''}${recent.avgHrv != null ? ` · HRV ${recent.avgHrv} ms` : ''}. `
+          : ''}
+        Weekly averages from Garmin, Monday to Sunday; this week is lighter until it's over.
+      </p>
+      <div className="sleep-grid">
+        <div>
+          <h3 className="chart-title">Time asleep per night</h3>
+          <SleepChart
+            weeks={weeks}
+            kind="line"
+            unit="hours"
+            label="Time asleep"
+            // A steady 5-9 hour frame (wider only if a week falls outside it), so a few minutes don't look like a swing.
+            min={(v) => Math.min(5, Math.floor(v.min))}
+            max={(v) => Math.max(9, Math.ceil(v.max))}
+            value={(w) => hours(w.avgMinutes)}
+            tip={(w) => `${hm(w.avgMinutes!)} a night over ${w.nights} night${w.nights === 1 ? '' : 's'}<br/>Shortest ${hm(w.minMinutes!)}, longest ${hm(w.maxMinutes!)}`}
+          />
+        </div>
+        <div>
+          <h3 className="chart-title">Sleep Score</h3>
+          <SleepChart
+            weeks={weeks}
+            kind="line"
+            unit=""
+            label="Sleep Score"
+            max={100}
+            value={(w) => w.avgScore}
+            tip={(w) => (w.avgScore != null ? `Average Sleep Score ${w.avgScore}` : 'No Sleep Score')}
+          />
+        </div>
+        <div>
+          <h3 className="chart-title">Overnight HRV</h3>
+          <SleepChart
+            weeks={weeks}
+            kind="line"
+            unit="ms"
+            label="HRV"
+            value={(w) => w.avgHrv}
+            tip={(w) =>
+              w.avgHrv != null
+                ? `Average ${w.avgHrv} ms${w.lowHrvNights ? `<br/>${w.lowHrvNights} night${w.lowHrvNights === 1 ? '' : 's'} Garmin called low` : ''}`
+                : 'No HRV'
+            }
+          />
+        </div>
+      </div>
+    </section>
+  )
 }

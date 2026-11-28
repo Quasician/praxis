@@ -9,7 +9,14 @@ export const keys = {
   week: (start: string) => ['week', start] as const,
   activities: (from: string, to: string) => ['activities', from, to] as const,
   weights: (from: string, to: string) => ['weights', from, to] as const,
-  meals: (date: string) => ['meals', date] as const
+  meals: (date: string) => ['meals', date] as const,
+  claude: ['claude'] as const,
+  nights: (from: string, to: string) => ['nights', from, to] as const
+}
+
+/** How meal estimates reach Claude: Claude Code on this PC, else the Anthropic key. Checked every few minutes. */
+export function useClaudeStatus() {
+  return useQuery({ queryKey: keys.claude, queryFn: () => api.claudeStatus(), staleTime: 5 * 60_000 })
 }
 
 export function useSettings() {

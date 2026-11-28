@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { addDays, toLocalDate } from '@shared/logic'
 import { MEAL_SLOTS, type Meal, type MealSlot, type Portion } from '@shared/types'
-import { api, errorText, keys, useInvalidate, useSettings } from '../api'
+import { api, errorText, keys, useClaudeStatus, useInvalidate } from '../api'
 import { longDate } from '../format'
 import { plannedToOffer, type PlannedMeal } from '@shared/menu'
 
@@ -18,7 +18,7 @@ export function FoodPage() {
   const [date, setDate] = useState(today)
   const list = useQuery({ queryKey: keys.meals(date), queryFn: () => api.listMeals(date) })
   const meals = list.data ?? []
-  const canEstimate = !!useSettings().data?.secrets.anthropic
+  const canEstimate = !!useClaudeStatus().data?.via
   const counted = meals.filter((m) => m.kcal != null)
   const kcal = counted.reduce((s, m) => s + (m.kcal ?? 0), 0)
   const protein = meals.reduce((s, m) => s + (m.proteinG ?? 0), 0)
@@ -52,7 +52,7 @@ export function FoodPage() {
         Describe what you ate in plain words.{' '}
         {canEstimate
           ? 'Arete estimates calories and protein from the description; type numbers yourself if you know them.'
-          : 'Add an Anthropic API key in Settings and Arete will estimate calories and protein from the description.'}
+          : 'Sign in to Claude Code on this PC (as Praxis uses it) and Arete will estimate calories and protein from the description.'}
       </div>
 
       {list.error && <p className="error">{errorText(list.error)}</p>}

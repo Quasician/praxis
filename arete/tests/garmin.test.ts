@@ -89,3 +89,24 @@ test('readiness: no baseline until a week of nights; no sleep yet goes by traini
   assert.equal(none.suggest, 'full')
   assert.equal(none.why, 'Full: no sleep from your watch yet, so this goes by training alone · a hike yesterday.')
 })
+
+import { recentSleep, weeklySleep } from '../src/shared/sleep.ts'
+
+test('weekly sleep: averages per Monday-to-Sunday week, the current week marked as not over', () => {
+  const n = (date: string, minutes: number | null, score: number | null, hrvAvg: number | null, hrvStatus: string | null = null): Night => ({ date, minutes, score, hrvAvg, hrvWeekly: null, hrvStatus })
+  const nights = [
+    n('2026-11-17', 420, 70, 50), n('2026-11-18', 480, 80, 54, 'LOW'), // week of Nov 16
+    n('2026-11-23', 400, 60, 40, 'POOR'), n('2026-11-24', null, null, 46), n('2026-11-25', 440, 82, null), // week of Nov 23
+    n('2026-11-26', 450, 75, 52) // still the week of Nov 23 (today is Wed Nov 26)
+  ]
+  const w = weeklySleep(nights, 3, '2026-11-26')
+  assert.deepEqual(w.map((x) => x.weekStart), ['2026-11-09', '2026-11-16', '2026-11-23'])
+  assert.deepEqual(w[0], { weekStart: '2026-11-09', nights: 0, avgMinutes: null, minMinutes: null, maxMinutes: null, avgScore: null, avgHrv: null, lowHrvNights: 0, partial: false })
+  assert.deepEqual(w[1], { weekStart: '2026-11-16', nights: 2, avgMinutes: 450, minMinutes: 420, maxMinutes: 480, avgScore: 75, avgHrv: 52, lowHrvNights: 1, partial: false })
+  assert.equal(w[2].nights, 3)
+  assert.equal(w[2].avgMinutes, 430)
+  assert.equal(w[2].avgHrv, 46)
+  assert.equal(w[2].lowHrvNights, 1)
+  assert.equal(w[2].partial, true)
+  assert.deepEqual(recentSleep(nights, '2026-11-26'), { nights: 2, avgMinutes: 450, avgScore: 75, avgHrv: 52 }, 'the last four full weeks only')
+})
