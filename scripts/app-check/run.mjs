@@ -164,20 +164,26 @@ try {
     await fetch(`${BASE}/api/config`, { method: "POST", headers: { "Content-Type": "application/json", "X-Planner": "1" }, body: JSON.stringify({ ...cfg, lastSeenVersion: "4.6.0" }) });
     await page.reload(); await tick(3000);
     await page.click('[data-view="day"]'); await tick(800);
-    const asks = async () => ({ ci: await page.locator(".cv-left #check-in").count(), wn: await page.locator(".cv-left #whats-new").count() });
-    let a = await waitFor(async () => { const x = await asks(); return x.ci + x.wn ? x : null; }, "an ask in the Today pane");
-    if (a.ci && a.wn) throw new Error("two asks at once");
-    let noted = false;
-    while (a.ci) {   // answer what's waiting, and the next one takes its turn
-      if (!(await page.locator(".cv-left #check-in .ci-more").textContent()).includes("1 more thing")) throw new Error("the check-in doesn't say something else is waiting");
+    const asks = async () => ({ ci: await page.locator(".cv-left #check-in").count(), wn: await page.locator(".cv-left #whats-new").count(),
+      ol: await page.locator(".cv-left #overload").count(), st: await page.locator(".cv-left #stale").count() });
+    const any = (x) => x.ci + x.wn + x.ol + x.st;
+    let a = await waitFor(async () => { const x = await asks(); return any(x) ? x : null; }, "an ask in the Today pane");
+    if (any(a) > 1) throw new Error("two asks at once");
+    let noted = false, sawOverload = false;
+    while (a.ci || a.ol || a.st) {   // answer what's waiting, and the next one takes its turn
+      // 5.4: the day over its limit, and stale tasks, take their turns in the same spot.
+      if (a.ol) { sawOverload = true; await page.click(".cv-left #ol-keep"); await tick(1000); a = await waitFor(async () => { const x = await asks(); return any(x) ? x : null; }, "the next ask"); continue; }
+      if (a.st) { await page.click(".cv-left #stale-today"); await tick(1000); a = await waitFor(async () => { const x = await asks(); return any(x) ? x : null; }, "the next ask"); continue; }
+      if (!/\d+ more thing/.test(await page.locator(".cv-left #check-in .ci-more").textContent())) throw new Error("the check-in doesn't say something else is waiting");
       // 5.2: "Didn't happen" asks for the first step for next time; the first one gets a note, the rest go without.
       while (await page.locator(".cv-left #check-in .ci-skipped").count()) {
         await page.locator(".cv-left #check-in .ci-skipped").first().click(); await tick(800);
         if (!noted) { await page.locator(".cv-left #check-in .ci-note-input").first().fill("Start with the bank's phone number"); noted = true; }
         await page.locator(".cv-left #check-in .ci-note-save").first().click(); await tick(800);
       }
-      a = await waitFor(async () => { const x = await asks(); return x.ci + x.wn ? x : null; }, "the next ask");
+      a = await waitFor(async () => { const x = await asks(); return any(x) ? x : null; }, "the next ask");
     }
+    if (sawOverload && (await config()).history?.[today]?.overload !== "kept") throw new Error("keeping an overloaded day wasn't remembered");
     if (noted && !Object.values((await config()).resume || {}).some((n) => n.text === "Start with the bank's phone number")) throw new Error("the where-I-left-off note wasn't kept");
     const text = await page.locator(".cv-left #whats-new").textContent();
     // The card shows the newest notes (at most three versions' worth): it must lead with the newest one in src/data/news.ts.

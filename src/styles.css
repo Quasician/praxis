@@ -1911,3 +1911,11 @@ dialog.settings-dialog { width: min(980px, calc(100vw - 40px)); max-width: none;
 .conn-detail { color: var(--ink-2); font-size: 13px; }
 .conn-row.error .conn-detail { color: color-mix(in srgb, #d9534f 80%, var(--ink)); }
 .conn-chip { border: 1px solid color-mix(in srgb, #d9534f 50%, transparent); background: color-mix(in srgb, #d9534f 14%, var(--glass, transparent)); color: inherit; border-radius: 999px; padding: 4px 12px; font-size: 12.5px; cursor: pointer; }
+
+/* 5.4: the day's limit and stale tasks, in the ask slot. */
+.overload, .stale { margin: 0 0 10px; padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, #d9a13b 9%, var(--panel)); border: 1px solid color-mix(in srgb, #d9a13b 30%, var(--line)); font-size: 13px; display: grid; gap: 8px; }
+.ol-q { font-weight: 600; font-size: 14px; }
+.ol-sub { margin: 0; color: var(--ink-2); }
+.ol-list { margin: 0; padding-left: 18px; color: var(--ink-2); }
+.ol-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ol-row button { padding: 4px 12px; font-size: 12.5px; border-radius: 999px; }

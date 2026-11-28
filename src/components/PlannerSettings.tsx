@@ -89,6 +89,7 @@ export function PlannerBody() {
         <label>Gap between blocks <span className="unit"><input type="number" name="gap" min={0} max={60} step={5} value={s.gap} onChange={(e) => set("gap", num(e.target.value, 0, 60, 10))} /> min</span></label>
         <label>Keep free <span className="unit"><input type="number" name="keepFree" min={0} max={80} step={5} value={s.keepFree} onChange={(e) => set("keepFree", num(e.target.value, 0, 80, 20))} /> %</span></label>
         <label>Fill free time <span className="unit"><input type="number" name="fill" min={30} max={90} step={5} value={s.fill} onChange={(e) => set("fill", num(e.target.value, 30, 90, 60))} /> %</span></label>
+        <label>A day holds at most <span className="unit"><input type="number" name="dayLimit" id="ps-day-limit" min={0} max={900} step={30} value={s.dayLimit ?? 300} onChange={(e) => set("dayLimit", num(e.target.value, 0, 900, 300))} /> min of tasks (0: no limit)</span></label>
         <label>Commit to <span className="unit"><input type="number" name="commitCount" min={1} max={6} value={s.commitCount} onChange={(e) => set("commitCount", num(e.target.value, 1, 6, 3))} /> tasks a day</span></label>
         <label>Milestone steps per day <input type="number" name="milestoneSteps" min={0} max={10} value={s.milestoneSteps} onChange={(e) => set("milestoneSteps", num(e.target.value, 0, 10, 2))} /></label>
         <label>High-willpower label <span className="unit">@<input type="text" name="deepLabel" value={s.deepLabel} onChange={(e) => set("deepLabel", e.target.value)} /></span></label>
