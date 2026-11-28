@@ -119,6 +119,7 @@ export interface Appearance { theme?: "auto" | "dark" | "light"; warmEvenings?: 
 
 export interface Config {
   areas?: Area[];
+  areasSeen?: string[];                     // 5.1.5: projects already considered for an area (new ones join one by name)
   planner?: Partial<PlannerSettings>;
   calendars?: CalendarSetting[];
   taskMemory?: Record<string, TaskMemory>;

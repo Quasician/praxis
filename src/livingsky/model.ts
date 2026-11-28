@@ -234,7 +234,6 @@ export function realSky(when: Date, lat = DEFAULT_LAT, lng = DEFAULT_LNG): RealS
 
 // ---------------------------------------------------------------- your projects, as gold constellations
 export interface ProjectIn { id: string; name?: string; seed?: string; steps: { lit: boolean }[]; dim?: number }
-export interface ProjectOut { stars: { x: number; y: number; lit: boolean }[]; lines: [number, number, number, number][]; label: { x: number; y: number; name: string; t: string }; dim: number }
 /** Open patches of sky for project constellations: clear of the motto's zone, the arc, the weather box and each other. */
 export const SLOTS: { cx: number; cy: number; w: number; h: number }[] = [
   { cx: 592, cy: 228, w: 250, h: 78 },
@@ -245,12 +244,43 @@ export const SLOTS: { cx: number; cy: number; w: number; h: number }[] = [
   { cx: 394, cy: 94, w: 110, h: 96 },
   { cx: 1290, cy: 72, w: 150, h: 76 },
 ];
-/** A project's name for its label: plain text, at most 18 characters (labels must not reach the next constellation). */
-export function shortName(name?: string) {
-  const t = String(name || "").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/[*_`#]/g, "").replace(/\s+/g, " ").trim().toUpperCase();
-  return t.length > 18 ? t.slice(0, 17).replace(/[\s,.;:–-]+$/, "") + "…" : t;
+/** A project's name for its label: plain text in capitals, never cut short (5.1.5: long names wrap instead). */
+export function labelName(name?: string) {
+  return String(name || "").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/[*_`#]/g, "").replace(/\s+/g, " ").trim().toUpperCase();
 }
-export function placeProjects(ps: ProjectIn[]): ProjectOut[] {
+/** Width of label text on the wallpaper: the renderer measures with its canvas; this rough one is for tests and fallbacks. */
+export type Measure = (s: string, kind: "name" | "count") => number;
+export const roughMeasure: Measure = (s, kind) => s.length * (kind === "name" ? 8.2 : 6.4);
+export const LABEL_LINE = 13;      // line height of a wrapped label
+const LABEL_GAP = 8;               // between the name and its count
+const LABEL_MAX_LINES = 3;
+/** Wraps words to fit `maxW`; a single word wider than that gets its own line. Only a name longer than three lines is shortened. */
+export function wrapLabel(text: string, maxW: number, measure: Measure, maxLines = LABEL_MAX_LINES): string[] {
+  const lines: string[] = [];
+  for (const word of text.split(" ").filter(Boolean)) {
+    const last = lines[lines.length - 1];
+    if (last !== undefined && measure(`${last} ${word}`, "name") <= maxW) lines[lines.length - 1] = `${last} ${word}`;
+    else lines.push(word);
+  }
+  if (lines.length > maxLines) {
+    let tail = lines.slice(maxLines - 1).join(" ");
+    while (tail.length > 1 && measure(tail + "…", "name") > maxW) tail = tail.slice(0, -1).trimEnd();
+    return [...lines.slice(0, maxLines - 1), tail.replace(/[\s,.;:–-]+$/, "") + "…"];
+  }
+  return lines;
+}
+export interface ProjectLabel { x: number; y: number; lines: string[]; t: string; countOwnLine: boolean; w: number; h: number }
+export interface ProjectOut { stars: { x: number; y: number; lit: boolean }[]; lines: [number, number, number, number][]; label: ProjectLabel; dim: number }
+/** Where today's weather sits (top left), so nothing is drawn under it. */
+export const WEATHER_BOX = { x0: 30, y0: 26, x1: 330, y1: 114 };
+/** Does a label's box come within 4 units of the sun's arc? */
+function labelHitsArc(x0: number, x1: number, y0: number, y1: number) {
+  for (let t = 0; t <= 1; t += 0.002) { const p = onArc(t); if (p.x > x0 - 4 && p.x < x1 + 4 && p.y > y0 - 4 && p.y < y1 + 4) return true; }
+  return false;
+}
+/** How wide a label may grow: its patch of sky, but never narrower than a short two-word name. */
+const labelWidth = (slot: { w: number }) => Math.max(slot.w, 150);
+export function placeProjects(ps: ProjectIn[], measure: Measure = roughMeasure): ProjectOut[] {
   return ps.slice(0, SLOTS.length).map((p, i) => {
     const slot = SLOTS[i], n = Math.max(2, Math.min(9, p.steps.length));
     const shape = shapeOf(p.seed || p.id, n);
@@ -262,8 +292,30 @@ export function placeProjects(ps: ProjectIn[]): ProjectOut[] {
     const litCount = p.steps.filter((x) => x.lit).length;
     const stars = shape.pts.map((q, k) => ({ x: ox + q.x * s, y: oy + q.y * s, lit: k < Math.round((litCount / p.steps.length) * n) }));
     const lines = shape.links.map(([a, b]) => [stars[a].x, stars[a].y, stars[b].x, stars[b].y] as [number, number, number, number]);
-    const bottom = Math.max(...stars.map((q) => q.y));
-    return { stars, lines, label: { x: slot.cx, y: Math.min(slot.cy + slot.h / 2 + 4, bottom + 14), name: shortName(p.name), t: `${litCount} / ${p.steps.length}` }, dim: p.dim || 0 };
+    let bottom = Math.max(...stars.map((q) => q.y));
+    // The label: the whole name, wrapped to the patch's width, with the count after the last line (or under it if it won't fit).
+    const maxW = labelWidth(slot), t = `${litCount} / ${p.steps.length}`;
+    const name = wrapLabel(labelName(p.name), maxW, measure);
+    const cw = measure(t, "count"), lastW = name.length ? measure(name[name.length - 1], "name") : 0;
+    const countOwnLine = name.length > 0 && lastW + LABEL_GAP + cw > maxW;
+    const w = Math.max(...name.map((l, k) => measure(l, "name") + (k === name.length - 1 && !countOwnLine ? LABEL_GAP + cw : 0)), name.length ? 0 : cw);
+    const h = (name.length + (countOwnLine || !name.length ? 1 : 0)) * LABEL_LINE;
+    const x = Math.min(Math.max(slot.cx, 8 + w / 2), D_W - 8 - w / 2);   // never off the edge of the screen
+    // A tall label near the sun's arc lifts its constellation a little (never into the weather box or off the top).
+    const top = Math.min(...stars.map((q) => q.y));
+    const labelY = (lift: number) => Math.min(slot.cy + slot.h / 2 + 4, bottom - lift + 14);
+    let lift = 0;
+    while (lift < 60 && labelHitsArc(x - w / 2, x + w / 2, labelY(lift), labelY(lift) + h)) {
+      const next = lift + 2, t = top - next, left = Math.min(...stars.map((q) => q.x)), right = Math.max(...stars.map((q) => q.x));
+      if (t < 12 || (t < WEATHER_BOX.y1 + 10 && left < WEATHER_BOX.x1 && right > WEATHER_BOX.x0)) break;
+      lift = next;
+    }
+    if (lift) {
+      for (const q of stars) q.y -= lift;
+      for (const l of lines) { l[1] -= lift; l[3] -= lift; }
+      bottom -= lift;
+    }
+    return { stars, lines, label: { x, y: labelY(lift), lines: name, t, countOwnLine, w, h }, dim: p.dim || 0 };
   });
 }
 
