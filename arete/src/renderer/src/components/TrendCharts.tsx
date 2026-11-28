@@ -226,6 +226,8 @@ export function ClockChart({
     const color = which === 'start' ? chartTheme.primary : chartTheme.accent
     return {
       ...baseOption(chartTheme),
+      // Drawn without animation: animated, the dots and the goal line never finished drawing.
+      animation: false,
       grid: { left: 56, right: 8, top: 10, bottom: 24 },
       tooltip: {
         ...(baseOption(chartTheme).tooltip as object),
@@ -238,8 +240,9 @@ export function ClockChart({
       xAxis: { type: 'time', axisLine: { lineStyle: { color: chartTheme.grid } } },
       yAxis: {
         type: 'value',
-        min: (v: { min: number }) => Math.min(frame[0], g, Math.floor(v.min)),
-        max: (v: { max: number }) => Math.max(frame[1], g, Math.ceil(v.max)),
+        // Plain numbers, not functions: with functions here the dots and goal line never finished drawing.
+        min: Math.min(frame[0], g, ...points.map((p) => Math.floor(p[1]))),
+        max: Math.max(frame[1], g, ...points.map((p) => Math.ceil(p[1]))),
         interval: 1,
         axisLabel: { formatter: (v: number) => clockText(v) },
         splitLine: { lineStyle: { color: chartTheme.grid } }
@@ -261,7 +264,10 @@ export function ClockChart({
         }
       ]
     }
-  }, [nights, which, goal, goalLabel, frame, chartTheme])
+    // The frame's two numbers, not the array: callers pass a new array each render, and a new option restarts the
+    // dots' fade-in, so they never showed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nights, which, goal, goalLabel, frame[0], frame[1], chartTheme])
   return <Chart option={option} height={height} />
 }
 
@@ -275,4 +281,38 @@ export function goalLabelStyle(chartTheme: ReturnType<typeof useChartPalette>, t
     padding: [2, 5],
     borderRadius: 3
   }
+}
+
+/** 0.21 Overnight HRV each night (low and poor nights stand out) against Garmin's 7-day average. */
+export function HrvChart({ nights, height = 200 }: { nights: Night[]; height?: number }) {
+  const chartTheme = useChartPalette()
+  const option = useMemo(() => {
+    const low = (n: Night) => n.hrvStatus === 'LOW' || n.hrvStatus === 'POOR'
+    const pts = nights.filter((n) => n.hrvAvg != null)
+    return {
+      ...baseOption(chartTheme),
+      grid: { left: 40, right: 8, top: 12, bottom: 24 },
+      tooltip: {
+        ...(baseOption(chartTheme).tooltip as object),
+        trigger: 'item',
+        formatter: (p: { seriesName: string; value: [string, number] }) => {
+          const n = nights.find((x) => x.date === p.value[0])
+          const day = new Date(`${p.value[0]}T12:00:00`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
+          return `${day}<br/>HRV ${Math.round(n?.hrvAvg ?? p.value[1])} ms${n?.hrvWeekly ? `<br/>7-day average ${Math.round(n.hrvWeekly)} ms` : ''}${n?.hrvStatus ? `<br/>${n.hrvStatus.toLowerCase()}` : ''}`
+        }
+      },
+      xAxis: { type: 'time', axisLine: { lineStyle: { color: chartTheme.grid } } },
+      yAxis: { type: 'value', scale: true, axisLabel: { formatter: (v: number) => `${v}` }, splitLine: { lineStyle: { color: chartTheme.grid } } },
+      series: [
+        { name: 'Night', type: 'scatter', symbolSize: 6, data: pts.filter((n) => !low(n)).map((n) => [n.date, Math.round(n.hrvAvg!)]), itemStyle: { color: chartTheme.primary, opacity: 0.75 } },
+        { name: 'Low', type: 'scatter', symbolSize: 9, data: pts.filter(low).map((n) => [n.date, Math.round(n.hrvAvg!)]), itemStyle: { color: chartTheme.accent } },
+        {
+          name: '7-day average', type: 'line', showSymbol: false, smooth: true,
+          data: nights.filter((n) => n.hrvWeekly != null).map((n) => [n.date, Math.round(n.hrvWeekly!)]),
+          lineStyle: { color: chartTheme.ok, width: 2 }, itemStyle: { color: chartTheme.ok }
+        }
+      ]
+    }
+  }, [nights, chartTheme])
+  return <Chart option={option} height={height} />
 }

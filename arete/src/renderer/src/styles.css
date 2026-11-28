@@ -1565,3 +1565,26 @@ select.goal-select {
   width: auto;
   min-width: 180px;
 }
+
+/* ---------- sleep (0.21) ---------- */
+.sleep-stats { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+.sleep-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; align-items: start; }
+.last-night-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
+.last-night-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px 20px; }
+.big-value { font-size: 28px; font-weight: 600; line-height: 1.15; }
+.big-label { font-size: 12.5px; color: var(--subtle); margin-top: 2px; }
+.big.ok .big-value { color: var(--ok, inherit); }
+.big.warn .big-value { color: var(--accent); }
+.pill.ok { background: var(--primary-soft); color: var(--text); }
+.pill.warn { background: var(--accent-soft); color: var(--text); }
+.night-bars { display: grid; gap: 8px; margin-top: 8px; }
+.night-bar { display: grid; grid-template-columns: 36px minmax(0, 1fr) 72px; gap: 10px; align-items: center; font-size: 13px; }
+.night-bar-day { color: var(--subtle); }
+.night-bar-track { position: relative; height: 14px; border-radius: 7px; background: var(--line); }
+.night-bar-fill { position: absolute; inset: 0 auto 0 0; border-radius: 7px; background: var(--primary); opacity: .75; }
+.night-bar-fill.short { background: var(--accent); }
+.night-bar-goal { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--text); opacity: .5; }
+.night-bar-value { text-align: right; font-variant-numeric: tabular-nums; }
+.table th { text-align: left; font-weight: 500; font-size: 12px; color: var(--subtle); padding: 6px 4px; }
+.table.nights td, .table.compare td { font-variant-numeric: tabular-nums; }
+.table td.short { color: var(--accent); font-weight: 600; }

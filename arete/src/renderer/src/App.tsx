@@ -10,6 +10,7 @@ import { FoodPage } from './pages/FoodPage'
 import { WeightPage } from './pages/WeightPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { ProgressPage } from './pages/ProgressPage'
+import { SleepPage } from './pages/SleepPage'
 import { HabitsPage } from './pages/HabitsPage'
 import { GoalsPage } from './pages/GoalsPage'
 import icon from './assets/icon.png'
@@ -21,6 +22,7 @@ const NAV: { page: Page; label: string }[] = [
   { page: 'activity', label: 'Activity' },
   { page: 'food', label: 'Food' },
   { page: 'weight', label: 'Weight' },
+  { page: 'sleep', label: 'Sleep' },
   { page: 'progress', label: 'Progress' },
   { page: 'goals', label: 'Goals' },
   { page: 'settings', label: 'Settings' }
@@ -58,6 +60,7 @@ export function App() {
         {page === 'activity' && <ActivityPage />}
         {page === 'food' && <FoodPage />}
         {page === 'weight' && <WeightPage />}
+        {page === 'sleep' && <SleepPage />}
         {page === 'progress' && <ProgressPage />}
         {page === 'goals' && <GoalsPage />}
         {page === 'settings' && <SettingsPage />}
