@@ -18,3 +18,5 @@ export function mergeIncomingConfig(cur: Cfg, next: Cfg): Cfg {
   if ("wallpaper" in cur) out.wallpaper = cur.wallpaper;
   return out;
 }
+
+export { applyConfigPatch, diffConfig, emptyPatch, type ConfigPatch } from "../src/lib/configPatch";

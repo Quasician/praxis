@@ -9,6 +9,7 @@ import { eventsForRange, testCalendar } from "./calendar";
 import { ClaudeError, firstSteps, looksLikeKey, reviewBacklog, sortDump, tinyVersions, drawConstellation, nextMove, tagMottos, writeLegend, writeLetter, verifyKey, readCommand, type Auth, type BacklogTask, type SortContext, type StuckTask } from "./claude";
 import { cachedCliStatus, cliStatus } from "./claudecode";
 import { mergeIncomingConfig } from "./configMerge";
+import { applyConfigPatch } from "../src/lib/configPatch";
 import { bridgePaths, readArete, writePraxis, type BridgePaths } from "./bridge";
 
 export interface ServerOptions {
@@ -351,6 +352,18 @@ export function createPraxisServer(opts: ServerOptions) {
           projects: Object.values(sky?.cons || {}).filter((x) => !x.finished).length, resting: Object.values(sky?.cons || {}).filter((x) => x.rest && !x.finished).length },
         log,
       });
+    }
+    if (route === "POST /api/config/patch") {
+      // 5.4: a window sends only the parts it changed; everything else stays as it is on disk.
+      let body: unknown, text: string;
+      try { text = await readBody(req, CONFIG_LIMIT); } catch { return sendJSON(res, 413, { error: "Settings too large to save" }); }
+      try { body = JSON.parse(text); } catch { return sendJSON(res, 400, { error: "Invalid JSON" }); }
+      const p = body as { set?: unknown; unset?: unknown };
+      if (!p || typeof p !== "object" || (p.set !== undefined && (typeof p.set !== "object" || Array.isArray(p.set))) || (p.unset !== undefined && !Array.isArray(p.unset)))
+        return sendJSON(res, 400, { error: "A settings patch needs set (an object) and unset (a list)" });
+      const next = applyConfigPatch(store.readConfig() as Record<string, unknown>, p as { set?: Record<string, unknown>; unset?: string[] });
+      store.writeConfig(next as Parameters<typeof store.writeConfig>[0]);
+      return sendJSON(res, 200, next);
     }
     if (route === "POST /api/config") {
       // 5.1.1: the settings grow with your history (records, traces, stardust, the sky). They used to be capped at 1 MB here,

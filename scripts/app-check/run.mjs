@@ -345,7 +345,10 @@ try {
     await page.mouse.click(60, 400); await tick(500);          // the sky, left of the panel
     if (await page.locator("#cv-drawer").count()) throw new Error("a click outside didn't close the areas panel");
     await page.click('[data-view="day"]'); await tick(500);
+    // 5.4: a setting written outside the window (here straight to the server) survives the window's next save.
+    await fetch(`${BASE}/api/config/patch`, { method: "POST", headers: { "Content-Type": "application/json", "X-Planner": "1" }, body: JSON.stringify({ set: { contextMusic: { body: "spotify:playlist:0BDbaNoELziaHCH2UpK54o" } }, unset: [] }) });
     await page.click("#menu-btn"); await page.click("#settings-btn"); await page.click('[data-section="look"]'); await page.click("#canvas-layout"); await page.click("#settings-close"); await tick(1500);   // off: the tabs
+    if ((await config()).contextMusic?.body !== "spotify:playlist:0BDbaNoELziaHCH2UpK54o") throw new Error("a save from the window rolled back a setting written elsewhere");
     await page.waitForSelector("main.layout #list li.task");
     await page.click('[data-view="areas"]'); await tick(); await waitFor(async () => (await page.locator(".sky-con").count()) >= 2, "the Sky tab");
     await page.click("#menu-btn"); await page.click("#settings-btn"); await page.click("#canvas-layout"); await page.click("#settings-close"); await tick(1500);   // and back on
