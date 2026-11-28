@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { fmtMin, fmtSpan } from "../lib/dates";
 import { willpower } from "../lib/tasks";
 import { plain } from "../lib/text";
@@ -11,7 +11,7 @@ import { useActive, useStatus } from "../data/queries";
 import type { Energy } from "../lib/types";
 import { useData } from "../data/useData";
 import { areteTiny } from "../domain/arete";
-import { areteNow } from "../data/arete";
+import { areteNow, useArete } from "../data/arete";
 import { toast, useUi } from "../state/ui";
 import { Dialog } from "./common";
 import { RitualSky } from "./Rituals";
@@ -28,7 +28,7 @@ const ENERGY: { id: Energy; label: string; hint: string }[] = [
 ];
 
 function MorningBody() {
-  const { cfg, today, connected } = useData();
+  const { cfg, today, connected, config } = useData();
   const status = useStatus();
   const activeQ = useActive(connected);
   const { plan, setPlan, closeDialog } = useUi();
@@ -48,6 +48,16 @@ function MorningBody() {
     setEnergyState(e); setLoading(true);
     try { await setEnergy(e); await replan(); } finally { setLoading(false); }
   };
+  // 5.5: Arete's suggestion (sleep from Garmin, yesterday's training). It opens the day on Full or Low unless you've already
+  // chosen today; you can still pick something else.
+  const ready = useArete(connected).data?.arete?.readiness || null;
+  const chosen = !!config?.history?.[ymd(new Date())]?.energy;
+  const suggested = useRef(false);
+  useEffect(() => {
+    if (!ready || chosen || suggested.current) return;
+    suggested.current = true;
+    if (ready.suggest !== energy) void pickEnergy(ready.suggest);
+  }, [ready, chosen]); // eslint-disable-line
   const lowDay = energy !== "full";
   const needTiny = today.filter((t) => { const d = parseDue(t.due); return d && ymd(d.d) <= ymd(new Date()) && needsTiny(t); });
   const makeTiny = async () => {
@@ -134,6 +144,7 @@ function MorningBody() {
           <button type="button" key={e.id} role="radio" aria-checked={energy === e.id} data-energy={e.id} className={energy === e.id ? "on" : ""} title={e.hint} onClick={() => pickEnergy(e.id)}>{e.label}</button>
         ))}
         <span className="mc-energy-hint">{ENERGY.find((e) => e.id === energy)!.hint}</span>
+        {ready && <p className="mc-energy-why" id="mc-energy-why"><b>Arete suggests {ready.why.split(":")[0]}:</b>{ready.why.slice(ready.why.indexOf(":") + 1)}{energy !== ready.suggest ? "" : " Pick another if it's wrong."}</p>}
       </div>
       {lowDay && status.data?.claude && needTiny.length > 0 && (
         <button type="button" id="mc-make-tiny" className="ghost-btn mc-tiny-btn" disabled={tinyBusy} onClick={makeTiny}>{tinyBusy ? "Thinking…" : "✦ Have Claude write tiny versions"}</button>

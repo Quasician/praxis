@@ -130,6 +130,8 @@ What that changes:
 
 - **A start card for workouts (5.4).** When a block for one of Arete's habits starts, its card shows the habit's stage and strength, the program week (for the program's own kind, like rowing), and today's session: for lifting, the Hevy routine's next targets beside what you did last time (the routine is the one named on a `Hevy routine: Upper A` line in the task's description, else the name after the colon); for anything else, today's length and your last session. The habit's minimum replaces "First 2 minutes".
 
+- **Mornings that know how you slept (5.5).** With Garmin connected in Arete, the morning commit opens on Full or Low and says why under "How's today?": last night's sleep against your own average, your HRV status and yesterday's training. Picking another keeps yours. Slammed is never suggested; that's about your calendar.
+
 Nothing changes without Arete: Praxis works exactly as before.
 
 ## Done on the focus timer (5.1.3)
@@ -542,6 +544,7 @@ Pushes that don't change the version are only checked, not released.
 - ~~3.6: never rot: offline queue, self-healing days, capture hotkey~~ ✓
 - ~~3.7: rewards: sky events, constellation legends, the Sunday letter, optional sound~~ ✓
 - ~~3.8: finish the theme: sunrise and sunset rituals, ideas as clouds, Areas in the sky, the Horizon clouds over as the day fills~~ ✓
+- ~~5.5: the morning commit opens on Arete's suggestion (Garmin sleep, HRV, yesterday's training)~~ ✓
 - ~~5.4: a start card for workouts: Hevy targets, last time, program week and the minimum~~ ✓
 - ~~5.3: Praxis and Arete share a bridge: workouts answer their blocks, one tiny version per habit~~ ✓
 - ~~4.5: overlapping blocks: lanes on the edge strip, one reminder for blocks that start together, room for them on the canvas~~ ✓

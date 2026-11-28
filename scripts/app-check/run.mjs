@@ -46,7 +46,9 @@ const atToday = (h, m) => { const d = new Date(now); d.setHours(h, m, 0, 0); ret
 fs.writeFileSync(areteFile, JSON.stringify({ version: 1, app: "arete", appVersion: "0.12.0", writtenAt: atToday(7, 40), date: today,
   habits: [{ id: "h-row", name: "Morning row", kind: "row", context: "body", taskIds: ["w0"], scheduledToday: true, doneToday: "full", fullMinutes: 30, minimumMinutes: 5,
     minimum: "Just 5 minutes: Morning row", stage: "building", strength: 0.4, dontMissTwice: false }],
-  sessions: [{ kind: "row", context: "body", source: "concept2", startedAt: atToday(7, 2), minutes: 31, title: "Zone 2" }], food: { meals: 1 } }));
+  sessions: [{ kind: "row", context: "body", source: "concept2", startedAt: atToday(7, 2), minutes: 31, title: "Zone 2" }], food: { meals: 1 },
+  // 5.5: last night from Garmin, through Arete: the morning commit opens on Low.
+  readiness: { suggest: "low", why: "Low: 6 h 20 m of sleep (you usually get 7 h 30 m) · HRV balanced · a lower-body day yesterday.", hasSleep: true } }));
 
 const fake = startFakeTodoist(FAKE_PORT, now);
 const app = spawn(process.execPath, ["dist/server/standalone.cjs"], {
@@ -294,6 +296,15 @@ try {
   await check("the morning commit opens in the ritual panel and commits", async () => {
     await page.click('[data-view="day"]'); await tick(500);
     await page.keyboard.press("m"); await tick(3000);
+    await page.waitForSelector('.ritual-panel[data-ritual="morning"] #mc-commit:not([disabled])');
+    // 5.5: Arete's suggestion opens the day on Low, says why, and you can still pick another.
+    await waitFor(async () => (await page.getAttribute('#mc-energy [data-energy="low"]', "aria-checked")) === "true", "Low picked from Arete's suggestion");
+    const why = await page.locator("#mc-energy-why").textContent();
+    if (!why.startsWith("Arete suggests Low: 6 h 20 m of sleep")) throw new Error(`the suggestion says: ${why}`);
+    if ((await config()).history?.[today]?.energy !== "low") throw new Error("the suggestion wasn't kept as today's energy");
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "morning-suggests-low.png") });
+    await page.click('#mc-energy [data-energy="full"]'); await tick(3000);
+    await waitFor(async () => (await config()).history?.[today]?.energy === "full", "your own pick kept over the suggestion");
     await page.waitForSelector('.ritual-panel[data-ritual="morning"] #mc-commit:not([disabled])');
     // 4.6: one of the planned tasks gets ticked off "on your phone" while the plan is open: the commit must leave it alone.
     const ids = await page.$$eval('.ritual-panel[data-ritual="morning"] .mc-row', (els) => els.map((e) => e.dataset.id));

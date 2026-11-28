@@ -162,3 +162,10 @@ test("the desktop side keeps only a well-formed card, cut to size", () => {
   assert.equal(odd.syncs, undefined);
   assert.deepEqual(odd.today, { label: "L", rows: [{ name: "n", target: "t", last: null }] });
 });
+
+test("5.5: Arete's morning suggestion is read when it's well formed", () => {
+  const ok = parseAreteToday(file({ readiness: { suggest: "low", why: "Low: 6 h 20 m of sleep.", hasSleep: true, extra: 1 } }), TODAY)!;
+  assert.deepEqual(ok.readiness, { suggest: "low", why: "Low: 6 h 20 m of sleep.", hasSleep: true });
+  assert.equal(parseAreteToday(file({ readiness: { suggest: "slammed", why: "x" } }), TODAY)!.readiness, null, "Arete never suggests Slammed");
+  assert.equal(parseAreteToday(file({}), TODAY)!.readiness, null, "no Garmin, no suggestion");
+});
