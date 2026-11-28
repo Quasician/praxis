@@ -1896,3 +1896,6 @@ dialog.settings-dialog { width: min(980px, calc(100vw - 40px)); max-width: none;
 .gate-targets thead th { font-size: 12px; font-weight: 400; color: var(--ink-3); }
 .gate-targets tbody th { font-weight: 500; }
 .gate-targets td:last-child { color: var(--ink-2); }
+/* 5.5: Arete's suggestion under "How's today?". */
+.mc-energy-why { flex-basis: 100%; margin: 6px 0 0; font-size: 13px; line-height: 1.5; color: var(--ink-2); }
+.mc-energy-why b { color: var(--ink); font-weight: 600; }

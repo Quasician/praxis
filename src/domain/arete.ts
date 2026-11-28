@@ -27,7 +27,10 @@ export interface AreteToday {
   version: number; appVersion: string; writtenAt: string; date: string; habits: AreteHabit[]; sessions: AreteSession[]; food: { meals: number };
   program: { name: string; kind: string; week: number; weeks: number } | null;   // 5.4: while today is inside the training program
   routines: AreteRoutine[];                                                       // 5.4
+  readiness: AreteReadiness | null;                                               // 5.5: how the morning should open, from Garmin
 }
+/** 5.5: Arete's suggestion for the morning commit, from last night's sleep (Garmin) and yesterday's training. */
+export interface AreteReadiness { suggest: "full" | "low"; why: string; hasSleep: boolean }
 
 export interface PraxisBlock { id: string; title: string; start: string; end: string; ctx: string }
 export interface PraxisToday {
@@ -76,7 +79,9 @@ export function parseAreteToday(raw: unknown, today: string): AreteToday | null 
     });
     return [{ title: o.title.slice(0, 60), exercises, goal: str(o.goal) ? o.goal.slice(0, 120) : null }];
   });
-  return { version: num(r.version), appVersion: str(r.appVersion) ? r.appVersion : "", writtenAt: str(r.writtenAt) ? r.writtenAt : "", date: today, habits, sessions, food, program, routines };
+  const rd = r.readiness as Record<string, unknown> | null | undefined;
+  const readiness = rd && (rd.suggest === "full" || rd.suggest === "low") && str(rd.why) ? { suggest: rd.suggest, why: rd.why.slice(0, 240), hasSleep: rd.hasSleep === true } as AreteReadiness : null;
+  return { version: num(r.version), appVersion: str(r.appVersion) ? r.appVersion : "", writtenAt: str(r.writtenAt) ? r.writtenAt : "", date: today, habits, sessions, food, program, routines, readiness };
 }
 
 function lastOf(v: unknown): AreteHabit["last"] {

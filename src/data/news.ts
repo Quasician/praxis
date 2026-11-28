@@ -4,6 +4,10 @@
 export interface News { v: string; title: string; lines: string[] }
 
 export const NEWS: News[] = [
+  { v: "5.5.0", title: "Mornings that know how you slept", lines: [
+    "With Garmin connected in Arete, the morning commit opens on Full or Low from last night's sleep, your HRV and yesterday's training.",
+    "A line under \"How's today?\" says why. Pick another and yours stands.",
+  ] },
   { v: "5.4.0", title: "A start card for your workouts", lines: [
     "When a block for one of Arete's habits starts, its card shows where the habit stands and, for rows, the program week.",
     "Lifting blocks show today's targets from the Hevy routine (from \"Hevy routine: …\" in the task) next to what you did last time.",
