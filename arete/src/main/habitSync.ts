@@ -13,6 +13,8 @@ import { reviewText, weeklyReview } from '../shared/review.ts'
 import type { Repo } from './repo.ts'
 import type { Settings } from './settings.ts'
 import { Todoist } from './todoist.ts'
+import { readPraxisToday } from './bridge.ts'
+import { minutesForTick } from '../shared/bridge.ts'
 import { log } from './log.ts'
 
 export function inRecovery(settings: Settings, today: string): boolean {
@@ -53,13 +55,15 @@ export function syncHabitTasks(settings: Settings, repo: Repo, now = new Date())
       for (const h of settings.habits) for (const id of h.todoistTaskIds ?? []) byTask.set(id, h)
       if (byTask.size) {
         const done = await td.completions(new Date(now.getTime() - 3 * 86_400_000))
+        const praxis = readPraxisToday(now)
         for (const c of done.sort((a, b) => a.at.localeCompare(b.at))) {
           const h = byTask.get(c.taskId)
           if (!h) continue
           const date = toLocalDate(new Date(c.at))
           if (date < h.startDate || date > today || repo.habitTask(h.id, date)) continue
           if (doneLevel(h, date, repo.listActivities(date, date)) === 'none') {
-            const minutes = inRecovery(settings, date) ? h.minimumMinutes : h.fullMinutes
+            // Its tiny version done in Praxis counts as the minimum, not the full length.
+            const minutes = minutesForTick(h, c.taskId, date === today ? praxis : null, inRecovery(settings, date))
             repo.addHabitCheckIn(h.kind, date, h.name, minutes)
           }
           repo.saveHabitTask(h.id, date, c.taskId, 'closed')

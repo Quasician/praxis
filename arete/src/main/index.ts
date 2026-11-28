@@ -9,6 +9,7 @@ import { checkForUpdatesAndAnnounce, startUpdater } from './updater.ts'
 import { applyOpenAtLogin } from './startup.ts'
 import { guessLocation, phaseAt, type Phase } from '../shared/sun.ts'
 import { initLog, log } from './log.ts'
+import { startBridge } from './bridge.ts'
 
 const SYNC_EVERY_MS = 60 * 60 * 1000
 
@@ -142,6 +143,16 @@ async function start(): Promise<void> {
   const sync = () => void runSync(repo, settings, () => mainWindow).catch(() => undefined)
   setTimeout(sync, 5_000)
   setInterval(sync, SYNC_EVERY_MS)
+
+  // The bridge to Praxis: today's habits and sessions for Praxis, and Praxis's plan for Arete.
+  startBridge({
+    repo,
+    settings,
+    appVersion: app.getVersion(),
+    dataDir,
+    appDataDir: app.getPath('appData'),
+    sync: () => runSync(repo, settings, () => mainWindow)
+  })
 
   startUpdater(() => mainWindow)
   applyOpenAtLogin(settings.openAtLogin)

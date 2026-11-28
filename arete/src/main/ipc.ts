@@ -13,6 +13,7 @@ import { applyOpenAtLogin } from './startup.ts'
 import { estimateMeal } from './estimate.ts'
 import { inRecovery, startQueuedHabit, syncHabitTasks } from './habitSync.ts'
 import { announceWins } from './announce.ts'
+import { scheduleBridgeWrite } from './bridge.ts'
 import { applyProgression, previewProgression, routineExerciseNames } from './progress.ts'
 import { toLocalDate } from '../shared/logic.ts'
 import { addDays, buildWeek } from '../shared/logic.ts'
@@ -38,6 +39,9 @@ export function registerIpc(repo: Repo, settings: Settings, getWindow: () => Bro
       } catch (err) {
         log('action', channel, 'FAILED', err)
         throw err
+      } finally {
+        // Anything the window changed (a check-in, a meal, a habit) reaches Praxis within seconds.
+        scheduleBridgeWrite()
       }
     })
 
@@ -205,6 +209,7 @@ export async function runSync(
     // Announcing is a bonus; never let it break syncing.
   }
   getWindow()?.webContents.send(SYNCED_EVENT, report)
+  scheduleBridgeWrite()
   return report
 }
 
@@ -224,5 +229,6 @@ export async function runHabitSync(
     message: error ?? 'Habits are in step with Todoist'
   })
   if (notifyWindow) getWindow()?.webContents.send(SYNCED_EVENT, { results: {} })
+  scheduleBridgeWrite()
   return error
 }
