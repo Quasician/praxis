@@ -48,7 +48,8 @@ const STATUS: Record<GoalProgress['status'], string> = {
   behind: 'Behind'
 }
 
-export function GoalsPage() {
+/** 0.22 Strength goals, block and Hevy progression: the Strength section of Training (it was the Goals page). */
+export function StrengthGoals() {
   const today = toLocalDate(new Date())
   const settings = useSettings().data
   const activities = useQuery({ queryKey: keys.activities(ALL, today), queryFn: () => api.listActivities(ALL, today) })
@@ -85,7 +86,7 @@ export function GoalsPage() {
     [settings, histories, today]
   )
 
-  if (!settings) return <div className="page" />
+  if (!settings) return null
   const units = settings.units
   const regions = new Map<BodyRegion, RegionState>()
   for (const [r, v] of regionProgress(progress)) {
@@ -102,23 +103,18 @@ export function GoalsPage() {
   const reached = progress.filter((p) => p.status === 'reached').length
 
   return (
-    <div className="page">
-      <header className="page-header">
-        <div>
-          <h1>Goals</h1>
-          <p className="subtle">
-            Strength targets read from Hevy: estimated one-rep max for loaded lifts (using the weight as you log it in Hevy), reps
-            for bodyweight lifts, seconds for holds.
-          </p>
-        </div>
+    <>
+      <div className="section-head">
+        <p className="subtle">
+          Strength goals read from Hevy: estimated one-rep max for loaded lifts (using the weight as you log it in Hevy), reps for
+          bodyweight lifts, seconds for holds.
+        </p>
         {progress.length > 0 && (
-          <div className="row">
-            <button className="button ghost" onClick={() => setEditing('new')}>
-              + New goal
-            </button>
-          </div>
+          <button className="button ghost" onClick={() => setEditing('new')}>
+            + New goal
+          </button>
         )}
-      </header>
+      </div>
       {activities.error && <p className="error">{errorText(activities.error)}</p>}
 
       {progress.length === 0 ? (
@@ -180,7 +176,7 @@ export function GoalsPage() {
           onClose={() => setEditing(null)}
         />
       )}
-    </div>
+    </>
   )
 }
 

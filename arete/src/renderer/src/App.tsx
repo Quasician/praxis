@@ -5,26 +5,23 @@ import { useUi, type Page } from './store'
 import { timeAgo } from './format'
 import { SOURCE_NAMES, type SyncSource } from '@shared/types'
 import { WeekPage } from './pages/WeekPage'
-import { ActivityPage } from './pages/ActivityPage'
+import { TrainingPage } from './pages/TrainingPage'
 import { FoodPage } from './pages/FoodPage'
-import { WeightPage } from './pages/WeightPage'
+import { BodyPage } from './pages/WeightPage'
 import { SettingsPage } from './pages/SettingsPage'
-import { ProgressPage } from './pages/ProgressPage'
 import { SleepPage } from './pages/SleepPage'
 import { HabitsPage } from './pages/HabitsPage'
-import { GoalsPage } from './pages/GoalsPage'
 import icon from './assets/icon.png'
 import { useThemeController } from './theme'
 
+// 0.22: one tab per area. Each holds that area's latest numbers, trend, goal and history.
 const NAV: { page: Page; label: string }[] = [
   { page: 'week', label: 'Week' },
   { page: 'habits', label: 'Habits' },
-  { page: 'activity', label: 'Activity' },
+  { page: 'training', label: 'Training' },
   { page: 'food', label: 'Food' },
-  { page: 'weight', label: 'Weight' },
+  { page: 'body', label: 'Body' },
   { page: 'sleep', label: 'Sleep' },
-  { page: 'progress', label: 'Progress' },
-  { page: 'goals', label: 'Goals' },
   { page: 'settings', label: 'Settings' }
 ]
 
@@ -57,12 +54,10 @@ export function App() {
       <main className="content">
         {page === 'week' && <WeekPage />}
         {page === 'habits' && <HabitsPage />}
-        {page === 'activity' && <ActivityPage />}
+        {page === 'training' && <TrainingPage />}
         {page === 'food' && <FoodPage />}
-        {page === 'weight' && <WeightPage />}
+        {page === 'body' && <BodyPage />}
         {page === 'sleep' && <SleepPage />}
-        {page === 'progress' && <ProgressPage />}
-        {page === 'goals' && <GoalsPage />}
         {page === 'settings' && <SettingsPage />}
       </main>
     </div>

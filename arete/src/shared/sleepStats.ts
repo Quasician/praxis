@@ -68,3 +68,53 @@ export function afterTraining(nights: Night[], activities: Activity[]): { hard: 
   })
   return { hard: part(asleep.filter(isHard)), other: part(asleep.filter((n) => !isHard(n))) }
 }
+
+export interface SleepGoalProgress {
+  /** Nights in the window with a time asleep / a fell-asleep time / a woke-up time. */
+  nights: number
+  atGoal: number
+  bedNights: number
+  /** Asleep no later than 30 minutes after the bedtime goal. */
+  bedOnTime: number
+  wakeNights: number
+  /** Woke within 30 minutes either side of the wake-up goal. */
+  wakeOnTime: number
+  /** Nights in a row at your sleep goal, up to last night (a night with no data ends it). */
+  streak: number
+  /** Nights at goal in the 30 before this window, to compare. */
+  previousAtGoal: number | null
+  previousNights: number
+}
+
+const SLACK = 0.5 // half an hour
+
+/** 0.22 How you're doing on your three sleep goals over the last `days` nights, for the Goals page. */
+export function sleepGoalProgress(nights: Night[], goals: { minutes: number; bedtime: string; wake: string }, today: string, days = 30): SleepGoalProgress {
+  const from = addDays(today, -(days - 1)), prevFrom = addDays(from, -days)
+  const win = nights.filter((n) => n.date >= from && n.date <= today)
+  const asleep = win.filter((n) => n.minutes != null)
+  const bed = nightHours(goals.bedtime), wake = nightHours(goals.wake)
+  const starts = win.filter((n) => n.start), ends = win.filter((n) => n.end)
+  let streak = 0
+  for (let d = today; d >= from; d = addDays(d, -1)) {
+    const n = nights.find((x) => x.date === d)
+    if (!n || n.minutes == null) {
+      if (d === today) continue // last night's sleep may not be in yet
+      break
+    }
+    if (n.minutes < goals.minutes) break
+    streak++
+  }
+  const prev = nights.filter((n) => n.date >= prevFrom && n.date < from && n.minutes != null)
+  return {
+    nights: asleep.length,
+    atGoal: asleep.filter((n) => n.minutes! >= goals.minutes).length,
+    bedNights: starts.length,
+    bedOnTime: starts.filter((n) => nightHours(n.start!) <= bed + SLACK).length,
+    wakeNights: ends.length,
+    wakeOnTime: ends.filter((n) => Math.abs(nightHours(n.end!) - wake) <= SLACK).length,
+    streak,
+    previousAtGoal: prev.length ? prev.filter((n) => n.minutes! >= goals.minutes).length : null,
+    previousNights: prev.length
+  }
+}

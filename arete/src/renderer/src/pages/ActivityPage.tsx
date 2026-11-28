@@ -10,7 +10,8 @@ import { useWide } from '../useWide'
 
 const RANGE_DAYS = 90
 
-export function ActivityPage() {
+/** 0.22 The activity log: log a session and the last 90 days' history (it was the Activity page). Training → Log. */
+export function ActivityLog() {
   const today = toLocalDate(new Date())
   const from = addDays(today, -(RANGE_DAYS - 1))
   const list = useQuery({ queryKey: keys.activities(from, today), queryFn: () => api.listActivities(from, today) })
@@ -19,37 +20,16 @@ export function ActivityPage() {
   const activities = list.data ?? []
   const shown = filter === 'all' ? activities : activities.filter((a) => a.kind === filter)
   const byDate = useMemo(() => groupByDate(shown), [shown])
-  const rows = activities.filter((a) => a.kind === 'row' && a.detail.paceSecPer500)
-  const wide = useWide()
 
   return (
-    <div className="page">
-      <header className="page-header">
-        <div>
-          <h1>Activity</h1>
-          <p className="subtle">Last {RANGE_DAYS} days</p>
-        </div>
-      </header>
-
-      <div className="two-col">
-        <div className="col">
-          <section className="card">
-            <h2>Log an activity</h2>
-            <AddActivityForm defaultDate={today} />
-          </section>
-
-          {rows.length > 1 && (
-            <section className="card">
-              <h2>Rowing pace</h2>
-              <p className="subtle small">Average split per session. Lower is faster.</p>
-              <PaceChart rows={rows} height={wide ? 460 : 240} />
-            </section>
-          )}
-        </div>
-
-      <section className="card col">
+    <>
+      <section className="card">
+        <h2>Log an activity</h2>
+        <AddActivityForm defaultDate={today} />
+      </section>
+      <section className="card">
         <div className="card-header">
-          <h2>History</h2>
+          <h2>History, last {RANGE_DAYS} days</h2>
           <select value={filter} onChange={(e) => setFilter(e.target.value as ActivityKind | 'all')}>
             <option value="all">All types</option>
             {ACTIVITY_KINDS.map((k) => (
@@ -70,8 +50,24 @@ export function ActivityPage() {
           </div>
         ))}
       </section>
-      </div>
-    </div>
+    </>
+  )
+}
+
+/** Rowing split per session, the last 90 days. Training → Cardio. */
+export function RowingPaceCard() {
+  const today = toLocalDate(new Date())
+  const from = addDays(today, -(RANGE_DAYS - 1))
+  const list = useQuery({ queryKey: keys.activities(from, today), queryFn: () => api.listActivities(from, today) })
+  const rows = (list.data ?? []).filter((a) => a.kind === 'row' && a.detail.paceSecPer500)
+  const wide = useWide()
+  if (rows.length < 2) return null
+  return (
+    <section className="card">
+      <h2>Rowing pace, last {RANGE_DAYS} days</h2>
+      <p className="subtle small">Average split per session. Lower is faster.</p>
+      <PaceChart rows={rows} height={wide ? 460 : 240} />
+    </section>
   )
 }
 

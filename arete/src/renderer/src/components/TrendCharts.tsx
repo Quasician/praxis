@@ -226,8 +226,6 @@ export function ClockChart({
     const color = which === 'start' ? chartTheme.primary : chartTheme.accent
     return {
       ...baseOption(chartTheme),
-      // Drawn without animation: animated, the dots and the goal line never finished drawing.
-      animation: false,
       grid: { left: 56, right: 8, top: 10, bottom: 24 },
       tooltip: {
         ...(baseOption(chartTheme).tooltip as object),
@@ -240,9 +238,8 @@ export function ClockChart({
       xAxis: { type: 'time', axisLine: { lineStyle: { color: chartTheme.grid } } },
       yAxis: {
         type: 'value',
-        // Plain numbers, not functions: with functions here the dots and goal line never finished drawing.
-        min: Math.min(frame[0], g, ...points.map((p) => Math.floor(p[1]))),
-        max: Math.max(frame[1], g, ...points.map((p) => Math.ceil(p[1]))),
+        min: (v: { min: number }) => Math.min(frame[0], g, Math.floor(v.min)),
+        max: (v: { max: number }) => Math.max(frame[1], g, Math.ceil(v.max)),
         interval: 1,
         axisLabel: { formatter: (v: number) => clockText(v) },
         splitLine: { lineStyle: { color: chartTheme.grid } }

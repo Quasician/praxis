@@ -6,6 +6,8 @@ import { api, errorText, keys, useInvalidate, useSettings } from '../api'
 import { formatWeight, longDate, timeAgo, weightFromKg, weightToKg } from '../format'
 import { TREND_DAYS, WeightChart } from '../components/TrendCharts'
 import { useWide } from '../useWide'
+import { EnergyCard, WEEKS } from './ProgressPage'
+import { WeightGoalCard } from './SettingsPage'
 
 const RANGES = [
   { label: '3 months', days: 91 },
@@ -13,7 +15,8 @@ const RANGES = [
   { label: 'All', days: null }
 ] as const
 
-export function WeightPage() {
+/** 0.22 Body: weight, its goal, and calories against weight (it was the Weight page; the rest came from Progress and Settings). */
+export function BodyPage() {
   const today = toLocalDate(new Date())
   const [rangeIndex, setRangeIndex] = useState(0)
   const range = RANGES[rangeIndex]
@@ -33,12 +36,15 @@ export function WeightPage() {
   const weekAgo = fullTrend.trend.findLast((p) => p.date <= addDays(today, -7))
   const change = latest && weekAgo ? latest.value - weekAgo.value : null
   const wide = useWide()
+  // Calories against weight needs the meals of the weeks it charts.
+  const mealsFrom = addDays(today, -7 * WEEKS - 21)
+  const meals = useQuery({ queryKey: ['meals', 'range', mealsFrom, today], queryFn: () => api.listMealsRange(mealsFrom, today) })
 
   return (
     <div className="page">
       <header className="page-header">
         <div>
-          <h1>Weight</h1>
+          <h1>Body</h1>
           <p className="subtle">
             The line is a {TREND_DAYS}-day average of morning weigh-ins, the most consistent reading of the day. Days
             with only an evening reading use it minus your usual evening gain.
@@ -80,9 +86,11 @@ export function WeightPage() {
               <WeightChart entries={entries} daily={daily} trend={trend} units={units} height={wide ? 620 : 300} goal={settings.data?.weightGoal} today={toLocalDate(new Date())} />
             </section>
           )}
+          {settings.data && <EnergyCard meals={meals.data ?? []} weights={all.data ?? []} settings={settings.data} today={today} />}
         </div>
 
         <div className="col">
+          {settings.data && <WeightGoalCard settings={settings.data} />}
           <WithingsImportCard connected={!!settings.data?.secrets.withingsToken} lastSync={settings.data?.lastSync.withings} />
 
           <details className="card">

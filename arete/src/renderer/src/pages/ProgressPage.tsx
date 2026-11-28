@@ -1,7 +1,6 @@
 import { goalLabelStyle } from '../components/TrendCharts'
 import { useMemo, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { addDays, formatDuration, morningTrend, toLocalDate, weekStartOf } from '@shared/logic'
+import { addDays, formatDuration, morningTrend, weekStartOf } from '@shared/logic'
 import {
   GUIDELINE_MAX,
   GUIDELINE_MIN,
@@ -17,7 +16,7 @@ import type { Activity, Meal, PublicSettings, WeightEntry } from '@shared/types'
 import { recentSleep, weeklySleep, type SleepWeek } from '@shared/sleep'
 import { hm, type Night } from '@shared/readiness'
 import { MIN_LOGGED_DAYS, MIN_MEALS_PER_DAY, WINDOW_DAYS, balanceAt, balanceSeries, loggedDays } from '@shared/energy'
-import { api, errorText, keys, useSettings } from '../api'
+
 import { useUi } from '../store'
 import { longDate, monthDay, weightFromKg } from '../format'
 import { Chart, baseOption } from '../components/Chart'
@@ -25,54 +24,13 @@ import { useChartPalette } from '../theme'
 import { TREND_DAYS } from '../components/TrendCharts'
 import { useWide } from '../useWide'
 
-const WEEKS = 16
-const ALL = '1900-01-01'
-
-export function ProgressPage() {
-  const today = toLocalDate(new Date())
-  const settings = useSettings().data
-  const activities = useQuery({ queryKey: keys.activities(ALL, today), queryFn: () => api.listActivities(ALL, today) })
-  const weights = useQuery({ queryKey: keys.weights(ALL, today), queryFn: () => api.listWeights(ALL, today) })
-  const mealsFrom = addDays(today, -7 * WEEKS - 21)
-  const meals = useQuery({
-    queryKey: ['meals', 'range', mealsFrom, today],
-    queryFn: () => api.listMealsRange(mealsFrom, today)
-  })
-
-  const nightsFrom = addDays(weekStartOf(today), -7 * (WEEKS - 1))
-  const nights = useQuery({ queryKey: keys.nights(nightsFrom, today), queryFn: () => api.listNights(nightsFrom, today) })
-
-  if (!settings) return <div className="page" />
-  const error = activities.error ?? weights.error ?? meals.error ?? nights.error
-
-  return (
-    <div className="page">
-      <header className="page-header">
-        <div>
-          <h1>Progress</h1>
-          <p className="subtle">Training volume, strength, aerobic fitness and sleep over time.</p>
-        </div>
-      </header>
-      {error && <p className="error">{errorText(error)}</p>}
-      <div className="two-col">
-        <div className="col">
-          <MinutesCard activities={activities.data ?? []} settings={settings} today={today} />
-          <StrengthCard activities={activities.data ?? []} settings={settings} />
-        </div>
-        <div className="col">
-          <EnergyCard meals={meals.data ?? []} weights={weights.data ?? []} settings={settings} today={today} />
-          <AerobicCard activities={activities.data ?? []} weights={weights.data ?? []} settings={settings} />
-        </div>
-      </div>
-      <SleepCard nights={nights.data ?? []} settings={settings} today={today} />
-    </div>
-  )
-}
+/** Weeks shown on the weekly charts. */
+export const WEEKS = 16
 
 // ---------- weekly active minutes ----------
 
-function MinutesCard({ activities, settings, today }: { activities: Activity[]; settings: PublicSettings; today: string }) {
-  const setPage = useUi((s) => s.setPage)
+export function MinutesCard({ activities, settings, today }: { activities: Activity[]; settings: PublicSettings; today: string }) {
+  const openTraining = useUi((s) => s.openTraining)
   const wide = useWide()
   const chartTheme = useChartPalette()
   const weeks = useMemo(
@@ -147,15 +105,15 @@ function MinutesCard({ activities, settings, today }: { activities: Activity[]; 
       <h2>Active minutes per week</h2>
       <p className="subtle small">
         The green band is the U.S. guideline of 150–300 minutes of moderate activity a week; the dashed green line is your
-        own goal ({settings.activeMinutesGoal} a week, set in Settings). Hevy sessions count their whole length, rests included.
+        own goal ({settings.activeMinutesGoal} a week, set below). Hevy sessions count their whole length, rests included.
       </p>
       <Chart option={option} height={wide ? 360 : 280} />
       {uncounted > 0 && (
         <p className="subtle small">
           {uncounted} session{uncounted === 1 ? '' : 's'} in this period had no length, so {uncounted === 1 ? "it isn't" : "they aren't"}{' '}
-          counted. Set typical session lengths in{' '}
-          <button className="link" onClick={() => setPage('settings')}>
-            Settings
+          counted. Set typical session lengths under{' '}
+          <button className="link" onClick={() => openTraining('plan')}>
+            Training → Plan
           </button>{' '}
           to fill them in.
         </p>
@@ -166,7 +124,7 @@ function MinutesCard({ activities, settings, today }: { activities: Activity[]; 
 
 // ---------- strength ----------
 
-function StrengthCard({ activities, settings }: { activities: Activity[]; settings: PublicSettings }) {
+export function StrengthCard({ activities, settings }: { activities: Activity[]; settings: PublicSettings }) {
   const histories = useMemo(() => liftHistories(activities), [activities])
   const [picked, setPicked] = useState<string | null>(null)
   const wide = useWide()
@@ -263,7 +221,7 @@ function LiftStats({ lift, units }: { lift: LiftHistory; units: PublicSettings['
 
 // ---------- calories vs. weight ----------
 
-function EnergyCard({
+export function EnergyCard({
   meals,
   weights,
   settings,
@@ -354,7 +312,7 @@ function EnergyCard({
 
 // ---------- aerobic fitness ----------
 
-function AerobicCard({
+export function AerobicCard({
   activities,
   weights,
   settings
@@ -571,7 +529,7 @@ function SleepChart({
   return <Chart option={option} height={220} />
 }
 
-function SleepCard({ nights, settings, today }: { nights: Night[]; settings: PublicSettings; today: string }) {
+export function SleepCard({ nights, settings, today }: { nights: Night[]; settings: PublicSettings; today: string }) {
   const setPage = useUi((s) => s.setPage)
   const weeks = useMemo(() => weeklySleep(nights, WEEKS, today), [nights, today])
   const recent = useMemo(() => recentSleep(nights, today), [nights, today])

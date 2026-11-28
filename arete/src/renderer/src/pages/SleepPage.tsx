@@ -3,11 +3,14 @@
 // whether hard training days change your sleep.
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { addDays, toLocalDate } from '@shared/logic'
+import { addDays, toLocalDate, weekStartOf } from '@shared/logic'
 import { hm, readiness, type Night } from '@shared/readiness'
 import { clockText, nightHours } from '@shared/targets'
-import { afterTraining, byBedtimeDay, sleepSummary } from '@shared/sleepStats'
-import { api, keys, useSettings } from '../api'
+import { afterTraining, byBedtimeDay, sleepGoalProgress, sleepSummary } from '@shared/sleepStats'
+import { BEDTIMES, SLEEP_CHOICES, WAKE_TIMES } from '../goalChoices'
+import { SleepCard } from './ProgressPage'
+import type { PublicSettings } from '@shared/types'
+import { api, keys, useSettings, useUpdateSettings } from '../api'
 import { ClockChart, HrvChart, SleepNightsChart } from '../components/TrendCharts'
 import { useUi } from '../store'
 
@@ -63,7 +66,10 @@ export function SleepPage() {
       <header className="page-header">
         <div>
           <h1>Sleep</h1>
-          <p className="subtle">From your Garmin watch. Each night is shown under the morning it ends.</p>
+          <p className="subtle">
+            From your Garmin watch. Each night is shown under the morning it ends. Goals: {hm(goal)} a night, asleep by {clockText(nightHours(bedGoal))}, up at {clockText(nightHours(wakeGoal))}.{' '}
+            <button className="link-button" onClick={() => document.getElementById('sleep-goals')?.scrollIntoView({ behavior: 'smooth' })}>Change</button>
+          </p>
         </div>
         <div className="segmented">
           {RANGES.map((r, i) => (
@@ -89,6 +95,8 @@ export function SleepPage() {
           {todayCall.hasSleep && <p className="subtle small">{todayCall.why} Praxis opens the morning on this.</p>}
         </section>
       )}
+
+      {settings && <SleepGoalsCard settings={settings} today={today} />}
 
       <div className="stats sleep-stats">
         <Stat value={sum.avgMinutes == null ? '–' : hm(sum.avgMinutes)} label={`a night, ${sum.nights} night${sum.nights === 1 ? '' : 's'}`} />
@@ -150,6 +158,8 @@ export function SleepPage() {
         </section>
       </div>
 
+      {settings && <SleepWeeks settings={settings} today={today} />}
+
       <section className="card">
         <h2>Night by night</h2>
         <table className="table nights">
@@ -187,4 +197,102 @@ function Stat({ value, label }: { value: string; label: string }) {
       <div className="stat-label">{label}</div>
     </div>
   )
+}
+
+/**
+ * 0.22 Sleep goals: set here (they used to be in Settings), with how the last 30 nights went against each, from Garmin.
+ * The charts on this page and on Week draw the same goals as dashed lines.
+ */
+function SleepGoalsCard({ settings, today }: { settings: PublicSettings; today: string }) {
+  const update = useUpdateSettings()
+  const from = addDays(today, -59)
+  const nights = useQuery({ queryKey: keys.nights(from, today), queryFn: () => api.listNights(from, today) }).data ?? []
+  const p = useMemo(
+    () => sleepGoalProgress(nights, { minutes: settings.sleepGoalMinutes, bedtime: settings.bedtimeGoal, wake: settings.wakeGoal }, today),
+    [nights, settings.sleepGoalMinutes, settings.bedtimeGoal, settings.wakeGoal, today]
+  )
+  const hasSleep = p.nights > 0
+  const rows = [
+    {
+      id: 'sleep-goal-minutes',
+      label: 'Sleep',
+      control: (
+        <select className="goal-select" value={settings.sleepGoalMinutes} onChange={(e) => update.mutate({ sleepGoalMinutes: Number(e.target.value) })}>
+          {SLEEP_CHOICES.map((m) => (
+            <option key={m} value={m}>{hm(m)} a night</option>
+          ))}
+        </select>
+      ),
+      done: p.atGoal,
+      of: p.nights,
+      what: 'nights at it'
+    },
+    {
+      id: 'sleep-goal-bedtime',
+      label: 'Asleep by',
+      control: (
+        <select className="goal-select" value={settings.bedtimeGoal} onChange={(e) => update.mutate({ bedtimeGoal: e.target.value })}>
+          {BEDTIMES.map((t) => (
+            <option key={t} value={t}>{clockText(nightHours(t))}</option>
+          ))}
+        </select>
+      ),
+      done: p.bedOnTime,
+      of: p.bedNights,
+      what: 'nights asleep within 30 min of it'
+    },
+    {
+      id: 'sleep-goal-wake',
+      label: 'Up at',
+      control: (
+        <select className="goal-select" value={settings.wakeGoal} onChange={(e) => update.mutate({ wakeGoal: e.target.value })}>
+          {WAKE_TIMES.map((t) => (
+            <option key={t} value={t}>{clockText(nightHours(t))}</option>
+          ))}
+        </select>
+      ),
+      done: p.wakeOnTime,
+      of: p.wakeNights,
+      what: 'mornings within 30 min of it'
+    }
+  ]
+  const then = p.previousAtGoal != null && p.previousNights >= 7 ? Math.round((p.previousAtGoal / p.previousNights) * 100) : null
+  const now = p.nights ? Math.round((p.atGoal / p.nights) * 100) : null
+  return (
+    <section className="card sleep-goals" id="sleep-goals">
+      <h2>Your sleep goals</h2>
+      <p className="subtle small">
+        {hasSleep
+          ? `The last 30 nights from Garmin.${p.streak > 1 ? ` ${p.streak} nights in a row at your sleep goal.` : ''}${now != null && then != null ? ` ${now}% of nights at your goal, ${now > then ? 'up from' : now < then ? 'down from' : 'the same as'} ${then}% the 30 before.` : ''}`
+          : 'Connect Garmin in Settings to see how your nights measure up.'}
+      </p>
+      <ul className="sleep-goal-list">
+        {rows.map((r) => (
+          <li key={r.id} id={r.id}>
+            <span className="sleep-goal-label">{r.label}</span>
+            {r.control}
+            {hasSleep && r.of > 0 ? (
+              <span className="sleep-goal-progress">
+                <span className="sleep-goal-track">
+                  <span className="sleep-goal-fill" style={{ width: `${(r.done / r.of) * 100}%` }} />
+                </span>
+                <span className="subtle small">
+                  {r.done} of {r.of} {r.what}
+                </span>
+              </span>
+            ) : (
+              <span />
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+/** Week by week, the last 16 weeks (it was on Progress). */
+function SleepWeeks({ settings, today }: { settings: PublicSettings; today: string }) {
+  const from = addDays(weekStartOf(today), -7 * 15)
+  const nights = useQuery({ queryKey: keys.nights(from, today), queryFn: () => api.listNights(from, today) }).data ?? []
+  return <SleepCard nights={nights} settings={settings} today={today} />
 }

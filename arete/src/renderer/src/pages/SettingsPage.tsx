@@ -1,8 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { KG_PER_LB, toLocalDate } from '@shared/logic'
-import { clockText, nightHours, weeklyPaceKg } from '@shared/targets'
-import { hm } from '@shared/readiness'
+import { weeklyPaceKg } from '@shared/targets'
 import {
   TRAINING_KINDS,
   KIND_LABELS,
@@ -62,15 +61,12 @@ export function SettingsPage() {
       <div className="two-col">
         <div className="col">
           <KeysCard settings={settings.data} />
-          <ProgramCard program={settings.data.program} />
+        </div>
+        <div className="col">
           <FitnessCard settings={settings.data} />
           <LightingCard settings={settings.data} />
           <AppCard settings={settings.data} />
-        </div>
-        <div className="col">
-          <GoalsCard settings={settings.data} />
-          <PlanCard plan={settings.data.plan} />
-          <TypicalMinutesCard settings={settings.data} />
+          <p className="subtle small">Goals, your weekly plan, the training program and typical session lengths now live with what they're about: Training, Body and Sleep.</p>
         </div>
       </div>
     </div>
@@ -421,7 +417,7 @@ function KeyRow({
   )
 }
 
-function PlanCard({ plan }: { plan: WeeklyPlan }) {
+export function PlanCard({ plan }: { plan: WeeklyPlan }) {
   const update = useUpdateSettings()
   const [draft, setDraft] = useState<WeeklyPlan>(plan)
   useEffect(() => setDraft(plan), [plan])
@@ -477,7 +473,7 @@ function PlanCard({ plan }: { plan: WeeklyPlan }) {
   )
 }
 
-function ProgramCard({ program }: { program: TrainingProgram | null }) {
+export function ProgramCard({ program }: { program: TrainingProgram | null }) {
   const update = useUpdateSettings()
   const [name, setName] = useState(program?.name ?? '')
   const [start, setStart] = useState(program?.start ?? toLocalDate(new Date()))
@@ -572,7 +568,7 @@ function FitnessCard({ settings }: { settings: PublicSettings }) {
   )
 }
 
-function TypicalMinutesCard({ settings }: { settings: PublicSettings }) {
+export function TypicalMinutesCard({ settings }: { settings: PublicSettings }) {
   const update = useUpdateSettings()
   const [draft, setDraft] = useState<Record<string, string>>(() =>
     Object.fromEntries(TRAINING_KINDS.map((k) => [k, settings.typicalMinutes[k] ? String(settings.typicalMinutes[k]) : '']))
@@ -761,24 +757,41 @@ export function describeUpdate(status: UpdateStatus | undefined): string {
 }
 
 // Sleep goals from 5 to 11 hours, in quarter hours; bedtimes and wake times in quarter hours across the night.
-const SLEEP_CHOICES = Array.from({ length: 25 }, (_, i) => 300 + i * 15)
-const quarterHours = (fromHour: number, count: number) =>
-  Array.from({ length: count }, (_, i) => {
-    const total = (fromHour * 60 + i * 15) % 1440
-    return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
-  })
-const BEDTIMES = quarterHours(20, 21) // 8 pm to 1 am
-const WAKE_TIMES = quarterHours(4, 21) // 4 am to 9 am
 
 /** Where you should be: each goal draws a dashed line on its chart. */
-function GoalsCard({ settings }: { settings: PublicSettings }) {
+/** 0.22: the weekly active-minutes goal, on Training (it used to be in Settings). */
+export function ActiveGoalCard({ settings }: { settings: PublicSettings }) {
+  const update = useUpdateSettings()
+  const [active, setActive] = useState(String(settings.activeMinutesGoal))
+  const activeNumber = Number(active)
+  return (
+    <section className="card">
+      <h2>Active minutes goal</h2>
+      <div className="inline-form">
+        <input type="number" min="30" max="2000" step="10" value={active} onChange={(e) => setActive(e.target.value)} />
+        <span className="subtle small">minutes a week</span>
+        <button
+          className="button"
+          disabled={!Number.isInteger(activeNumber) || activeNumber < 30 || activeNumber > 2000 || activeNumber === settings.activeMinutesGoal || update.isPending}
+          onClick={() => update.mutate({ activeMinutesGoal: activeNumber })}
+        >
+          Save
+        </button>
+      </div>
+      <p className="subtle small">Drawn as the dashed line on the weekly chart above. The guideline is 150 to 300; more helps with fat loss.</p>
+      {update.error && <p className="error small">{errorText(update.error)}</p>}
+    </section>
+  )
+}
+
+/** 0.22: the weight goal, on Body (it used to be in Settings). */
+export function WeightGoalCard({ settings }: { settings: PublicSettings }) {
   const update = useUpdateSettings()
   const lb = settings.units === 'lb'
   const show = (kg: number) => (lb ? kg / KG_PER_LB : kg).toFixed(1)
   const goal = settings.weightGoal
   const [target, setTarget] = useState(goal ? show(goal.targetKg) : '')
   const [by, setBy] = useState(goal?.by ?? '')
-  const [active, setActive] = useState(String(settings.activeMinutesGoal))
   useEffect(() => setTarget(goal ? show(goal.targetKg) : ''), [goal?.targetKg, settings.units])
   function saveWeight(e: FormEvent) {
     e.preventDefault()
@@ -789,62 +802,25 @@ function GoalsCard({ settings }: { settings: PublicSettings }) {
   const pace = goal ? weeklyPaceKg(goal) : null
   const unit = lb ? 'lb' : 'kg'
   const day = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-  const activeNumber = Number(active)
   return (
     <section className="card">
-      <h2>Goals</h2>
-      <p className="subtle small">Each goal draws a dashed green line on its chart, so you can see where you should be.</p>
-      <div className="settings-grid">
-        <span>Sleep</span>
-        <select className="goal-select" value={settings.sleepGoalMinutes} onChange={(e) => update.mutate({ sleepGoalMinutes: Number(e.target.value) })}>
-          {SLEEP_CHOICES.map((m) => (
-            <option key={m} value={m}>{hm(m)} a night</option>
-          ))}
-        </select>
-        <span>Fall asleep by</span>
-        <select className="goal-select" value={settings.bedtimeGoal} onChange={(e) => update.mutate({ bedtimeGoal: e.target.value })}>
-          {BEDTIMES.map((t) => (
-            <option key={t} value={t}>{clockText(nightHours(t))}</option>
-          ))}
-        </select>
-        <span>Wake up at</span>
-        <select className="goal-select" value={settings.wakeGoal} onChange={(e) => update.mutate({ wakeGoal: e.target.value })}>
-          {WAKE_TIMES.map((t) => (
-            <option key={t} value={t}>{clockText(nightHours(t))}</option>
-          ))}
-        </select>
-        <span>Active minutes</span>
-        <div className="inline-form">
-          <input type="number" min="30" max="2000" step="10" value={active} onChange={(e) => setActive(e.target.value)} />
-          <span className="subtle small">a week</span>
-          <button
-            className="button"
-            disabled={!Number.isInteger(activeNumber) || activeNumber < 30 || activeNumber > 2000 || activeNumber === settings.activeMinutesGoal || update.isPending}
-            onClick={() => update.mutate({ activeMinutesGoal: activeNumber })}
-          >
-            Save
+      <h2>Weight goal</h2>
+      <form className="inline-form" onSubmit={saveWeight}>
+        <input type="number" step="0.1" placeholder={unit} value={target} onChange={(e) => setTarget(e.target.value)} />
+        <span className="subtle small">{unit} by</span>
+        <input type="date" min={toLocalDate(new Date())} value={by} onChange={(e) => setBy(e.target.value)} />
+        <button className="button" disabled={!Number(target) || !by || update.isPending}>Save</button>
+        {goal && (
+          <button type="button" className="button ghost" onClick={() => update.mutate({ weightGoal: null })}>
+            Clear
           </button>
-        </div>
-        <span>Weight</span>
-        <div>
-          <form className="inline-form" onSubmit={saveWeight}>
-            <input type="number" step="0.1" placeholder={unit} value={target} onChange={(e) => setTarget(e.target.value)} />
-            <span className="subtle small">{unit} by</span>
-            <input type="date" min={toLocalDate(new Date())} value={by} onChange={(e) => setBy(e.target.value)} />
-            <button className="button" disabled={!Number(target) || !by || update.isPending}>Save</button>
-            {goal && (
-              <button type="button" className="button ghost" onClick={() => update.mutate({ weightGoal: null })}>
-                Clear
-              </button>
-            )}
-          </form>
-          <p className="subtle small">
-            {goal && pace != null
-              ? `The line runs from ${show(goal.startKg)} ${unit} on ${day(goal.startDate)} to ${show(goal.targetKg)} ${unit} on ${day(goal.by)}: about ${show(Math.abs(pace))} ${unit} a week.`
-              : 'The line starts from your current trend weight, today.'}
-          </p>
-        </div>
-      </div>
+        )}
+      </form>
+      <p className="subtle small">
+        {goal && pace != null
+          ? `The dashed line runs from ${show(goal.startKg)} ${unit} on ${day(goal.startDate)} to ${show(goal.targetKg)} ${unit} on ${day(goal.by)}: about ${show(Math.abs(pace))} ${unit} a week.`
+          : 'The dashed line starts from your current trend weight, today.'}
+      </p>
       {update.error && <p className="error small">{errorText(update.error)}</p>}
     </section>
   )

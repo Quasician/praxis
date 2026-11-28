@@ -34,3 +34,21 @@ test('after training: nights after a hard day against the rest', () => {
   assert.deepEqual(r.hard, { nights: 1, avgMinutes: 460, avgHrv: 44 })
   assert.deepEqual(r.other, { nights: 1, avgMinutes: 400, avgHrv: 50 })
 })
+
+test('0.22 sleep goals: nights at goal, on time to bed and up, the streak, and the month before', async () => {
+  const { sleepGoalProgress } = await import('../src/shared/sleepStats.ts')
+  const nights = [
+    n('2026-10-20', 470), n('2026-10-21', 400),                                   // the 30 before
+    n('2026-11-24', 460, { start: '22:50', end: '06:20' }),                        // goal, on time, on time
+    n('2026-11-25', 400, { start: '23:20', end: '06:50' }),                        // short, late, late
+    n('2026-11-26', 455, { start: '22:10', end: '05:50' }),
+    n('2026-11-27', 470, { start: '00:05', end: '07:55' }),                        // goal, late to bed, late up
+  ]
+  const p = sleepGoalProgress(nights, { minutes: 450, bedtime: '22:30', wake: '06:15' }, '2026-11-28')
+  assert.equal(p.nights, 4)
+  assert.equal(p.atGoal, 3)
+  assert.equal(p.bedOnTime, 2)
+  assert.equal(p.wakeOnTime, 2)
+  assert.equal(p.streak, 2, "Nov 28 isn't in yet, so the streak runs from Nov 27 back")
+  assert.equal(p.previousAtGoal, 1)
+})
