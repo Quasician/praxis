@@ -91,6 +91,7 @@ export interface PlannerSettings {
   seam?: number;               // extra minutes between blocks when the context changes
   peakWeekday?: string;        // "15:30-18:00": deep work goes here on work days ("" to leave it to what Praxis learns)
   peakWeekend?: string;        // "08:30-12:00": the same on days off
+  phoneMirror?: boolean;       // 5.5: contexts as @ctx- labels and where-you-left-off notes as comments in Todoist (default on)
   dayLimit?: number;           // 5.5: minutes of tasks a day can hold before Praxis offers to spread the extras (0: off)
 }
 

@@ -144,7 +144,7 @@ try {
     const id = (await fake.tasks()).find((t) => t.content === "Stand-up notes").id;
     await waitFor(() => fake.sent.some((c) => c.type === "item_update" && c.args?.id === id && c.args?.due?.date?.includes("T10:15")), "the move sent to Todoist");
     await page.click("#cmd-undo"); await tick(1500);
-    await waitFor(() => fake.sent.filter((c) => c.type === "item_update" && c.args?.id === id).at(-1)?.args?.due?.date?.includes("T09:45"), "the undo sent to Todoist");
+    await waitFor(() => fake.sent.filter((c) => c.type === "item_update" && c.args?.id === id && c.args?.due).at(-1)?.args?.due?.date?.includes("T09:45"), "the undo sent to Todoist");
     await page.keyboard.press("Escape"); await tick(300);
     await cmd("push stand-up 30 min"); await page.keyboard.press("Escape");
     await waitFor(async () => { await tick(1000); return (await page.locator(`#timeline .ghost-block[data-id="${id}"]`).count()) === 1; }, "a ghost where the moved block was", 20000);
@@ -324,7 +324,7 @@ try {
     await page.click("#mc-commit"); await tick(3000);
     await waitFor(async () => (await config()).history?.[today]?.committedAt, "today's commitment in the settings");
     if (!fake.sent.some((c) => c.type === "item_update" && c.args?.due?.date?.startsWith(today))) throw new Error("no block was sent to Todoist");
-    if (fake.sent.some((c) => c.type === "item_update" && c.args?.id === gone)) throw new Error("the commit rescheduled a task finished meanwhile");
+    if (fake.sent.some((c) => c.type === "item_update" && c.args?.id === gone && c.args?.due)) throw new Error("the commit rescheduled a task finished meanwhile");
   });
   await check("the weekly review sets a stalled project down", async () => {
     await page.click("#menu-btn"); await page.click("#review-btn"); await tick(2000);
@@ -386,6 +386,10 @@ try {
     if (!fits) throw new Error("the strip's card is cut off at the bottom");
     if (SHOTS) await strip.screenshot({ path: path.join(SHOTS, "strip-card.png") });
     await strip.close();
+  });
+  await check("today's tasks carry their context to Todoist as a label, for the phone (5.5)", async () => {
+    await waitFor(() => fake.sent.some((c) => c.type === "item_update" && (c.args?.labels || []).some((l) => /^ctx-[a-z]+$/.test(l))), "a @ctx- label sent to Todoist");
+    if (fake.sent.some((c) => c.type === "item_update" && c.args?.labels && c.args?.due)) throw new Error("a label change also moved a task");
   });
   await check("diagnostics gather nothing private", async () => {
     const d = await (await fetch(`${BASE}/api/diagnostics`, { headers: { "X-Planner": "1" } })).json();

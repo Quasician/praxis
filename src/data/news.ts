@@ -4,6 +4,14 @@
 export interface News { v: string; title: string; lines: string[] }
 
 export const NEWS: News[] = [
+  { v: "5.6.0", title: "A lighter, steadier week", lines: [
+    "A day holds about five hours of tasks (see Planner settings). Past that, one card offers to spread the extras; repeats and deadlines stay.",
+    "A one-off task that keeps getting moved gets one question: do it today, make it smaller, put it on Someday, or call it done.",
+    "One weekly review: it now shows your Arete habits, and repeating tasks that keep landing on one day, with a button to spread them.",
+    "Settings → Connections shows whether Todoist, calendars, weather, Claude and Arete's syncs work. Anything broken shows in the top bar.",
+    "For your phone: today's tasks get their context as a @ctx- label in Todoist, and where you left off is added as a comment.",
+    "Settings → Connections also lists what you use, so features you never open can go. Saves only send what changed.",
+  ] },
   { v: "5.5.0", title: "Mornings that know how you slept", lines: [
     "With Garmin connected in Arete, the morning commit opens on Full or Low from last night's sleep, your HRV and yesterday's training.",
     "A line under \"How's today?\" says why. Pick another and yours stands.",

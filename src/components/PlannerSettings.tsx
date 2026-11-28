@@ -52,6 +52,7 @@ export function PlannerBody() {
       <p className="dialog-sub">“Plan my day” fills your free time with today's tasks, hardest first. Tag tasks in Todoist with <b>@deep</b> (needs willpower) or <b>@light</b> (easy). Everything else counts as medium; priority breaks ties.</p>
 
       <label className="switch-row"><input type="checkbox" name="auto" checked={s.auto} onChange={(e) => set("auto", e.target.checked)} /> <span>Propose a plan automatically the first time I open Praxis each day</span></label>
+      <label className="switch-row"><input type="checkbox" name="phoneMirror" id="ps-phone-mirror" checked={s.phoneMirror !== false} onChange={(e) => set("phoneMirror", e.target.checked)} /> <span>Show contexts and where I left off in Todoist, for my phone (as @ctx- labels and comments)</span></label>
       <label className="switch-row"><input type="checkbox" name="morningCommit" checked={s.morningCommit} onChange={(e) => set("morningCommit", e.target.checked)} /> <span>Start each day with a one-minute commit (pick today's {s.commitCount})</span></label>
       <label className="switch-row"><input type="checkbox" name="adaptive" checked={s.adaptive} onChange={(e) => set("adaptive", e.target.checked)} /> <span>Make plans lighter or fuller based on how much I finished last week</span></label>
       <label className="switch-row"><input type="checkbox" name="learn" checked={s.learn} onChange={(e) => set("learn", e.target.checked)} /> <span>Learn from my history: Deep work in my best hours, durations from how long things really take</span></label>

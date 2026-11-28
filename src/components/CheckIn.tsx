@@ -1,6 +1,7 @@
 // 4.6 Better actuals, 5.0 in one card: when planned blocks have ended, one card asks how each went (done, partly, didn't
 // happen) and how long it took. Done ticks it off in Todoist; partly and didn't-happen leave it open. Several blocks that
 // ended while you were away are asked about together, not one card after another.
+import { mirrorResume } from "../data/mirror";
 import { useState } from "react";
 import { create } from "zustand";
 import { fmtDuration, fmtTime } from "../lib/dates";
@@ -49,7 +50,7 @@ export function CheckInCard({ more = 0 }: { more?: number }) {
     if (o === "done") await updateConfigFresh((c) => (c.resume?.[b.id] ? withResume(c, b.id, null) : c));
     setAsking((x) => ({ ...x, [b.id]: { b, o } }));
   });
-  const note = (b: EndedBlock, text: string) => run(b.id, () => updateConfigFresh((c) => withResume(c, b.id, text)));
+  const note = (b: EndedBlock, text: string) => run(b.id, () => { mirrorResume(b.id, text); return updateConfigFresh((c) => withResume(c, b.id, text)); });
   const length = (b: EndedBlock, min: number | undefined) => run(b.id, async () => {
     const a = asking[b.id];
     if (min != null && a) await answerBlock(b, a.o, min, cfg, false);

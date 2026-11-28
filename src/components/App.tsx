@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { useMirrorContexts } from "../data/mirror";
 import { watchUsage } from "../data/usage";
 import { ApiError } from "../lib/api";
 import { minOfDay, toMin, ymd } from "../lib/dates";
@@ -62,6 +63,7 @@ export function App() {
 let pendingStarted = false;
 function Shell() {
   if (!pendingStarted) { pendingStarted = true; startPending(); watchUsage(); }
+  useMirrorContexts();
   const view = useUi((s) => s.view);
   const wide = useMedia("(min-width: 2200px)"); // ultrawide: show areas beside the day
   const { config } = useData();
