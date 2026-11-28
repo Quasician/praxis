@@ -127,6 +127,7 @@ export interface Appearance { theme?: "auto" | "dark" | "light"; warmEvenings?: 
 export interface Config {
   areas?: Area[];
   contextMusic?: Partial<Record<import("../domain/contexts").Ctx, string>>;   // 5.2: a playlist that starts with each context
+  activityMusic?: { match: string; link: string }[];                          // 5.2.1: a playlist for an activity (wins over its context)
   resume?: Record<string, { text: string; at: string }>;                      // 5.2: where you left off, by task
   areasSeen?: string[];                     // 5.1.5: projects already considered for an area (new ones join one by name)
   planner?: Partial<PlannerSettings>;

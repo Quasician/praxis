@@ -1,7 +1,7 @@
 // 5.2 contexts: the same headspace together, a cap on switches, seams, deep work in peak hours.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { contextOf, firstLink, musicLink, parseWindow } from "../src/domain/contexts";
+import { contextOf, firstLink, musicFor, musicLink, parseWindow } from "../src/domain/contexts";
 import { batchByContext, buildPlan, peakWindow, PLANNER_DEFAULTS } from "../src/domain/planner";
 import { ymd } from "../src/lib/dates";
 import { streak } from "../src/domain/progress";
@@ -77,4 +77,16 @@ test("streaks: one missed day doesn't end a run of shutdowns; two in a row do", 
   assert.equal(streak(h([1, 2, 3]), "shutdown"), 3);
   assert.equal(streak(h([1, 3, 4]), "shutdown"), 3, "a single miss (day 2) is forgiven");
   assert.equal(streak(h([1, 4, 5]), "shutdown"), 1, "two misses in a row end it");
+});
+
+test("playlists: an activity's playlist wins over its context's; words match at the start of a word", () => {
+  const cfg = {
+    contextMusic: { body: "spotify:playlist:Workout1", creative: "spotify:playlist:Read1" },
+    activityMusic: [{ match: "walk", link: "spotify:playlist:Walk1" }, { match: "piano, music production", link: "https://open.spotify.com/playlist/Keys1" }, { match: "bad", link: "https://evil.example/x" }],
+  };
+  assert.equal(musicFor({ content: "Daily walk" }, "body", cfg), "spotify:playlist:Walk1");
+  assert.equal(musicFor({ content: "Rowing: Zone 2" }, "body", cfg), "spotify:playlist:Workout1");
+  assert.equal(musicFor({ content: "🎹 Piano practice" }, "creative", cfg), "https://open.spotify.com/playlist/Keys1");
+  assert.equal(musicFor({ content: "Sidewalk chalk" }, "home", cfg), null, "'walk' inside another word doesn't count; home has no playlist");
+  assert.equal(musicFor({ content: "bad idea" }, "creative", cfg), "spotify:playlist:Read1", "a rule with a non-Spotify link is skipped");
 });

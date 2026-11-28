@@ -18,6 +18,8 @@ export function PlannerSettingsDialog() {
 export function PlannerBody() {
   const { cfg, config } = useData();
   const [music, setMusic] = useState<Partial<Record<Ctx, string>>>(config?.contextMusic || {});
+  const [byActivity, setByActivity] = useState<{ match: string; link: string }[]>(config?.activityMusic || []);
+  const setRule = (i: number, k: "match" | "link", v: string) => setByActivity((rs) => rs.map((r, j) => (j === i ? { ...r, [k]: v } : r)));
   const close = useUi((s) => s.closeDialog);
   const [s, setS] = useState<Settings>(cfg);
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => setS((x) => ({ ...x, [k]: v }));
@@ -35,7 +37,12 @@ export function PlannerBody() {
     const bad = CTX_KEYS.filter((k) => (music[k] || "").trim() && !musicLink(music[k]));
     if (bad.length) { toast(`That isn't a Spotify link: ${bad.map((k) => CONTEXTS[k].name).join(", ")}. Use Share → Copy link to playlist in Spotify.`); return; }
     const contextMusic = Object.fromEntries(CTX_KEYS.map((k) => [k, musicLink(music[k])]).filter(([, v]) => v)) as Partial<Record<Ctx, string>>;
-    try { await updateConfig((c) => ({ ...c, planner: { ...(c.planner || {}), ...next }, contextMusic })); toast("Planner settings saved"); close("planner"); }
+    // 5.2.1: playlists by activity; a row needs both its words and a Spotify link.
+    const rules = byActivity.map((r) => ({ match: r.match.trim(), link: r.link.trim() })).filter((r) => r.match || r.link);
+    const badRule = rules.find((r) => !r.match || !musicLink(r.link));
+    if (badRule) { toast(badRule.match ? `“${badRule.match}” needs a Spotify playlist link.` : "Each activity playlist needs the words to look for in a task's name."); return; }
+    const activityMusic = rules.map((r) => ({ match: r.match.slice(0, 80), link: musicLink(r.link)! })).slice(0, 20);
+    try { await updateConfig((c) => ({ ...c, planner: { ...(c.planner || {}), ...next }, contextMusic, activityMusic })); toast("Planner settings saved"); close("planner"); }
     catch (e) { toast(`Couldn't save: ${(e as Error).message}`); }
   };
 
@@ -105,6 +112,18 @@ export function PlannerBody() {
             <input type="url" name={`music-${k}`} data-ctx={k} placeholder="https://open.spotify.com/playlist/…" value={music[k] || ""} onChange={(e) => setMusic((m) => ({ ...m, [k]: e.target.value }))} />
           </label>
         ))}
+      </div>
+      {/* 5.2.1 */}
+      <p className="dialog-sub">Playlists by activity win over the context's: a block whose name has one of the words (e.g. <b>walk</b>, or <b>row, lift</b>) opens that playlist instead.</p>
+      <div className="ps-activity" id="ps-activity">
+        {byActivity.map((r, i) => (
+          <div className="ps-activity-row" key={i}>
+            <input type="text" aria-label="Words in the task's name" placeholder="walk" value={r.match} onChange={(e) => setRule(i, "match", e.target.value)} />
+            <input type="text" aria-label="Spotify playlist link" placeholder="https://open.spotify.com/playlist/…" value={r.link} onChange={(e) => setRule(i, "link", e.target.value)} />
+            <button type="button" className="icon-btn" aria-label="Remove" title="Remove" onClick={() => setByActivity((rs) => rs.filter((_, j) => j !== i))}>×</button>
+          </div>
+        ))}
+        {byActivity.length < 20 && <button type="button" className="ghost-btn" id="ps-activity-add" onClick={() => setByActivity((rs) => [...rs, { match: "", link: "" }])}>+ Playlist for an activity</button>}
       </div>
 
       <div className="dialog-actions">
