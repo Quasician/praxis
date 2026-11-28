@@ -107,7 +107,10 @@ export function WeekView() {
         </div>
         <div className="week-actions">
           <button id="week-redraft" className="ghost-btn" title="Start over from a fresh draft" onClick={redraft}>Redraft</button>
-          <button id="week-accept" className="primary" onClick={() => acceptWeek(week.cards, key)}>{changes ? `Accept (${changes} change${changes === 1 ? "" : "s"})` : "Accept"}</button>
+          {/* 5.1.7: with nothing to change there's nothing to accept: a quiet note instead of the button. */}
+          {changes
+            ? <button id="week-accept" className="primary" onClick={() => acceptWeek(week.cards, key)}>{`Accept (${changes} change${changes === 1 ? "" : "s"})`}</button>
+            : <span id="week-set" className="week-set" title="Every task already has its day. Drag something to change the plan.">✓ Already set, nothing to change</span>}
         </div>
       </div>
 

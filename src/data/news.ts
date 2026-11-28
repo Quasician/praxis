@@ -5,8 +5,8 @@ export interface News { v: string; title: string; lines: string[] }
 
 export const NEWS: News[] = [
   { v: "5.1.7", title: "A clearer week", lines: [
-    "Accepting a week that's already planned now says so, instead of “0 tasks placed”.",
-    "It also tells you how many tasks didn't fit, if any.",
+    "When next week is already planned, the week view says so and there's no Accept button to press.",
+    "Accepting a changed week tells you how many tasks moved, and how many didn't fit.",
   ] },
   { v: "5.1.6", title: "The weather stays put", lines: [
     "The wallpaper's weather box no longer disappears for a while after you change something in Praxis.",
