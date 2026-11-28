@@ -22,3 +22,17 @@ test('only today, and only slots still empty', () => {
   const logged = [{ slot: 'breakfast' } as Meal]
   assert.deepEqual(plannedToOffer(m, logged, '2026-12-05').map((p) => p.description), ['Trout'])
 })
+
+test('0.19 feedback: one comment line per verdict, read back latest-wins', async () => {
+  const { feedbackLine, parseFeedback, plannedEaten } = await import('../src/shared/menu.ts')
+  const p = { date: '2026-12-06', slot: 'breakfast' as const, description: 'Berry Protein Smoothie | big' }
+  const lines = [feedbackLine(p, 'ate'), feedbackLine(p, 'up'), 'a note of your own', feedbackLine({ ...p, slot: 'dinner' }, 'skipped')]
+  assert.equal(lines[0], 'Arete: 2026-12-06 | breakfast | Berry Protein Smoothie / big | ate')
+  const f = parseFeedback(lines)
+  assert.deepEqual(f.get('2026-12-06|breakfast'), { ate: true, skipped: false, score: 1 })
+  assert.deepEqual(f.get('2026-12-06|dinner'), { skipped: true, ate: false })
+  assert.equal(parseFeedback([feedbackLine(p, 'up'), feedbackLine(p, 'down')]).get('2026-12-06|breakfast')?.score, -1)
+  const planned = [{ ...p, kcal: 555, proteinG: 55, feedback: f.get('2026-12-06|breakfast') }, { date: '2026-12-06', slot: 'lunch' as const, description: 'Bowl', kcal: null, proteinG: null }]
+  const logged = [{ slot: 'lunch', source: 'plan', description: 'Bowl' } as Meal]
+  assert.deepEqual(plannedEaten(planned, logged, '2026-12-06').map((x) => x.slot), ['breakfast', 'lunch'])
+})

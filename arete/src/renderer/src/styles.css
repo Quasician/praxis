@@ -1510,6 +1510,8 @@ select:disabled {
 .from-plan { margin-bottom: 16px; }
 .plan-meals { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 8px; }
 .plan-meals li { display: grid; grid-template-columns: 90px 1fr auto auto; gap: 12px; align-items: center; }
+.from-plan .row.between { justify-content: space-between; align-items: baseline; }
+.plan-meals.rated { margin-top: 4px; }
 .plan-slot { font-weight: 600; }
 
 /* Sleep, week by week: three small charts side by side, stacking on narrow windows. */

@@ -28,9 +28,9 @@ import type {
   SettingsPatch,
   SyncReport
 } from '../shared/types.ts'
-import { TYPED_SECRETS } from '../shared/types.ts'
+import { MEAL_SLOTS, TYPED_SECRETS, type MealSlot } from '../shared/types.ts'
 import { Todoist } from './todoist.ts'
-import { parseMenu, type PlannedMeal } from '../shared/menu.ts'
+import { feedbackLine, parseFeedback, parseMenu, VERDICTS, type PlannedMeal, type Verdict } from '../shared/menu.ts'
 
 let menuCache: { at: number; meals: PlannedMeal[] } | null = null
 
@@ -140,10 +140,37 @@ export function registerIpc(repo: Repo, settings: Settings, getWindow: () => Bro
     const token = settings.getSecret('todoist')
     if (!token) return []
     if (!menuCache || Date.now() - menuCache.at > 10 * 60_000) {
-      const tasks = await new Todoist(token).menuTasks()
-      menuCache = { at: Date.now(), meals: tasks.flatMap((t) => parseMenu(t.description ?? '')) }
+      const td = new Todoist(token)
+      const tasks = await td.menuTasks()
+      const meals: PlannedMeal[] = []
+      for (const t of tasks) {
+        // 0.19: what you already said about each meal lives in the menu task's comments.
+        const said = parseFeedback(await td.comments(t.id).catch(() => []))
+        for (const m of parseMenu(t.description ?? '')) {
+          const f = said.get(`${m.date}|${m.slot}`)
+          meals.push({ ...m, taskId: t.id, ...(f ? { feedback: f } : {}) })
+        }
+      }
+      menuCache = { at: Date.now(), meals }
     }
     return menuCache.meals.filter((m) => m.date === date)
+  })
+  // 0.19: ate, skipped, more of this, not again: one comment on the menu task, for the grocery autopilot.
+  handle('mealFeedback', async (input: { taskId: string; date: string; slot: string; description: string; verdict: Verdict }) => {
+    const token = settings.getSecret('todoist')
+    if (!token) throw new Error('Add a Todoist token in Settings first.')
+    if (!VERDICTS.includes(input.verdict)) throw new Error('Invalid verdict')
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date) || !MEAL_SLOTS.includes(input.slot as MealSlot)) throw new Error('Invalid meal')
+    const planned = menuCache?.meals.find((m) => m.taskId === input.taskId && m.date === input.date && m.slot === input.slot)
+    if (!planned) throw new Error('That meal is no longer on the menu.')
+    await new Todoist(token).addComment(input.taskId, feedbackLine(planned, input.verdict))
+    // Keep the cache in step instead of reading every comment again.
+    const f = { ...(planned.feedback ?? {}) }
+    if (input.verdict === 'ate') { f.ate = true; f.skipped = false }
+    else if (input.verdict === 'skipped') { f.skipped = true; f.ate = false }
+    else f.score = input.verdict === 'up' ? 1 : -1
+    planned.feedback = f
+    return planned
   })
   handle('deleteMeal', (id: number) => repo.deleteMeal(id))
 

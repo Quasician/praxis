@@ -13,6 +13,42 @@ export interface PlannedMeal {
   description: string
   kcal: number | null
   proteinG: number | null
+  /** 0.19: the menu task it came from, and what you've said about it so far (from that task's comments). */
+  taskId?: string
+  feedback?: MealFeedback
+}
+
+/** 0.19: what you said about a planned meal. The grocery autopilot reads these to pick next week. */
+export interface MealFeedback {
+  ate?: boolean
+  skipped?: boolean
+  /** 1: more of this; -1: not again. */
+  score?: 1 | -1
+}
+export type Verdict = 'ate' | 'skipped' | 'up' | 'down'
+export const VERDICTS: Verdict[] = ['ate', 'skipped', 'up', 'down']
+
+/** One comment on the menu task: "Arete: 2026-12-04 | dinner | Miso-glazed salmon | up". */
+export function feedbackLine(p: Pick<PlannedMeal, 'date' | 'slot' | 'description'>, verdict: Verdict): string {
+  return `Arete: ${p.date} | ${p.slot} | ${p.description.replace(/\|/g, '/').slice(0, 200)} | ${verdict}`
+}
+
+/** Every Arete line in the menu task's comments, latest last: date|slot → what was said. */
+export function parseFeedback(comments: string[]): Map<string, MealFeedback> {
+  const out = new Map<string, MealFeedback>()
+  for (const c of comments) {
+    for (const line of c.split(/\r?\n/)) {
+      const m = line.match(/^Arete:\s*(\d{4}-\d{2}-\d{2})\s*\|\s*(\w+)\s*\|.*\|\s*(ate|skipped|up|down)\s*$/)
+      if (!m) continue
+      const key = `${m[1]}|${m[2]}`
+      const f = { ...(out.get(key) ?? {}) }
+      if (m[3] === 'ate') { f.ate = true; f.skipped = false }
+      else if (m[3] === 'skipped') { f.skipped = true; f.ate = false }
+      else f.score = m[3] === 'up' ? 1 : -1
+      out.set(key, f)
+    }
+  }
+  return out
 }
 
 const num = (s: string | undefined, max: number): number | null => {
@@ -32,8 +68,13 @@ export function parseMenu(text: string): PlannedMeal[] {
   return out
 }
 
-/** Today's planned meals that aren't logged yet: a slot with something already in it is left alone. */
+/** Today's planned meals that aren't logged or skipped yet: a slot with something already in it is left alone. */
 export function plannedToOffer(planned: PlannedMeal[], logged: Meal[], date: string): PlannedMeal[] {
   const filled = new Set(logged.map((m) => m.slot))
-  return planned.filter((p) => p.date === date && !filled.has(p.slot))
+  return planned.filter((p) => p.date === date && !filled.has(p.slot) && !p.feedback?.skipped)
+}
+
+/** 0.19: today's planned meals you ate (logged from the plan, or marked ate), to rate. */
+export function plannedEaten(planned: PlannedMeal[], logged: Meal[], date: string): PlannedMeal[] {
+  return planned.filter((p) => p.date === date && (p.feedback?.ate || logged.some((m) => m.slot === p.slot && m.source === 'plan' && m.description === p.description)))
 }

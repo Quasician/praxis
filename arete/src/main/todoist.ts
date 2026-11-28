@@ -70,6 +70,18 @@ export class Todoist {
     ).then((ts) => ts.filter((t) => !t.checked && !t.is_deleted))
   }
 
+  /** 0.19: a task's comments (text only), oldest first. */
+  comments(taskId: string): Promise<string[]> {
+    return this.all<{ content?: string; is_deleted?: boolean }>(`/comments?task_id=${encodeURIComponent(taskId)}`).then((cs) =>
+      cs.filter((c) => !c.is_deleted).map((c) => c.content ?? '')
+    )
+  }
+
+  /** 0.19: adds a comment to a task (no one is notified: it's your own task). */
+  async addComment(taskId: string, content: string): Promise<void> {
+    await this.request('POST', '/comments', { task_id: taskId, content })
+  }
+
   /** Open tasks labelled @habit. */
   habitTasks(): Promise<TodoistHabitTask[]> {
     return this.all<TodoistHabitTask & { checked?: boolean; is_deleted?: boolean }>(

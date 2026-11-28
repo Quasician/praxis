@@ -4,7 +4,7 @@ import { addDays, toLocalDate } from '@shared/logic'
 import { MEAL_SLOTS, type Meal, type MealSlot, type Portion } from '@shared/types'
 import { api, errorText, keys, useClaudeStatus, useInvalidate } from '../api'
 import { longDate } from '../format'
-import { plannedToOffer, type PlannedMeal } from '@shared/menu'
+import { plannedEaten, plannedToOffer, type PlannedMeal, type Verdict } from '@shared/menu'
 
 const SLOT_LABEL: Record<MealSlot, string> = {
   breakfast: 'Breakfast',
@@ -74,42 +74,109 @@ export function FoodPage() {
   )
 }
 
-/** 0.15: today's meals from the grocery plan, one tap each, with the plan's numbers. Hidden when there's no plan. */
+/** The cookbook on claude.ai, where the recipes and the week's plan live (and open on the iPad while cooking). */
+const COOKBOOK_URL = 'https://claude.ai/artifact/DbHEHfrdAa6sfUeYoD7WKG'
+
+/**
+ * 0.15: today's meals from the grocery plan, one tap each, with the plan's numbers. Hidden when there's no plan.
+ * 0.19: Skipped, and More of this / Not again once eaten: each goes to the menu task as a comment, so the grocery
+ * autopilot brings favourites back and retires what you skip or don't like.
+ */
 function FromPlan({ date, meals }: { date: string; meals: Meal[] }) {
   const invalidate = useInvalidate()
   const planned = useQuery({ queryKey: ['planned', date], queryFn: () => api.plannedMeals(date), staleTime: 5 * 60_000 })
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const offer = plannedToOffer(planned.data ?? [], meals, date)
-  if (!offer.length) return null
-  async function log(p: PlannedMeal) {
-    setBusy(p.slot)
+  const all = planned.data ?? []
+  const offer = plannedToOffer(all, meals, date)
+  const eaten = plannedEaten(all, meals, date)
+  if (!offer.length && !eaten.length) return null
+
+  async function tell(p: PlannedMeal, verdict: Verdict) {
+    if (!p.taskId) return
+    await api.mealFeedback({ taskId: p.taskId, date: p.date, slot: p.slot, description: p.description, verdict })
+  }
+  async function run(key: string, fn: () => Promise<void>) {
+    setBusy(key)
     setError(null)
     try {
-      await api.addMeal({ date, slot: p.slot, description: p.description, portion: 'normal', kcal: p.kcal, proteinG: p.proteinG, fromPlan: true })
-      invalidate('meals')
+      await fn()
     } catch (err) {
       setError(errorText(err))
     } finally {
       setBusy(null)
+      invalidate('planned')
     }
   }
+  const ate = (p: PlannedMeal) =>
+    run(p.slot, async () => {
+      await api.addMeal({ date, slot: p.slot, description: p.description, portion: 'normal', kcal: p.kcal, proteinG: p.proteinG, fromPlan: true })
+      invalidate('meals')
+      await tell(p, 'ate').catch(() => undefined) // the meal is logged either way
+    })
+  const macros = (p: PlannedMeal) =>
+    [p.kcal != null ? `${p.kcal} kcal` : '', p.proteinG != null ? `${p.proteinG} g protein` : ''].filter(Boolean).join(' · ')
+
   return (
     <section className="card from-plan" id="from-plan">
-      <h2>From your grocery plan</h2>
-      <ul className="plan-meals">
-        {offer.map((p) => (
-          <li key={p.slot} data-slot={p.slot}>
-            <span className="plan-slot">{SLOT_LABEL[p.slot]}</span>
-            <span className="plan-what">{p.description}</span>
-            <span className="subtle">{[p.kcal != null ? `${p.kcal} kcal` : '', p.proteinG != null ? `${p.proteinG} g protein` : ''].filter(Boolean).join(' · ')}</span>
-            <button className="button" disabled={busy === p.slot} onClick={() => void log(p)}>
-              Ate this
-            </button>
-          </li>
-        ))}
-      </ul>
-      <p className="subtle">Ate something else, or a different amount? Log it below instead.</p>
+      <div className="row between">
+        <h2>From your grocery plan</h2>
+        <a className="subtle" href={COOKBOOK_URL} target="_blank" rel="noreferrer">
+          Open the cookbook
+        </a>
+      </div>
+      {offer.length > 0 && (
+        <ul className="plan-meals">
+          {offer.map((p) => (
+            <li key={p.slot} data-slot={p.slot}>
+              <span className="plan-slot">{SLOT_LABEL[p.slot]}</span>
+              <span className="plan-what">{p.description}</span>
+              <span className="subtle">{macros(p)}</span>
+              <span className="row">
+                <button className="button" disabled={busy === p.slot} onClick={() => void ate(p)}>
+                  Ate this
+                </button>
+                <button className="button ghost" disabled={busy === p.slot || !p.taskId} onClick={() => void run(p.slot, () => tell(p, 'skipped'))}>
+                  Skipped
+                </button>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {eaten.length > 0 && (
+        <>
+          <p className="subtle">How was it? Favourites come back more often; Not again takes a dish out of the plan.</p>
+          <ul className="plan-meals rated">
+            {eaten.map((p) => (
+              <li key={`r-${p.slot}`} data-rate={p.slot}>
+                <span className="plan-slot">{SLOT_LABEL[p.slot]}</span>
+                <span className="plan-what">{p.description}</span>
+                <span />
+                <span className="row">
+                  <button
+                    className={`button ${p.feedback?.score === 1 ? '' : 'ghost'}`}
+                    aria-pressed={p.feedback?.score === 1}
+                    disabled={busy === `r-${p.slot}` || !p.taskId}
+                    onClick={() => void run(`r-${p.slot}`, () => tell(p, 'up'))}
+                  >
+                    More of this
+                  </button>
+                  <button
+                    className={`button ${p.feedback?.score === -1 ? '' : 'ghost'}`}
+                    aria-pressed={p.feedback?.score === -1}
+                    disabled={busy === `r-${p.slot}` || !p.taskId}
+                    onClick={() => void run(`r-${p.slot}`, () => tell(p, 'down'))}
+                  >
+                    Not again
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {offer.length > 0 && <p className="subtle">Ate something else, or a different amount? Log it below instead.</p>}
       {error && <p className="error">{error}</p>}
     </section>
   )

@@ -348,6 +348,8 @@ export interface AreteApi {
   deleteMeal(id: number): Promise<void>
   /** 0.15: the grocery plan's meals for a day (from the @arete-menu Todoist task). Empty without a Todoist token. */
   plannedMeals(date: string): Promise<import('./menu.ts').PlannedMeal[]>
+  /** 0.19: ate, skipped, more of this or not again, as a comment on the menu task for the grocery autopilot. */
+  mealFeedback(input: { taskId: string; date: string; slot: string; description: string; verdict: import('./menu.ts').Verdict }): Promise<import('./menu.ts').PlannedMeal>
 
   getUpdateStatus(): Promise<UpdateStatus>
   checkForUpdates(): Promise<UpdateStatus>
