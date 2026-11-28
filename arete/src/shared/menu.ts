@@ -24,6 +24,17 @@ export interface MealFeedback {
   skipped?: boolean
   /** 1: more of this; -1: not again. */
   score?: 1 | -1
+  /** 0.20: why, in a tap (the same words as the cookbook's). */
+  reasons?: string[]
+}
+
+/** 0.20: the one-tap reasons, the same in Arete and the cookbook so the autopilot reads them as one. */
+export const REASONS = ['Too bland', 'Too much work', 'Great leftovers', 'Loved the sauce', 'Too heavy', 'Not filling'] as const
+export type Reason = (typeof REASONS)[number]
+
+/** "Arete: 2026-12-04 | dinner | <meal> | reason: Too bland", or reason-off when it's taken back. */
+export function reasonLine(p: Pick<PlannedMeal, 'date' | 'slot' | 'description'>, reason: Reason, on: boolean): string {
+  return `Arete: ${p.date} | ${p.slot} | ${p.description.replace(/\|/g, '/').slice(0, 200)} | ${on ? 'reason' : 'reason-off'}: ${reason}`
 }
 export type Verdict = 'ate' | 'skipped' | 'up' | 'down'
 export const VERDICTS: Verdict[] = ['ate', 'skipped', 'up', 'down']
@@ -38,6 +49,17 @@ export function parseFeedback(comments: string[]): Map<string, MealFeedback> {
   const out = new Map<string, MealFeedback>()
   for (const c of comments) {
     for (const line of c.split(/\r?\n/)) {
+      const r = line.match(/^Arete:\s*(\d{4}-\d{2}-\d{2})\s*\|\s*(\w+)\s*\|.*\|\s*(reason|reason-off):\s*(.+?)\s*$/)
+      if (r && (REASONS as readonly string[]).includes(r[4])) {
+        const key = `${r[1]}|${r[2]}`
+        const f = { ...(out.get(key) ?? {}) }
+        const set = new Set(f.reasons ?? [])
+        if (r[3] === 'reason') set.add(r[4])
+        else set.delete(r[4])
+        f.reasons = [...set]
+        out.set(key, f)
+        continue
+      }
       const m = line.match(/^Arete:\s*(\d{4}-\d{2}-\d{2})\s*\|\s*(\w+)\s*\|.*\|\s*(ate|skipped|up|down)\s*$/)
       if (!m) continue
       const key = `${m[1]}|${m[2]}`

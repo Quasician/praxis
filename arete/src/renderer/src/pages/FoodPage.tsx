@@ -4,7 +4,7 @@ import { addDays, toLocalDate } from '@shared/logic'
 import { MEAL_SLOTS, type Meal, type MealSlot, type Portion } from '@shared/types'
 import { api, errorText, keys, useClaudeStatus, useInvalidate } from '../api'
 import { longDate } from '../format'
-import { plannedEaten, plannedToOffer, type PlannedMeal, type Verdict } from '@shared/menu'
+import { plannedEaten, plannedToOffer, REASONS, type PlannedMeal, type Reason, type Verdict } from '@shared/menu'
 
 const SLOT_LABEL: Record<MealSlot, string> = {
   breakfast: 'Breakfast',
@@ -108,6 +108,10 @@ function FromPlan({ date, meals }: { date: string; meals: Meal[] }) {
       invalidate('planned')
     }
   }
+  async function why(p: PlannedMeal, reason: Reason, on: boolean) {
+    if (!p.taskId) return
+    await api.mealReason({ taskId: p.taskId, date: p.date, slot: p.slot, reason, on })
+  }
   const ate = (p: PlannedMeal) =>
     run(p.slot, async () => {
       await api.addMeal({ date, slot: p.slot, description: p.description, portion: 'normal', kcal: p.kcal, proteinG: p.proteinG, fromPlan: true })
@@ -171,6 +175,24 @@ function FromPlan({ date, meals }: { date: string; meals: Meal[] }) {
                     Not again
                   </button>
                 </span>
+                {p.feedback?.score && (
+                  <span className="chips" aria-label="Why">
+                    {REASONS.map((r) => {
+                      const on = !!p.feedback?.reasons?.includes(r)
+                      return (
+                        <button
+                          key={r}
+                          className={`chip ${on ? 'on' : ''}`}
+                          aria-pressed={on}
+                          disabled={busy === `c-${p.slot}` || !p.taskId}
+                          onClick={() => void run(`c-${p.slot}`, () => why(p, r, !on))}
+                        >
+                          {r}
+                        </button>
+                      )
+                    })}
+                  </span>
+                )}
               </li>
             ))}
           </ul>

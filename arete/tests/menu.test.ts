@@ -36,3 +36,12 @@ test('0.19 feedback: one comment line per verdict, read back latest-wins', async
   const logged = [{ slot: 'lunch', source: 'plan', description: 'Bowl' } as Meal]
   assert.deepEqual(plannedEaten(planned, logged, '2026-12-06').map((x) => x.slot), ['breakfast', 'lunch'])
 })
+
+test('0.20 reasons: one tap on, one tap off, same words as the cookbook', async () => {
+  const { reasonLine, parseFeedback, REASONS } = await import('../src/shared/menu.ts')
+  const p = { date: '2026-12-05', slot: 'dinner' as const, description: 'Baked Cod' }
+  assert.equal(reasonLine(p, 'Loved the sauce', true), 'Arete: 2026-12-05 | dinner | Baked Cod | reason: Loved the sauce')
+  const f = parseFeedback([reasonLine(p, 'Too bland', true), reasonLine(p, 'Loved the sauce', true), reasonLine(p, 'Too bland', false), 'Arete: 2026-12-05 | dinner | Baked Cod | reason: Something else'])
+  assert.deepEqual(f.get('2026-12-05|dinner')?.reasons, ['Loved the sauce'])
+  assert.equal(REASONS.length, 6)
+})

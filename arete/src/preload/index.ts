@@ -29,6 +29,7 @@ const api: AreteApi = {
   addMeal: call('addMeal'),
   plannedMeals: call('plannedMeals'),
   mealFeedback: call('mealFeedback'),
+  mealReason: call('mealReason'),
   deleteMeal: call('deleteMeal'),
   getUpdateStatus: call('getUpdateStatus'),
   checkForUpdates: call('checkForUpdates'),

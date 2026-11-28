@@ -1512,6 +1512,9 @@ select:disabled {
 .plan-meals li { display: grid; grid-template-columns: 90px 1fr auto auto; gap: 12px; align-items: center; }
 .from-plan .row.between { justify-content: space-between; align-items: baseline; }
 .plan-meals.rated { margin-top: 4px; }
+.plan-meals .chips { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+.plan-meals .chip { border: 1px solid var(--border, #ccc); background: transparent; color: inherit; border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 13px; cursor: pointer; opacity: .75; }
+.plan-meals .chip.on { opacity: 1; border-color: currentColor; font-weight: 600; }
 .plan-slot { font-weight: 600; }
 
 /* Sleep, week by week: three small charts side by side, stacking on narrow windows. */

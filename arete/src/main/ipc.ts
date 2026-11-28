@@ -30,7 +30,7 @@ import type {
 } from '../shared/types.ts'
 import { MEAL_SLOTS, TYPED_SECRETS, type MealSlot } from '../shared/types.ts'
 import { Todoist } from './todoist.ts'
-import { feedbackLine, parseFeedback, parseMenu, VERDICTS, type PlannedMeal, type Verdict } from '../shared/menu.ts'
+import { feedbackLine, parseFeedback, parseMenu, reasonLine, REASONS, VERDICTS, type PlannedMeal, type Reason, type Verdict } from '../shared/menu.ts'
 
 let menuCache: { at: number; meals: PlannedMeal[] } | null = null
 
@@ -170,6 +170,20 @@ export function registerIpc(repo: Repo, settings: Settings, getWindow: () => Bro
     else if (input.verdict === 'skipped') { f.skipped = true; f.ate = false }
     else f.score = input.verdict === 'up' ? 1 : -1
     planned.feedback = f
+    return planned
+  })
+  // 0.20: a reason (too bland, great leftovers…), on or off, the same way.
+  handle('mealReason', async (input: { taskId: string; date: string; slot: string; reason: Reason; on: boolean }) => {
+    const token = settings.getSecret('todoist')
+    if (!token) throw new Error('Add a Todoist token in Settings first.')
+    if (!(REASONS as readonly string[]).includes(input.reason)) throw new Error('Invalid reason')
+    const planned = menuCache?.meals.find((m) => m.taskId === input.taskId && m.date === input.date && m.slot === input.slot)
+    if (!planned) throw new Error('That meal is no longer on the menu.')
+    await new Todoist(token).addComment(input.taskId, reasonLine(planned, input.reason, !!input.on))
+    const set = new Set(planned.feedback?.reasons ?? [])
+    if (input.on) set.add(input.reason)
+    else set.delete(input.reason)
+    planned.feedback = { ...(planned.feedback ?? {}), reasons: [...set] }
     return planned
   })
   handle('deleteMeal', (id: number) => repo.deleteMeal(id))
