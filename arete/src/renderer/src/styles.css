@@ -1500,3 +1500,8 @@ select:disabled {
   vertical-align: top;
   padding: 6px 8px;
 }
+
+/* 0.10.1: the update download, as a bar. */
+.update-progress { display: flex; flex-direction: column; gap: 4px; min-width: 180px; }
+.update-bar { height: 4px; border-radius: 2px; background: color-mix(in srgb, currentColor 15%, transparent); overflow: hidden; }
+.update-bar span { display: block; height: 100%; border-radius: 2px; background: var(--accent, #6c8cff); transition: width .4s ease; }

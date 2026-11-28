@@ -115,7 +115,13 @@ function SyncPanel() {
 
 function UpdateNotice() {
   const status = useUpdateStatus()
-  if (status?.state === 'downloading') return <div className="sync-line">Downloading update {status.version}…</div>
+  if (status?.state === 'downloading')
+    return (
+      <div className="update-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={status.percent}>
+        <div className="sync-line">Downloading update {status.version}… {status.percent}%</div>
+        <div className="update-bar"><span style={{ width: `${Math.max(2, status.percent)}%` }} /></div>
+      </div>
+    )
   if (status?.state !== 'ready') return null
   return (
     <div className="update-ready">

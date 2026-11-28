@@ -82,8 +82,8 @@ export async function checkForUpdatesAndAnnounce(): Promise<void> {
 
 export function installUpdate(): void {
   if (status.state !== 'ready') return
-  // Quit, install silently and start Arete again.
-  setImmediate(() => autoUpdater.quitAndInstall(true, true))
+  // Quit, install with the installer's progress window showing (like Praxis), then start Arete again.
+  setImmediate(() => autoUpdater.quitAndInstall(false, true))
 }
 
 export function startUpdater(windowGetter: () => BrowserWindow | null): void {

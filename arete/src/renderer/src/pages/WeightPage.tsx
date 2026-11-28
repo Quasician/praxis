@@ -1,9 +1,9 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { MIN_GAP_DAYS, addDays, morningTrend, readingHour, toLocalDate } from '@shared/logic'
-import type { ImportResult, Units, WeightEntry } from '@shared/types'
+import type { ImportResult, SyncStatus, Units, WeightEntry } from '@shared/types'
 import { api, errorText, keys, useInvalidate, useSettings } from '../api'
-import { formatWeight, longDate, weightFromKg, weightToKg } from '../format'
+import { formatWeight, longDate, timeAgo, weightFromKg, weightToKg } from '../format'
 import { TREND_DAYS, WeightChart } from '../components/TrendCharts'
 import { useWide } from '../useWide'
 
@@ -18,7 +18,8 @@ export function WeightPage() {
   const [rangeIndex, setRangeIndex] = useState(0)
   const range = RANGES[rangeIndex]
   const from = range.days ? addDays(today, -(range.days - 1)) : '1900-01-01'
-  const units = useSettings().data?.units ?? 'lb'
+  const settings = useSettings()
+  const units = settings.data?.units ?? 'lb'
   const list = useQuery({ queryKey: keys.weights(from, today), queryFn: () => api.listWeights(from, today) })
   const entries = list.data ?? []
 
@@ -82,7 +83,7 @@ export function WeightPage() {
         </div>
 
         <div className="col">
-          <WithingsImportCard />
+          <WithingsImportCard connected={!!settings.data?.secrets.withingsToken} lastSync={settings.data?.lastSync.withings} />
 
           <details className="card">
             <summary>Add a weigh-in by hand</summary>
@@ -120,7 +121,7 @@ function formatClock(measuredAt: string): string {
   return `${hour % 12 || 12}:${minutes} ${hour < 12 ? 'AM' : 'PM'}`
 }
 
-function WithingsImportCard() {
+function WithingsImportCard({ connected, lastSync }: { connected: boolean; lastSync?: SyncStatus }) {
   const invalidate = useInvalidate()
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<ImportResult | null>(null)
@@ -140,6 +141,35 @@ function WithingsImportCard() {
     } finally {
       setBusy(false)
     }
+  }
+
+  // 0.10.1: once Withings is connected, weigh-ins arrive by themselves; the export import stays as a backup, tucked away.
+  if (connected) {
+    return (
+      <details className="card" id="withings-card">
+        <summary>
+          Withings: syncing every hour
+          {lastSync && (
+            <span className={lastSync.ok ? 'subtle small' : 'error small'}>
+              {' '}· last sync {timeAgo(lastSync.at)}: {lastSync.message}
+            </span>
+          )}
+        </summary>
+        <p className="subtle small">
+          New weigh-ins come in by themselves, so there's nothing to import. If a gap ever shows up, you can still import
+          a Withings export here; nothing gets counted twice.
+        </p>
+        <button className="button small ghost" onClick={runImport} disabled={busy}>
+          {busy ? 'Importing…' : 'Import a Withings export…'}
+        </button>
+        {result && (
+          <p className="subtle small">
+            {result.added ? `Added ${result.added} weigh-in${result.added === 1 ? '' : 's'} from ${result.fileName}.` : `Nothing new in ${result.fileName}.`}
+          </p>
+        )}
+        {error && <p className="error small">{error}</p>}
+      </details>
+    )
   }
 
   return (
