@@ -8,6 +8,7 @@ import { isMilestone, willpower } from "../lib/tasks";
 import type { CalEvent, Config, Energy, PlannerSettings, Task } from "../lib/types";
 import { layoutBlocks, visibleEvents } from "./layout";
 import { learnedMinutes, type Learned } from "./progress";
+import { parseWindow } from "./contexts";
 
 export const PLANNER_DEFAULTS: PlannerSettings = {
   auto: true,
@@ -34,6 +35,11 @@ export const PLANNER_DEFAULTS: PlannerSettings = {
   commitCount: 3,
   morningCommit: true,
   learn: true,
+  batch: true,
+  maxContexts: 4,
+  seam: 10,
+  peakWeekday: "15:30-18:00",
+  peakWeekend: "08:30-12:00",
 };
 export const plannerCfg = (config?: Config | null): PlannerSettings => ({ ...PLANNER_DEFAULTS, ...((config && config.planner) || {}) });
 
@@ -84,6 +90,25 @@ export interface PlanInput {
   capacityMin?: number | null; // what you usually finish on a day like today: commitments stop there, the rest is bonus
   weakFrom?: number | null;    // minutes of the day after which your blocks rarely get done: work goes before it when it can
   resting?: Set<string>;       // projects set down in a weekly review: their steps aren't pulled into the plan
+  contextOf?: (t: Task) => string;  // 5.2: what headspace a task needs (domain/contexts.ts)
+  now?: Date;                  // for tests: which day it is (work day or day off)
+}
+
+/** 5.2: today's peak-energy window from the settings (work day or day off), minutes of the day, or null. */
+export function peakWindow(cfg: PlannerSettings, day = new Date()): [number, number] | null {
+  return parseWindow(workBand(cfg, day) ? cfg.peakWeekday : cfg.peakWeekend);
+}
+
+/**
+ * 5.2: the same context together. Candidates keep their ranking inside a context, and contexts come in the order of their
+ * best task, so the hardest work still leads. Contexts past the day's limit wait (unplaced) instead of adding a switch.
+ */
+export function batchByContext<T extends { task: Task }>(cands: T[], ctxOf: (t: Task) => string, max: number): { kept: T[]; waiting: T[] } {
+  const order: string[] = [];
+  for (const c of cands) { const k = ctxOf(c.task); if (!order.includes(k)) order.push(k); }
+  const allowed = max > 0 ? order.slice(0, max) : order;
+  const kept = allowed.flatMap((k) => cands.filter((c) => ctxOf(c.task) === k));
+  return { kept, waiting: cands.filter((c) => !allowed.includes(ctxOf(c.task))) };
 }
 
 export function candidates({ cfg, today, active, tray, resting }: PlanInput): Candidate[] {
@@ -140,6 +165,14 @@ export function buildPlan(input: PlanInput): Plan {
     (a.target || "9999").localeCompare(b.target || "9999") ||
     (a.task.child_order ?? 0) - (b.task.child_order ?? 0));
 
+  // 5.2: one context at a time, and only so many contexts in a day.
+  let waiting: Candidate[] = [];
+  const ctxOf = input.contextOf;
+  if (ctxOf && cfg.batch !== false && energy === "full") ({ kept: cands, waiting } = batchByContext(cands, ctxOf, cfg.maxContexts ?? 4));
+  const seam = ctxOf && cfg.batch !== false ? cfg.seam ?? 10 : 0;
+  const peak = peakWindow(cfg, input.now || new Date());
+  let last: { end: number; ctx: string } | null = null;
+
   const free = freeIntervals(cfg, input.today, input.events);
   const freeMin = free.reduce((s, [a, z]) => s + (z - a), 0);
   const budget = Math.floor(freeMin * ((input.fill ?? cfg.fill) / 100));
@@ -150,7 +183,7 @@ export function buildPlan(input: PlanInput): Plan {
   if (weakAll) weakFrom = null;
   const capacity = cfg.learn && energy === "full" && input.capacityMin != null ? input.capacityMin : null;
   let used = 0, committedMin = 0;
-  const items: PlanItem[] = [], unplaced: Candidate[] = [];
+  const items: PlanItem[] = [], unplaced: Candidate[] = [...waiting];
   let committed = 0, deepCommitted = 0;
   for (const c of cands) {
     if (energy === "slammed" && items.length >= 1) { unplaced.push(c); continue; }
@@ -158,14 +191,21 @@ export function buildPlan(input: PlanInput): Plan {
     const dur = tiny ? TINY_MIN : energy === "slammed" ? Math.min(15, learnedMinutes(c.task, cfg, learned)) : learnedMinutes(c.task, cfg, learned);
     if (used + dur > budget) { unplaced.push(c); continue; }
     const deep = willpower(c.task, cfg) === 3;
-    // Deep work goes as close as possible to the hours you actually finish Deep work; the rest takes the earliest slot.
-    const pref = deep && learned?.deepHour != null ? learned.deepHour : null;
+    // Deep work goes into your peak hours (5.2), or else as close as possible to the hours you actually finish Deep work;
+    // the rest takes the earliest slot.
+    const pref = deep && peak ? peak[0] : deep && learned?.deepHour != null ? learned.deepHour : null;
     let slot = -1, start = 0;
     if (pref === null) {
       // The earliest slot that starts before your weak hours, if there is one; otherwise the earliest slot.
       if (weakFrom !== null) slot = free.findIndex(([a, z]) => a < weakFrom && z - a >= dur);
       if (slot === -1) slot = free.findIndex(([a, z]) => z - a >= dur);
       if (slot !== -1) start = free[slot][0];
+      // 5.2: a short seam when the context changes, so you land before the next thing starts.
+      const ctx = ctxOf ? ctxOf(c.task) : "";
+      if (slot !== -1 && last && seam > 0 && ctx !== last.ctx && start >= last.end && start < last.end + cfg.gap + seam) {
+        const later = ceilTo(last.end + cfg.gap + seam, 5);
+        if (later + dur <= free[slot][1]) start = later;
+      }
     } else {
       let bestDist = Infinity;
       free.forEach(([a, z], i) => {
@@ -184,6 +224,7 @@ export function buildPlan(input: PlanInput): Plan {
     const commit = committed < cfg.commitCount && (!deep || deepCommitted === 0) && fits;
     if (commit) { committed++; committedMin += dur; if (deep) deepCommitted++; }
     items.push({ ...c, start, dur, committed: commit, ...(tiny ? { tiny } : {}), ...(late ? { late } : {}) });
+    if (!last || start + dur >= last.end) last = { end: start + dur, ctx: ctxOf ? ctxOf(c.task) : "" };
     used += dur;
     const pieces: [number, number][] = [];
     if (start - cfg.gap - a >= 15) pieces.push([a, start - cfg.gap]);

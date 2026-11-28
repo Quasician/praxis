@@ -10,6 +10,8 @@ import { answerBlock } from "../data/actuals";
 import { useData } from "../data/useData";
 import { toast } from "../state/ui";
 import { useNow } from "./useNow";
+import { updateConfigFresh } from "../data/actions";
+import { withResume } from "../domain/resume";
 
 const SHOW = 4;
 
@@ -43,8 +45,11 @@ export function CheckInCard({ more = 0 }: { more?: number }) {
   const pick = (b: EndedBlock, o: Outcome) => run(b.id, async () => {
     // Saved straight away with the planned length, so walking off without answering the second question still counts.
     await answerBlock(b, o, o === "done" ? b.min : undefined, cfg);
-    if (o !== "skipped") setAsking((x) => ({ ...x, [b.id]: { b, o } }));
+    // 5.2: done clears its "where I left off" note; partly and didn't-happen ask for one.
+    if (o === "done") await updateConfigFresh((c) => (c.resume?.[b.id] ? withResume(c, b.id, null) : c));
+    setAsking((x) => ({ ...x, [b.id]: { b, o } }));
   });
+  const note = (b: EndedBlock, text: string) => run(b.id, () => updateConfigFresh((c) => withResume(c, b.id, text)));
   const length = (b: EndedBlock, min: number | undefined) => run(b.id, async () => {
     const a = asking[b.id];
     if (min != null && a) await answerBlock(b, a.o, min, cfg, false);
@@ -69,13 +74,24 @@ export function CheckInCard({ more = 0 }: { more?: number }) {
                 <button type="button" className="ghost-btn ci-skipped" disabled={busy === b.id} onClick={() => pick(b, "skipped")}>Didn't happen</button>
               </div>
             ) : (
-              <div className="ci-row">
-                <span className="ci-sub">{a.o === "done" ? "Really took" : "Put in"}</span>
-                {lengthChoices(b.min, a.o).map((m) => (
-                  <button type="button" key={m} className={`chip-btn${m === b.min ? " on" : ""}`} data-min={m} disabled={busy === b.id} onClick={() => length(b, m)}>{fmtDuration(m)}</button>
-                ))}
-                <button type="button" className="ghost-btn ci-skip" disabled={busy === b.id} onClick={() => length(b, undefined)}>Skip</button>
-              </div>
+              <>
+                {a.o !== "done" && (
+                  // 5.2: one line on where you stopped, so your head can let go of it. It's shown the next time this starts.
+                  <form className="ci-row ci-note" onSubmit={(e) => { e.preventDefault(); const v = String(new FormData(e.currentTarget).get("note") || "").trim(); if (v) void note(b, v).then(() => { if (a.o === "skipped") void length(b, undefined); }); else if (a.o === "skipped") void length(b, undefined); }}>
+                    <input name="note" className="ci-note-input" maxLength={280} autoComplete="off" placeholder={a.o === "skipped" ? "What's the first step when you come back to it? (optional)" : "Where did you leave off? Next step… (optional)"} aria-label="Where you left off" />
+                    <button type="submit" className="ghost-btn ci-note-save" disabled={busy === b.id}>{a.o === "skipped" ? "Done" : "Save note"}</button>
+                  </form>
+                )}
+                {a.o !== "skipped" && (
+                  <div className="ci-row">
+                    <span className="ci-sub">{a.o === "done" ? "Really took" : "Put in"}</span>
+                    {lengthChoices(b.min, a.o).map((m) => (
+                      <button type="button" key={m} className={`chip-btn${m === b.min ? " on" : ""}`} data-min={m} disabled={busy === b.id} onClick={() => length(b, m)}>{fmtDuration(m)}</button>
+                    ))}
+                    <button type="button" className="ghost-btn ci-skip" disabled={busy === b.id} onClick={() => length(b, undefined)}>Skip</button>
+                  </div>
+                )}
+              </>
             )}
           </div>
         );

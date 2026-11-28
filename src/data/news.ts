@@ -4,6 +4,12 @@
 export interface News { v: string; title: string; lines: string[] }
 
 export const NEWS: News[] = [
+  { v: "5.2.0", title: "One context at a time", lines: [
+    "Your plan keeps the same kind of work together (money, home, creative, body…) and holds at most four kinds a day.",
+    "When the kind of work changes, a 10-minute seam gives you time to land. Deep work goes into your best hours.",
+    "A block that ends unfinished asks where you left off; its start card shows that note and the first small step.",
+    "Starting a block opens what it needs (its link, and a playlist for its context if you set one in Planner settings).",
+  ] },
   { v: "5.1.8", title: "The lock, only when it should", lines: [
     "The focus lock now only comes on for deep work. Chores, light tasks and anything without a deep label never lock Firefox.",
     "When a deep block starts, tick “Needs the browser” on its card to start it with nothing locked.",

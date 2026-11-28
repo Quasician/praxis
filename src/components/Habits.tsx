@@ -7,6 +7,8 @@ import type { Slot } from "../domain/nudges";
 import { blockMinutes, dueKey, lockFor } from "../lib/tasks";
 import { blockOf, withGate, withUnlock } from "../domain/actuals";
 import { plannerCfg } from "../domain/planner";
+import { CONTEXTS, contextOf, firstLink, musicLink } from "../domain/contexts";
+import { resumeOf } from "../domain/resume";
 import { answerBlock } from "../data/actuals";
 import { completeTask, reconcileSoon, scheduleTask, updateConfigFresh } from "../data/actions";
 import { fetchAll, sync, uuid } from "../lib/api";
@@ -244,11 +246,21 @@ export function useDesktopBridge() {
     const todayTasks = () => window.__praxisToday?.() || [];
     window.__praxisSchedule = () => {
       const now = new Date();
+      const config = queryClient.getQueryData<Config>(qk.config);
+      const projects = new Map((queryClient.getQueryData<Project[]>(qk.projects) || []).map((p) => [p.id, p.name]));
       return todayTasks().flatMap((t) => {
         const d = parseDue(t.due);
         if (!d?.hasTime || !sameDay(d.d, now)) return [];
         const start = d.d.getTime();
-        return [{ id: t.id, title: plain(t.content), start, end: start + blockMinutes(t) * 60_000, ...(lockFor(t, plannerCfg(queryClient.getQueryData<Config>(qk.config))) ? { deep: true } : {}) }];
+        // 5.2: what the start card shows and opens.
+        const ctx = contextOf(t, projects.get(t.project_id) || ""), link = firstLink(t), music = musicLink(config?.contextMusic?.[ctx]);
+        const host = link ? new URL(link).hostname.replace(/^www\./, "") : "";
+        const tiny = config?.tiny?.[t.id] || (host ? `Open ${host} and find where to start` : ""), note = resumeOf(config, t.id);
+        return [{
+          id: t.id, title: plain(t.content), start, end: start + blockMinutes(t) * 60_000,
+          ...(lockFor(t, plannerCfg(config)) ? { deep: true } : {}),
+          ctx: CONTEXTS[ctx].name, ...(tiny ? { tiny } : {}), ...(note ? { note } : {}), ...(link ? { link } : {}), ...(music ? { music } : {}),
+        }];
       });
     };
     // 3.6: the capture hotkey sends the clipboard here; it becomes a task in your Inbox (kept for later if Todoist is down).

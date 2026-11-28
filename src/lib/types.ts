@@ -85,6 +85,12 @@ export interface PlannerSettings {
   sundayLetter?: boolean;      // 3.7: a short weekly letter from Claude on Sundays (on unless switched off)
   morningCommit: boolean;      // open the one-minute morning commit instead of a bare plan
   learn: boolean;              // schedule Deep work in your best hours, scale durations to reality
+  // 5.2: contexts.
+  batch?: boolean;             // keep the same context together (on unless switched off)
+  maxContexts?: number;        // at most this many contexts in a day's plan (0: no limit)
+  seam?: number;               // extra minutes between blocks when the context changes
+  peakWeekday?: string;        // "15:30-18:00": deep work goes here on work days ("" to leave it to what Praxis learns)
+  peakWeekend?: string;        // "08:30-12:00": the same on days off
 }
 
 export interface CalendarSetting { id: string; name: string; url: string; color: string; enabled?: boolean }
@@ -120,6 +126,8 @@ export interface Appearance { theme?: "auto" | "dark" | "light"; warmEvenings?: 
 
 export interface Config {
   areas?: Area[];
+  contextMusic?: Partial<Record<import("../domain/contexts").Ctx, string>>;   // 5.2: a playlist that starts with each context
+  resume?: Record<string, { text: string; at: string }>;                      // 5.2: where you left off, by task
   areasSeen?: string[];                     // 5.1.5: projects already considered for an area (new ones join one by name)
   planner?: Partial<PlannerSettings>;
   calendars?: CalendarSetting[];

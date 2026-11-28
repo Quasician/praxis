@@ -26,7 +26,7 @@ function useClock(ms = 1000) {
   return now;
 }
 
-interface GateJob { key: string; taskId: string; title: string; start: number; end: number; main?: boolean; deep?: boolean }
+interface GateJob { key: string; taskId: string; title: string; start: number; end: number; main?: boolean; deep?: boolean; ctx?: string; tiny?: string; note?: string; opens?: string; music?: boolean }
 
 export function GateCard() {
   useDoc();
@@ -36,7 +36,9 @@ export function GateCard() {
   const [why, setWhy] = useState("");
   const [sent, setSent] = useState(false);
   const [err, setErr] = useState("");
-  const [free, setFree] = useState(false);   // 5.1.8: "Needs the browser": start this deep block without the lock
+  // 5.1.8: "Needs the browser": start this deep block without the lock. 5.2: ticked already when the block opens a link.
+  const [free, setFree] = useState(!!g.opens);
+  const [open, setOpen] = useState(true);    // 5.2: open the block's link and playlist on Start
   const send = (action: string, body: Record<string, unknown> = {}) => {
     setSent(true);
     api("/api/desktop/gate", { method: "POST", body: { action, ...body } }).catch((e) => { setSent(false); setErr(`Couldn't reach Praxis: ${(e as Error).message}`); });
@@ -53,16 +55,29 @@ export function GateCard() {
   return (
     <main className="gate" id="gate">
       <div className="gate-card">
-        <div className="gate-kicker">Your block is starting · {clockText(g.start)}–{clockText(g.end)}</div>
+        <div className="gate-kicker">Your block is starting · {clockText(g.start)}–{clockText(g.end)}{g.ctx ? ` · ${g.ctx}` : ""}</div>
         <h1 className="gate-title" id="gate-title">{plain(g.title || "Your block")}</h1>
+        {/* 5.2: land first: where you left off, then the tiny first step. */}
+        {(g.note || g.tiny) && (
+          <div className="gate-onramp" id="gate-onramp">
+            {g.note && <p className="gate-resume" id="gate-resume"><span>Where you left off</span>{plain(g.note)}</p>}
+            {g.tiny && <p className="gate-tiny" id="gate-tiny"><span>First 2 minutes</span>{plain(g.tiny)}</p>}
+          </div>
+        )}
         {step === "ask" && (
           <>
             <p className="gate-sub">Start it now, give it a new time, or skip it. Nothing else until you choose.</p>
             <div className="gate-row">
-              <button type="button" className="primary gate-big" id="gate-start" disabled={sent} onClick={() => send("start", { free })}>Start · {span(left)} left</button>
+              <button type="button" className="primary gate-big" id="gate-start" disabled={sent} onClick={() => send("start", { free, open, music: open })}>Start · {span(left)} left</button>
               <button type="button" className="ghost-btn gate-big" id="gate-move" disabled={sent} onClick={() => setStep("move")}>Move it</button>
               <button type="button" className="ghost-btn gate-big" id="gate-skip" disabled={sent} onClick={() => setStep("skip")}>Skip it</button>
             </div>
+            {(g.opens || g.music) && (
+              <label className="gate-free" id="gate-open-label">
+                <input type="checkbox" id="gate-open" checked={open} disabled={sent} onChange={(e) => setOpen(e.target.checked)} />
+                Open {[g.opens, g.music && "your playlist"].filter(Boolean).join(" and ")} when I start
+              </label>
+            )}
             {g.deep ? (
               <>
                 <label className="gate-free" id="gate-free-label">

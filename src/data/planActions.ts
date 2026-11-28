@@ -1,7 +1,8 @@
 // Proposing, adjusting and accepting the auto-planner's plan.
 import { itemUpdate, sync } from "../lib/api";
 import { timedDue } from "../lib/tasks";
-import type { Config, Task } from "../lib/types";
+import type { Config, Project, Task } from "../lib/types";
+import { contextOf } from "../domain/contexts";
 import { buildPlan, plannerCfg, stillToPlan, type PlanItem } from "../domain/planner";
 import { effectiveFill, learn, recordPlan } from "../domain/progress";
 import { bands, capacity, recordDays, weakHours } from "../domain/record";
@@ -37,7 +38,9 @@ function inputs() {
   const cap = capacity(recordDays(config, completed, active), cfg);
   const weak = weakHours(bands(config, completed));
   const resting = new Set(Object.entries(config.sky?.cons || {}).filter(([, c]) => c.rest && !c.finished).map(([id]) => id));
+  const projects = new Map((queryClient.getQueryData<Project[]>(qk.projects) || []).map((p) => [p.id, p.name]));
   return {
+    contextOf: (t: Task) => contextOf(t, projects.get(t.project_id) || ""),
     cfg, today, fill, fillWhy: why, energy, tiny,
     capacityMin: cap?.min ?? null, capacityDays: cap?.days ?? 0, weakFrom: weak?.from ?? null, resting,
     learned: learn(cfg, config.samples, completed),
