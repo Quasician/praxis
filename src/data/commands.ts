@@ -1,6 +1,6 @@
 // 5.0 The command bar: runs what you typed (domain/commands reads it), each change with a one-line undo.
 import { addDays, fmtMin, minOfDay, parseDue, startOfToday, ymd } from "../lib/dates";
-import { blockMinutes, dueFor, timedDue } from "../lib/tasks";
+import { blockMinutes, dueFor, dueKey, lockFor, timedDue } from "../lib/tasks";
 import { api, itemUpdate, syncOrThrow } from "../lib/api";
 import type { Config, Task } from "../lib/types";
 import { blockOf } from "../domain/actuals";
@@ -77,7 +77,7 @@ async function execute(cmd: Command, task: Task): Promise<Result> {
       const st = startOf(task), left = st != null ? st + blockMinutes(task) - minOfDay(now) : 0;
       const minutes = cmd.minutes || (left >= 10 ? left : FOCUS_MIN);
       let prev: Config["focus"] = null;
-      await updateConfigFresh((c) => { prev = c.focus ?? null; return { ...c, focus: { taskId: task.id, content: task.content, startedAt: now.toISOString(), minutes, lock: true } }; });
+      await updateConfigFresh((c) => { prev = c.focus ?? null; return { ...c, focus: { taskId: task.id, content: task.content, startedAt: now.toISOString(), minutes, lock: lockFor(task, plannerCfg(c)), due: dueKey(task) } }; });
       useUi.getState().setNowTask(task.id);
       return { ok: true, msg: `Focusing on ${name(task)} for ${minutes} min.`, undo: () => updateConfigFresh((c) => ({ ...c, focus: prev })) };
     }

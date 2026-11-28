@@ -20,7 +20,7 @@ export const REMINDER_DEFAULTS: Reminders = {
 export const reminderCfg = (r?: Partial<Reminders> | null): Reminders => ({ ...REMINDER_DEFAULTS, ...(r || {}) });
 
 /** A timed task on today's timeline (epoch ms). */
-export interface Slot { id: string; title: string; start: number; end: number }
+export interface Slot { id: string; title: string; start: number; end: number; deep?: boolean }   // deep (5.1.8): its focus timer locks
 
 export type NudgeKind = "start" | "heads-up" | "block-end" | "focus-end" | "shutdown" | "wind-down" | "time-check" | "test";
 
@@ -32,6 +32,7 @@ export interface Nudge {
   at: number;          // the moment it's about (block start, shut-down time…), epoch ms
   taskId?: string;
   sticky: boolean;     // stays (as a small pill) until you answer it
+  deep?: boolean;      // 5.1.8: a block start for deep work (starting it locks your apps and sites)
 }
 
 export interface NudgeInput {
@@ -77,7 +78,7 @@ export function dueNudges(input: NudgeInput, sent: Set<string>): Nudge[] {
     if (starting.length) {
       const [s, ...rest] = starting, len = Math.round((s.end - s.start) / MIN);
       push({ key: starting.map((x) => `start:${x.id}:${x.start}`).join("|"), kind: "start", title: title(starting),
-        body: `Starts now · ${mins(len)}, until ${clockText(s.end)}.${also(rest)}`, at: s.start, taskId: s.id, sticky: true });
+        body: `Starts now · ${mins(len)}, until ${clockText(s.end)}.${also(rest)}`, at: s.start, taskId: s.id, sticky: true, ...(s.deep ? { deep: true } : {}) });
     }
   }
   if (r.blocks && r.headsUp > 0) {

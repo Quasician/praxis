@@ -1,8 +1,10 @@
 // 4.7 the block gate and the focus lock: what counts as locked, when the lock is on, and when the gate opens.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { blockedBy, gates, lockCfg, lockedUntil, moveChoices, splitList } from "../src/domain/focuslock";
+import { blockedBy, gates, lockCfg, lockedUntil, movedAway, moveChoices, splitList } from "../src/domain/focuslock";
 import { withGate, withUnlock } from "../src/domain/actuals";
+import { lockFor } from "../src/lib/tasks";
+import { dueNudges } from "../src/domain/nudges";
 
 const cfg = lockCfg(undefined);
 const f = (exe: string, title = "") => blockedBy({ exe, title }, cfg);
@@ -60,4 +62,44 @@ test("the record keeps gate choices and early unlocks; unlocking marks the runni
   c = withUnlock(c, day, "b", "Firefox");
   assert.ok(c.focus?.unlockedAt);
   assert.deepEqual(c.history?.[day]?.unlocked?.map((u) => [u.id, u.what]), [["b", "Firefox"]]);
+});
+
+// 5.1.8: only deep work locks.
+
+test("lock: only a deep task's focus timer locks; chores, light and unlabelled tasks don't", () => {
+  const t = (labels: string[]) => ({ id: "x", content: "x", labels } as never);
+  assert.equal(lockFor(t(["deep"])), true);
+  assert.equal(lockFor(t(["chores"])), false);
+  assert.equal(lockFor(t(["light"])), false);
+  assert.equal(lockFor(t([])), false);
+  assert.equal(lockFor(t(["Focus"]), { deepLabel: "focus", lightLabel: "light" }), true);
+});
+
+test("lock: a deep block's start reminder says so (the gate then offers Needs the browser)", () => {
+  const now = new Date("2026-11-28T10:00:30");
+  const r = { blocks: true, headsUp: 0, blockEnd: false } as never;
+  const base = { now, r, shutdownAt: "21:00", windDownAt: "21:30", shutdownDone: false, lastNudgeAt: 0, activeSince: +now };
+  const at = +new Date("2026-11-28T10:00:00");
+  const deep = dueNudges({ ...base, slots: [{ id: "a", title: "Write", start: at, end: at + 3600e3, deep: true }] } as never, new Set()).find((n) => n.kind === "start");
+  const light = dueNudges({ ...base, slots: [{ id: "b", title: "Laundry", start: at, end: at + 3600e3 }] } as never, new Set()).find((n) => n.kind === "start");
+  assert.equal(deep?.deep, true);
+  assert.equal(light?.deep, undefined);
+});
+
+test("lock: moving the block to later stops its timer; an early start on a later block keeps going", () => {
+  const now = +new Date("2026-11-28T10:33:00");
+  const f = { taskId: "r", content: "Review renewal email", startedAt: "2026-11-28T18:15:00.000Z", minutes: 30, lock: true };
+  const due = (s: string) => ({ due: { date: s.slice(0, 10), ...(s.length > 10 ? { datetime: s } : {}), is_recurring: false, string: "" } as never });
+  // Started at 10:15 with the block due 10:15, then moved to 1 PM: stops.
+  assert.equal(movedAway({ ...f, due: "2026-11-28T10:15:00" }, due("2026-11-28T13:00:00"), now), true);
+  // Unchanged: keeps going.
+  assert.equal(movedAway({ ...f, due: "2026-11-28T10:15:00" }, due("2026-11-28T10:15:00"), now), false);
+  // Moved to a time that's already here (10:30): keeps going.
+  assert.equal(movedAway({ ...f, due: "2026-11-28T10:15:00" }, due("2026-11-28T10:30:00"), now), false);
+  // Moved to tomorrow (no time): stops.
+  assert.equal(movedAway({ ...f, due: "2026-11-28T10:15:00" }, due("2026-11-29"), now), true);
+  // Started early on purpose on a 1 PM block: its due didn't change, so it keeps going.
+  assert.equal(movedAway({ ...f, due: "2026-11-28T13:00:00" }, due("2026-11-28T13:00:00"), now), false);
+  // A timer from before 5.1.8 (no due noted) on a block now at 1 PM, after the timer would end: stops.
+  assert.equal(movedAway(f, due("2026-11-28T13:00:00"), now), true);
 });

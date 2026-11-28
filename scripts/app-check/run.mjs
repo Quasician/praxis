@@ -191,6 +191,13 @@ try {
     await g.goto(`${BASE}/?gate=${encodeURIComponent(JSON.stringify(job))}&theme=dark`); await g.clock.runFor(500);
     await g.click("#gate-move"); await g.click("[data-at]");
     await waitFor(() => posts.some((p) => p.body.action === "move" && p.body.at === 13 * 60 + 15), "the move sent with a new time");
+    // 5.1.8: a light block says nothing gets locked and has no switch; a deep one has "Needs the browser", sent with Start.
+    await g.goto(`${BASE}/?gate=${encodeURIComponent(JSON.stringify(job))}&theme=dark`); await g.clock.runFor(500);
+    if (await g.locator("#gate-free").count()) throw new Error("a light block shouldn't offer the browser switch");
+    if (!(await g.locator("#gate-note").textContent()).includes("nothing gets locked")) throw new Error("a light block should say nothing gets locked");
+    await g.goto(`${BASE}/?gate=${encodeURIComponent(JSON.stringify({ ...job, deep: true }))}&theme=dark`); await g.clock.runFor(500);
+    await g.check("#gate-free"); await g.click("#gate-start");
+    await waitFor(() => posts.some((p) => p.url === "/api/desktop/gate" && p.body.action === "start" && p.body.free === true), "the start sent without the lock");
     await g.goto(`${BASE}/?gate=${encodeURIComponent(JSON.stringify({ ...job, main: false }))}&theme=dark`); await g.clock.runFor(300);
     if (await g.locator("#gate-start").count()) throw new Error("the other screens shouldn't have the buttons");
     const lock = { what: "Firefox", title: "Write the report", until: start + 3600e3 };

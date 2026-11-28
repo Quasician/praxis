@@ -28,7 +28,7 @@ const isWin = process.platform === "win32";
 const MAX_GATE = 3 * 60 * 60_000;
 const ymdOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
-interface GateJob { key: string; taskId: string; title: string; start: number; end: number; opened: number }
+interface GateJob { key: string; taskId: string; title: string; start: number; end: number; opened: number; deep?: boolean }
 
 export function createFocusGuard(deps: FocusDeps) {
   let gate: GateJob | null = null;
@@ -74,7 +74,7 @@ export function createFocusGuard(deps: FocusDeps) {
     const day = ymdOf(new Date());
     const planned = ((cfg.history as Record<string, { planned?: { id: string; committed?: boolean }[] }> | undefined)?.[day]?.planned) || [];
     if (!gates(lc, !!planned.find((p) => p.id === n.taskId)?.committed)) return false;
-    openGate({ key: n.key, taskId: n.taskId, title: n.title, start: slot?.start ?? n.at ?? Date.now(), end: slot?.end ?? Date.now() + 30 * 60_000, opened: Date.now() });
+    openGate({ key: n.key, taskId: n.taskId, title: n.title, start: slot?.start ?? n.at ?? Date.now(), end: slot?.end ?? Date.now() + 30 * 60_000, opened: Date.now(), deep: !!n.deep });
     return true;
   }
 
@@ -82,7 +82,7 @@ export function createFocusGuard(deps: FocusDeps) {
     closeGate();
     gate = job;
     const main = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
-    const payload = { key: job.key, taskId: job.taskId, title: job.title, start: job.start, end: job.end };
+    const payload = { key: job.key, taskId: job.taskId, title: job.title, start: job.start, end: job.end, deep: !!job.deep };
     gateWins = screen.getAllDisplays().map((d) => {
       const w = card({ gate: JSON.stringify({ ...payload, main: d.id === main.id }) }, d.bounds, d.id === main.id);
       if (d.id === main.id) gateMain = w;
@@ -133,7 +133,7 @@ export function createFocusGuard(deps: FocusDeps) {
   function gateAction(action: string, body: Record<string, unknown>) {
     if (!gate) return;
     const g = gate;
-    if (action === "start") deps.emit("gate-start", JSON.stringify({ taskId: g.taskId, end: g.end }));
+    if (action === "start") deps.emit("gate-start", JSON.stringify({ taskId: g.taskId, end: g.end, free: !!body.free }));
     else if (action === "move") deps.emit("gate-move", JSON.stringify({ taskId: g.taskId, at: Number(body.at) }));
     else if (action === "skip") deps.emit("gate-skip", JSON.stringify({ taskId: g.taskId, reason: String(body.reason || "").slice(0, 300) }));
     else return;
