@@ -39,6 +39,17 @@ export function useWeeklyAuto(): boolean | null {
 }
 
 // ---------- accepting ----------
+const plural = (n: number, one: string, many = one + "s") => `${n} ${n === 1 ? one : many}`;
+/** 5.1.7: what accepting did, in words. With nothing to move it says the week was already set, not "0 tasks placed". */
+export function acceptedText(cards: WeekCard[]): string {
+  const todo = cards.filter(changed);
+  const placed = todo.filter((c) => c.day).length, parked = todo.filter((c) => c.lane === "someday").length;
+  const onDays = cards.filter((c) => c.day).length, unfit = cards.filter((c) => c.lane === "unplaced").length;
+  const left = unfit ? ` ${plural(unfit, "task")} didn't fit and stay${unfit === 1 ? "s" : ""} as ${unfit === 1 ? "it was" : "they were"}.` : "";
+  if (!todo.length) return `Your week was already set: ${plural(onDays, "task")} on their days, nothing to move.${left}`;
+  const did = [placed && `${plural(placed, "task")} moved onto days`, parked && `${parked} parked in Someday`].filter(Boolean).join(", ");
+  return `Week planned: ${did}.${left} Each morning's plan picks the times.`;
+}
 async function acceptWeek(cards: WeekCard[], key: string) {
   const todo = cards.filter(changed);
   const commands = todo.map((c) => {
@@ -49,9 +60,7 @@ async function acceptWeek(cards: WeekCard[], key: string) {
   try {
     const rejected = commands.length ? await sync(commands) : [];
     await updateConfig((c) => ({ ...c, planner: { ...(c.planner || {}), lastWeekPlan: key } }));
-    const placed = todo.filter((c) => c.day).length, parked = todo.filter((c) => c.lane === "someday").length;
-    toast(rejected.length ? `Saved ${commands.length - rejected.length} of ${commands.length} changes. Todoist rejected ${rejected.length}.`
-      : `Week planned: ${placed} task${placed === 1 ? "" : "s"} placed${parked ? `, ${parked} parked in Someday` : ""}. Each morning's plan picks the times.`);
+    toast(rejected.length ? `Saved ${commands.length - rejected.length} of ${commands.length} changes. Todoist rejected ${rejected.length}.` : acceptedText(cards));
     useUi.getState().setWeek(null);
     reconcileSoon(0);
   } catch (e) { toast(`Couldn't save the week: ${(e as Error).message}`); }
