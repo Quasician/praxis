@@ -48,7 +48,7 @@ const markDay = (choice: "spread" | "kept") => updateConfigFresh((c: Config) => 
   return { ...c, history: { ...c.history, [day]: { ...r, overload: choice } }, usage: recordUse(c.usage, "ask:overload", day) || c.usage };
 });
 
-/** 5.5: the day holds more than your limit: offer to spread the extras over the coming days (or keep it as it is, today). */
+/** 5.6: the day holds more than your limit: offer to spread the extras over the coming days (or keep it as it is, today). */
 function OverloadCard({ over, more }: { over: NonNullable<ReturnType<typeof overload>>; more: number }) {
   const { cfg, connected, events } = useData();
   const active = useActive(connected);

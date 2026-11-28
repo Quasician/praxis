@@ -91,8 +91,8 @@ export interface PlannerSettings {
   seam?: number;               // extra minutes between blocks when the context changes
   peakWeekday?: string;        // "15:30-18:00": deep work goes here on work days ("" to leave it to what Praxis learns)
   peakWeekend?: string;        // "08:30-12:00": the same on days off
-  phoneMirror?: boolean;       // 5.5: contexts as @ctx- labels and where-you-left-off notes as comments in Todoist (default on)
-  dayLimit?: number;           // 5.5: minutes of tasks a day can hold before Praxis offers to spread the extras (0: off)
+  phoneMirror?: boolean;       // 5.6: contexts as @ctx- labels and where-you-left-off notes as comments in Todoist (default on)
+  dayLimit?: number;           // 5.6: minutes of tasks a day can hold before Praxis offers to spread the extras (0: off)
 }
 
 export interface CalendarSetting { id: string; name: string; url: string; color: string; enabled?: boolean }
@@ -114,7 +114,7 @@ export interface DayRecord {
   seen?: Record<string, import("../domain/trace").Seen>;       // 5.0: where today's blocks sat
   moves?: import("../domain/trace").Move[];                     // 5.0: blocks moved once their time had come
   gate?: { id: string; choice: "start" | "move" | "skip"; at: string }[];  // 4.7: what you chose at each block's gate
-  overload?: "spread" | "kept";             // 5.5: what you chose when the day was over its limit
+  overload?: "spread" | "kept";             // 5.6: what you chose when the day was over its limit
 }
 /** A finished focus session: how long a task really took vs. its estimate. */
 export interface Sample { wp: number; est: number; actual: number; at: string; guess?: number }
@@ -132,8 +132,8 @@ export interface Config {
   contextMusic?: Partial<Record<import("../domain/contexts").Ctx, string>>;   // 5.2: a playlist that starts with each context
   activityMusic?: { match: string; link: string }[];                          // 5.2.1: a playlist for an activity (wins over its context)
   resume?: Record<string, { text: string; at: string }>;                      // 5.2: where you left off, by task
-  staleDecided?: Record<string, string>;                                        // 5.5: stale tasks you decided about, and when
-  usage?: Record<string, string[]>;                                             // 5.5: days each feature was used (last 60), for pruning
+  staleDecided?: Record<string, string>;                                        // 5.6: stale tasks you decided about, and when
+  usage?: Record<string, string[]>;                                             // 5.6: days each feature was used (last 60), for pruning
   areasSeen?: string[];                     // 5.1.5: projects already considered for an area (new ones join one by name)
   planner?: Partial<PlannerSettings>;
   calendars?: CalendarSetting[];

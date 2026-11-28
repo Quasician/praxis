@@ -1,4 +1,4 @@
-// 5.5 contexts and notes mirrored to Todoist, for the phone.
+// 5.6 contexts and notes mirrored to Todoist, for the phone.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { labelsToAdd, resumeComment } from "../src/domain/mirror";

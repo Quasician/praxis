@@ -1,4 +1,4 @@
-// 5.5 the day's limit and stale tasks.
+// 5.6 the day's limit and stale tasks.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { overload } from "../src/domain/load";

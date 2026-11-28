@@ -1,4 +1,4 @@
-// 5.5 Repeating tasks that keep landing on the same day: the monthly bills, the Net Worth doc, a filter and the leather
+// 5.6 Repeating tasks that keep landing on the same day: the monthly bills, the Net Worth doc, a filter and the leather
 // conditioner all on the 28th. Each one's rhythm is fine on its own; together they make one day heavy, over and over.
 // This projects each repeating task's dates for the next few weeks (the common Todoist phrasings), finds days where three
 // or more land together, and suggests moving the ones whose rhythm restarts from their date ("every month", "every 3

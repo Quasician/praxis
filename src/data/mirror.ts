@@ -1,4 +1,4 @@
-// 5.5 Mirrors contexts (as labels) and where-you-left-off notes (as comments) into Todoist, for the phone.
+// 5.6 Mirrors contexts (as labels) and where-you-left-off notes (as comments) into Todoist, for the phone.
 import { useEffect } from "react";
 import { itemUpdate, syncOrThrow, uuid } from "../lib/api";
 import { labelsToAdd, resumeComment } from "../domain/mirror";

@@ -1,4 +1,4 @@
-// 5.5 Connections: one place that says whether each thing Praxis depends on is working, so a quiet failure (a signed-out
+// 5.6 Connections: one place that says whether each thing Praxis depends on is working, so a quiet failure (a signed-out
 // service, a weather check that stopped) shows up in red instead of being found by accident. Pure.
 import type { AreteToday } from "./arete";
 
@@ -20,7 +20,7 @@ export interface HealthInput {
   arete?: { bridge: boolean; arete: AreteToday | null } | null;
 }
 
-const NAMES = { hevy: "Hevy", concept2: "Concept2", todoist: "Todoist habits (Arete)", withings: "Withings" } as const;
+const NAMES = { hevy: "Hevy", concept2: "Concept2", todoist: "Todoist habits (Arete)", withings: "Withings", garmin: "Garmin" } as const;
 
 export function connections(i: HealthInput): Row[] {
   const rows: Row[] = [];
@@ -58,13 +58,13 @@ export function connections(i: HealthInput): Row[] {
     else rows.push(Number.isFinite(at) && i.now - at > 2 * HOUR
       ? { id: "arete", name: "Arete", state: "warn", detail: `Last heard from ${ago(i.now - at)}. Is it running?` }
       : { id: "arete", name: "Arete", state: "ok", detail: `v${a.arete.appVersion || "?"} · heard from ${Number.isFinite(at) ? ago(i.now - at) : "today"}` });
-    for (const k of ["withings", "hevy", "concept2", "todoist"] as const) {
+    for (const k of ["withings", "garmin", "hevy", "concept2", "todoist"] as const) {
       const s = a.arete?.sync?.[k];
       if (!s) continue;
       const age = i.now - Date.parse(s.at);
       rows.push(!s.ok
         ? { id: `arete-${k}`, name: NAMES[k], state: "error", detail: s.message || "The last sync failed.", fix: "Check it in Arete's Settings." }
-        : age > 3 * HOUR
+        : age > (k === "garmin" ? 30 : 3) * HOUR
           ? { id: `arete-${k}`, name: NAMES[k], state: "warn", detail: `Last synced ${ago(age)}.` }
           : { id: `arete-${k}`, name: NAMES[k], state: "ok", detail: `${s.message || "Synced"} (${ago(age)})` });
     }

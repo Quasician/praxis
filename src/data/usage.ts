@@ -1,4 +1,4 @@
-// 5.5 Records that a feature was used today (once a day per feature), for Settings → Status → What you use.
+// 5.6 Records that a feature was used today (once a day per feature), for Settings → Status → What you use.
 import { ymd } from "../lib/dates";
 import { qk, queryClient } from "./queries";
 import { updateConfig } from "./actions";

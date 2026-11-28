@@ -1,4 +1,4 @@
-// 5.5 The connections panel's data: Todoist, calendars, the wallpaper and its weather, Claude, Arete and what Arete syncs.
+// 5.6 The connections panel's data: Todoist, calendars, the wallpaper and its weather, Claude, Arete and what Arete syncs.
 import { connections, worst, type Row } from "../domain/health";
 import { useArete } from "./arete";
 import { useData } from "./useData";

@@ -354,7 +354,7 @@ export function createPraxisServer(opts: ServerOptions) {
       });
     }
     if (route === "POST /api/config/patch") {
-      // 5.5: a window sends only the parts it changed; everything else stays as it is on disk.
+      // 5.6: a window sends only the parts it changed; everything else stays as it is on disk.
       let body: unknown, text: string;
       try { text = await readBody(req, CONFIG_LIMIT); } catch { return sendJSON(res, 413, { error: "Settings too large to save" }); }
       try { body = JSON.parse(text); } catch { return sendJSON(res, 400, { error: "Invalid JSON" }); }

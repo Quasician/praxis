@@ -16,7 +16,7 @@ import { useConnections } from "../data/health";
 import { usageReport } from "../domain/usage";
 import { ymd } from "../lib/dates";
 
-/** 5.5: whether each thing Praxis depends on is working. */
+/** 5.6: whether each thing Praxis depends on is working. */
 function ConnectionsSection() {
   const { rows } = useConnections();
   return (
@@ -36,7 +36,7 @@ function ConnectionsSection() {
   );
 }
 
-/** 5.5 What you use: which parts of Praxis you've opened in the last 30 days, so the rest can go. */
+/** 5.6 What you use: which parts of Praxis you've opened in the last 30 days, so the rest can go. */
 function UsageSection() {
   const { config } = useData();
   const r = usageReport(config?.usage, ymd(new Date()));

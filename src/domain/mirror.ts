@@ -1,4 +1,4 @@
-// 5.5 For your phone: Todoist shows what Praxis knows. Each of today's tasks gets its context as a label (@ctx-money,
+// 5.6 For your phone: Todoist shows what Praxis knows. Each of today's tasks gets its context as a label (@ctx-money,
 // @ctx-body…), so a Todoist filter on the phone groups the day the way Praxis does; and a note on where you left off is
 // also added to the task as a comment. Praxis already reads @ctx- labels first, so changing one in Todoist moves the
 // task to that context in Praxis too. Pure.

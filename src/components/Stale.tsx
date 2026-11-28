@@ -1,4 +1,4 @@
-// 5.5 One stale task at a time, in the ask slot: do it today, make it smaller, park it in Someday, or it's done already.
+// 5.6 One stale task at a time, in the ask slot: do it today, make it smaller, park it in Someday, or it's done already.
 import { recordUse } from "../domain/usage";
 import { useState } from "react";
 import { staleTasks } from "../domain/stale";

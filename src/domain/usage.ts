@@ -1,4 +1,4 @@
-// 5.5 Which parts of Praxis you actually use, so the ones you don't can go. Each feature keeps the days it was used
+// 5.6 Which parts of Praxis you actually use, so the ones you don't can go. Each feature keeps the days it was used
 // (the last 60), recorded at most once a day; nothing else (no task names, no times). Pure.
 
 export type Usage = Record<string, string[]>;

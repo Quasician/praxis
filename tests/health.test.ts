@@ -1,4 +1,4 @@
-// 5.5 the connections panel.
+// 5.6 the connections panel.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { connections, worst } from "../src/domain/health";

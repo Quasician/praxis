@@ -191,7 +191,7 @@ function Stalled({ p, answer, busy, run }: { p: ReviewProject; answer?: { d: Dec
   );
 }
 
-/** 5.5 Repeating tasks that pile onto the same day. Shown in the review with one button to spread them out. */
+/** 5.6 Repeating tasks that pile onto the same day. Shown in the review with one button to spread them out. */
 function Repeats({ clashes, active, spread, onSpread }: { clashes: Collision[]; active: import("../lib/types").Task[]; spread: boolean; onSpread: () => void }) {
   const first = clashes[0];
   const nice = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
