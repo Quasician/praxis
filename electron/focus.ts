@@ -15,6 +15,7 @@ import { spawn, type ChildProcess } from "child_process";
 import { blockedBy, gates, lockCfg, lockedUntil, type LockFocus } from "../src/domain/focuslock";
 import type { Nudge, Slot } from "../src/domain/nudges";
 import { firstLink, musicLink } from "../src/domain/contexts";
+import { cleanCard, type AreteCard } from "../src/domain/arete";
 import { helper, helperExe } from "./wallpaper";
 
 export interface FocusDeps {
@@ -29,7 +30,7 @@ const isWin = process.platform === "win32";
 const MAX_GATE = 3 * 60 * 60_000;
 const ymdOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
-interface GateJob { key: string; taskId: string; title: string; start: number; end: number; opened: number; deep?: boolean; ctx?: string; tiny?: string; note?: string; link?: string; music?: string }
+interface GateJob { key: string; taskId: string; title: string; start: number; end: number; opened: number; deep?: boolean; ctx?: string; tiny?: string; note?: string; link?: string; music?: string; arete?: AreteCard }
 
 export function createFocusGuard(deps: FocusDeps) {
   let gate: GateJob | null = null;
@@ -81,7 +82,9 @@ export function createFocusGuard(deps: FocusDeps) {
     const music = musicLink(slot?.music);
     const s = (v: unknown, n: number) => (typeof v === "string" && v.trim() ? v.trim().slice(0, n) : undefined);
     openGate({ key: n.key, taskId: n.taskId, title: n.title, start: slot?.start ?? n.at ?? Date.now(), end: slot?.end ?? Date.now() + 30 * 60_000, opened: Date.now(), deep: !!n.deep,
-      ctx: s(slot?.ctx, 40), tiny: s(slot?.tiny, 200), note: s(slot?.note, 280), ...(link ? { link } : {}), ...(music ? { music } : {}) });
+      ctx: s(slot?.ctx, 40), tiny: s(slot?.tiny, 200), note: s(slot?.note, 280), ...(link ? { link } : {}), ...(music ? { music } : {}),
+      // 5.4: Arete's part of the card (checked field by field, whatever the window sent).
+      ...(cleanCard(slot?.arete) ? { arete: cleanCard(slot?.arete) } : {}) });
     return true;
   }
 
@@ -91,7 +94,7 @@ export function createFocusGuard(deps: FocusDeps) {
     const main = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
     const host = (u?: string) => { try { return u ? new URL(u).hostname.replace(/^www\./, "") : undefined; } catch { return undefined; } };
     const payload = { key: job.key, taskId: job.taskId, title: job.title, start: job.start, end: job.end, deep: !!job.deep,
-      ctx: job.ctx, tiny: job.tiny, note: job.note, opens: host(job.link), music: !!job.music };
+      ctx: job.ctx, tiny: job.tiny, note: job.note, opens: host(job.link), music: !!job.music, arete: job.arete };
     gateWins = screen.getAllDisplays().map((d) => {
       const w = card({ gate: JSON.stringify({ ...payload, main: d.id === main.id }) }, d.bounds, d.id === main.id);
       if (d.id === main.id) gateMain = w;

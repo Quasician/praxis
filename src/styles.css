@@ -1883,3 +1883,16 @@ dialog.settings-dialog { width: min(980px, calc(100vw - 40px)); max-width: none;
 .ps-activity { display: grid; gap: 6px; }
 .ps-activity-row { display: grid; grid-template-columns: 160px 1fr auto; gap: 6px; align-items: center; }
 #ps-activity-add { justify-self: start; }
+/* 5.4: an Arete habit's start card: chips, today's session or Hevy targets, and the minimum. */
+.gate-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.gate-chip { font-size: 13px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink-2); }
+.gate-onramp.wide { width: min(540px, 100%); }
+.gate-today { margin: 0; padding: 10px 14px; border-radius: 12px; background: color-mix(in srgb, var(--accent) 10%, transparent); font-size: 16px; line-height: 1.45; display: grid; gap: 2px; }
+.gate-today > span { display: block; font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 2px; }
+.gate-today b { font-weight: 600; }
+.gate-today small { font-size: 14px; color: var(--ink-2); }
+.gate-targets { width: 100%; border-collapse: collapse; font-size: 15px; margin: 2px 0 4px; font-variant-numeric: tabular-nums; }
+.gate-targets th, .gate-targets td { text-align: left; padding: 3px 10px 3px 0; vertical-align: top; }
+.gate-targets thead th { font-size: 12px; font-weight: 400; color: var(--ink-3); }
+.gate-targets tbody th { font-weight: 500; }
+.gate-targets td:last-child { color: var(--ink-2); }

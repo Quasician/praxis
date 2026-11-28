@@ -6,6 +6,7 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 import { areteTiny, matchWorkouts, parseAreteToday, praxisToday, todaysBlocks, wantSync, type AreteToday } from "../src/domain/arete";
+import { cleanCard, routineFor, startCard, whenText } from "../src/domain/arete";
 import { bridgePaths, readArete, writePraxis } from "../server/bridge";
 import { ymd } from "../src/lib/dates";
 import type { Task } from "../src/lib/types";
@@ -105,4 +106,59 @@ test("the server reads Arete's file and writes Praxis's, skipping writes that ch
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(p.dir, "praxis-today.json"), "utf8")).tinyDone, ["x"]);
   assert.equal(bridgePaths(undefined), null, "no bridge outside the desktop app");
   fs.rmSync(dir, { recursive: true, force: true });
+});
+
+// ---------- 5.4: the start card ----------
+
+const withRoutines = parseAreteToday(file({
+  habits: [
+    { ...file().habits[0], last: { date: ymd(new Date(Date.now() - 864e5)), minutes: 31, title: "Zone 2", paceSecPer500: 148 } },
+    { id: "h-lift", name: "Lifting", kind: "lift", context: "body", taskIds: ["t-upper-a"], scheduledToday: true, doneToday: "none", fullMinutes: 60, minimumMinutes: 10, minimum: "Just 10 minutes: Lifting", stage: "sticking", strength: 0.72, dontMissTwice: false, last: null },
+  ],
+  program: { name: "Rowing program", kind: "row", week: 5, weeks: 12 },
+  routines: [{ title: "Upper A", goal: "Goal: DB bench +10% by Jan 17 · on pace", exercises: [
+    { name: "Bench Press (Dumbbell)", target: "3 × 9 · 70 lb", last: "9, 8, 8 · 70 lb" }, { name: "Pull Up", target: "3 × 7", last: "7, 6, 6" },
+    { name: "Dumbbell Row", target: "3 × 10 · 60 lb", last: null }, { name: "Dead Hang", target: "45 s", last: "40 s" }, { name: "Face Pull", target: "3 × 12", last: null },
+  ] }, { title: "Upper B", goal: null, exercises: [] }],
+}), TODAY)!;
+
+test("start card: a row shows its stage, the program week, today's length, last time, and the minimum", () => {
+  const c = startCard({ id: "t-row", content: "Morning row" }, withRoutines)!;
+  assert.deepEqual(c.chips, ["Arete · Building · strength 41%", "Rowing program · week 5 of 12"]);
+  assert.deepEqual(c.today, { label: "Today in Arete", head: "Row · 25 minutes", sub: "Last row yesterday: 31 min at 2:28 /500 m" });
+  assert.equal(c.minimum, "Just 5 minutes: Morning row");
+  assert.equal(c.syncs, "Concept2");
+  assert.equal(startCard({ id: "t-other", content: "Write the report" }, withRoutines), null, "not an Arete habit: no card");
+});
+
+test("start card: a lift shows its Hevy routine's targets and goal, found from the task", () => {
+  const c = startCard({ id: "t-upper-a", content: "Lifting: Upper A", description: "Hevy routine: Upper A" }, withRoutines)!;
+  assert.deepEqual(c.chips, ["Arete · Sticking · strength 72%", "Goal: DB bench +10% by Jan 17 · on pace"], "the rowing program isn't a lifting chip");
+  assert.equal(c.today?.label, "Today's targets in Hevy");
+  assert.deepEqual(c.today?.rows?.map((r) => r.name), ["Bench Press (Dumbbell)", "Pull Up", "Dumbbell Row", "Dead Hang"]);
+  assert.equal(c.today?.more, 1);
+  assert.equal(c.syncs, "Hevy");
+  assert.equal(routineFor({ content: "Lifting: upper a" }, withRoutines)?.title, "Upper A", "no description: the name after the colon");
+  assert.equal(routineFor({ content: "Lifting: Upper A", description: "Notes\nHevy routine: Upper B" }, withRoutines)?.title, "Upper B", "the description wins");
+  const unmatched = startCard({ id: "t-upper-a", content: "Lifting: Push day" }, withRoutines)!;
+  assert.deepEqual(unmatched.today, { label: "Today in Arete", head: "Lifting · 60 minutes" }, "no routine found: the plain session, no last time");
+});
+
+test("when: yesterday, a weekday within the week, else the date", () => {
+  const now = new Date(2026, 10, 28, 9);
+  assert.equal(whenText("2026-11-27", now), "yesterday");
+  assert.equal(whenText("2026-11-24", now), "Tue");
+  assert.equal(whenText("2026-11-14", now), "Nov 14");
+});
+
+test("the desktop side keeps only a well-formed card, cut to size", () => {
+  const c = startCard({ id: "t-upper-a", content: "Lifting: Upper A" }, withRoutines)!;
+  assert.deepEqual(cleanCard(JSON.parse(JSON.stringify(c))), c);
+  assert.equal(cleanCard({ chips: ["x"] }), undefined, "no minimum, no card");
+  const odd = cleanCard({ minimum: " m ", chips: ["a".repeat(200), 5, "b", "c", "d"], syncs: "Strava", today: { label: "L", rows: [{ name: "n" }, { name: "n", target: "t", last: 3 }], more: -2 } })!;
+  assert.equal(odd.minimum, "m");
+  assert.equal(odd.chips.length, 3);
+  assert.equal(odd.chips[0].length, 80);
+  assert.equal(odd.syncs, undefined);
+  assert.deepEqual(odd.today, { label: "L", rows: [{ name: "n", target: "t", last: null }] });
 });

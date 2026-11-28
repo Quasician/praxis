@@ -128,6 +128,8 @@ What that changes:
 - **Workouts answer their blocks.** When a block for one of Arete's habits ends and a matching workout came in (same kind, started near the block), Praxis records it as done with the workout's real length and doesn't ask. If the workout hasn't arrived, Praxis asks Arete to sync, every 10 minutes for an hour.
 - **One tiny version.** An Arete habit's tiny version is its minimum from Arete (read-only in the morning commit), and doing it in Praxis logs the minimum in Arete instead of the full length.
 
+- **A start card for workouts (5.4).** When a block for one of Arete's habits starts, its card shows the habit's stage and strength, the program week (for the program's own kind, like rowing), and today's session: for lifting, the Hevy routine's next targets beside what you did last time (the routine is the one named on a `Hevy routine: Upper A` line in the task's description, else the name after the colon); for anything else, today's length and your last session. The habit's minimum replaces "First 2 minutes".
+
 Nothing changes without Arete: Praxis works exactly as before.
 
 ## Done on the focus timer (5.1.3)
@@ -540,6 +542,7 @@ Pushes that don't change the version are only checked, not released.
 - ~~3.6: never rot: offline queue, self-healing days, capture hotkey~~ ✓
 - ~~3.7: rewards: sky events, constellation legends, the Sunday letter, optional sound~~ ✓
 - ~~3.8: finish the theme: sunrise and sunset rituals, ideas as clouds, Areas in the sky, the Horizon clouds over as the day fills~~ ✓
+- ~~5.4: a start card for workouts: Hevy targets, last time, program week and the minimum~~ ✓
 - ~~5.3: Praxis and Arete share a bridge: workouts answer their blocks, one tiny version per habit~~ ✓
 - ~~4.5: overlapping blocks: lanes on the edge strip, one reminder for blocks that start together, room for them on the canvas~~ ✓
 - ~~4.4: the canvas is the default; the valley wallpaper is retired (the city stays)~~ ✓

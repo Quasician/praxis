@@ -9,6 +9,8 @@ import { blockOf, withGate, withUnlock } from "../domain/actuals";
 import { plannerCfg } from "../domain/planner";
 import { CONTEXTS, contextOf, firstLink, musicFor } from "../domain/contexts";
 import { resumeOf } from "../domain/resume";
+import { startCard } from "../domain/arete";
+import { areteNow } from "../data/arete";
 import { answerBlock } from "../data/actuals";
 import { completeTask, reconcileSoon, scheduleTask, updateConfigFresh } from "../data/actions";
 import { fetchAll, sync, uuid } from "../lib/api";
@@ -256,10 +258,12 @@ export function useDesktopBridge() {
         const ctx = contextOf(t, projects.get(t.project_id) || ""), link = firstLink(t), music = musicFor(t, ctx, config);
         const host = link ? new URL(link).hostname.replace(/^www\./, "") : "";
         const tiny = config?.tiny?.[t.id] || (host ? `Open ${host} and find where to start` : ""), note = resumeOf(config, t.id);
+        const arete = startCard(t, areteNow(), now);   // 5.4: an Arete habit's block shows its session and minimum
         return [{
           id: t.id, title: plain(t.content), start, end: start + blockMinutes(t) * 60_000,
           ...(lockFor(t, plannerCfg(config)) ? { deep: true } : {}),
           ctx: CONTEXTS[ctx].name, ...(tiny ? { tiny } : {}), ...(note ? { note } : {}), ...(link ? { link } : {}), ...(music ? { music } : {}),
+          ...(arete ? { arete } : {}),
         }];
       });
     };
