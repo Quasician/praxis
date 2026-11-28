@@ -8,6 +8,7 @@ import { createStore } from "./store";
 import { eventsForRange, testCalendar } from "./calendar";
 import { ClaudeError, firstSteps, looksLikeKey, reviewBacklog, sortDump, tinyVersions, drawConstellation, nextMove, tagMottos, writeLegend, writeLetter, verifyKey, readCommand, type Auth, type BacklogTask, type SortContext, type StuckTask } from "./claude";
 import { cachedCliStatus, cliStatus } from "./claudecode";
+import { mergeIncomingConfig } from "./configMerge";
 
 export interface ServerOptions {
   dataDir: string;
@@ -343,9 +344,8 @@ export function createPraxisServer(opts: ServerOptions) {
       try { text = await readBody(req, CONFIG_LIMIT); } catch { return sendJSON(res, 413, { error: "Settings too large to save" }); }
       try { cfg = JSON.parse(text); } catch { return sendJSON(res, 400, { error: "Invalid JSON" }); }
       if (!cfg || typeof cfg !== "object" || Array.isArray(cfg)) return sendJSON(res, 400, { error: "Settings must be an object" });
-      const next = cfg as Record<string, unknown>, cur = store.readConfig();
-      if (cur.ai && !("ai" in next)) next.ai = cur.ai; // set by the Claude dialog; a window with older settings mustn't drop it
-      store.writeConfig(next);
+      const next = mergeIncomingConfig(store.readConfig() as Record<string, unknown>, cfg as Record<string, unknown>);
+      store.writeConfig(next as Parameters<typeof store.writeConfig>[0]);
       return sendJSON(res, 200, next);
     }
 
