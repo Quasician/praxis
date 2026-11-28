@@ -27,6 +27,10 @@ import type {
   SyncReport
 } from '../shared/types.ts'
 import { TYPED_SECRETS } from '../shared/types.ts'
+import { Todoist } from './todoist.ts'
+import { parseMenu, type PlannedMeal } from '../shared/menu.ts'
+
+let menuCache: { at: number; meals: PlannedMeal[] } | null = null
 
 export const SYNCED_EVENT = 'arete:synced'
 
@@ -122,6 +126,16 @@ export function registerIpc(repo: Repo, settings: Settings, getWindow: () => Bro
     return repo.saveMealEstimate(id, estimate)
   })
   handle('addMeal', (input: NewMeal) => repo.addMeal(input))
+  // 0.15: the menu the grocery autopilot put in Todoist, read at most every 10 minutes.
+  handle('plannedMeals', async (date: string) => {
+    const token = settings.getSecret('todoist')
+    if (!token) return []
+    if (!menuCache || Date.now() - menuCache.at > 10 * 60_000) {
+      const tasks = await new Todoist(token).menuTasks()
+      menuCache = { at: Date.now(), meals: tasks.flatMap((t) => parseMenu(t.description ?? '')) }
+    }
+    return menuCache.meals.filter((m) => m.date === date)
+  })
   handle('deleteMeal', (id: number) => repo.deleteMeal(id))
 
   handle('logHabit', async (habitId: string, version: 'full' | 'minimum') => {

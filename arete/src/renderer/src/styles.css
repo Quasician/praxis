@@ -1505,3 +1505,9 @@ select:disabled {
 .update-progress { display: flex; flex-direction: column; gap: 4px; min-width: 180px; }
 .update-bar { height: 4px; border-radius: 2px; background: color-mix(in srgb, currentColor 15%, transparent); overflow: hidden; }
 .update-bar span { display: block; height: 100%; border-radius: 2px; background: var(--accent, #6c8cff); transition: width .4s ease; }
+
+/* 0.15: meals from the grocery plan. */
+.from-plan { margin-bottom: 16px; }
+.plan-meals { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 8px; }
+.plan-meals li { display: grid; grid-template-columns: 90px 1fr auto auto; gap: 12px; align-items: center; }
+.plan-slot { font-weight: 600; }

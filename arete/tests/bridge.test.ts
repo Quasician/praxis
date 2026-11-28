@@ -123,6 +123,7 @@ test("Arete writes its file for Praxis and reads Praxis's", async () => {
   const written = JSON.parse(fs.readFileSync(own, 'utf8'))
   assert.equal(written.app, 'arete')
   assert.equal(written.date, today)
+  assert.equal(written.week?.habits?.[0]?.name, row.name, '0.14: the habit week goes to Praxis for its weekly review')
   assert.equal(written.habits[0].minimum, 'Just 5 minutes: Morning row')
   assert.equal(written.sessions[0].minutes, 31)
 

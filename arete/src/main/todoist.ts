@@ -63,6 +63,13 @@ export class Todoist {
     return out
   }
 
+  /** 0.15: open tasks labelled @arete-menu (the grocery autopilot's weekly menu), with their descriptions. */
+  menuTasks(): Promise<{ id: string; content: string; description?: string }[]> {
+    return this.all<{ id: string; content: string; description?: string; checked?: boolean; is_deleted?: boolean }>(
+      `/tasks/filter?query=${encodeURIComponent('@arete-menu')}`
+    ).then((ts) => ts.filter((t) => !t.checked && !t.is_deleted))
+  }
+
   /** Open tasks labelled @habit. */
   habitTasks(): Promise<TodoistHabitTask[]> {
     return this.all<TodoistHabitTask & { checked?: boolean; is_deleted?: boolean }>(

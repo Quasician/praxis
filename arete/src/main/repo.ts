@@ -411,7 +411,7 @@ export class Repo {
         portion: input.portion,
         kcal: optionalNumber(input.kcal, 0, 10_000, 'calories'),
         proteinG: optionalNumber(input.proteinG, 0, 1_000, 'protein'),
-        source: 'manual'
+        source: input.fromPlan ? 'plan' : 'manual'
       })
       .returning()
       .get()

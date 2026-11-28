@@ -4,6 +4,7 @@ import { addDays, toLocalDate } from '@shared/logic'
 import { MEAL_SLOTS, type Meal, type MealSlot, type Portion } from '@shared/types'
 import { api, errorText, keys, useInvalidate, useSettings } from '../api'
 import { longDate } from '../format'
+import { plannedToOffer, type PlannedMeal } from '@shared/menu'
 
 const SLOT_LABEL: Record<MealSlot, string> = {
   breakfast: 'Breakfast',
@@ -56,6 +57,8 @@ export function FoodPage() {
 
       {list.error && <p className="error">{errorText(list.error)}</p>}
 
+      <FromPlan date={date} meals={meals} />
+
       <div className="meal-grid">
         {MEAL_SLOTS.map((slot) => (
           <MealSlotCard
@@ -68,6 +71,47 @@ export function FoodPage() {
         ))}
       </div>
     </div>
+  )
+}
+
+/** 0.15: today's meals from the grocery plan, one tap each, with the plan's numbers. Hidden when there's no plan. */
+function FromPlan({ date, meals }: { date: string; meals: Meal[] }) {
+  const invalidate = useInvalidate()
+  const planned = useQuery({ queryKey: ['planned', date], queryFn: () => api.plannedMeals(date), staleTime: 5 * 60_000 })
+  const [busy, setBusy] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const offer = plannedToOffer(planned.data ?? [], meals, date)
+  if (!offer.length) return null
+  async function log(p: PlannedMeal) {
+    setBusy(p.slot)
+    setError(null)
+    try {
+      await api.addMeal({ date, slot: p.slot, description: p.description, portion: 'normal', kcal: p.kcal, proteinG: p.proteinG, fromPlan: true })
+      invalidate('meals')
+    } catch (err) {
+      setError(errorText(err))
+    } finally {
+      setBusy(null)
+    }
+  }
+  return (
+    <section className="card from-plan" id="from-plan">
+      <h2>From your grocery plan</h2>
+      <ul className="plan-meals">
+        {offer.map((p) => (
+          <li key={p.slot} data-slot={p.slot}>
+            <span className="plan-slot">{SLOT_LABEL[p.slot]}</span>
+            <span className="plan-what">{p.description}</span>
+            <span className="subtle">{[p.kcal != null ? `${p.kcal} kcal` : '', p.proteinG != null ? `${p.proteinG} g protein` : ''].filter(Boolean).join(' · ')}</span>
+            <button className="button" disabled={busy === p.slot} onClick={() => void log(p)}>
+              Ate this
+            </button>
+          </li>
+        ))}
+      </ul>
+      <p className="subtle">Ate something else, or a different amount? Log it below instead.</p>
+      {error && <p className="error">{error}</p>}
+    </section>
   )
 }
 

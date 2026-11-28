@@ -9,6 +9,8 @@ import { habitStatus, type DoneLevel, type Habit, type HabitStatus, type Stage }
 import { latestPerformance, type Performed, type Routine, type RoutineSet } from './progression.ts'
 import type { GoalProgress } from './goals.ts'
 import { readiness, type Night, type Readiness } from './readiness.ts'
+import { weeklyReview } from './review.ts'
+import { weekStartOf } from './logic.ts'
 import type { Activity, ActivityKind, ActivitySource, Meal, TrainingProgram, Units } from './types.ts'
 
 export const BRIDGE_VERSION = 1
@@ -98,6 +100,18 @@ export interface AreteToday {
   routines: BridgeRoutine[]
   /** How the morning should open (Full or Low) and why, once Garmin is connected. */
   readiness: Readiness | null
+  /** 0.15: how each connected service's last sync went (no keys, no data), for Praxis's connections panel. */
+  sync?: Partial<Record<'hevy' | 'concept2' | 'todoist' | 'withings' | 'garmin', { ok: boolean; at: string; message: string }>>
+  /** 0.15: the habit review for the last full week, shown in Praxis's weekly review (one review, not two). */
+  week?: BridgeWeek
+}
+
+export interface BridgeWeek {
+  weekStart: string
+  keptRate: number | null
+  slipped: string | null
+  habits: { name: string; scheduled: number; kept: number; minimum: number }[]
+  suggestions: string[]
 }
 
 /** What the start card needs beyond habits and activities. All optional, so older callers still work. */
@@ -317,4 +331,24 @@ export function parsePraxisToday(text: string | null, today: string): PraxisToda
 export function minutesForTick(h: Habit, taskId: string, praxis: PraxisToday | null, recovering: boolean): number {
   if (recovering) return h.minimumMinutes
   return praxis?.tinyDone.includes(taskId) ? h.minimumMinutes : h.fullMinutes
+}
+
+/**
+ * 0.15: the habit review Praxis shows in its weekly review. On Sunday it's this week so far (the review happens that
+ * day); any other day it's the last full week, Monday to Sunday. Names and counts only.
+ */
+export function bridgeWeek(habits: Habit[], activities: Activity[], today: string): BridgeWeek | undefined {
+  const active = habits.filter((h) => h.active)
+  if (!active.length) return undefined
+  const thisWeek = weekStartOf(today)
+  const sunday = addDays(thisWeek, 6) === today
+  const start = sunday ? thisWeek : addDays(thisWeek, -7)
+  const r = weeklyReview(active, activities, start, sunday ? today : addDays(start, 6))
+  return {
+    weekStart: start,
+    keptRate: r.keptRate,
+    slipped: r.slipped,
+    habits: r.habits.map((w) => ({ name: w.habit.name, scheduled: w.scheduled, kept: w.full + w.minimum, minimum: w.minimum })),
+    suggestions: r.suggestions.slice(0, 3)
+  }
 }
