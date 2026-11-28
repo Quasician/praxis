@@ -13,7 +13,7 @@ import { applyOpenAtLogin } from './startup.ts'
 import { estimateMeal } from './estimate.ts'
 import { inRecovery, startQueuedHabit, syncHabitTasks } from './habitSync.ts'
 import { announceWins } from './announce.ts'
-import { scheduleBridgeWrite } from './bridge.ts'
+import { refreshBridgeRoutines, scheduleBridgeWrite } from './bridge.ts'
 import { applyProgression, previewProgression, routineExerciseNames } from './progress.ts'
 import { toLocalDate } from '../shared/logic.ts'
 import { addDays, buildWeek } from '../shared/logic.ts'
@@ -195,6 +195,8 @@ export async function runSync(
       settings.recordSync('hevy', report.results.hevy)
     }
   }
+  // The start card in Praxis shows each routine's next targets: read them after the progression may have moved them.
+  if (report.results.hevy?.ok) await refreshBridgeRoutines()
   const habitError = await runHabitSync(repo, settings, getWindow, false)
   if (settings.getSecret('todoist') && settings.habitTasks) {
     report.results.todoist = {

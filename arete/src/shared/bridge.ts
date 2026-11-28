@@ -4,9 +4,11 @@
 // %APPDATA%\Praxis\bridge\praxis-today.json. Each app only ever reads the other's.
 // No keys, tokens, weights or meal descriptions go in either file.
 // Pure functions here, so the format can be tested.
-import { addDays } from './logic.ts'
+import { addDays, programWeek, KG_PER_LB } from './logic.ts'
 import { habitStatus, type DoneLevel, type Habit, type HabitStatus, type Stage } from './habits.ts'
-import type { Activity, ActivityKind, ActivitySource, Meal } from './types.ts'
+import { latestPerformance, type Performed, type Routine, type RoutineSet } from './progression.ts'
+import type { GoalProgress } from './goals.ts'
+import type { Activity, ActivityKind, ActivitySource, Meal, TrainingProgram, Units } from './types.ts'
 
 export const BRIDGE_VERSION = 1
 export const ARETE_FILE = 'arete-today.json'
@@ -36,6 +38,31 @@ export interface BridgeHabit {
   strength: number
   /** Today is scheduled, not done yet, and the last scheduled day was missed. */
   dontMissTwice: boolean
+  /** The last session of this kind before today, for the start card ("Last row Thu: 31 min at 2:28 /500 m"). */
+  last: BridgeLast | null
+}
+
+export interface BridgeLast {
+  date: string
+  minutes: number | null
+  title: string | null
+  /** Rowing only. */
+  paceSecPer500: number | null
+}
+
+/** A Hevy routine as the start card shows it, already in your units. */
+export interface BridgeRoutine {
+  title: string
+  exercises: { name: string; target: string; last: string | null }[]
+  /** "Goal: DB bench press by Jan 17 · on pace", for the routine's most pressing goal. */
+  goal: string | null
+}
+
+export interface BridgeProgram {
+  name: string
+  kind: ActivityKind
+  week: number
+  weeks: number
 }
 
 export interface BridgeSession {
@@ -63,6 +90,19 @@ export interface AreteToday {
   sessions: BridgeSession[]
   /** How many meals are logged today (no descriptions or calories). */
   food: { meals: number }
+  units: Units
+  /** The training program, while today is inside it. */
+  program: BridgeProgram | null
+  /** Hevy routines with their next targets and what you did last time. */
+  routines: BridgeRoutine[]
+}
+
+/** What the start card needs beyond habits and activities. All optional, so older callers still work. */
+export interface BridgeExtras {
+  units?: Units
+  program?: TrainingProgram | null
+  routines?: Routine[]
+  goals?: GoalProgress[]
 }
 
 export interface PraxisBlock {
@@ -96,7 +136,79 @@ export function minimumText(h: Habit): string {
   return `Just ${h.minimumMinutes} minute${h.minimumMinutes === 1 ? '' : 's'}: ${h.name}`
 }
 
-function bridgeHabit(s: HabitStatus): BridgeHabit {
+function lastSession(kind: ActivityKind, activities: Activity[], today: string): BridgeLast | null {
+  const a = activities.filter((x) => x.kind === kind && x.date < today).sort((x, y) => (x.startedAt ?? x.date).localeCompare(y.startedAt ?? y.date)).at(-1)
+  if (!a) return null
+  return {
+    date: a.date,
+    minutes: a.durationSec == null ? null : Math.round(a.durationSec / 60),
+    title: a.title,
+    paceSecPer500: a.detail.paceSecPer500 ?? null
+  }
+}
+
+export function weightText(kg: number, units: Units): string {
+  return units === 'lb' ? `${Math.round(kg / KG_PER_LB)} lb` : `${Math.round(kg * 10) / 10} kg`
+}
+
+const isWork = (s: RoutineSet) => s.type !== 'warmup'
+
+/** A routine exercise's next targets: "3 × 9 · 70 lb", "3 × 7", "45 s". */
+export function targetText(sets: RoutineSet[], units: Units): string {
+  const work = sets.filter(isWork)
+  if (!work.length) return ''
+  const s = work[0]
+  const times = work.length > 1 ? `${work.length} × ` : ''
+  if (s.duration_seconds) return `${times}${s.duration_seconds} s`
+  const reps = s.reps ?? s.rep_range?.start ?? null
+  const kgs = [...new Set(work.map((w) => w.weight_kg).filter((k): k is number => !!k))]
+  const weight = kgs.length ? ` · ${kgs.map((k) => weightText(k, units)).join(' / ')}` : ''
+  return reps == null ? `${work.length} sets${weight}` : `${work.length} × ${reps}${weight}`
+}
+
+/** What you did last time: "9, 8, 8 · 70 lb", "7, 6, 6", "40 s". */
+export function lastText(p: Performed | undefined, units: Units): string | null {
+  if (!p?.sets.length) return null
+  const secs = p.sets.map((s) => s.sec).filter((x): x is number => x != null && x > 0)
+  if (secs.length && p.sets.every((s) => !s.reps)) return secs.map((x) => `${Math.round(x)} s`).join(', ')
+  const reps = p.sets.map((s) => s.reps ?? 0).join(', ')
+  const kgs = [...new Set(p.sets.map((s) => s.kg).filter((k): k is number => !!k))]
+  return kgs.length ? `${reps} · ${kgs.map((k) => weightText(k, units)).join(' / ')}` : reps
+}
+
+const STATUS_WORDS: Partial<Record<GoalProgress['status'], string>> = {
+  ahead: 'ahead of pace',
+  'on-pace': 'on pace',
+  behind: 'behind pace',
+  reached: 'reached',
+  'not-started': 'not started yet'
+}
+
+function shortDate(date: string): string {
+  return new Date(`${date}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+}
+
+/** The routine's most pressing goal: the earliest deadline still being worked on (reached ones only if nothing else). */
+function routineGoal(r: Routine, goals: GoalProgress[]): string | null {
+  const names = new Set(r.exercises.map((e) => e.title))
+  const mine = goals.filter((g) => g.goal.exercise && names.has(g.goal.exercise) && STATUS_WORDS[g.status])
+  const pick = [...mine].sort((a, b) => Number(a.status === 'reached') - Number(b.status === 'reached') || a.goal.deadline.localeCompare(b.goal.deadline))[0]
+  return pick ? `Goal: ${pick.goal.label} by ${shortDate(pick.goal.deadline)} · ${STATUS_WORDS[pick.status]}` : null
+}
+
+export function bridgeRoutines(routines: Routine[], activities: Activity[], goals: GoalProgress[], units: Units): BridgeRoutine[] {
+  const last = latestPerformance(activities)
+  return routines.slice(0, 30).map((r) => ({
+    title: r.title,
+    exercises: r.exercises
+      .filter((e) => e.sets.some(isWork))
+      .slice(0, 20)
+      .map((e) => ({ name: e.title, target: targetText(e.sets, units), last: lastText(last.get(e.exercise_template_id), units) })),
+    goal: routineGoal(r, goals)
+  }))
+}
+
+function bridgeHabit(s: HabitStatus, activities: Activity[], today: string): BridgeHabit {
   const h = s.habit
   return {
     id: h.id,
@@ -111,7 +223,8 @@ function bridgeHabit(s: HabitStatus): BridgeHabit {
     minimum: minimumText(h),
     stage: s.stage,
     strength: Math.round(s.strength * 100) / 100,
-    dontMissTwice: s.dontMissTwice
+    dontMissTwice: s.dontMissTwice,
+    last: lastSession(h.kind, activities, today)
   }
 }
 
@@ -122,11 +235,14 @@ export function areteToday(
   mealsToday: Meal[],
   today: string,
   appVersion: string,
-  now = new Date()
+  now = new Date(),
+  extras: BridgeExtras = {}
 ): AreteToday {
   // Habit strength only looks back 28 days and a little more; no need to walk everything.
   const recent = activities.filter((a) => a.date >= addDays(today, -60) && a.date <= today)
   const statuses = habits.filter((h) => h.active || h.queued).map((h) => habitStatus(h, recent, today))
+  const units = extras.units ?? 'lb'
+  const week = programWeek(extras.program ?? null, today)
   const sessions: BridgeSession[] = recent
     .filter((a) => a.date === today && a.source !== 'habit')
     .sort((x, y) => (x.startedAt ?? '').localeCompare(y.startedAt ?? ''))
@@ -144,9 +260,13 @@ export function areteToday(
     appVersion,
     writtenAt: now.toISOString(),
     date: today,
-    habits: statuses.filter((s) => !s.habit.queued).map(bridgeHabit),
+    habits: statuses.filter((s) => !s.habit.queued).map((s) => bridgeHabit(s, recent, today)),
     sessions,
-    food: { meals: mealsToday.filter((m) => m.date === today).length }
+    food: { meals: mealsToday.filter((m) => m.date === today).length },
+    units,
+    program: week != null && extras.program ? { name: extras.program.name, kind: extras.program.kind, week, weeks: extras.program.weeks } : null,
+    // Last performance looks at every lift you've logged, not just the last 60 days.
+    routines: bridgeRoutines(extras.routines ?? [], activities, extras.goals ?? [], units)
   }
 }
 

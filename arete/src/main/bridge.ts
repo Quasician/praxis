@@ -2,8 +2,12 @@
 // shared/bridge.ts for what's in each file). Everything stays on this PC.
 import fs from 'node:fs'
 import path from 'node:path'
-import { addDays, toLocalDate } from '../shared/logic.ts'
+import { toLocalDate } from '../shared/logic.ts'
 import { ARETE_FILE, PRAXIS_FILE, areteToday, parsePraxisToday, type PraxisToday } from '../shared/bridge.ts'
+import { goalProgress } from '../shared/goals.ts'
+import { liftHistories } from '../shared/progress.ts'
+import type { Routine } from '../shared/progression.ts'
+import { listRoutines } from './sync/hevyRoutines.ts'
 import type { Repo } from './repo.ts'
 import type { Settings } from './settings.ts'
 import { log } from './log.ts'
@@ -37,6 +41,8 @@ let lastPraxisMtime = 0
 let lastWant: string | null = null
 let lastBridgeSync = 0
 let syncing = false
+/** Hevy routines as of the last sync, for the start card's targets (kept in memory; refreshed after each sync). */
+let routines: Routine[] = []
 
 /** Where Praxis writes its file. Overridable for testing on a machine with a different layout. */
 export function praxisFilePath(appDataDir: string): string {
@@ -62,8 +68,15 @@ function writeNow(): void {
     const now = new Date()
     const today = toLocalDate(now)
     const { repo, settings, appVersion } = opts
-    const activities = repo.listActivities(addDays(today, -60), today)
-    const data = areteToday(settings.habits, activities, repo.listMeals(today), today, appVersion, now)
+    const activities = repo.allActivities()
+    const units = settings.public().units
+    const goals = settings.liftGoals.map((g) => goalProgress(g, liftHistories(activities), today, units))
+    const data = areteToday(settings.habits, activities, repo.listMeals(today), today, appVersion, now, {
+      units,
+      program: settings.program,
+      routines,
+      goals
+    })
     // Only write when something changed (or it's been a while), so Praxis isn't woken for nothing.
     const body = JSON.stringify({ ...data, writtenAt: '' })
     if (body === lastBody && now.getTime() - lastWrite < REFRESH_MS - POLL_MS) return
@@ -115,6 +128,18 @@ function poll(): void {
       syncing = false
       scheduleBridgeWrite()
     })
+}
+
+/** Reads the Hevy routines again (after a sync, when targets may have moved on) for the start card. */
+export async function refreshBridgeRoutines(): Promise<void> {
+  const key = opts?.settings.getSecret('hevy')
+  if (!key) return
+  try {
+    routines = (await listRoutines(key)).routines
+    scheduleBridgeWrite()
+  } catch (err) {
+    log('bridge routines FAILED', err)
+  }
 }
 
 export function startBridge(o: BridgeOptions): void {

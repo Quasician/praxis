@@ -1,7 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { addDays } from '../src/shared/logic.ts'
-import { areteToday, contextOfKind, minimumText, minutesForTick, parsePraxisToday } from '../src/shared/bridge.ts'
+import { areteToday, bridgeRoutines, contextOfKind, lastText, minimumText, minutesForTick, parsePraxisToday, targetText } from '../src/shared/bridge.ts'
+import { KG_PER_LB } from '../src/shared/logic.ts'
+import type { Routine } from '../src/shared/progression.ts'
+import type { GoalProgress } from '../src/shared/goals.ts'
 import type { Habit } from '../src/shared/habits.ts'
 import type { Activity, Meal } from '../src/shared/types.ts'
 
@@ -108,8 +111,8 @@ test("Arete writes its file for Praxis and reads Praxis's", async () => {
   const done = [act(today, 'row', 31, { source: 'concept2', startedAt: new Date().toISOString() })]
   let syncs = 0
   startBridge({
-    repo: { listActivities: () => done, listMeals: () => [meal(today)] } as never,
-    settings: { habits: [row] } as never,
+    repo: { allActivities: () => done, listMeals: () => [meal(today)] } as never,
+    settings: { habits: [row], liftGoals: [], program: null, public: () => ({ units: 'lb' }), getSecret: () => null } as never,
     appVersion: '0.12.0',
     dataDir: dir,
     appDataDir: dir,
@@ -129,4 +132,50 @@ test("Arete writes its file for Praxis and reads Praxis's", async () => {
   assert.equal(syncs, 0)
   fs.rmSync(dir, { recursive: true, force: true })
   delete process.env['ARETE_PRAXIS_BRIDGE']
+})
+
+const lb = (n: number) => n * KG_PER_LB
+
+test('targets and last time read the way you log them (both dumbbells together, in your units)', () => {
+  assert.equal(targetText([{ type: 'warmup', weight_kg: lb(40), reps: 10 }, ...[9, 9, 9].map((r) => ({ type: 'normal', weight_kg: lb(70), reps: r }))], 'lb'), '3 × 9 · 70 lb')
+  assert.equal(targetText([{ type: 'normal', reps: null, rep_range: { start: 6, end: 10 } }, { type: 'normal', reps: null, rep_range: { start: 6, end: 10 } }], 'lb'), '2 × 6')
+  assert.equal(targetText([{ type: 'normal', duration_seconds: 45 }], 'lb'), '45 s')
+  assert.equal(targetText([{ type: 'normal', weight_kg: 30, reps: 8 }, { type: 'normal', weight_kg: 30, reps: 8 }], 'kg'), '2 × 8 · 30 kg')
+  assert.equal(lastText({ date: '2026-11-24', sets: [9, 8, 8].map((r) => ({ kg: lb(70), reps: r, sec: null })) }, 'lb'), '9, 8, 8 · 70 lb')
+  assert.equal(lastText({ date: '2026-11-24', sets: [7, 6, 6].map((r) => ({ kg: null, reps: r, sec: null })) }, 'lb'), '7, 6, 6')
+  assert.equal(lastText({ date: '2026-11-24', sets: [{ kg: null, reps: null, sec: 40 }] }, 'lb'), '40 s')
+  assert.equal(lastText(undefined, 'lb'), null)
+})
+
+test("the start card's data: each routine's targets and last time, its goal, the program week and the last session", () => {
+  const upperA: Routine = { id: 'r1', title: 'Upper A', notes: null, exercises: [
+    { title: 'Bench Press (Dumbbell)', exercise_template_id: 'bench', superset_id: null, rest_seconds: 90, notes: null, sets: [9, 9, 9].map((r) => ({ type: 'normal', weight_kg: lb(70), reps: r })) },
+    { title: 'Pull Up', exercise_template_id: 'pull', superset_id: null, rest_seconds: 90, notes: null, sets: [7, 7, 7].map((r) => ({ type: 'normal', reps: r })) },
+    { title: 'Warm-up only', exercise_template_id: 'wu', superset_id: null, rest_seconds: null, notes: null, sets: [{ type: 'warmup', reps: 10 }] }
+  ] }
+  const lifted = act('2026-11-24', 'lift', 60, { source: 'hevy', title: 'Upper A', detail: { lifts: [
+    { name: 'Bench Press (Dumbbell)', templateId: 'bench', sets: 3, bestE1rmKg: 40, topWeightKg: lb(70), bestReps: 9, workSets: [9, 8, 8].map((r) => ({ kg: lb(70), reps: r, sec: null })) }
+  ] } })
+  const goal = (status: GoalProgress['status'], deadline: string, label: string): GoalProgress => ({
+    goal: { id: label, label, exercise: 'Bench Press (Dumbbell)', metric: 'e1rm', regions: [], startDate: '2026-11-01', deadline, baseline: null, target: null, rule: { pct: 10 } },
+    history: null, baseline: 1, target: 2, latest: null, best: null, progress: 0.5, expected: 0.5, reachedOn: null, status, series: []
+  })
+  const [r] = bridgeRoutines([upperA], [lifted], [goal('reached', '2026-12-01', 'Old goal'), goal('on-pace', '2027-01-17', 'DB bench +10%')], 'lb')
+  assert.equal(r.title, 'Upper A')
+  assert.deepEqual(r.exercises, [
+    { name: 'Bench Press (Dumbbell)', target: '3 × 9 · 70 lb', last: '9, 8, 8 · 70 lb' },
+    { name: 'Pull Up', target: '3 × 7', last: null }
+  ], 'warm-up-only exercises are left out')
+  assert.equal(r.goal, 'Goal: DB bench +10% by Jan 17 · on pace', 'a goal still being worked on comes before a reached one')
+
+  const rowed = act('2026-11-27', 'row', 31, { source: 'concept2', title: 'Zone 2', detail: { paceSecPer500: 148 } })
+  const f = areteToday([row], [rowed, lifted], [], TODAY, '0.13.0', new Date(), {
+    units: 'lb', program: { name: 'Rowing program', start: '2026-10-26', weeks: 12, kind: 'row' }, routines: [upperA]
+  })
+  assert.deepEqual(f.program, { name: 'Rowing program', kind: 'row', week: 5, weeks: 12 })
+  assert.deepEqual(f.habits[0].last, { date: '2026-11-27', minutes: 31, title: 'Zone 2', paceSecPer500: 148 })
+  assert.equal(f.routines[0].exercises[0].last, '9, 8, 8 · 70 lb')
+  assert.equal(f.units, 'lb')
+  const outside = areteToday([row], [], [], '2027-02-01', '0.13.0', new Date(), { program: { name: 'Rowing program', start: '2026-10-26', weeks: 12, kind: 'row' } })
+  assert.equal(outside.program, null, 'no program week once the program is over')
 })
