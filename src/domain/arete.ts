@@ -28,9 +28,11 @@ export interface AreteToday {
   program: { name: string; kind: string; week: number; weeks: number } | null;   // 5.4: while today is inside the training program
   routines: AreteRoutine[];                                                       // 5.4
   readiness: AreteReadiness | null;                                               // 5.5: how the morning should open, from Garmin
+  sync?: Partial<Record<"hevy" | "concept2" | "todoist" | "withings", AreteSync>>;   // 5.6: how Arete's last syncs went
 }
 /** 5.5: Arete's suggestion for the morning commit, from last night's sleep (Garmin) and yesterday's training. */
 export interface AreteReadiness { suggest: "full" | "low"; why: string; hasSleep: boolean }
+export interface AreteSync { ok: boolean; at: string; message: string }
 
 export interface PraxisBlock { id: string; title: string; start: string; end: string; ctx: string }
 export interface PraxisToday {
@@ -81,7 +83,15 @@ export function parseAreteToday(raw: unknown, today: string): AreteToday | null 
   });
   const rd = r.readiness as Record<string, unknown> | null | undefined;
   const readiness = rd && (rd.suggest === "full" || rd.suggest === "low") && str(rd.why) ? { suggest: rd.suggest, why: rd.why.slice(0, 240), hasSleep: rd.hasSleep === true } as AreteReadiness : null;
-  return { version: num(r.version), appVersion: str(r.appVersion) ? r.appVersion : "", writtenAt: str(r.writtenAt) ? r.writtenAt : "", date: today, habits, sessions, food, program, routines, readiness };
+  // 5.6: Arete's sync results (Arete 0.15 on), for the connections panel.
+  const sync: NonNullable<AreteToday["sync"]> = {};
+  if (r.sync && typeof r.sync === "object") {
+    for (const k of ["hevy", "concept2", "todoist", "withings"] as const) {
+      const v = (r.sync as Record<string, unknown>)[k] as Record<string, unknown> | undefined;
+      if (v && typeof v === "object" && str(v.at)) sync[k] = { ok: v.ok === true, at: v.at, message: str(v.message) ? v.message.slice(0, 160) : "" };
+    }
+  }
+  return { version: num(r.version), appVersion: str(r.appVersion) ? r.appVersion : "", writtenAt: str(r.writtenAt) ? r.writtenAt : "", date: today, habits, sessions, food, program, routines, readiness, ...(Object.keys(sync).length ? { sync } : {}) };
 }
 
 function lastOf(v: unknown): AreteHabit["last"] {

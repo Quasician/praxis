@@ -12,8 +12,29 @@ import { Dialog } from "./common";
 import { PlannerBody } from "./PlannerSettings";
 import { RemindersBody } from "./RemindersDialog";
 import { WallpaperBody } from "./WallpaperDialog";
+import { useConnections } from "../data/health";
 
-type Key = "look" | "planner" | "reminders" | "calendars" | "wallpaper" | "claude" | "app";
+/** 5.4: whether each thing Praxis depends on is working. */
+function ConnectionsSection() {
+  const { rows } = useConnections();
+  return (
+    <div className="conn" id="connections">
+      <h3>Connections</h3>
+      <p className="dialog-sub">Whether everything Praxis and Arete depend on is working right now. Anything red also shows in the top bar.</p>
+      <ul className="conn-list">
+        {rows.map((r) => (
+          <li key={r.id} className={`conn-row ${r.state}`} data-conn={r.id} data-state={r.state}>
+            <span className="conn-dot" aria-hidden="true" />
+            <span className="conn-name">{r.name}</span>
+            <span className="conn-detail">{r.detail}{r.fix && r.state !== "ok" ? ` ${r.fix}` : ""}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+type Key = "status" | "look" | "planner" | "reminders" | "calendars" | "wallpaper" | "claude" | "app";
 interface Section { key: Key; label: string; words: string; render: () => ReactNode }
 
 export function SettingsDialog() {
@@ -29,6 +50,7 @@ function Body() {
   const [q, setQ] = useState("");
   const close = () => useUi.getState().closeDialog("settings");
   const sections: Section[] = useMemo(() => [
+    { key: "status", label: "Connections", words: "connections status sync working broken error todoist calendar weather wallpaper arete withings hevy concept2 claude", render: () => <ConnectionsSection /> },
     { key: "look", label: "Look", words: "theme dark light auto warm evening colors canvas tabs horizon classic day layout focus mode", render: () => <Look /> },
     { key: "planner", label: "Planner", words: "work hours day start end shutdown wind down plan auto morning commit energy weekly letter learn chime deep light labels", render: () => <PlannerBody /> },
     { key: "reminders", label: "Reminders, gate and lock", words: "reminders nudges heads up notifications sound chime block gate full screen lock focus firefox steam reddit apps sites shutdown time check", render: () => <RemindersBody /> },

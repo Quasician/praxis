@@ -189,7 +189,11 @@ try {
   });
   await check("one settings page with search", async () => {
     await page.click("#menu-btn"); await page.click("#settings-btn"); await tick(500);
-    for (const k of ["look", "planner", "reminders", "calendars", "wallpaper", "claude", "app"]) if (!(await page.locator(`.settings-nav [data-section="${k}"]`).count())) throw new Error(`no ${k} section`);
+    for (const k of ["status", "look", "planner", "reminders", "calendars", "wallpaper", "claude", "app"]) if (!(await page.locator(`.settings-nav [data-section="${k}"]`).count())) throw new Error(`no ${k} section`);
+    // 5.4: the connections panel says Todoist is working.
+    await page.click('.settings-nav [data-section="status"]'); await tick(300);
+    if ((await page.locator('#connections [data-conn="todoist"]').getAttribute("data-state")) !== "ok") throw new Error("the connections panel doesn't show Todoist as working");
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "connections.png") });
     await page.fill("#settings-search", "lock"); await tick(300);
     const shown = await page.$$eval(".settings-nav [data-section]", (els) => els.map((e) => e.dataset.section));
     if (shown.join() !== "reminders") throw new Error(`searching "lock" shows: ${shown.join()}`);
