@@ -1,3 +1,4 @@
+import { goalLabelStyle } from '../components/TrendCharts'
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { addDays, formatDuration, morningTrend, toLocalDate, weekStartOf } from '@shared/logic'
@@ -94,7 +95,8 @@ function MinutesCard({ activities, settings, today }: { activities: Activity[]; 
         data: weeks.map((w) => monthDay(w.weekStart)),
         axisLine: { lineStyle: { color: chartTheme.grid } }
       },
-      yAxis: { type: 'value', name: 'min', splitLine: { lineStyle: { color: chartTheme.grid } } },
+      // Always tall enough for the guideline band and your goal line.
+      yAxis: { type: 'value', name: 'min', max: (v: { max: number }) => Math.ceil(Math.max(v.max, GUIDELINE_MAX, settings.activeMinutesGoal) * 1.1 / 50) * 50, splitLine: { lineStyle: { color: chartTheme.grid } } },
       series: [
         {
           name: 'Recorded',
@@ -108,16 +110,25 @@ function MinutesCard({ activities, settings, today }: { activities: Activity[]; 
             label: { show: true, position: 'insideTopLeft', color: chartTheme.ok, formatter: 'Guideline 150–300' },
             data: [[{ yAxis: GUIDELINE_MIN }, { yAxis: GUIDELINE_MAX }]]
           },
-          markLine:
-            average == null
-              ? undefined
-              : {
-                  silent: true,
-                  symbol: 'none',
-                  lineStyle: { color: chartTheme.accent, type: 'dashed' },
-                  label: { color: chartTheme.accent, position: 'insideEndTop', formatter: `Your 8-week average: ${average}` },
-                  data: [{ yAxis: average }]
-                }
+          // Your 8-week average, and your own goal (where you should be), each with its own line.
+          markLine: {
+            silent: true,
+            symbol: 'none',
+            data: [
+              ...(average == null
+                ? []
+                : [{
+                    yAxis: average,
+                    lineStyle: { color: chartTheme.accent, type: 'dashed' },
+                    label: { color: chartTheme.accent, position: 'insideEndTop', formatter: `Your 8-week average: ${average}` }
+                  }]),
+              {
+                yAxis: settings.activeMinutesGoal,
+                lineStyle: { color: chartTheme.ok, type: 'dashed', width: 2 },
+                label: goalLabelStyle(chartTheme, `Your goal: ${settings.activeMinutesGoal}`, 'insideStartTop')
+              }
+            ]
+          }
         },
         {
           name: 'From typical lengths',
@@ -128,15 +139,15 @@ function MinutesCard({ activities, settings, today }: { activities: Activity[]; 
         }
       ]
     }),
-    [weeks, average, chartTheme]
+    [weeks, average, chartTheme, settings.activeMinutesGoal]
   )
 
   return (
     <section className="card">
       <h2>Active minutes per week</h2>
       <p className="subtle small">
-        The green band is the U.S. guideline of 150–300 minutes of moderate activity a week. Hevy sessions count their
-        whole length, rests included.
+        The green band is the U.S. guideline of 150–300 minutes of moderate activity a week; the dashed green line is your
+        own goal ({settings.activeMinutesGoal} a week, set in Settings). Hevy sessions count their whole length, rests included.
       </p>
       <Chart option={option} height={wide ? 360 : 280} />
       {uncounted > 0 && (
@@ -494,7 +505,8 @@ function SleepChart({
   label,
   tip,
   min,
-  max
+  max,
+  goal
 }: {
   weeks: SleepWeek[]
   value: (w: SleepWeek) => number | null
@@ -504,6 +516,8 @@ function SleepChart({
   tip: (w: SleepWeek) => string
   min?: number | ((v: { min: number; max: number }) => number)
   max?: number | ((v: { min: number; max: number }) => number)
+  /** Where you should be: a dashed line, with its label. */
+  goal?: { value: number; label: string }
 }) {
   const chartTheme = useChartPalette()
   const option = useMemo(() => {
@@ -540,11 +554,20 @@ function SleepChart({
               symbolSize: 8,
               showAllSymbol: true,
               lineStyle: { color: chartTheme.primary, width: 2 },
-              itemStyle: { color: chartTheme.primary }
+              itemStyle: { color: chartTheme.primary },
+              markLine: goal
+                ? {
+                    silent: true,
+                    symbol: 'none',
+                    lineStyle: { color: chartTheme.ok, type: 'dashed', width: 2 },
+                    label: goalLabelStyle(chartTheme, goal.label),
+                    data: [{ yAxis: goal.value }]
+                  }
+                : undefined
             }
       ]
     }
-  }, [weeks, value, kind, unit, label, tip, min, max, chartTheme])
+  }, [weeks, value, kind, unit, label, tip, min, max, goal, chartTheme])
   return <Chart option={option} height={220} />
 }
 
@@ -589,6 +612,7 @@ function SleepCard({ nights, settings, today }: { nights: Night[]; settings: Pub
             unit="hours"
             label="Time asleep"
             // A steady 5-9 hour frame (wider only if a week falls outside it), so a few minutes don't look like a swing.
+            goal={{ value: hours(settings.sleepGoalMinutes)!, label: `Goal ${hm(settings.sleepGoalMinutes)}` }}
             min={(v) => Math.min(5, Math.floor(v.min))}
             max={(v) => Math.max(9, Math.ceil(v.max))}
             value={(w) => hours(w.avgMinutes)}

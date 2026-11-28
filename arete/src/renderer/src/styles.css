@@ -1528,7 +1528,7 @@ select:disabled {
 /* Last night under each day on the Week page (Garmin). */
 .day-sleep {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 6px;
   font-size: 12px;
   color: var(--subtle);
@@ -1536,7 +1536,27 @@ select:disabled {
 }
 .day-sleep svg {
   flex: none;
+  margin-top: 2px;
 }
 .day-sleep.low {
   color: var(--text);
+}
+
+.chart-caption {
+  margin: 10px 0 0;
+}
+
+.inline-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.inline-form input[type='number'] {
+  width: 90px;
+}
+select.goal-select {
+  justify-self: start;
+  width: auto;
+  min-width: 180px;
 }

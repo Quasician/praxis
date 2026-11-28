@@ -69,7 +69,9 @@ export const nights = sqliteTable('nights', {
   hrvAvg: real('hrv_avg'),
   hrvWeekly: real('hrv_weekly'),
   hrvStatus: text('hrv_status'),
-  source: text('source').notNull()
+  source: text('source').notNull(),
+  sleepStart: text('sleep_start'),
+  sleepEnd: text('sleep_end')
 })
 
 /**
@@ -144,5 +146,10 @@ export const MIGRATIONS: string[] = [
     hrv_status TEXT,
     source TEXT NOT NULL
   );
+  `,
+  // 5: when you fell asleep and woke up (local clock time), from Garmin.
+  `
+  ALTER TABLE nights ADD COLUMN sleep_start TEXT;
+  ALTER TABLE nights ADD COLUMN sleep_end TEXT;
   `
 ]

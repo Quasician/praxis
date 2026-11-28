@@ -7,6 +7,7 @@ import { safeStorage } from 'electron'
 import { emptyPlan } from '../shared/logic.ts'
 import { validHabit, type Habit } from '../shared/habits.ts'
 import { validGoal, type LiftGoal } from '../shared/goals.ts'
+import { DEFAULT_ACTIVE_GOAL, DEFAULT_BEDTIME_GOAL, DEFAULT_SLEEP_GOAL, DEFAULT_WAKE_GOAL, validActiveGoal, validClock, validSleepGoal, validWeightGoal, type WeightGoal } from '../shared/targets.ts'
 import { DEFAULT_STEP_KG, type Change, type ProgressionSettings } from '../shared/progression.ts'
 import {
   ACTIVITY_KINDS,
@@ -52,6 +53,11 @@ interface StoredSettings {
   withingsLastUpdate: number
   /** The day the Garmin key runs out, as you typed it from Garmin Connect (its API doesn't say). */
   garminKeyExpires: string | null
+  weightGoal: WeightGoal | null
+  sleepGoalMinutes: number
+  activeMinutesGoal: number
+  bedtimeGoal: string
+  wakeGoal: string
 }
 
 const DEFAULTS: StoredSettings = {
@@ -75,7 +81,12 @@ const DEFAULTS: StoredSettings = {
   secrets: {},
   lastSync: {},
   withingsLastUpdate: 0,
-  garminKeyExpires: null
+  garminKeyExpires: null,
+  weightGoal: null,
+  sleepGoalMinutes: DEFAULT_SLEEP_GOAL,
+  activeMinutesGoal: DEFAULT_ACTIVE_GOAL,
+  bedtimeGoal: DEFAULT_BEDTIME_GOAL,
+  wakeGoal: DEFAULT_WAKE_GOAL
 }
 
 function validPlan(plan: unknown): plan is WeeklyPlan {
@@ -194,7 +205,12 @@ export class Settings {
         secrets: parsed.secrets ?? {},
         lastSync: parsed.lastSync ?? {},
         withingsLastUpdate: Number.isFinite(parsed.withingsLastUpdate) && (parsed.withingsLastUpdate as number) >= 0 ? (parsed.withingsLastUpdate as number) : 0,
-        garminKeyExpires: validDateOrNull(parsed.garminKeyExpires) ? (parsed.garminKeyExpires ?? null) : null
+        garminKeyExpires: validDateOrNull(parsed.garminKeyExpires) ? (parsed.garminKeyExpires ?? null) : null,
+        weightGoal: validWeightGoal(parsed.weightGoal) ? parsed.weightGoal : null,
+        sleepGoalMinutes: validSleepGoal(parsed.sleepGoalMinutes) ? parsed.sleepGoalMinutes : DEFAULT_SLEEP_GOAL,
+        activeMinutesGoal: validActiveGoal(parsed.activeMinutesGoal) ? parsed.activeMinutesGoal : DEFAULT_ACTIVE_GOAL,
+        bedtimeGoal: validClock(parsed.bedtimeGoal) ? parsed.bedtimeGoal : DEFAULT_BEDTIME_GOAL,
+        wakeGoal: validClock(parsed.wakeGoal) ? parsed.wakeGoal : DEFAULT_WAKE_GOAL
       }
     } catch {
       return structuredClone(DEFAULTS)
@@ -217,6 +233,13 @@ export class Settings {
   get plan() {
     return this.data.plan
   }
+  /** The weight goal with its starting point (worked out from your weigh-ins when you set it), or null to clear it. */
+  setWeightGoal(goal: WeightGoal | null): void {
+    if (goal !== null && !validWeightGoal(goal)) throw new Error('Pick a target weight and a date after today')
+    this.data.weightGoal = goal
+    this.save()
+  }
+
   get program() {
     return this.data.program
   }
@@ -245,7 +268,12 @@ export class Settings {
       secrets,
       canEncrypt: safeStorage.isEncryptionAvailable(),
       lastSync: this.data.lastSync,
-      garminKeyExpires: this.data.garminKeyExpires
+      garminKeyExpires: this.data.garminKeyExpires,
+      weightGoal: this.data.weightGoal,
+      sleepGoalMinutes: this.data.sleepGoalMinutes,
+      activeMinutesGoal: this.data.activeMinutesGoal,
+      bedtimeGoal: this.data.bedtimeGoal,
+      wakeGoal: this.data.wakeGoal
     }
   }
 
@@ -305,6 +333,22 @@ export class Settings {
     if (patch.program !== undefined) {
       if (!validProgram(patch.program)) throw new Error('Invalid program')
       this.data.program = patch.program
+    }
+    if (patch.sleepGoalMinutes !== undefined) {
+      if (!validSleepGoal(patch.sleepGoalMinutes)) throw new Error('Pick a sleep goal between 5 and 11 hours')
+      this.data.sleepGoalMinutes = patch.sleepGoalMinutes
+    }
+    if (patch.activeMinutesGoal !== undefined) {
+      if (!validActiveGoal(patch.activeMinutesGoal)) throw new Error('Pick an active-minutes goal between 30 and 2,000 a week')
+      this.data.activeMinutesGoal = patch.activeMinutesGoal
+    }
+    if (patch.bedtimeGoal !== undefined) {
+      if (!validClock(patch.bedtimeGoal)) throw new Error('Invalid bedtime')
+      this.data.bedtimeGoal = patch.bedtimeGoal
+    }
+    if (patch.wakeGoal !== undefined) {
+      if (!validClock(patch.wakeGoal)) throw new Error('Invalid wake-up time')
+      this.data.wakeGoal = patch.wakeGoal
     }
     if (patch.garminKeyExpires !== undefined) {
       if (!validDateOrNull(patch.garminKeyExpires)) throw new Error('Invalid date for the Garmin key')

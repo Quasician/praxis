@@ -16,7 +16,8 @@ import { inRecovery, startQueuedHabit, syncHabitTasks } from './habitSync.ts'
 import { announceWins } from './announce.ts'
 import { refreshBridgeRoutines, scheduleBridgeWrite } from './bridge.ts'
 import { applyProgression, previewProgression, routineExerciseNames } from './progress.ts'
-import { toLocalDate } from '../shared/logic.ts'
+import { morningTrend, toLocalDate } from '../shared/logic.ts'
+import type { WeightGoal } from '../shared/targets.ts'
 import { addDays, buildWeek } from '../shared/logic.ts'
 import type {
   ImportResult,
@@ -36,6 +37,7 @@ let menuCache: { at: number; meals: PlannedMeal[] } | null = null
 export const SYNCED_EVENT = 'arete:synced'
 
 export function registerIpc(repo: Repo, settings: Settings, getWindow: () => BrowserWindow | null): void {
+  currentRepo = repo
   // Every failure the window sees also goes in the log, with which action it was.
   const handle = <A extends unknown[], R>(channel: string, fn: (...args: A) => R) =>
     ipcMain.handle(`arete:${channel}`, async (_event, ...args) => {
@@ -56,7 +58,9 @@ export function registerIpc(repo: Repo, settings: Settings, getWindow: () => Bro
   handle('installUpdate', () => installUpdate())
   handle('getSettings', () => settings.public())
   handle('updateSettings', (patch: SettingsPatch) => {
-    settings.update(patch)
+    const { weightGoal, ...rest } = patch
+    if (weightGoal !== undefined) settings.setWeightGoal(weightGoal === null ? null : startWeightGoal(weightGoal))
+    settings.update(rest)
     if (patch.openAtLogin !== undefined) applyOpenAtLogin(settings.openAtLogin)
     if (patch.habits !== undefined || patch.habitTasks !== undefined || patch.recoveryUntil !== undefined) {
       void runHabitSync(repo, settings, getWindow)
@@ -188,6 +192,17 @@ export function registerIpc(repo: Repo, settings: Settings, getWindow: () => Bro
     if (typeof message === 'string') log('window error', message.slice(0, 1000))
   })
 }
+
+/** A new weight goal starts from your trend weight today (or your latest weigh-in, early on). */
+function startWeightGoal(goal: { targetKg: number; by: string }, repo: Repo = currentRepo!): WeightGoal {
+  const today = toLocalDate(new Date())
+  const weights = repo.listWeights(addDays(today, -30), today)
+  const trend = morningTrend(weights, 7).trend.at(-1)?.value ?? weights.at(-1)?.kg
+  if (trend == null) throw new Error('Arete needs a weigh-in first, to start the line from.')
+  if (typeof goal?.targetKg !== 'number' || typeof goal?.by !== 'string' || goal.by <= today) throw new Error('Pick a target weight and a date after today')
+  return { targetKg: Math.round(goal.targetKg * 1000) / 1000, by: goal.by, startDate: today, startKg: Math.round(trend * 1000) / 1000 }
+}
+let currentRepo: Repo | null = null
 
 export async function runSync(
   repo: Repo,

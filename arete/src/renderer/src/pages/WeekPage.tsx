@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { addDays, formatDuration, morningTrend, toLocalDate, weekStartOf } from '@shared/logic'
-import { ACTIVITY_KINDS, KIND_LABELS, type ActivityKind, type DayView } from '@shared/types'
+import { ACTIVITY_KINDS, KIND_LABELS, type ActivityKind, type DayView, type PublicSettings } from '@shared/types'
 import { api, errorText, keys, useInvalidate, useSettings } from '../api'
 import { useUi } from '../store'
 import { formatDistance, formatWeight, monthDay, weekday, weightFromKg } from '../format'
 import { ActivityLine } from '../components/ActivityLine'
-import { PaceChart, TREND_DAYS, WeightChart } from '../components/TrendCharts'
+import { ClockChart, PaceChart, SleepNightsChart, TREND_DAYS, WeightChart } from '../components/TrendCharts'
+import { clockText, nightHours } from '@shared/targets'
 import { hm, type Night } from '@shared/readiness'
 
 export function WeekPage() {
@@ -81,7 +82,8 @@ export function WeekPage() {
 
 /** Totals for the shown week plus the weight and rowing trends, beside the week on wide screens. */
 function WeekRail({ weekStart, days, nights }: { weekStart: string; days: DayView[]; nights: Night[] }) {
-  const units = useSettings().data?.units ?? 'lb'
+  const settings = useSettings().data
+  const units = settings?.units ?? 'lb'
   const today = toLocalDate(new Date())
   const weightFrom = addDays(today, -44)
   const weights = useQuery({
@@ -118,7 +120,7 @@ function WeekRail({ weekStart, days, nights }: { weekStart: string; days: DayVie
         </div>
       </section>
 
-      {nights.some((n) => n.minutes != null) && <SleepWeek nights={nights} />}
+      {nights.some((n) => n.minutes != null) && settings && <SleepWeek nights={nights} settings={settings} />}
 
       <section className="card">
         <h2>Weight trend</h2>
@@ -137,8 +139,11 @@ function WeekRail({ weekStart, days, nights }: { weekStart: string; days: DayVie
             units={units}
             height={200}
             compact
+            goal={settings?.weightGoal}
+            today={today}
           />
         )}
+        {settings?.weightGoal && <p className="subtle small chart-caption">Dashed: your goal line, from where you started to your target date.</p>}
       </section>
 
       {rows.length > 1 && (
@@ -152,12 +157,22 @@ function WeekRail({ weekStart, days, nights }: { weekStart: string; days: DayVie
 }
 
 /** The shown week's nights from Garmin, averaged. */
-function SleepWeek({ nights }: { nights: Night[] }) {
+function SleepWeek({ nights, settings }: { nights: Night[]; settings: PublicSettings }) {
+  // The chart shows the last 30 nights (like the weight trend beside it), whichever week is on screen.
+  const today = toLocalDate(new Date())
+  const from = addDays(today, -29)
+  const recent = useQuery({ queryKey: keys.nights(from, today), queryFn: () => api.listNights(from, today) }).data ?? []
   const avg = (xs: number[]) => (xs.length ? Math.round(xs.reduce((s, x) => s + x, 0) / xs.length) : null)
   const mins = nights.map((n) => n.minutes).filter((m): m is number => m != null)
   const score = avg(nights.map((n) => n.score).filter((x): x is number => x != null))
   const hrv = avg(nights.map((n) => n.hrvAvg).filter((x): x is number => x != null))
   const low = nights.filter((n) => n.hrvStatus === 'LOW' || n.hrvStatus === 'POOR').length
+  // Average fell-asleep and woke-up times this week, read across midnight.
+  const avgClock = (xs: (string | null | undefined)[]) => {
+    const hs = xs.filter((x): x is string => !!x).map(nightHours)
+    return hs.length ? hs.reduce((a, b) => a + b, 0) / hs.length : null
+  }
+  const fellAsleep = avgClock(nights.map((n) => n.start)), wokeUp = avgClock(nights.map((n) => n.end))
   return (
     <section className="card">
       <h2>Sleep</h2>
@@ -166,10 +181,30 @@ function SleepWeek({ nights }: { nights: Night[] }) {
         <MiniStat value={score == null ? '–' : String(score)} label="Sleep Score" />
         <MiniStat value={hrv == null ? '–' : `${hrv} ms`} label="overnight HRV" />
       </div>
+      {(fellAsleep != null || wokeUp != null) && (
+        <div className="mini-stats three">
+          <MiniStat value={fellAsleep == null ? '–' : clockText(fellAsleep)} label={`fell asleep (goal ${clockText(nightHours(settings.bedtimeGoal))})`} />
+          <MiniStat value={wokeUp == null ? '–' : clockText(wokeUp)} label={`woke up (goal ${clockText(nightHours(settings.wakeGoal))})`} />
+        </div>
+      )}
       {low > 0 && (
         <p className="subtle small">
           Garmin called HRV low on {low} night{low === 1 ? '' : 's'}.
         </p>
+      )}
+      {recent.filter((n) => n.minutes != null).length > 1 && (
+        <>
+          <p className="subtle small chart-caption">Time asleep, last 30 nights: each night, the 7-night average and your goal (dashed)</p>
+          <SleepNightsChart nights={recent} goalMinutes={settings.sleepGoalMinutes} height={200} />
+        </>
+      )}
+      {recent.filter((n) => n.start && n.end).length > 1 && (
+        <>
+          <p className="subtle small chart-caption">When you fell asleep, last 30 nights, against your bedtime goal (dashed)</p>
+          <ClockChart nights={recent} which="start" goal={settings.bedtimeGoal} goalLabel="Bedtime goal" frame={[10, 12]} />
+          <p className="subtle small chart-caption">When you woke up, against your wake-up goal (dashed)</p>
+          <ClockChart nights={recent} which="end" goal={settings.wakeGoal} goalLabel="Wake-up goal" frame={[17.5, 19]} />
+        </>
       )}
     </section>
   )
@@ -189,7 +224,15 @@ function DaySleep({ night }: { night: Night }) {
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
       </svg>
-      <span>{parts.join(' · ')}</span>
+      <span>
+        {parts.join(' · ')}
+        {night.start && night.end && (
+          <>
+            <br />
+            {clockText(nightHours(night.start))} → {clockText(nightHours(night.end))}
+          </>
+        )}
+      </span>
     </div>
   )
 }

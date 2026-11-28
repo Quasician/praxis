@@ -26,7 +26,8 @@ test('the key is swapped for a token (plain text or wrapped), and a turned-down 
 
 test('nights join sleep and HRV by morning; HRV missing on the account still lets sleep in', async () => {
   const sleep = [
-    { calendarDate: '2026-11-27', sleepTimeSeconds: 26_400, sleepScores: { overall: { value: 81 } } },
+    // 10:42 pm to 6:02 am local, sent as local clock time in UTC milliseconds.
+    { calendarDate: '2026-11-27', sleepTimeSeconds: 26_400, sleepScores: { overall: { value: 81 } }, sleepStartTimestampLocal: Date.UTC(2026, 10, 26, 22, 42), sleepEndTimestampLocal: Date.UTC(2026, 10, 27, 6, 2) },
     { calendarDate: '2026-11-28', sleepTimeSeconds: 22_200, sleepScores: { overall: { value: 62 } } },
     { calendarDate: '2026-11-20', sleepTimeSeconds: 1 } // outside the range asked for
   ]
@@ -40,8 +41,8 @@ test('nights join sleep and HRV by morning; HRV missing on the account still let
   assert.ok(urls[0].endsWith('/sleep-service/sleep/dailySleepSummariesByDate?startDate=2026-11-26&endDate=2026-11-28'))
   assert.ok(urls[1].endsWith('/hrv-service/hrv/daily/2026-11-26/2026-11-28'))
   assert.deepEqual(nights, [
-    { date: '2026-11-27', minutes: 440, score: 81, hrvAvg: null, hrvWeekly: null, hrvStatus: null },
-    { date: '2026-11-28', minutes: 370, score: 62, hrvAvg: 41, hrvWeekly: 50, hrvStatus: 'LOW' }
+    { date: '2026-11-27', minutes: 440, score: 81, hrvAvg: null, hrvWeekly: null, hrvStatus: null, start: '22:42', end: '06:02' },
+    { date: '2026-11-28', minutes: 370, score: 62, hrvAvg: 41, hrvWeekly: 50, hrvStatus: 'LOW', start: null, end: null }
   ])
   const noHrv = (async (url: string) => (url.includes('sleep-service') ? reply(200, JSON.stringify({ dailySleepSummaries: sleep })) : reply(404, ''))) as typeof fetch
   assert.equal((await fetchNights('tok', '2026-11-26', '2026-11-28', noHrv)).length, 2)
@@ -109,4 +110,14 @@ test('weekly sleep: averages per Monday-to-Sunday week, the current week marked 
   assert.equal(w[2].lowHrvNights, 1)
   assert.equal(w[2].partial, true)
   assert.deepEqual(recentSleep(nights, '2026-11-26'), { nights: 2, avgMinutes: 450, avgScore: 75, avgHrv: 52 }, 'the last four full weeks only')
+})
+
+import { sleepTrend } from '../src/shared/sleep.ts'
+
+test('sleep trend: a 7-night average once three nights are in, gaps allowed', () => {
+  const n = (date: string, minutes: number | null): Night => ({ date, minutes, score: null, hrvAvg: null, hrvWeekly: null, hrvStatus: null })
+  const nights = [n('2026-11-20', 400), n('2026-11-21', 460), n('2026-11-22', null), n('2026-11-23', 430), n('2026-11-28', 300)]
+  // Nov 20 and 21: too few nights yet. Nov 23: Nov 20, 21 and 23. Nov 28: only Nov 23 and 28 fall in its 7 days.
+  assert.deepEqual(sleepTrend(nights), [{ date: '2026-11-23', minutes: 430 }])
+  assert.deepEqual(sleepTrend([...nights, n('2026-11-26', 420)]).at(-1), { date: '2026-11-28', minutes: 383 })
 })

@@ -301,7 +301,7 @@ export class Repo {
   saveNights(rows: Night[]): number {
     for (const r of rows) {
       assertDate(r.date)
-      const values = { minutes: r.minutes, score: r.score, hrvAvg: r.hrvAvg, hrvWeekly: r.hrvWeekly, hrvStatus: r.hrvStatus, source: 'garmin' }
+      const values = { minutes: r.minutes, score: r.score, hrvAvg: r.hrvAvg, hrvWeekly: r.hrvWeekly, hrvStatus: r.hrvStatus, source: 'garmin', sleepStart: r.start ?? null, sleepEnd: r.end ?? null }
       this.db.insert(nights).values({ date: r.date, ...values }).onConflictDoUpdate({ target: nights.date, set: values }).run()
     }
     if (rows.length) this.store.changed()
@@ -317,7 +317,7 @@ export class Repo {
       .where(between(nights.date, from, to))
       .orderBy(asc(nights.date))
       .all()
-      .map((r) => ({ date: r.date, minutes: r.minutes, score: r.score, hrvAvg: r.hrvAvg, hrvWeekly: r.hrvWeekly, hrvStatus: r.hrvStatus }))
+      .map((r) => ({ date: r.date, minutes: r.minutes, score: r.score, hrvAvg: r.hrvAvg, hrvWeekly: r.hrvWeekly, hrvStatus: r.hrvStatus, start: r.sleepStart, end: r.sleepEnd }))
   }
 
   hasNights(): boolean {

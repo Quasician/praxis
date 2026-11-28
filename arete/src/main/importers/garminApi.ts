@@ -70,6 +70,9 @@ async function get<T>(token: string, path: string, f: Fetch): Promise<T> {
 interface SleepRow {
   calendarDate?: string
   sleepTimeSeconds?: number | null
+  /** Local wall-clock time, sent as milliseconds as if it were UTC. */
+  sleepStartTimestampLocal?: number | null
+  sleepEndTimestampLocal?: number | null
   sleepScores?: { overall?: { value?: number | null } | null } | null
 }
 interface HrvRow {
@@ -97,16 +100,20 @@ export async function fetchNights(token: string, start: string, end: string, f: 
 }
 
 const n = (v: unknown) => (typeof v === 'number' && isFinite(v) ? v : null)
+/** Garmin's local timestamps are local wall-clock time written as UTC milliseconds: read the clock straight off. */
+const clock = (ms: unknown) => (typeof ms === 'number' && isFinite(ms) && ms > 0 ? new Date(ms).toISOString().slice(11, 16) : null)
 
 export function mapNights(sleep: SleepRow[], hrv: HrvRow[], start: string, end: string): Night[] {
   const by = new Map<string, Night>()
-  const at = (d: string) => by.get(d) ?? by.set(d, { date: d, minutes: null, score: null, hrvAvg: null, hrvWeekly: null, hrvStatus: null }).get(d)!
+  const at = (d: string) => by.get(d) ?? by.set(d, { date: d, minutes: null, score: null, hrvAvg: null, hrvWeekly: null, hrvStatus: null, start: null, end: null }).get(d)!
   for (const s of sleep) {
     if (!s.calendarDate) continue
     const secs = n(s.sleepTimeSeconds)
     const night = at(s.calendarDate)
     night.minutes = secs != null && secs > 0 ? Math.round(secs / 60) : null
     night.score = n(s.sleepScores?.overall?.value)
+    night.start = clock(s.sleepStartTimestampLocal)
+    night.end = clock(s.sleepEndTimestampLocal)
   }
   for (const h of hrv) {
     if (!h.calendarDate) continue

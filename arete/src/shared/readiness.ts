@@ -17,6 +17,9 @@ export interface Night {
   hrvWeekly: number | null
   /** Garmin's HRV status: BALANCED, UNBALANCED, LOW, POOR (or null before it has a baseline). */
   hrvStatus: string | null
+  /** When your watch saw you fall asleep and wake up, local clock time "HH:MM" (not when you got into bed). */
+  start?: string | null
+  end?: string | null
 }
 
 export interface Readiness {

@@ -57,3 +57,18 @@ export function recentSleep(nights: Night[], today: string): { nights: number; a
     avgHrv: avg(mine.map((n) => n.hrvAvg).filter((h): h is number => h != null))
   }
 }
+
+/**
+ * A 7-night average of time asleep, for each night that has one: the nights in the 7 days ending that morning, once
+ * there are at least 3 of them. Like the weight trend, it shows the direction without one bad night shaking it.
+ */
+export function sleepTrend(nights: Night[], days = 7, min = 3): { date: string; minutes: number }[] {
+  const asleep = nights.filter((n) => n.minutes != null).sort((a, b) => a.date.localeCompare(b.date))
+  const out: { date: string; minutes: number }[] = []
+  for (const n of asleep) {
+    const from = addDays(n.date, -(days - 1))
+    const window = asleep.filter((x) => x.date >= from && x.date <= n.date)
+    if (window.length >= min) out.push({ date: n.date, minutes: Math.round(window.reduce((s, x) => s + x.minutes!, 0) / window.length) })
+  }
+  return out
+}

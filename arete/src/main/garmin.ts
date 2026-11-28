@@ -24,7 +24,10 @@ export async function syncGarmin(settings: Settings, repo: Repo, now = new Date(
   const key = settings.getSecret('garmin')
   if (!key) return 'Not connected'
   const today = toLocalDate(now)
-  const start = addDays(today, -(repo.hasNights() ? EACH_TIME_DAYS : FIRST_DAYS - 1))
+  // Four weeks the first time, and once more if nights saved before bedtimes were kept have none yet.
+  const recent = repo.listNights(addDays(today, -(FIRST_DAYS - 1)), today)
+  const backfill = !repo.hasNights() || recent.some((x) => x.minutes != null && !x.start)
+  const start = addDays(today, -(backfill ? FIRST_DAYS - 1 : EACH_TIME_DAYS))
   let nights
   try {
     nights = await fetchNights(await access(key), start, today)

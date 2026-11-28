@@ -1,5 +1,6 @@
 // Types shared by the main process, the preload bridge and the window.
 import type { Night } from './readiness.ts'
+import type { WeightGoal } from './targets.ts'
 import type { Habit } from './habits.ts'
 import type { LiftGoal } from './goals.ts'
 import type { Change, ProgressionSettings } from './progression.ts'
@@ -237,6 +238,13 @@ export interface PublicSettings {
   lastSync: Partial<Record<SyncSource, SyncStatus>>
   /** The day your Garmin Personal API key runs out, as Garmin showed it when you made it (Garmin's API doesn't say). */
   garminKeyExpires: string | null
+  /** Where you should be: drawn as dashed guide lines on the charts. */
+  weightGoal: WeightGoal | null
+  sleepGoalMinutes: number
+  activeMinutesGoal: number
+  /** When you aim to fall asleep and wake up, "HH:MM". */
+  bedtimeGoal: string
+  wakeGoal: string
 }
 
 export interface SettingsPatch {
@@ -255,6 +263,12 @@ export interface SettingsPatch {
   plan?: WeeklyPlan
   program?: TrainingProgram | null
   garminKeyExpires?: string | null
+  /** Target and date; Arete starts the line from your trend weight today. Null clears it. */
+  weightGoal?: { targetKg: number; by: string } | null
+  sleepGoalMinutes?: number
+  activeMinutesGoal?: number
+  bedtimeGoal?: string
+  wakeGoal?: string
 }
 
 export interface DayView {

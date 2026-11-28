@@ -85,8 +85,9 @@ test('nights from Garmin: saved by morning, a later read of the same night repla
     { date: '2026-11-27', minutes: 440, score: 81, hrvAvg: 52, hrvWeekly: 55, hrvStatus: 'BALANCED' },
     { date: '2026-11-28', minutes: 300, score: null, hrvAvg: null, hrvWeekly: null, hrvStatus: null }
   ])
-  repo.saveNights([{ date: '2026-11-28', minutes: 372, score: 66, hrvAvg: 41, hrvWeekly: 50, hrvStatus: 'LOW' }])
+  repo.saveNights([{ date: '2026-11-28', minutes: 372, score: 66, hrvAvg: 41, hrvWeekly: 50, hrvStatus: 'LOW', start: '23:05', end: '06:21' }])
   assert.equal(repo.hasNights(), true)
-  assert.deepEqual(repo.listNights('2026-11-28', '2026-11-28'), [{ date: '2026-11-28', minutes: 372, score: 66, hrvAvg: 41, hrvWeekly: 50, hrvStatus: 'LOW' }])
+  assert.deepEqual(repo.listNights('2026-11-28', '2026-11-28'), [{ date: '2026-11-28', minutes: 372, score: 66, hrvAvg: 41, hrvWeekly: 50, hrvStatus: 'LOW', start: '23:05', end: '06:21' }])
+  assert.equal(repo.listNights('2026-11-27', '2026-11-27')[0].start, null, 'a night saved without times has none')
   assert.equal(repo.listNights('2026-11-01', '2026-11-30').length, 2)
 })

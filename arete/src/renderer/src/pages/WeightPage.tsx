@@ -77,7 +77,7 @@ export function WeightPage() {
           </div>
           {entries.length > 0 && (
             <section className="card">
-              <WeightChart entries={entries} daily={daily} trend={trend} units={units} height={wide ? 620 : 300} />
+              <WeightChart entries={entries} daily={daily} trend={trend} units={units} height={wide ? 620 : 300} goal={settings.data?.weightGoal} today={toLocalDate(new Date())} />
             </section>
           )}
         </div>
