@@ -9,6 +9,9 @@ import { useData } from "../data/useData";
 import { toast, useUi } from "../state/ui";
 import { Dialog } from "./common";
 import { useSkyRecord } from "./SkyView";
+import { useArete } from "../data/arete";
+import { collisions, type Collision } from "../domain/collisions";
+import { bulkPlace } from "../data/actions";
 
 const dayWord = (n: number) => (n === 1 ? "1 day" : `${n} days`);
 
@@ -47,6 +50,10 @@ function ReviewBody() {
   const [decided, setDecided] = useState<Record<string, { d: Decision; note: string }>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [adjusted, setAdjusted] = useState<string | undefined>();
+  const arete = useArete(connected).data;
+  const habitWeek = arete?.arete?.week;
+  const clashes = useMemo(() => collisions(active).filter((c) => c.move.length), [active]);
+  const [spread, setSpread] = useState(false);
 
   const days = useMemo(() => recordDays(config, completed, active, 56, true), [config, completed, active]);
   const week = days.filter((d) => d.day > ymd(addDays(startOfToday(), -7)));
@@ -125,6 +132,18 @@ function ReviewBody() {
         ))}
       </section>
 
+      {habitWeek && habitWeek.habits.length > 0 && (
+        <section id="review-habits">
+          <h3>Habits <small>from Arete</small></h3>
+          {habitWeek.habits.map((h) => (
+            <p key={h.name} className="rv-line"><span className={`rv-dot${h.kept >= h.scheduled && h.scheduled ? " done" : h.kept ? " on" : ""}`} />{h.name} <small>{h.kept} of {h.scheduled} kept{h.minimum ? ` · ${h.minimum} as the minimum` : ""}</small></p>
+          ))}
+          {habitWeek.suggestions.length > 0 && <ul className="rv-says">{habitWeek.suggestions.map((s) => <li key={s}>{s}</li>)}</ul>}
+        </section>
+      )}
+
+      {clashes.length > 0 && <Repeats clashes={clashes} active={active} spread={spread} onSpread={() => setSpread(true)} />}
+
       {adj && (
         <section id="review-adjust">
           <h3>One change for next week</h3>
@@ -168,5 +187,28 @@ function Stalled({ p, answer, busy, run }: { p: ReviewProject; answer?: { d: Dec
         <div className="rv-choices"><span className="dialog-sub">It has no open steps in Todoist.</span><span className="spacer" /><button type="button" data-do="rest" className="quiet" disabled={busy} onClick={() => run(p, "rest")}>Set it down</button></div>
       )}
     </div>
+  );
+}
+
+/** 5.4 Repeating tasks that pile onto the same day. Shown in the review with one button to spread them out. */
+function Repeats({ clashes, active, spread, onSpread }: { clashes: Collision[]; active: import("../lib/types").Task[]; spread: boolean; onSpread: () => void }) {
+  const first = clashes[0];
+  const nice = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+  // Only the next landing of each task can be moved; a repeat that restarts from its date keeps the new rhythm after that.
+  const next = clashes.flatMap((c) => c.move.filter((m) => active.find((t) => t.id === m.id)?.due?.date?.slice(0, 10) === c.day));
+  return (
+    <section id="review-repeats">
+      <h3>Repeats that pile up</h3>
+      <p className="rv-ask">{nice(first.day)} has {first.tasks.length} repeating tasks landing together: {first.tasks.map((t) => t.title).join(", ")}.
+        {clashes.length > 1 ? ` ${clashes.length - 1} more ${clashes.length === 2 ? "day does" : "days do"} the same in the next eight weeks.` : ""}</p>
+      {next.length > 0 && <ul className="rv-says">{next.map((m) => <li key={m.id} data-move={m.id}>{m.title} → {nice(m.to)}</li>)}</ul>}
+      <p className="dialog-sub">Bills and other date-bound tasks stay where they are. The ones that move keep their rhythm from the new date, so they stop landing together.</p>
+      {next.length > 0 && (
+        <button type="button" id="review-spread" className="ghost-btn" disabled={spread}
+          onClick={async () => { onSpread(); await bulkPlace(next.map((m) => [active.find((t) => t.id === m.id)!, m.to]), "apart"); }}>
+          {spread ? "Spread out" : `Spread ${next.length === 1 ? "it" : `these ${next.length}`} out`}
+        </button>
+      )}
+    </section>
   );
 }

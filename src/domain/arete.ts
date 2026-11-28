@@ -29,10 +29,14 @@ export interface AreteToday {
   routines: AreteRoutine[];                                                       // 5.4
   readiness: AreteReadiness | null;                                               // 5.5: how the morning should open, from Garmin
   sync?: Partial<Record<"hevy" | "concept2" | "todoist" | "withings", AreteSync>>;   // 5.6: how Arete's last syncs went
+  week?: AreteWeek;                                                                  // 5.6: Arete's habit review, shown in Praxis's weekly review
 }
 /** 5.5: Arete's suggestion for the morning commit, from last night's sleep (Garmin) and yesterday's training. */
 export interface AreteReadiness { suggest: "full" | "low"; why: string; hasSleep: boolean }
 export interface AreteSync { ok: boolean; at: string; message: string }
+/** 5.6 How each habit went over the last week Arete reviewed: Praxis shows it so there's one weekly review, not two. */
+export interface AreteWeek { weekStart: string; keptRate: number | null; slipped: string | null;
+  habits: { name: string; scheduled: number; kept: number; minimum: number }[]; suggestions: string[] }
 
 export interface PraxisBlock { id: string; title: string; start: string; end: string; ctx: string }
 export interface PraxisToday {
@@ -91,7 +95,9 @@ export function parseAreteToday(raw: unknown, today: string): AreteToday | null 
       if (v && typeof v === "object" && str(v.at)) sync[k] = { ok: v.ok === true, at: v.at, message: str(v.message) ? v.message.slice(0, 160) : "" };
     }
   }
-  return { version: num(r.version), appVersion: str(r.appVersion) ? r.appVersion : "", writtenAt: str(r.writtenAt) ? r.writtenAt : "", date: today, habits, sessions, food, program, routines, readiness, ...(Object.keys(sync).length ? { sync } : {}) };
+  const week = parseWeek(r.week);
+  return { version: num(r.version), appVersion: str(r.appVersion) ? r.appVersion : "", writtenAt: str(r.writtenAt) ? r.writtenAt : "", date: today, habits, sessions, food, program, routines, readiness,
+    ...(Object.keys(sync).length ? { sync } : {}), ...(week ? { week } : {}) };
 }
 
 function lastOf(v: unknown): AreteHabit["last"] {
@@ -99,6 +105,18 @@ function lastOf(v: unknown): AreteHabit["last"] {
   if (!l || !str(l.date)) return null;
   return { date: l.date, minutes: typeof l.minutes === "number" && l.minutes > 0 ? l.minutes : null, title: str(l.title) ? l.title : null,
     paceSecPer500: typeof l.paceSecPer500 === "number" && l.paceSecPer500 > 0 ? l.paceSecPer500 : null };
+}
+
+function parseWeek(v: unknown): AreteWeek | null {
+  if (!v || typeof v !== "object") return null;
+  const w = v as Record<string, unknown>;
+  if (!str(w.weekStart) || !Array.isArray(w.habits)) return null;
+  const habits = w.habits.flatMap((x) => {
+    const h = x as Record<string, unknown>;
+    return h && str(h.name) ? [{ name: h.name.slice(0, 80), scheduled: num(h.scheduled), kept: num(h.kept), minimum: num(h.minimum) }] : [];
+  });
+  return { weekStart: w.weekStart, keptRate: typeof w.keptRate === "number" ? w.keptRate : null, slipped: str(w.slipped) ? w.slipped : null, habits,
+    suggestions: (Array.isArray(w.suggestions) ? w.suggestions.filter(str) : []).slice(0, 3).map((x) => x.slice(0, 200)) };
 }
 
 /** The Arete habit a task is (by its recurring Todoist task), if any. */
