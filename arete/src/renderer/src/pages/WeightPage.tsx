@@ -147,7 +147,8 @@ function WithingsImportCard() {
       <h2>Import from Withings</h2>
       <p className="subtle small">
         In the Withings app, go to Profile → Settings → Export All Health Data → Start my archive. Withings emails you
-        a ZIP file; import it here as is. Importing the same weigh-ins again never creates duplicates.
+        a ZIP file; import it here as is. Importing the same weigh-ins again never creates duplicates. Or connect
+        Withings in Settings and new weigh-ins come in by themselves every hour.
       </p>
       <button className="button" onClick={runImport} disabled={busy}>
         {busy ? 'Importing…' : 'Import Withings export…'}

@@ -11,7 +11,6 @@ import {
   type ThemeMode,
   type TypicalMinutes,
   type UpdateStatus,
-  type SecretName,
   type SyncStatus,
   type TrainingProgram,
   type WeeklyPlan
@@ -23,7 +22,8 @@ import { useTheme, type ThemeName } from '../theme'
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 
-const KEY_HELP: Record<SecretName, { label: string; help: string; url: string }> = {
+type KeyName = 'hevy' | 'todoist' | 'anthropic' | 'concept2'
+const KEY_HELP: Record<KeyName, { label: string; help: string; url: string }> = {
   hevy: {
     label: 'Hevy API key',
     help: 'Imports your lifting workouts. Needs Hevy Pro; create the key in Hevy’s web app under Settings → Developer.',
@@ -81,7 +81,7 @@ function KeysCard({ settings }: { settings: PublicSettings }) {
       {!settings.canEncrypt && (
         <p className="error">Windows encryption isn’t available, so keys can’t be saved safely right now.</p>
       )}
-      {(Object.keys(KEY_HELP) as SecretName[]).map((name) => (
+      {(Object.keys(KEY_HELP) as KeyName[]).map((name) => (
         <KeyRow
           key={name}
           name={name}
@@ -89,7 +89,116 @@ function KeysCard({ settings }: { settings: PublicSettings }) {
           status={name === 'anthropic' ? undefined : settings.lastSync[name]}
         />
       ))}
+      <WithingsConnect settings={settings} />
     </section>
+  )
+}
+
+/** Withings: your own developer app's Client ID and secret, then one sign-in. After that, weigh-ins sync every hour. */
+function WithingsConnect({ settings }: { settings: PublicSettings }) {
+  const qc = useQueryClient()
+  const [clientId, setClientId] = useState('')
+  const [secret, setSecret] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const haveId = settings.secrets.withingsClientId, haveSecret = settings.secrets.withingsSecret
+  const connected = settings.secrets.withingsToken
+  const status = settings.lastSync.withings
+
+  async function run(fn: () => Promise<PublicSettings>) {
+    setError(null)
+    setBusy(true)
+    try {
+      qc.setQueryData(keys.settings, await fn())
+      void qc.invalidateQueries()
+    } catch (err) {
+      setError(errorText(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function saveKeys(e: FormEvent) {
+    e.preventDefault()
+    void run(async () => {
+      if (clientId.trim()) await api.setSecret('withingsClientId', clientId)
+      const s = secret.trim() ? await api.setSecret('withingsSecret', secret) : await api.getSettings()
+      setClientId('')
+      setSecret('')
+      return s
+    })
+  }
+
+  return (
+    <div className="key-row" id="withings-connect">
+      <div className="key-info">
+        <strong>Withings</strong>
+        <span className={connected ? 'pill ok' : 'pill'}>{connected ? 'Connected' : haveId && haveSecret ? 'Ready to connect' : 'Not set'}</span>
+        <p className="subtle small">
+          Pulls in your weigh-ins and body fat from your Withings scale every hour. Enter your Withings developer app’s
+          Client ID and secret, then connect once with your Withings sign-in. Callback URL to register on Withings:{' '}
+          <code>https://quasician.github.io/arete/withings-callback.html</code>{' '}
+          <a href="https://developer.withings.com/dashboard/" target="_blank" rel="noreferrer">
+            Open
+          </a>
+        </p>
+        {status && (
+          <p className={status.ok ? 'subtle small' : 'error small'}>
+            Last sync {timeAgo(status.at)}: {status.message}
+          </p>
+        )}
+      </div>
+      <form className="form-row tight" onSubmit={saveKeys}>
+        <input
+          type="text"
+          autoComplete="off"
+          spellCheck={false}
+          aria-label="Withings Client ID"
+          placeholder={haveId ? 'Client ID saved (paste to replace)' : 'Client ID'}
+          value={clientId}
+          onChange={(e) => setClientId(e.target.value)}
+        />
+        <input
+          type="password"
+          autoComplete="off"
+          spellCheck={false}
+          aria-label="Withings client secret"
+          placeholder={haveSecret ? 'Secret saved (paste to replace)' : 'Client secret'}
+          value={secret}
+          onChange={(e) => setSecret(e.target.value)}
+        />
+        <button className="button small" type="submit" disabled={busy || (!clientId.trim() && !secret.trim())}>
+          Save
+        </button>
+      </form>
+      <div className="form-row tight">
+        <button
+          className="button small"
+          type="button"
+          disabled={busy || !haveId || !haveSecret}
+          onClick={() => run(() => api.connectWithings())}
+        >
+          {busy ? 'Waiting for Withings…' : connected ? 'Reconnect Withings' : 'Connect Withings'}
+        </button>
+        {connected && (
+          <button className="button small ghost" type="button" disabled={busy} onClick={() => run(() => api.disconnectWithings())}>
+            Disconnect
+          </button>
+        )}
+        {(haveId || haveSecret) && !connected && (
+          <button
+            className="button small ghost"
+            type="button"
+            disabled={busy}
+            onClick={() => run(async () => { await api.setSecret('withingsClientId', null); return api.setSecret('withingsSecret', null) })}
+          >
+            Remove keys
+          </button>
+        )}
+      </div>
+      {busy && <p className="subtle small">Sign in to Withings in your browser and allow Arete. This page updates when you’re done.</p>}
+      {error && <p className="error small">{error}</p>}
+    </div>
   )
 }
 
@@ -98,7 +207,7 @@ function KeyRow({
   saved,
   status
 }: {
-  name: SecretName
+  name: KeyName
   saved: boolean
   status?: SyncStatus
 }) {

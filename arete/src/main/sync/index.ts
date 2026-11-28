@@ -4,6 +4,8 @@ import type { Settings } from '../settings.ts'
 import type { SyncReport, SyncSource, SyncStatus } from '../../shared/types.ts'
 import { addDays } from '../../shared/logic.ts'
 import { mapConcept2Result, mapHevyWorkout, type Concept2Result, type HevyWorkout } from './map.ts'
+import { syncWithings, withingsConnected } from '../withings.ts'
+import { WithingsError } from '../importers/withingsApi.ts'
 
 const MAX_PAGES = 200
 const TIMEOUT_MS = 20_000
@@ -24,6 +26,7 @@ async function getJson<T>(url: string, headers: Record<string, string>): Promise
 }
 
 function describeError(err: unknown, service: string): string {
+  if (err instanceof WithingsError) return err.message
   if (err instanceof HttpError) {
     if (err.status === 401 || err.status === 403) return `${service} rejected the key. Check it in Settings.`
     if (err.status === 429) return `${service} asked us to slow down. Arete will try again later.`
@@ -97,7 +100,7 @@ export function syncAll(settings: Settings, repo: Repo): Promise<SyncReport> {
   if (running) return running
   running = (async () => {
     const results: Partial<Record<SyncSource, SyncStatus>> = {}
-    const jobs: [SyncSource, string, (key: string) => Promise<string>][] = [
+    const jobs: ['hevy' | 'concept2', string, (key: string) => Promise<string>][] = [
       ['hevy', 'Hevy', (key) => syncHevy(key, repo)],
       ['concept2', 'Concept2', (key) => syncConcept2(key, repo)]
     ]
@@ -112,6 +115,17 @@ export function syncAll(settings: Settings, repo: Repo): Promise<SyncReport> {
       }
       settings.recordSync(source, status)
       results[source] = status
+    }
+    // Withings: weigh-ins from your scale, once you've connected it in Settings.
+    if (withingsConnected(settings)) {
+      let status: SyncStatus
+      try {
+        status = { at: new Date().toISOString(), ok: true, message: await syncWithings(settings, repo) }
+      } catch (err) {
+        status = { at: new Date().toISOString(), ok: false, message: describeError(err, 'Withings') }
+      }
+      settings.recordSync('withings', status)
+      results.withings = status
     }
     return { results }
   })().finally(() => {

@@ -48,6 +48,8 @@ interface StoredSettings {
   program: TrainingProgram | null
   secrets: Partial<Record<SecretName, string>>
   lastSync: Partial<Record<SyncSource, SyncStatus>>
+  /** Withings' updatetime from the last sync (0: read everything next time). */
+  withingsLastUpdate: number
 }
 
 const DEFAULTS: StoredSettings = {
@@ -69,7 +71,8 @@ const DEFAULTS: StoredSettings = {
   plan: emptyPlan(),
   program: null,
   secrets: {},
-  lastSync: {}
+  lastSync: {},
+  withingsLastUpdate: 0
 }
 
 function validPlan(plan: unknown): plan is WeeklyPlan {
@@ -186,7 +189,8 @@ export class Settings {
         plan: validPlan(parsed.plan) ? parsed.plan : emptyPlan(),
         program: validProgram(parsed.program) ? (parsed.program ?? null) : null,
         secrets: parsed.secrets ?? {},
-        lastSync: parsed.lastSync ?? {}
+        lastSync: parsed.lastSync ?? {},
+        withingsLastUpdate: Number.isFinite(parsed.withingsLastUpdate) && (parsed.withingsLastUpdate as number) >= 0 ? (parsed.withingsLastUpdate as number) : 0
       }
     } catch {
       return structuredClone(DEFAULTS)
@@ -356,6 +360,20 @@ export class Settings {
   }
   setLastReviewWeek(week: string): void {
     this.data.lastReviewWeek = week
+    this.save()
+  }
+
+  get withingsLastUpdate() {
+    return this.data.withingsLastUpdate
+  }
+  setWithingsLastUpdate(t: number): void {
+    this.data.withingsLastUpdate = Number.isFinite(t) && t >= 0 ? Math.floor(t) : 0
+    this.save()
+  }
+
+  /** Forget a source's last sync (after disconnecting it). */
+  clearSync(source: SyncSource): void {
+    delete this.data.lastSync[source]
     this.save()
   }
 

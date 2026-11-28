@@ -11,6 +11,8 @@ const api: AreteApi = {
   getSettings: call('getSettings'),
   updateSettings: call('updateSettings'),
   setSecret: call('setSecret'),
+  connectWithings: call('connectWithings'),
+  disconnectWithings: call('disconnectWithings'),
   getWeek: call('getWeek'),
   listActivities: call('listActivities'),
   addActivity: call('addActivity'),

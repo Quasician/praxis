@@ -177,10 +177,12 @@ export interface SunLocation {
 /** Typical minutes for sessions logged without a duration, by activity type. */
 export type TypicalMinutes = Partial<Record<ActivityKind, number>>
 
-export const SECRET_NAMES = ['hevy', 'concept2', 'anthropic', 'todoist'] as const
+export const SECRET_NAMES = ['hevy', 'concept2', 'anthropic', 'todoist', 'withingsClientId', 'withingsSecret', 'withingsToken'] as const
+/** Keys you type in. The Withings sign-in token is kept by Arete itself and can't be set from the window. */
+export const TYPED_SECRETS: SecretName[] = ['hevy', 'concept2', 'anthropic', 'todoist', 'withingsClientId', 'withingsSecret']
 export type SecretName = (typeof SECRET_NAMES)[number]
 
-export type SyncSource = 'hevy' | 'concept2' | 'todoist'
+export type SyncSource = 'hevy' | 'concept2' | 'todoist' | 'withings'
 
 export interface SyncStatus {
   at: string
@@ -285,6 +287,9 @@ export interface AreteApi {
   getSettings(): Promise<PublicSettings>
   updateSettings(patch: SettingsPatch): Promise<PublicSettings>
   setSecret(name: SecretName, value: string | null): Promise<PublicSettings>
+  /** Opens Withings' sign-in in the browser; resolves once you've signed in (and the first sync has run). */
+  connectWithings(): Promise<PublicSettings>
+  disconnectWithings(): Promise<PublicSettings>
 
   getWeek(weekStart: string): Promise<WeekView>
   listActivities(from: string, to: string): Promise<Activity[]>

@@ -7,6 +7,7 @@ import type { Repo } from './repo.ts'
 import type { Settings } from './settings.ts'
 import { syncAll } from './sync/index.ts'
 import { readWithingsExport } from './importers/withings.ts'
+import { connectWithings, disconnectWithings } from './withings.ts'
 import { checkForUpdates, getUpdateStatus, installUpdate } from './updater.ts'
 import { applyOpenAtLogin } from './startup.ts'
 import { estimateMeal } from './estimate.ts'
@@ -24,6 +25,7 @@ import type {
   SettingsPatch,
   SyncReport
 } from '../shared/types.ts'
+import { TYPED_SECRETS } from '../shared/types.ts'
 
 export const SYNCED_EVENT = 'arete:synced'
 
@@ -53,8 +55,21 @@ export function registerIpc(repo: Repo, settings: Settings, getWindow: () => Bro
     return settings.public()
   })
   handle('setSecret', (name: SecretName, value: string | null) => {
+    if (!TYPED_SECRETS.includes(name)) throw new Error('That key is managed by Arete.')
     settings.setSecret(name, value)
     if (name === 'todoist' && value) void runHabitSync(repo, settings, getWindow)
+    return settings.public()
+  })
+
+  handle('connectWithings', async () => {
+    await connectWithings(settings)
+    await runSync(repo, settings, getWindow).catch(() => undefined)
+    return settings.public()
+  })
+  handle('disconnectWithings', () => {
+    disconnectWithings(settings)
+    settings.clearSync('withings')
+    log('withings', 'disconnected')
     return settings.public()
   })
 
