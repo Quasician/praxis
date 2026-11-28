@@ -54,6 +54,8 @@ async function start() {
   const { listen, store } = createPraxisServer({
     dataDir: app.getPath("userData"), staticDir: rendererDir,
     mottosDir: path.join(app.getPath("pictures"), "Mottos"),
+    // 5.3: the bridge to Arete (it writes to its own data folder, next to Praxis's).
+    bridge: { dir: path.join(app.getPath("userData"), "bridge"), areteFile: path.join(app.getPath("appData"), "Arete", "bridge", "arete-today.json") },
     desktop: { nudge: (action, key) => onNudgeAction(action, key),
       gate: (action, body) => guard?.gateAction(action, body), lock: (action) => guard?.lockAction(action), test: () => showNudge(testNudge(), true), miniFit, trayDial, taskbarDark: () => nativeTheme.shouldUseDarkColorsForSystemIntegratedUI ?? nativeTheme.shouldUseDarkColors,
       wallpaper: (action, arg) => wallpaperAction(action, arg) },

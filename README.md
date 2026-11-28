@@ -116,6 +116,20 @@ Praxis is built to be easy on the eyes on a big monitor all day:
 - **Readable type**: Atkinson Hyperlegible for text (designed for legibility) and Bricolage Grotesque for headings, bundled so they work offline.
 - **Calm motion**: finishing a task fills the circle and folds the row away; the focus timer is a ring that fills. If Windows has "Show animations" turned off, Praxis stops animating too.
 
+## Praxis and Arete (5.3)
+
+[Arete](https://github.com/Quasician/arete) measures training, food and weight; Praxis plans and runs the day. With both installed they share two small files on this PC, one written by each app, and each only reads the other's:
+
+- **Arete writes** `%APPDATA%\Arete\bridge\arete-today.json`: its habits (with their Todoist tasks and minimum versions), today's workouts from Hevy and Concept2, and how many meals are logged. No weights, calories or meal descriptions.
+- **Praxis writes** `%APPDATA%\Praxis\bridge\praxis-today.json`: today's blocks and their contexts, the day's energy, which tiny versions you did, and when it's waiting on a workout.
+
+What that changes:
+
+- **Workouts answer their blocks.** When a block for one of Arete's habits ends and a matching workout came in (same kind, started near the block), Praxis records it as done with the workout's real length and doesn't ask. If the workout hasn't arrived, Praxis asks Arete to sync, every 10 minutes for an hour.
+- **One tiny version.** An Arete habit's tiny version is its minimum from Arete (read-only in the morning commit), and doing it in Praxis logs the minimum in Arete instead of the full length.
+
+Nothing changes without Arete: Praxis works exactly as before.
+
 ## Done on the focus timer (5.1.3)
 
 - **"Done" on the focus timer's reminder ends the session too**, the same as pressing Done in Praxis: the task is ticked off, the timer is cleared, and how long it took is kept. It used to leave the timer set, so after a restart (an update, say) the same reminder came back.
@@ -526,6 +540,7 @@ Pushes that don't change the version are only checked, not released.
 - ~~3.6: never rot: offline queue, self-healing days, capture hotkey~~ ✓
 - ~~3.7: rewards: sky events, constellation legends, the Sunday letter, optional sound~~ ✓
 - ~~3.8: finish the theme: sunrise and sunset rituals, ideas as clouds, Areas in the sky, the Horizon clouds over as the day fills~~ ✓
+- ~~5.3: Praxis and Arete share a bridge: workouts answer their blocks, one tiny version per habit~~ ✓
 - ~~4.5: overlapping blocks: lanes on the edge strip, one reminder for blocks that start together, room for them on the canvas~~ ✓
 - ~~4.4: the canvas is the default; the valley wallpaper is retired (the city stays)~~ ✓
 - ~~4.3.1: reminders no longer light up the taskbar button, so an auto-hidden taskbar can hide again~~ ✓

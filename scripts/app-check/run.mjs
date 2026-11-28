@@ -40,9 +40,18 @@ fs.writeFileSync(path.join(dataDir, "praxis.config.json"), JSON.stringify({
   sky: { dust: {}, cons: Object.fromEntries(["m1", "m2", "m3"].map((id) => [id, { name: id, since: new Date(+now - 60 * DAY).toISOString(), steps: [] }])) },
 }));
 
+// 5.3: the bridge to Arete. Arete's file says the 7:00 "Morning row" habit was rowed on Concept2 at 7:02 for 31 minutes.
+const bridgeDir = path.join(dataDir, "bridge"), areteFile = path.join(dataDir, "arete-today.json");
+const atToday = (h, m) => { const d = new Date(now); d.setHours(h, m, 0, 0); return d.toISOString(); };
+fs.writeFileSync(areteFile, JSON.stringify({ version: 1, app: "arete", appVersion: "0.12.0", writtenAt: atToday(7, 40), date: today,
+  habits: [{ id: "h-row", name: "Morning row", kind: "row", context: "body", taskIds: ["w0"], scheduledToday: true, doneToday: "full", fullMinutes: 30, minimumMinutes: 5,
+    minimum: "Just 5 minutes: Morning row", stage: "building", strength: 0.4, dontMissTwice: false }],
+  sessions: [{ kind: "row", context: "body", source: "concept2", startedAt: atToday(7, 2), minutes: 31, title: "Zone 2" }], food: { meals: 1 } }));
+
 const fake = startFakeTodoist(FAKE_PORT, now);
 const app = spawn(process.execPath, ["dist/server/standalone.cjs"], {
-  env: { ...process.env, PORT: String(APP_PORT), PRAXIS_DATA_DIR: dataDir, TODOIST_TOKEN: "check", TODOIST_BASE: `http://127.0.0.1:${FAKE_PORT}` },
+  env: { ...process.env, PORT: String(APP_PORT), PRAXIS_DATA_DIR: dataDir, TODOIST_TOKEN: "check", TODOIST_BASE: `http://127.0.0.1:${FAKE_PORT}`,
+    PRAXIS_BRIDGE_DIR: bridgeDir, PRAXIS_ARETE_FILE: areteFile },
   stdio: ["ignore", "pipe", "pipe"],
 });
 let appLog = "";
@@ -99,6 +108,17 @@ try {
     const s = (c.samples || []).at(-1);
     if (!s || s.est !== 30 || s.actual !== 45) throw new Error(`no sample for the real length: ${JSON.stringify(s)}`);
     if (await page.locator("#check-in").count()) throw new Error("the check-in didn't go away");
+  });
+  await check("a habit block is answered from Arete's workout, and Praxis writes its file for Arete", async () => {
+    // Nobody is asked about the row: the Concept2 session answers it, with its real length.
+    const c = await waitFor(async () => { const x = await config(); return x.history?.[today]?.actual?.w0 ? x : null; }, "the row answered from Arete");
+    const a = c.history[today].actual.w0;
+    if (a.o !== "done" || a.min !== 31 || a.why !== "From Concept2: Zone 2") throw new Error(`saved as ${JSON.stringify(a)}`);
+    await waitFor(() => fake.sent.some((x) => x.type === "close" && x.id === "w0"), "the row ticked off in Todoist");
+    if (await page.locator('#check-in [data-block="w0"]').count()) throw new Error("the check-in still asks about the row");
+    const file = path.join(bridgeDir, "praxis-today.json");
+    const p = await waitFor(() => { try { return JSON.parse(fs.readFileSync(file, "utf8")); } catch { return null; } }, "Praxis's bridge file");
+    if (p.app !== "praxis" || p.date !== today || !p.blocks.some((b) => b.id === "o0" && b.ctx)) throw new Error(`the file says ${JSON.stringify(p).slice(0, 200)}`);
   });
   await check("a task ticked off in Todoist (on your phone) shows as done within a minute", async () => {
     await waitFor(async () => (await page.locator("#list li.task", { hasText: "Order the groceries" }).count()) === 1, "the repeating task in today's list");

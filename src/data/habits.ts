@@ -6,6 +6,8 @@ import { plain } from "../lib/text";
 import type { Config, Energy, Task } from "../lib/types";
 import { plannerCfg } from "../domain/planner";
 import { spreadTasks } from "../domain/week";
+import { areteTiny } from "../domain/arete";
+import { areteNow } from "./arete";
 import { completeTask, reconcileSoon, updateConfig } from "./actions";
 import { queryClient, qk } from "./queries";
 import { toast, useUi } from "../state/ui";
@@ -16,8 +18,8 @@ const cfgNow = () => queryClient.getQueryData<Config>(qk.config);
 
 /** A task worth a tiny version: repeating habits and Deep work. */
 export const needsTiny = (t: Task) => !!t.due?.is_recurring || willpower(t, plannerCfg(cfgNow())) === 3;
-/** The tiny version: Claude's if we have one, else a plain "5 minutes of …". */
-export const tinyFor = (t: Task, config = cfgNow()) => config?.tiny?.[t.id] || `Just 5 minutes: ${plain(t.content)}`;
+/** The tiny version: 5.3: an Arete habit's minimum (Arete owns it), else Claude's if we have one, else a plain "5 minutes of …". */
+export const tinyFor = (t: Task, config = cfgNow()) => areteTiny(t.id, areteNow()) || config?.tiny?.[t.id] || `Just 5 minutes: ${plain(t.content)}`;
 export const energyToday = (config = cfgNow()): Energy => config?.history?.[today()]?.energy || "full";
 
 export async function setEnergy(energy: Energy) {
@@ -27,8 +29,9 @@ export async function setEnergy(energy: Energy) {
 
 /** Ask Claude for tiny versions of the given tasks (the ones we don't have yet). */
 export async function fetchTiny(tasks: Task[]) {
-  const have = cfgNow()?.tiny || {};
-  const missing = tasks.filter((t) => !have[t.id]).slice(0, 40);
+  const have = cfgNow()?.tiny || {}, arete = areteNow();
+  // 5.3: Arete's habits already have their minimum; Claude writes the rest.
+  const missing = tasks.filter((t) => !have[t.id] && !areteTiny(t.id, arete)).slice(0, 40);
   if (!missing.length) return 0;
   const res = await api<{ versions: { id: string; tiny: string }[] }>("/api/claude/tiny", {
     method: "POST", body: { today: new Date().toDateString(), tasks: missing.map((t) => ({ id: t.id, content: plain(t.content) })) },
