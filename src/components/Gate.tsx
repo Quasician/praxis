@@ -5,6 +5,7 @@ import { clockText } from "../domain/nudges";
 import { moveChoices, UNLOCK_PHRASE, UNLOCK_WAIT_S } from "../domain/focuslock";
 import { api } from "../lib/api";
 import { plain } from "../lib/text";
+import type { AreteCard } from "../domain/arete";
 import { skyAt } from "./useAppearance";
 
 const parse = <T,>(k: string): T => { try { return JSON.parse(new URLSearchParams(location.search).get(k) || "{}") as T; } catch { return {} as T; } };
@@ -26,7 +27,7 @@ function useClock(ms = 1000) {
   return now;
 }
 
-interface GateJob { key: string; taskId: string; title: string; start: number; end: number; main?: boolean; deep?: boolean; ctx?: string; tiny?: string; note?: string; opens?: string; music?: boolean }
+interface GateJob { key: string; taskId: string; title: string; start: number; end: number; main?: boolean; deep?: boolean; ctx?: string; tiny?: string; note?: string; opens?: string; music?: boolean; arete?: AreteCard }
 
 export function GateCard() {
   useDoc();
@@ -44,6 +45,8 @@ export function GateCard() {
     api("/api/desktop/gate", { method: "POST", body: { action, ...body } }).catch((e) => { setSent(false); setErr(`Couldn't reach Praxis: ${(e as Error).message}`); });
   };
   const left = g.end - now;
+  const a = g.arete;
+  const synced = a?.syncs ? ` When ${a.syncs} syncs, the workout answers this block's check-in.` : "";
 
   if (!g.main) {
     return (
@@ -57,11 +60,28 @@ export function GateCard() {
       <div className="gate-card">
         <div className="gate-kicker">Your block is starting · {clockText(g.start)}–{clockText(g.end)}{g.ctx ? ` · ${g.ctx}` : ""}</div>
         <h1 className="gate-title" id="gate-title">{plain(g.title || "Your block")}</h1>
-        {/* 5.2: land first: where you left off, then the tiny first step. */}
-        {(g.note || g.tiny) && (
-          <div className="gate-onramp" id="gate-onramp">
+        {/* 5.4: an Arete habit: where it stands, as chips. */}
+        {a && a.chips.length > 0 && <div className="gate-chips" id="gate-chips">{a.chips.map((c) => <span key={c} className="gate-chip">{c}</span>)}</div>}
+        {/* 5.2: land first: where you left off, then the tiny first step. 5.4: for an Arete habit, today's session and its minimum. */}
+        {(g.note || g.tiny || a) && (
+          <div className={`gate-onramp${a?.today?.rows ? " wide" : ""}`} id="gate-onramp">
             {g.note && <p className="gate-resume" id="gate-resume"><span>Where you left off</span>{plain(g.note)}</p>}
-            {g.tiny && <p className="gate-tiny" id="gate-tiny"><span>First 2 minutes</span>{plain(g.tiny)}</p>}
+            {a?.today && (
+              <div className="gate-today" id="gate-today">
+                <span>{a.today.label}</span>
+                {a.today.head && <b>{a.today.head}</b>}
+                {a.today.sub && <small>{a.today.sub}</small>}
+                {a.today.rows && (
+                  <table className="gate-targets">
+                    <thead><tr><th scope="col">Exercise</th><th scope="col">Target</th><th scope="col">Last time</th></tr></thead>
+                    <tbody>{a.today.rows.map((r) => <tr key={r.name}><th scope="row">{r.name}</th><td>{r.target}</td><td>{r.last || "–"}</td></tr>)}</tbody>
+                  </table>
+                )}
+                {a.today.more ? <small>and {a.today.more} more in the routine</small> : null}
+              </div>
+            )}
+            {a ? <p className="gate-tiny" id="gate-minimum"><span>Minimum, still counts</span>{a.minimum}</p>
+              : g.tiny && <p className="gate-tiny" id="gate-tiny"><span>First 2 minutes</span>{plain(g.tiny)}</p>}
           </div>
         )}
         {step === "ask" && (
@@ -86,10 +106,10 @@ export function GateCard() {
                 </label>
                 <p className="gate-note" id="gate-note">{free
                   ? "Starting runs a focus timer to the end of the block. Nothing gets locked."
-                  : "Starting runs a focus timer to the end of the block, with your locked apps and sites out of reach."}</p>
+                  : "Starting runs a focus timer to the end of the block, with your locked apps and sites out of reach."}{synced}</p>
               </>
             ) : (
-              <p className="gate-note" id="gate-note">Starting runs a focus timer to the end of the block. It's not deep work, so nothing gets locked.</p>
+              <p className="gate-note" id="gate-note">Starting runs a focus timer to the end of the block. It's not deep work, so nothing gets locked.{synced}</p>
             )}
           </>
         )}

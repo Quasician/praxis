@@ -18,9 +18,16 @@ export interface AreteHabit {
   minimum: string;              // "Just 5 minutes: Morning row": shown as the habit's tiny version
   stage: string; strength: number;
   dontMissTwice: boolean;       // today is scheduled, not done yet, and the last scheduled day was missed
+  last: { date: string; minutes: number | null; title: string | null; paceSecPer500: number | null } | null;   // 5.4: the last session of this kind
 }
+/** 5.4: a Hevy routine with its next targets and last time, already in your units. */
+export interface AreteRoutine { title: string; exercises: { name: string; target: string; last: string | null }[]; goal: string | null }
 export interface AreteSession { kind: string; context: string; source: string; startedAt: string | null; minutes: number | null; title: string | null }
-export interface AreteToday { version: number; appVersion: string; writtenAt: string; date: string; habits: AreteHabit[]; sessions: AreteSession[]; food: { meals: number } }
+export interface AreteToday {
+  version: number; appVersion: string; writtenAt: string; date: string; habits: AreteHabit[]; sessions: AreteSession[]; food: { meals: number };
+  program: { name: string; kind: string; week: number; weeks: number } | null;   // 5.4: while today is inside the training program
+  routines: AreteRoutine[];                                                       // 5.4
+}
 
 export interface PraxisBlock { id: string; title: string; start: string; end: string; ctx: string }
 export interface PraxisToday {
@@ -48,6 +55,7 @@ export function parseAreteToday(raw: unknown, today: string): AreteToday | null 
       scheduledToday: h.scheduledToday === true, doneToday: h.doneToday === "full" || h.doneToday === "minimum" ? h.doneToday : "none",
       fullMinutes: num(h.fullMinutes), minimumMinutes: num(h.minimumMinutes), minimum: h.minimum.slice(0, 160),
       stage: str(h.stage) ? h.stage : "", strength: num(h.strength), dontMissTwice: h.dontMissTwice === true,
+      last: lastOf(h.last),
     }];
   });
   const sessions = (Array.isArray(r.sessions) ? r.sessions : []).flatMap((x): AreteSession[] => {
@@ -57,7 +65,25 @@ export function parseAreteToday(raw: unknown, today: string): AreteToday | null 
       minutes: typeof s.minutes === "number" && s.minutes > 0 ? s.minutes : null, title: str(s.title) ? s.title : null }];
   });
   const food = r.food && typeof r.food === "object" ? { meals: num((r.food as Record<string, unknown>).meals) } : { meals: 0 };
-  return { version: num(r.version), appVersion: str(r.appVersion) ? r.appVersion : "", writtenAt: str(r.writtenAt) ? r.writtenAt : "", date: today, habits, sessions, food };
+  const pg = r.program as Record<string, unknown> | null | undefined;
+  const program = pg && str(pg.name) && str(pg.kind) && num(pg.week) > 0 && num(pg.weeks) > 0 ? { name: pg.name.slice(0, 60), kind: pg.kind, week: num(pg.week), weeks: num(pg.weeks) } : null;
+  const routines = (Array.isArray(r.routines) ? r.routines : []).slice(0, 30).flatMap((x): AreteRoutine[] => {
+    const o = x as Record<string, unknown>;
+    if (!o || !str(o.title)) return [];
+    const exercises = (Array.isArray(o.exercises) ? o.exercises : []).slice(0, 20).flatMap((e) => {
+      const q = e as Record<string, unknown>;
+      return q && str(q.name) && str(q.target) ? [{ name: q.name.slice(0, 60), target: q.target.slice(0, 40), last: str(q.last) ? q.last.slice(0, 40) : null }] : [];
+    });
+    return [{ title: o.title.slice(0, 60), exercises, goal: str(o.goal) ? o.goal.slice(0, 120) : null }];
+  });
+  return { version: num(r.version), appVersion: str(r.appVersion) ? r.appVersion : "", writtenAt: str(r.writtenAt) ? r.writtenAt : "", date: today, habits, sessions, food, program, routines };
+}
+
+function lastOf(v: unknown): AreteHabit["last"] {
+  const l = v as Record<string, unknown> | null | undefined;
+  if (!l || !str(l.date)) return null;
+  return { date: l.date, minutes: typeof l.minutes === "number" && l.minutes > 0 ? l.minutes : null, title: str(l.title) ? l.title : null,
+    paceSecPer500: typeof l.paceSecPer500 === "number" && l.paceSecPer500 > 0 ? l.paceSecPer500 : null };
 }
 
 /** The Arete habit a task is (by its recurring Todoist task), if any. */
@@ -126,4 +152,75 @@ export function todaysBlocks(today: Task[], rec: DayRecord | undefined, now: Dat
   const done = (rec?.planned || []).filter((p) => !have.has(p.id) && p.start != null && p.min)
     .map((p) => { const start = midnight.getTime() + p.start! * 60_000; return { id: p.id, title: plain(p.content), start, end: start + p.min! * 60_000, min: p.min!, wp: p.wp }; });
   return [...open, ...done];
+}
+
+// ---------- 5.4: the start card for a block of one of Arete's habits ----------
+
+/** What the start card shows from Arete: a line of chips, today's session, and the minimum that still counts. */
+export interface AreteCard {
+  chips: string[];
+  today?: { label: string; head?: string; sub?: string; rows?: { name: string; target: string; last: string | null }[]; more?: number };
+  minimum: string;
+  syncs?: string;   // which app's workout answers the check-in (Hevy, Concept2)
+}
+
+const STAGE: Record<string, string> = { starting: "Starting", building: "Building", sticking: "Sticking", formed: "Formed" };
+const KIND: Record<string, string> = { lift: "Lifting", row: "Row", walk: "Walk", run: "Run", hike: "Hike", climb: "Climb", stretch: "Stretch", meditate: "Meditation", art: "Art", music: "Music", piano: "Piano" };
+const SYNCS: Record<string, string> = { lift: "Hevy", row: "Concept2" };
+const DAY = 864e5;
+
+/** "yesterday", "Thu" within the week, else "Nov 20". */
+export function whenText(date: string, today: Date) {
+  const d = new Date(`${date}T12:00:00`), t = new Date(today); t.setHours(12, 0, 0, 0);
+  const days = Math.round((t.getTime() - d.getTime()) / DAY);
+  if (days === 1) return "yesterday";
+  if (days > 1 && days < 7) return d.toLocaleDateString("en-US", { weekday: "short" });
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
+const pace = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")} /500 m`;
+
+/** The Hevy routine a task is: "Hevy routine: Upper A" in its description, else the name after the colon ("Lifting: Upper A"). */
+export function routineFor(task: Pick<Task, "content" | "description">, arete: AreteToday | null | undefined): AreteRoutine | undefined {
+  if (!arete?.routines.length) return undefined;
+  const named = (task.description || "").match(/hevy routine:\s*([^\n]+)/i)?.[1] || plain(task.content).split(":").pop() || "";
+  const key = named.trim().toLowerCase();
+  return key ? arete.routines.find((r) => r.title.trim().toLowerCase() === key) : undefined;
+}
+
+export function startCard(task: Pick<Task, "id" | "content" | "description">, arete: AreteToday | null | undefined, now = new Date()): AreteCard | null {
+  const h = areteHabitFor(task.id, arete);
+  if (!h || !arete) return null;
+  const chips: string[] = [];
+  if (STAGE[h.stage]) chips.push(`Arete · ${STAGE[h.stage]} · strength ${Math.round(h.strength * 100)}%`);
+  if (arete.program && arete.program.kind === h.kind) chips.push(`${arete.program.name} · week ${arete.program.week} of ${arete.program.weeks}`);
+  const routine = h.kind === "lift" ? routineFor(task, arete) : undefined;
+  if (routine?.goal) chips.push(routine.goal);
+  let today: AreteCard["today"];
+  if (routine?.exercises.length) {
+    today = { label: "Today's targets in Hevy", rows: routine.exercises.slice(0, 4), ...(routine.exercises.length > 4 ? { more: routine.exercises.length - 4 } : {}) };
+  } else {
+    const l = h.last, kind = KIND[h.kind] || "Session";
+    const sub = l ? `Last ${kind.toLowerCase()} ${whenText(l.date, now)}: ${[l.minutes ? `${l.minutes} min` : "", l.paceSecPer500 ? `at ${pace(l.paceSecPer500)}` : ""].filter(Boolean).join(" ") || l.title || "done"}` : undefined;
+    today = { label: "Today in Arete", head: `${kind} · ${h.fullMinutes} minutes`, ...(sub ? { sub } : {}) };
+  }
+  return { chips: chips.slice(0, 3), today, minimum: h.minimum, ...(SYNCS[h.kind] ? { syncs: SYNCS[h.kind] } : {}) };
+}
+
+/** The card again, checked field by field (the desktop side runs this on whatever the window sent). */
+export function cleanCard(v: unknown): AreteCard | undefined {
+  const c = v as Record<string, unknown> | null | undefined;
+  if (!c || !str(c.minimum)) return undefined;
+  const cut = (x: unknown, n: number) => (str(x) && x.trim() ? x.trim().slice(0, n) : undefined);
+  const t = c.today as Record<string, unknown> | undefined;
+  const rows = t && Array.isArray(t.rows) ? t.rows.slice(0, 6).flatMap((r) => {
+    const o = r as Record<string, unknown>;
+    const name = cut(o?.name, 60), target = cut(o?.target, 40);
+    return name && target ? [{ name, target, last: cut(o.last, 40) || null }] : [];
+  }) : undefined;
+  const label = t && cut(t.label, 40);
+  const today = label ? { label, ...(cut(t!.head, 80) ? { head: cut(t!.head, 80) } : {}), ...(cut(t!.sub, 120) ? { sub: cut(t!.sub, 120) } : {}),
+    ...(rows?.length ? { rows } : {}), ...(typeof t!.more === "number" && t!.more > 0 ? { more: Math.min(99, Math.round(t!.more)) } : {}) } : undefined;
+  const chips = (Array.isArray(c.chips) ? c.chips : []).slice(0, 10).map((x) => cut(x, 80)).filter((x): x is string => !!x).slice(0, 3);
+  const syncs = c.syncs === "Hevy" || c.syncs === "Concept2" ? c.syncs : undefined;
+  return { chips, ...(today ? { today } : {}), minimum: c.minimum.trim().slice(0, 160), ...(syncs ? { syncs } : {}) };
 }

@@ -4,6 +4,11 @@
 export interface News { v: string; title: string; lines: string[] }
 
 export const NEWS: News[] = [
+  { v: "5.4.0", title: "A start card for your workouts", lines: [
+    "When a block for one of Arete's habits starts, its card shows where the habit stands and, for rows, the program week.",
+    "Lifting blocks show today's targets from the Hevy routine (from \"Hevy routine: …\" in the task) next to what you did last time.",
+    "Rows and other sessions show today's length and your last one; every card shows the minimum that still counts.",
+  ] },
   { v: "5.3.0", title: "Praxis and Arete, together", lines: [
     "With Arete installed, the two apps now share a small file each on this PC, so each knows what the other does.",
     "A block for one of Arete's habits is answered by the real workout from Hevy or Concept2: no question, and its real length is kept.",

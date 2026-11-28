@@ -249,6 +249,32 @@ try {
     await waitFor(() => posts.some((p) => p.url === "/api/desktop/lock" && p.body.action === "unlock"), "the unlock sent");
     await g.close();
   });
+  await check("an Arete habit's start card shows where it stands, today's Hevy targets and the minimum", async () => {
+    const g = await ctx.newPage();
+    await g.clock.install({ time: new Date(+now + 6.5 * 3600e3) });   // 4:30 PM
+    g.on("pageerror", (e) => pageErrors.push(`gate: ${e.message}`));
+    await g.setViewportSize({ width: 1600, height: 900 });
+    await g.route("**/api/desktop/**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: "{\"ok\":true}" }));
+    const start = +now + 6.5 * 3600e3;
+    const arete = { chips: ["Arete · Sticking · strength 72%", "Goal: DB bench +10% by Jan 17 · on pace"], syncs: "Hevy", minimum: "Just 10 minutes: Lifting",
+      today: { label: "Today's targets in Hevy", more: 2, rows: [{ name: "Bench Press (Dumbbell)", target: "3 × 9 · 70 lb", last: "9, 8, 8 · 70 lb" }, { name: "Pull Up", target: "3 × 7", last: "7, 6, 6" },
+        { name: "Dumbbell Row", target: "3 × 10 · 60 lb", last: null }, { name: "Dead Hang", target: "45 s", last: "40 s" }] } };
+    const job = { key: "start:lift", taskId: "t-upper-a", title: "Lifting: Upper A", start, end: start + 3600e3, main: true, ctx: "Body", tiny: "a Claude-written step", arete };
+    await g.goto(`${BASE}/?gate=${encodeURIComponent(JSON.stringify(job))}&theme=light`); await g.clock.runFor(500);
+    if ((await g.locator("#gate-chips .gate-chip").count()) !== 2) throw new Error("the chips aren't there");
+    if ((await g.locator("#gate-today .gate-targets tbody tr").count()) !== 4) throw new Error("the targets table should have four rows");
+    if (!(await g.locator("#gate-today").textContent()).includes("and 2 more in the routine")) throw new Error("the rest of the routine isn't mentioned");
+    if (!(await g.locator("#gate-minimum").textContent()).includes("Just 10 minutes: Lifting")) throw new Error("the minimum isn't shown");
+    if (await g.locator("#gate-tiny").count()) throw new Error("the minimum should replace the first-2-minutes step");
+    if (!(await g.locator("#gate-note").textContent()).includes("When Hevy syncs")) throw new Error("the note doesn't say Hevy answers the check-in");
+    if (SHOTS) await g.screenshot({ path: path.join(SHOTS, "gate-arete-lift.png") });
+    const row = { ...job, key: "start:row", title: "Morning row", arete: { chips: ["Arete · Building · strength 41%", "Rowing program · week 5 of 12"], syncs: "Concept2", minimum: "Just 5 minutes: Morning row",
+      today: { label: "Today in Arete", head: "Row · 25 minutes", sub: "Last row yesterday: 31 min at 2:28 /500 m" } } };
+    await g.goto(`${BASE}/?gate=${encodeURIComponent(JSON.stringify(row))}&theme=dark`); await g.clock.runFor(500);
+    if (!(await g.locator("#gate-today").textContent()).includes("Last row yesterday")) throw new Error("the row's last session isn't shown");
+    if (SHOTS) await g.screenshot({ path: path.join(SHOTS, "gate-arete-row.png") });
+    await g.close();
+  });
   await check("the week view drafts the week", async () => {
     await page.click('[data-view="week"]'); await tick();
     await page.waitForSelector("#week-view .week-board");

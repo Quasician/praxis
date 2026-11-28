@@ -25,6 +25,7 @@ export interface Slot {
   deep?: boolean;      // 5.1.8: its focus timer locks
   // 5.2, for the block's start card: its context, the first small step, where you left off, what to open.
   ctx?: string; tiny?: string; note?: string; link?: string; music?: string;
+  arete?: import("./arete").AreteCard;   // 5.4: for a block of one of Arete's habits: its session, targets and minimum
 }
 
 export type NudgeKind = "start" | "heads-up" | "block-end" | "focus-end" | "shutdown" | "wind-down" | "time-check" | "test";
