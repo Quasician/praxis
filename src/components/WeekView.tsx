@@ -4,7 +4,7 @@ import { completedAt, computeArea, startOfWeek } from "../domain/areas";
 import { dayStats, habitStreak } from "../domain/progress";
 import { willpower } from "../lib/tasks";
 import { plannerCfg } from "../domain/planner";
-import { changed, dayLabel, dayLoad, draftWeek, dueOnDay, isNextWeek, targetWeek, weekKey, type Lane, type WeekCard, type WeekDay } from "../domain/week";
+import { changed, dayLabel, dayLoad, draftWeek, dueOnDay, isNextWeek, leadDays, targetWeek, weekKey, type Lane, type WeekCard, type WeekDay } from "../domain/week";
 import { addDays, fmtMin, fmtSpan, fromYmd, minOfDay, parseDue, toMin, ymd } from "../lib/dates";
 import { itemUpdate, sync } from "../lib/api";
 import { SOMEDAY_LABEL } from "../lib/tasks";
@@ -102,7 +102,7 @@ export function WeekView() {
     <main id="week-view" className="week-view">
       <div className="week-head">
         <div>
-          <h2>{next ? "Plan next week" : "Plan the rest of this week"}</h2>
+          <h2>{!next ? "Plan the rest of this week" : leadDays(days) === 2 ? "Plan the weekend and next week" : leadDays(days) === 1 ? "Plan tomorrow and next week" : "Plan next week"}</h2>
           <p className="areas-sub" id="week-range">{range}</p>
         </div>
         <div className="week-actions">

@@ -5,7 +5,8 @@ export interface News { v: string; title: string; lines: string[] }
 
 export const NEWS: News[] = [
   { v: "5.1.7", title: "A clearer week", lines: [
-    "When next week is already planned, the week view says so and there's no Accept button to press.",
+    "From Friday on, the week view starts with tomorrow, so the weekend shows ahead of next week.",
+    "When the week is already planned, it says so and there's no Accept button to press.",
     "Accepting a changed week tells you how many tasks moved, and how many didn't fit.",
   ] },
   { v: "5.1.6", title: "The weather stays put", lines: [
