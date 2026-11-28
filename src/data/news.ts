@@ -9,6 +9,7 @@ export const NEWS: News[] = [
     "When the kind of work changes, a 10-minute seam gives you time to land. Deep work goes into your best hours.",
     "A block that ends unfinished asks where you left off; its start card shows that note and the first small step.",
     "Starting a block opens what it needs (its link, and a playlist for its context if you set one in Planner settings).",
+    "Your shutdown and morning streaks now forgive a single missed day too: only two in a row end them.",
   ] },
   { v: "5.1.8", title: "The lock, only when it should", lines: [
     "The focus lock now only comes on for deep work. Chores, light tasks and anything without a deep label never lock Firefox.",

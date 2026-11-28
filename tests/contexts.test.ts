@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { contextOf, firstLink, musicLink, parseWindow } from "../src/domain/contexts";
 import { batchByContext, buildPlan, peakWindow, PLANNER_DEFAULTS } from "../src/domain/planner";
 import { ymd } from "../src/lib/dates";
+import { streak } from "../src/domain/progress";
 import type { Task } from "../src/lib/types";
 
 const task = (id: string, extra: Partial<Task> = {}): Task => ({ id, content: id, project_id: "p", priority: 1, labels: [], ...extra } as Task);
@@ -67,4 +68,13 @@ test("planner: deep work goes to the peak window; with batching off the old orde
   assert.equal(plan.items.find((i) => i.task.id === "draw")!.start, 600, "deep work at the start of the peak window");
   const off = buildPlan({ cfg: { ...cfg, batch: false, peakWeekend: "" }, today: [dated("b1", 30, ["ctx-money"]), dated("h", 30, ["ctx-home"]), dated("b2", 30, ["ctx-money"])], events: [], active: [], tray: new Set(), slips: () => 0, contextOf: (x) => contextOf(x) });
   assert.equal(off.items.length, 3);
+});
+
+test("streaks: one missed day doesn't end a run of shutdowns; two in a row do", (t) => {
+  at8(t);
+  const day = (n: number) => ymd(new Date(2026, 10, 28 - n));
+  const h = (days: number[]) => ({ history: Object.fromEntries(days.map((n) => [day(n), { planned: [], shutdown: "x" }])) }) as never;
+  assert.equal(streak(h([1, 2, 3]), "shutdown"), 3);
+  assert.equal(streak(h([1, 3, 4]), "shutdown"), 3, "a single miss (day 2) is forgiven");
+  assert.equal(streak(h([1, 4, 5]), "shutdown"), 1, "two misses in a row end it");
 });
