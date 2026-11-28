@@ -4,6 +4,9 @@
 export interface News { v: string; title: string; lines: string[] }
 
 export const NEWS: News[] = [
+  { v: "5.1.6", title: "The weather stays put", lines: [
+    "The wallpaper's weather box no longer disappears for a while after you change something in Praxis.",
+  ] },
   { v: "5.1.5", title: "Whole names, tidier areas", lines: [
     "Constellation names on your wallpaper are shown in full: long ones wrap onto a second line instead of ending in “…”.",
     "New Todoist projects join an area by themselves when their name fits one, like Training into Health.",
