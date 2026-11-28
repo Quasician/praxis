@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { addDays } from '../src/shared/logic.ts'
-import { REPETITION_RATE, doneLevel, habitStatus, recoverySuggestion, starterHabits, validHabit, type Habit } from '../src/shared/habits.ts'
+import { REPETITION_RATE, doneLevel, dontMissTwiceNudges, habitStatus, recoverySuggestion, starterHabits, validHabit, type Habit } from '../src/shared/habits.ts'
 import { reviewText, weeklyReview } from '../src/shared/review.ts'
 import { findWins } from '../src/shared/wins.ts'
 import type { Activity } from '../src/shared/types.ts'
@@ -184,4 +184,17 @@ test('a habit that starts later has no misses and no stray days', () => {
   assert.equal(s.missStreak, 0)
   assert.equal(s.days.length, 28)
   assert.ok(s.days.every((d) => d.date <= '2026-11-27' && !d.scheduled))
+})
+
+test('never miss twice: one note the day after a miss, with the minimum version; none once it is done today', () => {
+  const acts = Array.from({ length: 19 }, (_, i) => act(addDays('2026-11-01', i), 'row', 25))   // kept through Nov 19, missed Nov 20
+  const missed = habitStatus(row, acts, '2026-11-21')
+  assert.deepEqual(dontMissTwiceNudges([missed], '2026-11-21'), [{
+    id: 'dmt:h1:2026-11-21',
+    title: "Don't miss twice: Morning row",
+    body: "You missed it last time, and that's fine. Today, even the 5-minute minimum keeps it alive."
+  }])
+  const doneToday = habitStatus(row, [...acts, act('2026-11-21', 'row', 5)], '2026-11-21')
+  assert.deepEqual(dontMissTwiceNudges([doneToday], '2026-11-21'), [])
+  assert.deepEqual(dontMissTwiceNudges([habitStatus({ ...row, active: false }, acts, '2026-11-21')], '2026-11-21'), [])
 })

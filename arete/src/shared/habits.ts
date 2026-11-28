@@ -232,6 +232,20 @@ export function habitStatus(habit: Habit, activities: Activity[], today: string)
   }
 }
 
+/**
+ * Never miss twice: one notification on the day after a missed habit, with the bar lowered to its minimum version.
+ * Missing once is normal; it's the second miss in a row that starts to undo a habit.
+ */
+export function dontMissTwiceNudges(statuses: HabitStatus[], today: string): { id: string; title: string; body: string }[] {
+  return statuses
+    .filter((s) => s.habit.active && !s.habit.queued && s.dontMissTwice)
+    .map((s) => ({
+      id: `dmt:${s.habit.id}:${today}`,
+      title: `Don't miss twice: ${s.habit.name}`,
+      body: `You missed it last time, and that's fine. Today, even the ${s.habit.minimumMinutes}-minute minimum keeps it alive.`
+    }))
+}
+
 /** Suggest a recovery week when a habit has slipped twice in a row, or the week is going badly. */
 export function recoverySuggestion(statuses: HabitStatus[]): string | null {
   const slipping = statuses.filter((s) => s.habit.active && s.missStreak >= 2)
