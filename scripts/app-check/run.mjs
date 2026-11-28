@@ -208,6 +208,10 @@ try {
   await check("the week view drafts the week", async () => {
     await page.click('[data-view="week"]'); await tick();
     await page.waitForSelector("#week-view .week-board");
+    // 5.1.7: Accept shows only when the draft changes something; otherwise a note says the week is already set.
+    const accept = await page.locator("#week-accept").count(), set = await page.locator("#week-set").count();
+    if (accept + set !== 1) throw new Error(`expected Accept or the already-set note, got ${accept} and ${set}`);
+    if (accept && !/\(\d+ change/.test(await page.locator("#week-accept").innerText())) throw new Error("Accept without a change count");
   });
   await check("the sky shows the projects as constellations", async () => {
     await page.click('[data-view="areas"]'); await tick();

@@ -34,17 +34,24 @@ export interface WeekCard {
 }
 export interface WeekDay { date: Date; key: string; capacity: number; work: [number, number] | null; events: CalEvent[]; allDay: CalEvent[] }
 
-/** The days to plan: next Mon–Sun from Friday on, otherwise the rest of this week. */
+/**
+ * The days to plan: the rest of this week, or from Friday on, tomorrow through next Sunday
+ * (5.1.7: the weekend's days come first, so tomorrow is never missing; it used to jump straight to Monday).
+ */
 export function targetWeek(now = new Date()): Date[] {
-  const today = startOfToday();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const dow = now.getDay(); // 0 Sun … 6 Sat
-  const start = [5, 6, 0].includes(dow) ? addDays(today, ((8 - dow) % 7) || 7) : today;
-  const end = addDays(start, start.getDay() === 1 ? 7 : (7 - start.getDay()) % 7 + 1); // through Sunday
+  const start = [5, 6, 0].includes(dow) ? addDays(today, 1) : today;
+  const monday = addDays(today, ((8 - dow) % 7) || 7);                     // next Monday (from Friday on)
+  const end = [5, 6, 0].includes(dow) ? addDays(monday, 7) : addDays(today, (7 - dow) % 7 + 1); // through Sunday
   const days: Date[] = [];
   for (let d = start; d < end; d = addDays(d, 1)) days.push(d);
   return days;
 }
-export const weekKey = (days: Date[]) => ymd(days[0]);
+/** The week a plan belongs to, named by its Monday (so planning on Friday or Saturday is the same week's plan). */
+export const weekKey = (days: Date[]) => ymd(days.find((d) => d.getDay() === 1) || days[0]);
+/** The weekend days shown ahead of next week (none during the week). */
+export const leadDays = (days: Date[]) => { const i = days.findIndex((d) => d.getDay() === 1); return i > 0 ? i : 0; };
 export const isNextWeek = (days: Date[]) => days[0] > startOfToday();
 
 /** Minutes you can plan on a day (after keeping some free). */

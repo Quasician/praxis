@@ -1856,3 +1856,6 @@ dialog.settings-dialog { width: min(980px, calc(100vw - 40px)); max-width: none;
 .settings-body .planner-form, .settings-body form { padding: 0; max-height: none; overflow: visible; }
 /* 5.1: the living sky's falling rain or snow: a ready-made layer slid along by the graphics card (see WallpaperPage). */
 .wallpaper-holder canvas.sky-precip { position: absolute; inset: auto; display: block; pointer-events: none; will-change: transform; object-fit: fill; }
+
+/* 5.1.7: the week head when the draft changes nothing. */
+.week-set { display: inline-flex; align-items: center; padding: 7px 12px; border-radius: 10px; font-size: 13px; color: var(--ink-2); background: color-mix(in srgb, var(--done) 12%, transparent); border: 1px solid color-mix(in srgb, var(--done) 30%, transparent); }

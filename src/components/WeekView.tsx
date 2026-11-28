@@ -4,7 +4,7 @@ import { completedAt, computeArea, startOfWeek } from "../domain/areas";
 import { dayStats, habitStreak } from "../domain/progress";
 import { willpower } from "../lib/tasks";
 import { plannerCfg } from "../domain/planner";
-import { changed, dayLabel, dayLoad, draftWeek, dueOnDay, isNextWeek, targetWeek, weekKey, type Lane, type WeekCard, type WeekDay } from "../domain/week";
+import { changed, dayLabel, dayLoad, draftWeek, dueOnDay, isNextWeek, leadDays, targetWeek, weekKey, type Lane, type WeekCard, type WeekDay } from "../domain/week";
 import { addDays, fmtMin, fmtSpan, fromYmd, minOfDay, parseDue, toMin, ymd } from "../lib/dates";
 import { itemUpdate, sync } from "../lib/api";
 import { SOMEDAY_LABEL } from "../lib/tasks";
@@ -39,6 +39,17 @@ export function useWeeklyAuto(): boolean | null {
 }
 
 // ---------- accepting ----------
+const plural = (n: number, one: string, many = one + "s") => `${n} ${n === 1 ? one : many}`;
+/** 5.1.7: what accepting did, in words. With nothing to move it says the week was already set, not "0 tasks placed". */
+export function acceptedText(cards: WeekCard[]): string {
+  const todo = cards.filter(changed);
+  const placed = todo.filter((c) => c.day).length, parked = todo.filter((c) => c.lane === "someday").length;
+  const onDays = cards.filter((c) => c.day).length, unfit = cards.filter((c) => c.lane === "unplaced").length;
+  const left = unfit ? ` ${plural(unfit, "task")} didn't fit and stay${unfit === 1 ? "s" : ""} as ${unfit === 1 ? "it was" : "they were"}.` : "";
+  if (!todo.length) return `Your week was already set: ${plural(onDays, "task")} on their days, nothing to move.${left}`;
+  const did = [placed && `${plural(placed, "task")} moved onto days`, parked && `${parked} parked in Someday`].filter(Boolean).join(", ");
+  return `Week planned: ${did}.${left} Each morning's plan picks the times.`;
+}
 async function acceptWeek(cards: WeekCard[], key: string) {
   const todo = cards.filter(changed);
   const commands = todo.map((c) => {
@@ -49,9 +60,7 @@ async function acceptWeek(cards: WeekCard[], key: string) {
   try {
     const rejected = commands.length ? await sync(commands) : [];
     await updateConfig((c) => ({ ...c, planner: { ...(c.planner || {}), lastWeekPlan: key } }));
-    const placed = todo.filter((c) => c.day).length, parked = todo.filter((c) => c.lane === "someday").length;
-    toast(rejected.length ? `Saved ${commands.length - rejected.length} of ${commands.length} changes. Todoist rejected ${rejected.length}.`
-      : `Week planned: ${placed} task${placed === 1 ? "" : "s"} placed${parked ? `, ${parked} parked in Someday` : ""}. Each morning's plan picks the times.`);
+    toast(rejected.length ? `Saved ${commands.length - rejected.length} of ${commands.length} changes. Todoist rejected ${rejected.length}.` : acceptedText(cards));
     useUi.getState().setWeek(null);
     reconcileSoon(0);
   } catch (e) { toast(`Couldn't save the week: ${(e as Error).message}`); }
@@ -93,12 +102,15 @@ export function WeekView() {
     <main id="week-view" className="week-view">
       <div className="week-head">
         <div>
-          <h2>{next ? "Plan next week" : "Plan the rest of this week"}</h2>
+          <h2>{!next ? "Plan the rest of this week" : leadDays(days) === 2 ? "Plan the weekend and next week" : leadDays(days) === 1 ? "Plan tomorrow and next week" : "Plan next week"}</h2>
           <p className="areas-sub" id="week-range">{range}</p>
         </div>
         <div className="week-actions">
           <button id="week-redraft" className="ghost-btn" title="Start over from a fresh draft" onClick={redraft}>Redraft</button>
-          <button id="week-accept" className="primary" onClick={() => acceptWeek(week.cards, key)}>{changes ? `Accept (${changes} change${changes === 1 ? "" : "s"})` : "Accept"}</button>
+          {/* 5.1.7: with nothing to change there's nothing to accept: a quiet note instead of the button. */}
+          {changes
+            ? <button id="week-accept" className="primary" onClick={() => acceptWeek(week.cards, key)}>{`Accept (${changes} change${changes === 1 ? "" : "s"})`}</button>
+            : <span id="week-set" className="week-set" title="Every task already has its day. Drag something to change the plan.">✓ Already set, nothing to change</span>}
         </div>
       </div>
 
