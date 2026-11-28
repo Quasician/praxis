@@ -11,6 +11,9 @@ type Cfg = Record<string, unknown>;
 export function mergeIncomingConfig(cur: Cfg, next: Cfg): Cfg {
   const out = { ...next };
   if (cur.ai && !("ai" in out)) out.ai = cur.ai;
+  // 5.2: context playlists can be set from outside the window (by Claude, in the settings file); an older window's copy
+  // that doesn't have them yet mustn't drop them. Saving the planner settings sends them, so clearing them still works.
+  if (cur.contextMusic && !("contextMusic" in out)) out.contextMusic = cur.contextMusic;
   if ("wallpaper" in cur) out.wallpaper = cur.wallpaper;
   return out;
 }

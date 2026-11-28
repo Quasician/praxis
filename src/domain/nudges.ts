@@ -20,7 +20,12 @@ export const REMINDER_DEFAULTS: Reminders = {
 export const reminderCfg = (r?: Partial<Reminders> | null): Reminders => ({ ...REMINDER_DEFAULTS, ...(r || {}) });
 
 /** A timed task on today's timeline (epoch ms). */
-export interface Slot { id: string; title: string; start: number; end: number; deep?: boolean }   // deep (5.1.8): its focus timer locks
+export interface Slot {
+  id: string; title: string; start: number; end: number;
+  deep?: boolean;      // 5.1.8: its focus timer locks
+  // 5.2, for the block's start card: its context, the first small step, where you left off, what to open.
+  ctx?: string; tiny?: string; note?: string; link?: string; music?: string;
+}
 
 export type NudgeKind = "start" | "heads-up" | "block-end" | "focus-end" | "shutdown" | "wind-down" | "time-check" | "test";
 

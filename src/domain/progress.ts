@@ -123,13 +123,19 @@ export function habitStreak(config: Config | undefined, completed: Task[]) {
   return { days: n, todayDone, atRisk: n > 0 && !todayDone && yesterdayMissed };
 }
 
-/** Days in a row (ending today or yesterday) that were closed with the shutdown, or committed in the morning. */
+/**
+ * Days (ending today or yesterday) closed with the shutdown, or committed in the morning. 5.2: never miss twice here
+ * too: one missed day doesn't end the run, two in a row do.
+ */
 export function streak(config: Config | undefined, key: "shutdown" | "committedAt") {
   const h = config?.history || {};
-  let n = 0;
+  let n = 0, misses = 0;
   let d = startOfToday();
   if (!h[ymd(d)]?.[key]) d = addDays(d, -1);
-  while (h[ymd(d)]?.[key]) { n++; d = addDays(d, -1); }
+  for (let i = 0; i < 400; i++, d = addDays(d, -1)) {
+    if (h[ymd(d)]?.[key]) { n++; misses = 0; }
+    else if (++misses >= 2 || !Object.keys(h).some((k) => k < ymd(d))) break;
+  }
   return n;
 }
 

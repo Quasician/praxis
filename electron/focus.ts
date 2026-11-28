@@ -13,7 +13,8 @@
 import { BrowserWindow, screen, shell } from "electron";
 import { spawn, type ChildProcess } from "child_process";
 import { blockedBy, gates, lockCfg, lockedUntil, type LockFocus } from "../src/domain/focuslock";
-import type { Nudge } from "../src/domain/nudges";
+import type { Nudge, Slot } from "../src/domain/nudges";
+import { firstLink, musicLink } from "../src/domain/contexts";
 import { helper, helperExe } from "./wallpaper";
 
 export interface FocusDeps {
@@ -28,7 +29,7 @@ const isWin = process.platform === "win32";
 const MAX_GATE = 3 * 60 * 60_000;
 const ymdOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
-interface GateJob { key: string; taskId: string; title: string; start: number; end: number; opened: number; deep?: boolean }
+interface GateJob { key: string; taskId: string; title: string; start: number; end: number; opened: number; deep?: boolean; ctx?: string; tiny?: string; note?: string; link?: string; music?: string }
 
 export function createFocusGuard(deps: FocusDeps) {
   let gate: GateJob | null = null;
@@ -68,13 +69,19 @@ export function createFocusGuard(deps: FocusDeps) {
 
   // ---- the gate ----
   /** A block is starting: open the gate instead of the small reminder. False when the gate is off for this block. */
-  function maybeGate(n: Nudge, slot: { start: number; end: number } | undefined): boolean {
+  function maybeGate(n: Nudge, slot: Slot | undefined): boolean {
     if (n.kind !== "start" || !n.taskId) return false;
     const cfg = deps.readConfig(), lc = lockCfg(cfg.focusLock as never);
     const day = ymdOf(new Date());
     const planned = ((cfg.history as Record<string, { planned?: { id: string; committed?: boolean }[] }> | undefined)?.[day]?.planned) || [];
     if (!gates(lc, !!planned.find((p) => p.id === n.taskId)?.committed)) return false;
-    openGate({ key: n.key, taskId: n.taskId, title: n.title, start: slot?.start ?? n.at ?? Date.now(), end: slot?.end ?? Date.now() + 30 * 60_000, opened: Date.now(), deep: !!n.deep });
+    // 5.2: the card also brings the block's context, first step and note; the link and playlist open on Start. Both are
+    // checked again here (https links only; Spotify links only for music), whatever the window sent.
+    const link = slot?.link ? firstLink({ content: "", description: slot.link }) : null;
+    const music = musicLink(slot?.music);
+    const s = (v: unknown, n: number) => (typeof v === "string" && v.trim() ? v.trim().slice(0, n) : undefined);
+    openGate({ key: n.key, taskId: n.taskId, title: n.title, start: slot?.start ?? n.at ?? Date.now(), end: slot?.end ?? Date.now() + 30 * 60_000, opened: Date.now(), deep: !!n.deep,
+      ctx: s(slot?.ctx, 40), tiny: s(slot?.tiny, 200), note: s(slot?.note, 280), ...(link ? { link } : {}), ...(music ? { music } : {}) });
     return true;
   }
 
@@ -82,7 +89,9 @@ export function createFocusGuard(deps: FocusDeps) {
     closeGate();
     gate = job;
     const main = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
-    const payload = { key: job.key, taskId: job.taskId, title: job.title, start: job.start, end: job.end, deep: !!job.deep };
+    const host = (u?: string) => { try { return u ? new URL(u).hostname.replace(/^www\./, "") : undefined; } catch { return undefined; } };
+    const payload = { key: job.key, taskId: job.taskId, title: job.title, start: job.start, end: job.end, deep: !!job.deep,
+      ctx: job.ctx, tiny: job.tiny, note: job.note, opens: host(job.link), music: !!job.music };
     gateWins = screen.getAllDisplays().map((d) => {
       const w = card({ gate: JSON.stringify({ ...payload, main: d.id === main.id }) }, d.bounds, d.id === main.id);
       if (d.id === main.id) gateMain = w;
@@ -133,7 +142,12 @@ export function createFocusGuard(deps: FocusDeps) {
   function gateAction(action: string, body: Record<string, unknown>) {
     if (!gate) return;
     const g = gate;
-    if (action === "start") deps.emit("gate-start", JSON.stringify({ taskId: g.taskId, end: g.end, free: !!body.free }));
+    if (action === "start") {
+      deps.emit("gate-start", JSON.stringify({ taskId: g.taskId, end: g.end, free: !!body.free }));
+      // 5.2: what the block needs, already open; and its context's playlist.
+      if (g.link && body.open !== false) shell.openExternal(g.link).catch(() => undefined);
+      if (g.music && body.music !== false) shell.openExternal(g.music).catch(() => undefined);
+    }
     else if (action === "move") deps.emit("gate-move", JSON.stringify({ taskId: g.taskId, at: Number(body.at) }));
     else if (action === "skip") deps.emit("gate-skip", JSON.stringify({ taskId: g.taskId, reason: String(body.reason || "").slice(0, 300) }));
     else return;

@@ -7,6 +7,7 @@ import { toast, useUi } from "../state/ui";
 import { Dialog } from "./common";
 import { SCALES, type ScaleName } from "../domain/rewards";
 import { previewScale } from "../lib/chime";
+import { CONTEXTS, CTX_KEYS, musicLink, parseWindow, type Ctx } from "../domain/contexts";
 
 const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -15,7 +16,8 @@ export function PlannerSettingsDialog() {
 }
 
 export function PlannerBody() {
-  const { cfg } = useData();
+  const { cfg, config } = useData();
+  const [music, setMusic] = useState<Partial<Record<Ctx, string>>>(config?.contextMusic || {});
   const close = useUi((s) => s.closeDialog);
   const [s, setS] = useState<Settings>(cfg);
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => setS((x) => ({ ...x, [k]: v }));
@@ -27,8 +29,13 @@ export function PlannerBody() {
       dayStart: s.dayStart || PLANNER_DEFAULTS.dayStart, dayEnd: s.dayEnd || PLANNER_DEFAULTS.dayEnd,
       workStart: s.workStart || PLANNER_DEFAULTS.workStart, workEnd: s.workEnd || PLANNER_DEFAULTS.workEnd,
       deepLabel: (s.deepLabel || "deep").replace(/^@/, "").trim(), lightLabel: (s.lightLabel || "light").replace(/^@/, "").trim(),
+      // 5.2: a window that doesn't read as "HH:MM-HH:MM" is left empty rather than saved half-right.
+      peakWeekday: parseWindow(s.peakWeekday) ? s.peakWeekday!.trim() : "", peakWeekend: parseWindow(s.peakWeekend) ? s.peakWeekend!.trim() : "",
     };
-    try { await updateConfig((c) => ({ ...c, planner: { ...(c.planner || {}), ...next } })); toast("Planner settings saved"); close("planner"); }
+    const bad = CTX_KEYS.filter((k) => (music[k] || "").trim() && !musicLink(music[k]));
+    if (bad.length) { toast(`That isn't a Spotify link: ${bad.map((k) => CONTEXTS[k].name).join(", ")}. Use Share → Copy link to playlist in Spotify.`); return; }
+    const contextMusic = Object.fromEntries(CTX_KEYS.map((k) => [k, musicLink(music[k])]).filter(([, v]) => v)) as Partial<Record<Ctx, string>>;
+    try { await updateConfig((c) => ({ ...c, planner: { ...(c.planner || {}), ...next }, contextMusic })); toast("Planner settings saved"); close("planner"); }
     catch (e) { toast(`Couldn't save: ${(e as Error).message}`); }
   };
 
@@ -79,6 +86,25 @@ export function PlannerBody() {
         <label>Milestone steps per day <input type="number" name="milestoneSteps" min={0} max={10} value={s.milestoneSteps} onChange={(e) => set("milestoneSteps", num(e.target.value, 0, 10, 2))} /></label>
         <label>High-willpower label <span className="unit">@<input type="text" name="deepLabel" value={s.deepLabel} onChange={(e) => set("deepLabel", e.target.value)} /></span></label>
         <label>Low-willpower label <span className="unit">@<input type="text" name="lightLabel" value={s.lightLabel} onChange={(e) => set("lightLabel", e.target.value)} /></span></label>
+      </div>
+
+      {/* 5.2 */}
+      <h3 className="ps-h">Contexts</h3>
+      <p className="dialog-sub">Switching between kinds of work is where a day leaks, so the plan keeps the same context together (money, home, creative, body…), leaves a short seam when it changes, and puts Deep work in your best hours. Set a task's context yourself with a label like <b>@ctx-money</b>.</p>
+      <label className="switch-row"><input type="checkbox" name="batch" id="ps-batch" checked={s.batch !== false} onChange={(e) => set("batch", e.target.checked)} /> <span>Keep the same context together in the plan</span></label>
+      <div className="form-grid">
+        <label>Contexts a day, at most <span className="unit"><input type="number" name="maxContexts" id="ps-max-contexts" min={0} max={8} value={s.maxContexts ?? 4} onChange={(e) => set("maxContexts", num(e.target.value, 0, 8, 4))} /> (0: no limit)</span></label>
+        <label>Seam when the context changes <span className="unit"><input type="number" name="seam" id="ps-seam" min={0} max={30} step={5} value={s.seam ?? 10} onChange={(e) => set("seam", num(e.target.value, 0, 30, 10))} /> min</span></label>
+        <label>Best hours on work days <input type="text" name="peakWeekday" id="ps-peak-weekday" placeholder="15:30-18:00" value={s.peakWeekday ?? ""} onChange={(e) => set("peakWeekday", e.target.value)} /></label>
+        <label>Best hours on days off <input type="text" name="peakWeekend" id="ps-peak-weekend" placeholder="08:30-12:00" value={s.peakWeekend ?? ""} onChange={(e) => set("peakWeekend", e.target.value)} /></label>
+      </div>
+      <p className="dialog-sub">A playlist for each context opens when one of its blocks starts. In Spotify: Share → Copy link to playlist. Leave empty for none. Spotify opens on the playlist; press play if it doesn't start by itself.</p>
+      <div className="form-grid ps-music">
+        {CTX_KEYS.map((k) => (
+          <label key={k}>{CONTEXTS[k].name} <span className="ps-hint">{CONTEXTS[k].hint}</span>
+            <input type="url" name={`music-${k}`} data-ctx={k} placeholder="https://open.spotify.com/playlist/…" value={music[k] || ""} onChange={(e) => setMusic((m) => ({ ...m, [k]: e.target.value }))} />
+          </label>
+        ))}
       </div>
 
       <div className="dialog-actions">

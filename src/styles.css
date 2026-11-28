@@ -1863,3 +1863,18 @@ dialog.settings-dialog { width: min(980px, calc(100vw - 40px)); max-width: none;
 /* 5.1.8: the gate's "Needs the browser" switch (deep blocks only). */
 .gate-free { display: inline-flex; align-items: center; gap: 10px; margin-top: 18px; font-size: 15px; color: var(--ink-2); cursor: pointer; }
 .gate-free input { width: 18px; height: 18px; accent-color: var(--accent); }
+
+/* 5.2: where you left off, in the check-in. */
+.ci-note { align-items: center; }
+.ci-note-input { flex: 1; min-width: 220px; font-size: 12.5px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--ink); }
+
+/* 5.2: the start card's on-ramp: where you left off, and the first small step. */
+.gate-onramp { display: grid; gap: 10px; width: min(470px, 100%); margin: 6px auto 18px; text-align: left; }
+.gate-onramp p { margin: 0; padding: 10px 14px; border-radius: 12px; background: color-mix(in srgb, var(--accent) 10%, transparent); font-size: 16px; line-height: 1.45; }
+.gate-onramp p span { display: block; font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 2px; }
+.gate-free + .gate-free { margin-left: 18px; }
+
+/* 5.2: planner settings, contexts. */
+.ps-h { margin: 22px 0 4px; font-size: 15px; }
+.ps-music label { display: grid; gap: 3px; }
+.ps-hint { font-size: 11.5px; color: var(--ink-3); font-weight: 400; }

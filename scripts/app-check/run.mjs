@@ -145,11 +145,18 @@ try {
     const asks = async () => ({ ci: await page.locator(".cv-left #check-in").count(), wn: await page.locator(".cv-left #whats-new").count() });
     let a = await waitFor(async () => { const x = await asks(); return x.ci + x.wn ? x : null; }, "an ask in the Today pane");
     if (a.ci && a.wn) throw new Error("two asks at once");
+    let noted = false;
     while (a.ci) {   // answer what's waiting, and the next one takes its turn
       if (!(await page.locator(".cv-left #check-in .ci-more").textContent()).includes("1 more thing")) throw new Error("the check-in doesn't say something else is waiting");
-      for (const b of await page.locator(".cv-left #check-in .ci-skipped").all()) { await b.click(); await tick(800); }
+      // 5.2: "Didn't happen" asks for the first step for next time; the first one gets a note, the rest go without.
+      while (await page.locator(".cv-left #check-in .ci-skipped").count()) {
+        await page.locator(".cv-left #check-in .ci-skipped").first().click(); await tick(800);
+        if (!noted) { await page.locator(".cv-left #check-in .ci-note-input").first().fill("Start with the bank's phone number"); noted = true; }
+        await page.locator(".cv-left #check-in .ci-note-save").first().click(); await tick(800);
+      }
       a = await waitFor(async () => { const x = await asks(); return x.ci + x.wn ? x : null; }, "the next ask");
     }
+    if (noted && !Object.values((await config()).resume || {}).some((n) => n.text === "Start with the bank's phone number")) throw new Error("the where-I-left-off note wasn't kept");
     const text = await page.locator(".cv-left #whats-new").textContent();
     // The card shows the newest notes (at most three versions' worth): it must lead with the newest one in src/data/news.ts.
     const newest = /title: "([^"]+)"/.exec(fs.readFileSync(path.join(process.cwd(), "src", "data", "news.ts"), "utf8"))?.[1];
@@ -198,6 +205,16 @@ try {
     await g.goto(`${BASE}/?gate=${encodeURIComponent(JSON.stringify({ ...job, deep: true }))}&theme=dark`); await g.clock.runFor(500);
     await g.check("#gate-free"); await g.click("#gate-start");
     await waitFor(() => posts.some((p) => p.url === "/api/desktop/gate" && p.body.action === "start" && p.body.free === true), "the start sent without the lock");
+    // 5.2: the on-ramp: where you left off, the first step, and what opens on Start (a block with a link starts unlocked).
+    const ramp = { ...job, deep: true, ctx: "Money", note: "Row 14 of the sheet", tiny: "Open the sheet", opens: "docs.google.com", music: true };
+    await g.goto(`${BASE}/?gate=${encodeURIComponent(JSON.stringify(ramp))}&theme=dark`); await g.clock.runFor(500);
+    if (!(await g.locator("#gate-resume").textContent()).includes("Row 14")) throw new Error("the start card doesn't show where you left off");
+    if (!(await g.locator("#gate-tiny").textContent()).includes("Open the sheet")) throw new Error("the start card doesn't show the first step");
+    if (!(await g.locator("#gate-free").isChecked())) throw new Error("a block that opens a link should start unlocked");
+    if (!(await g.locator("#gate-open-label").textContent()).includes("docs.google.com and your playlist")) throw new Error("the start card doesn't say what opens");
+    if (SHOTS) await g.screenshot({ path: path.join(SHOTS, "gate-onramp.png") });
+    const n0 = posts.length; await g.click("#gate-start");
+    await waitFor(() => posts.slice(n0).some((p) => p.body.action === "start" && p.body.open === true && p.body.music === true && p.body.free === true), "the start sent with open and music");
     await g.goto(`${BASE}/?gate=${encodeURIComponent(JSON.stringify({ ...job, main: false }))}&theme=dark`); await g.clock.runFor(300);
     if (await g.locator("#gate-start").count()) throw new Error("the other screens shouldn't have the buttons");
     const lock = { what: "Firefox", title: "Write the report", until: start + 3600e3 };
