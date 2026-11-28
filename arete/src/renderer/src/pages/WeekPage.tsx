@@ -7,11 +7,15 @@ import { useUi } from '../store'
 import { formatDistance, formatWeight, monthDay, weekday, weightFromKg } from '../format'
 import { ActivityLine } from '../components/ActivityLine'
 import { PaceChart, TREND_DAYS, WeightChart } from '../components/TrendCharts'
+import { hm, type Night } from '@shared/readiness'
 
 export function WeekPage() {
   const today = toLocalDate(new Date())
   const [weekStart, setWeekStart] = useState(() => weekStartOf(today))
   const week = useQuery({ queryKey: keys.week(weekStart), queryFn: () => api.getWeek(weekStart) })
+  const weekEnd = addDays(weekStart, 6)
+  // Garmin nights, labelled by the morning they end: each day shows the night before it.
+  const nights = useQuery({ queryKey: keys.nights(weekStart, weekEnd), queryFn: () => api.listNights(weekStart, weekEnd) }).data ?? []
   const setPage = useUi((s) => s.setPage)
   const data = week.data
   const noPlan = data && data.plannedCount === 0
@@ -65,16 +69,18 @@ export function WeekPage() {
 
       <div className="week-layout">
         <div className="week-grid">
-          {data?.days.map((day) => <DayColumn key={day.date} day={day} isToday={day.date === today} />)}
+          {data?.days.map((day) => (
+            <DayColumn key={day.date} day={day} isToday={day.date === today} night={nights.find((n) => n.date === day.date)} />
+          ))}
         </div>
-        {data && <WeekRail weekStart={weekStart} days={data.days} />}
+        {data && <WeekRail weekStart={weekStart} days={data.days} nights={nights} />}
       </div>
     </div>
   )
 }
 
 /** Totals for the shown week plus the weight and rowing trends, beside the week on wide screens. */
-function WeekRail({ weekStart, days }: { weekStart: string; days: DayView[] }) {
+function WeekRail({ weekStart, days, nights }: { weekStart: string; days: DayView[]; nights: Night[] }) {
   const units = useSettings().data?.units ?? 'lb'
   const today = toLocalDate(new Date())
   const weightFrom = addDays(today, -44)
@@ -112,6 +118,8 @@ function WeekRail({ weekStart, days }: { weekStart: string; days: DayView[] }) {
         </div>
       </section>
 
+      {nights.some((n) => n.minutes != null) && <SleepWeek nights={nights} />}
+
       <section className="card">
         <h2>Weight trend</h2>
         <div className="mini-stats">
@@ -143,6 +151,49 @@ function WeekRail({ weekStart, days }: { weekStart: string; days: DayView[] }) {
   )
 }
 
+/** The shown week's nights from Garmin, averaged. */
+function SleepWeek({ nights }: { nights: Night[] }) {
+  const avg = (xs: number[]) => (xs.length ? Math.round(xs.reduce((s, x) => s + x, 0) / xs.length) : null)
+  const mins = nights.map((n) => n.minutes).filter((m): m is number => m != null)
+  const score = avg(nights.map((n) => n.score).filter((x): x is number => x != null))
+  const hrv = avg(nights.map((n) => n.hrvAvg).filter((x): x is number => x != null))
+  const low = nights.filter((n) => n.hrvStatus === 'LOW' || n.hrvStatus === 'POOR').length
+  return (
+    <section className="card">
+      <h2>Sleep</h2>
+      <div className="mini-stats three">
+        <MiniStat value={hm(avg(mins)!)} label={`a night (${mins.length} night${mins.length === 1 ? '' : 's'})`} />
+        <MiniStat value={score == null ? '–' : String(score)} label="Sleep Score" />
+        <MiniStat value={hrv == null ? '–' : `${hrv} ms`} label="overnight HRV" />
+      </div>
+      {low > 0 && (
+        <p className="subtle small">
+          Garmin called HRV low on {low} night{low === 1 ? '' : 's'}.
+        </p>
+      )}
+    </section>
+  )
+}
+
+/** Last night under each day: time asleep, Sleep Score and HRV, from Garmin. */
+function DaySleep({ night }: { night: Night }) {
+  const lowHrv = night.hrvStatus === 'LOW' || night.hrvStatus === 'POOR'
+  const parts = [
+    night.minutes != null ? hm(night.minutes) : null,
+    night.score != null ? `score ${night.score}` : null,
+    night.hrvAvg != null ? `HRV ${Math.round(night.hrvAvg)}${lowHrv ? ' (low)' : ''}` : null
+  ].filter(Boolean)
+  if (!parts.length) return null
+  return (
+    <div className={lowHrv ? 'day-sleep low' : 'day-sleep'} title="The night before this day, from Garmin">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
+      </svg>
+      <span>{parts.join(' · ')}</span>
+    </div>
+  )
+}
+
 function MiniStat({ value, label }: { value: string; label: string }) {
   return (
     <div className="mini-stat">
@@ -152,7 +203,7 @@ function MiniStat({ value, label }: { value: string; label: string }) {
   )
 }
 
-function DayColumn({ day, isToday }: { day: DayView; isToday: boolean }) {
+function DayColumn({ day, isToday, night }: { day: DayView; isToday: boolean; night?: Night }) {
   const invalidate = useInvalidate()
   const [picking, setPicking] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -177,6 +228,7 @@ function DayColumn({ day, isToday }: { day: DayView; isToday: boolean }) {
         <span className="day-name">{weekday(day.date)}</span>
         <span className="day-date">{monthDay(day.date)}</span>
       </header>
+      {night && <DaySleep night={night} />}
 
       <div className="chips">
         {day.plannedDone.map((k, i) => (
