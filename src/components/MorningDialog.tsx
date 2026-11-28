@@ -10,6 +10,8 @@ import { addDays, parseDue, startOfToday, ymd } from "../lib/dates";
 import { useActive, useStatus } from "../data/queries";
 import type { Energy } from "../lib/types";
 import { useData } from "../data/useData";
+import { areteTiny } from "../domain/arete";
+import { areteNow } from "../data/arete";
 import { toast, useUi } from "../state/ui";
 import { Dialog } from "./common";
 import { RitualSky } from "./Rituals";
@@ -109,7 +111,8 @@ function MorningBody() {
         <div className="mc-main">
           <div className="mc-title">{plain(it.task.content)}</div>
           <div className="mc-meta">{fmtMin(it.start)} · {fmtSpan(it.dur)}{wp === 3 ? " · Deep" : wp === 1 ? " · Light" : ""}{it.source === "milestone" && it.milestone ? ` · ◆ ${plain(it.milestone.content).slice(0, 30)}` : ""}{it.late ? <span className="mc-late" title={`Blocks that start after ${fmtMin(plan.weakFrom ?? 0)} rarely get done, going by your record`}> · late slot</span> : null}</div>
-          {it.tiny && <label className="mc-tiny"><span>Tiny version</span><input key={it.tiny} defaultValue={it.tiny} aria-label="Tiny version" onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== it.tiny) { setTiny(it.task.id, v); setPlan({ items: useUi.getState().plan.items.map((x) => (x.task.id === it.task.id ? { ...x, tiny: v } : x)) }); } }} /></label>}
+          {it.tiny && areteTiny(it.task.id, areteNow()) && <label className="mc-tiny" title="This habit's minimum is set in Arete, where it's tracked"><span>Tiny version</span><input key={it.tiny} value={it.tiny} readOnly aria-label="Tiny version (set in Arete)" /></label>}
+          {it.tiny && !areteTiny(it.task.id, areteNow()) && <label className="mc-tiny"><span>Tiny version</span><input key={it.tiny} defaultValue={it.tiny} aria-label="Tiny version" onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== it.tiny) { setTiny(it.task.id, v); setPlan({ items: useUi.getState().plan.items.map((x) => (x.task.id === it.task.id ? { ...x, tiny: v } : x)) }); } }} /></label>}
         </div>
         {it.committed && <label className="mc-one" title="The one task that would make today a good day">
           <input type="radio" name="the-one" checked={theOne === it.task.id} onChange={() => setOne(it.task.id)} /> the one

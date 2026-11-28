@@ -9,6 +9,7 @@ import { eventsForRange, testCalendar } from "./calendar";
 import { ClaudeError, firstSteps, looksLikeKey, reviewBacklog, sortDump, tinyVersions, drawConstellation, nextMove, tagMottos, writeLegend, writeLetter, verifyKey, readCommand, type Auth, type BacklogTask, type SortContext, type StuckTask } from "./claude";
 import { cachedCliStatus, cliStatus } from "./claudecode";
 import { mergeIncomingConfig } from "./configMerge";
+import { bridgePaths, readArete, writePraxis, type BridgePaths } from "./bridge";
 
 export interface ServerOptions {
   dataDir: string;
@@ -16,6 +17,8 @@ export interface ServerOptions {
   todoistBase?: string;
   /** Where your mottos live (the desktop app passes your Pictures/Mottos folder). */
   mottosDir?: string;
+  /** 5.3: the bridge to Arete: Praxis's own bridge folder and where Arete writes its file. */
+  bridge?: BridgePaths;
   /** Only in the desktop app: reminders that float above other windows. */
   desktop?: { nudge(action: string, key: string): void; test(): void; miniFit?(height: number): void; trayDial?(img16: string, img32: string, tip: string): void; taskbarDark?(): boolean;
     wallpaper?(action: string, arg?: string): Promise<unknown>;
@@ -83,6 +86,7 @@ export function createPraxisServer(opts: ServerOptions) {
   const store = createStore(opts.dataDir);
   const todoistBase = opts.todoistBase || process.env.TODOIST_BASE || "https://api.todoist.com/api/v1";
   const staticDir = path.resolve(opts.staticDir);
+  const bridge = bridgePaths(opts.bridge);
 
   async function todoist(method: string, apiPath: string, token: string, body?: string) {
     const r = await fetch(todoistBase + apiPath, {
@@ -314,6 +318,17 @@ export function createPraxisServer(opts: ServerOptions) {
       if (typeof body?.text !== "string" || body.text.length > 20000 || (body.inbox && body.inbox.length > 80)) return sendJSON(res, 400, { error: "That's too much for one go. Try splitting it up." });
       try { return sendJSON(res, 200, await sortDump(a, body)); }
       catch (e) { return sendJSON(res, e instanceof ClaudeError ? e.status : 500, { error: (e as Error).message }); }
+    }
+
+    // 5.3: the bridge to Arete. GET reads Arete's file (the window checks it); POST writes Praxis's.
+    if (route === "GET /api/arete") return sendJSON(res, 200, { bridge: !!bridge, arete: bridge ? readArete(bridge) : null });
+    if (route === "POST /api/arete") {
+      if (!bridge) return sendJSON(res, 200, { written: false });
+      let body: unknown;
+      try { body = JSON.parse(await readBody(req, 200_000)); } catch { return sendJSON(res, 400, { error: "Invalid JSON" }); }
+      if (!body || typeof body !== "object" || Array.isArray(body) || (body as { app?: unknown }).app !== "praxis") return sendJSON(res, 400, { error: "Not Praxis's bridge file" });
+      try { return sendJSON(res, 200, { written: writePraxis(bridge, body as Record<string, unknown>) }); }
+      catch (e) { return sendJSON(res, 500, { error: (e as Error).message }); }
     }
 
     if (route === "GET /api/config") return sendJSON(res, 200, store.readConfig());

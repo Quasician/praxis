@@ -32,6 +32,7 @@ import { HelpDialog } from "./HelpDialog";
 import { ProgressView } from "./ProgressView";
 import { useAppearance } from "./useAppearance";
 import { MorningDialog } from "./MorningDialog";
+import { useAreteBridge } from "../data/arete";
 import { Celebration, FreshStartDialog, shouldFreshStart, useBlockNotifications, useDesktopBridge, useDoneHotkey } from "./Habits";
 import { RemindersDialog } from "./RemindersDialog";
 import { ConstellationDialog } from "./ConstellationDialog";
@@ -73,6 +74,7 @@ function Shell() {
   useAppearance();
   useBlockNotifications();
   useDesktopBridge();
+  useAreteBridge();
   useTrayDial();
   useDoneHotkey();
   useShortcuts();

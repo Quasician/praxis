@@ -4,6 +4,12 @@
 export interface News { v: string; title: string; lines: string[] }
 
 export const NEWS: News[] = [
+  { v: "5.3.0", title: "Praxis and Arete, together", lines: [
+    "With Arete installed, the two apps now share a small file each on this PC, so each knows what the other does.",
+    "A block for one of Arete's habits is answered by the real workout from Hevy or Concept2: no question, and its real length is kept.",
+    "When a workout hasn't arrived yet, Praxis asks Arete to sync, a few times over the next hour.",
+    "An Arete habit's tiny version is its minimum from Arete, and doing it in Praxis logs the minimum there, not the full length.",
+  ] },
   { v: "5.2.1", title: "A playlist per activity", lines: [
     "Give an activity its own playlist in Planner settings (say, walks get your Walking playlist). It wins over the context's.",
   ] },
