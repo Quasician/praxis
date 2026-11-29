@@ -1,4 +1,4 @@
-// Turns Hevy and Concept2 API records into Arete activities. Kept free of
+// Turns Hevy, Concept2 and Garmin API records into Arete activities. Kept free of
 // network and database code so it can be tested on sample payloads.
 import type { ActivityDetail, ActivityKind, ActivitySource, LiftSummary } from '../../shared/types.ts'
 import { estimateOneRepMax } from '../../shared/logic.ts'
@@ -144,4 +144,92 @@ export function mapConcept2Result(r: Concept2Result): ActivityRow | null {
 
 function splitCamel(s: string): string {
   return s.replace(/([a-z])([A-Z])/g, '$1 $2')
+}
+
+// ---------- Garmin Connect Personal API (/activitylist-service/activities/search/activities) ----------
+
+export interface GarminActivity {
+  activityId?: number | string | null
+  activityName?: string | null
+  /** Local time, "yyyy-MM-dd HH:mm:ss" with no offset. */
+  startTimeLocal?: string | null
+  /** UTC, "yyyy-MM-dd HH:mm:ss" with no offset suffix. */
+  startTimeGMT?: string | null
+  activityType?: { typeKey?: string | null } | null
+  /** Timer time in seconds (pauses left out). */
+  duration?: number | null
+  /** Start to finish in seconds, pauses included. */
+  elapsedDuration?: number | null
+  distance?: number | null
+  averageHR?: number | null
+  calories?: number | null
+}
+
+/** Shorter than this is a watch started by accident, not a session. */
+export const GARMIN_MIN_SEC = 120
+
+/** Garmin's activity type keys (and their sub-types) as Arete's kinds. */
+export function garminKind(typeKey: string | null | undefined): ActivityKind {
+  const k = (typeKey ?? '').toLowerCase()
+  if (k.includes('walk')) return 'walk'
+  if (k.includes('hik') || k === 'mountaineering') return 'hike'
+  if (k.includes('rowing')) return 'row'
+  if (k.includes('run')) return 'run'
+  if (k.includes('strength')) return 'lift'
+  if (k.includes('climb') || k.includes('boulder')) return 'climb'
+  if (k === 'yoga' || k.includes('stretch') || k.includes('mobility')) return 'stretch'
+  if (k.includes('meditat') || k.includes('breath')) return 'meditate'
+  return 'other'
+}
+
+export function mapGarminActivity(a: GarminActivity): ActivityRow | null {
+  if (a?.activityId == null || !a.startTimeLocal) return null
+  // Garmin's local start time is the wall clock where you were: take the calendar day as-is.
+  const date = a.startTimeLocal.slice(0, 10)
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null
+  const secs = [a.duration, a.elapsedDuration].find((x): x is number => typeof x === 'number' && isFinite(x) && x > 0)
+  if (secs == null || secs < GARMIN_MIN_SEC) return null
+  let startedAt: string | null = null
+  if (a.startTimeGMT) {
+    const t = new Date(a.startTimeGMT.replace(' ', 'T') + 'Z')
+    if (!isNaN(t.getTime())) startedAt = t.toISOString()
+  }
+  const kind = garminKind(a.activityType?.typeKey)
+  const distanceM = typeof a.distance === 'number' && a.distance > 0 ? Math.round(a.distance) : null
+  const detail: ActivityDetail = {}
+  if (a.averageHR) detail.avgHeartRate = Math.round(a.averageHR)
+  if (a.calories) detail.calories = Math.round(a.calories)
+  return {
+    kind,
+    source: 'garmin',
+    externalId: String(a.activityId),
+    date,
+    startedAt,
+    title: a.activityName?.trim() || null,
+    durationSec: Math.round(secs),
+    distanceM,
+    detail
+  }
+}
+
+/** Hevy and Concept2 record a workout in full; the watch's copy of the same workout is left out. */
+export const PRIMARY_SOURCES: readonly ActivitySource[] = ['hevy', 'concept2']
+
+const SLACK_MS = 10 * 60_000
+
+/**
+ * True when two records of the same kind are one workout: their times overlap (give or take ten minutes), or either
+ * has no start time, so all that's known is the day.
+ */
+export function sameSession(
+  a: { kind: ActivityKind; date: string; startedAt: string | null; durationSec: number | null },
+  b: { kind: ActivityKind; date: string; startedAt: string | null; durationSec: number | null }
+): boolean {
+  if (a.kind !== b.kind || a.date !== b.date) return false
+  const as = a.startedAt ? Date.parse(a.startedAt) : NaN
+  const bs = b.startedAt ? Date.parse(b.startedAt) : NaN
+  if (isNaN(as) || isNaN(bs)) return true
+  const ae = as + (a.durationSec ?? 0) * 1000
+  const be = bs + (b.durationSec ?? 0) * 1000
+  return as < be + SLACK_MS && bs < ae + SLACK_MS
 }

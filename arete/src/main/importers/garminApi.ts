@@ -2,6 +2,7 @@
 // lasts 24 hours, and the token reads your nights. Endpoints and fields as Garmin's Personal API serves them; there is
 // no refresh token, so a new one is asked for with the key when it runs out. The key never leaves the main process.
 import type { Night } from '../../shared/readiness.ts'
+import type { GarminActivity } from '../sync/map.ts'
 
 const BASE = process.env['ARETE_GARMIN_BASE'] || 'https://personal.connectapi.garmin.com'
 const TOKEN_PATH = '/personalapitoken-service/personal-api/personal-api-key/token'
@@ -80,6 +81,21 @@ interface HrvRow {
   lastNightAvg?: number | null
   weeklyAvg?: number | null
   status?: string | null
+}
+
+const ACTIVITY_PAGE = 100
+
+/** Activities that started from start to end (local days, inclusive), oldest first. */
+export async function fetchActivities(token: string, start: string, end: string, f: Fetch = fetch): Promise<GarminActivity[]> {
+  const out: GarminActivity[] = []
+  for (let from = 0; from < 50 * ACTIVITY_PAGE; from += ACTIVITY_PAGE) {
+    const q = new URLSearchParams({ start: String(from), limit: String(ACTIVITY_PAGE), startDate: start, endDate: end, sortOrder: 'asc' })
+    const page = await get<GarminActivity[] | null>(token, `/activitylist-service/activities/search/activities?${q}`, f)
+    const list = Array.isArray(page) ? page : []
+    out.push(...list)
+    if (list.length < ACTIVITY_PAGE) break
+  }
+  return out
 }
 
 /** Nights from start to end (inclusive, at most 28 days), sleep and HRV together. */

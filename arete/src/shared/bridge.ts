@@ -87,7 +87,7 @@ export interface AreteToday {
   date: string
   habits: BridgeHabit[]
   /**
-   * Today's sessions from Hevy, Concept2 or logged by hand. Check-ins made by
+   * Today's sessions from Hevy, Concept2, Garmin or logged by hand. Check-ins made by
    * ticking a habit's task are left out: they came from Praxis or Todoist.
    */
   sessions: BridgeSession[]

@@ -45,7 +45,7 @@ export const KIND_LABELS: Record<ActivityKind, string> = {
 }
 
 /** habit: a check-in from a habit (ticked in Arete, Todoist or Praxis). */
-export type ActivitySource = 'manual' | 'habit' | 'hevy' | 'concept2'
+export type ActivitySource = 'manual' | 'habit' | 'hevy' | 'concept2' | 'garmin'
 
 export interface Activity {
   id: number

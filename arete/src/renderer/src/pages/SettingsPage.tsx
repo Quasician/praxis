@@ -246,7 +246,7 @@ const GARMIN_KEY_PAGE = 'https://connect.garmin.com/app/settings/personalApiToke
 
 /**
  * Garmin: your own Personal API key, made in Garmin Connect on the web. Arete reads last night's sleep and HRV with it,
- * so Praxis can suggest how the morning starts. Garmin doesn't say when a key runs out, so you give the date.
+ * so Praxis can suggest how the morning starts, and your recorded activities with their real length. Garmin doesn't say when a key runs out, so you give the date.
  */
 function GarminConnect({ settings }: { settings: PublicSettings }) {
   const qc = useQueryClient()
@@ -289,7 +289,8 @@ function GarminConnect({ settings }: { settings: PublicSettings }) {
         <strong>Garmin</strong>
         <span className={saved ? 'pill ok' : 'pill'}>{saved ? 'Saved' : 'Not set'}</span>
         <p className="subtle small">
-          Reads last night’s sleep and HRV from your watch, so Praxis can suggest how your morning starts. Make a Personal
+          Reads last night’s sleep and HRV from your watch, so Praxis can suggest how your morning starts, and the walks,
+          hikes, runs and other activities you record, with their real length. Make a Personal
           API key in Garmin Connect on the web (Settings → Personal API Key), choose how long it lasts, and paste it here.
           Garmin shows the key only once.{' '}
           <a href={GARMIN_KEY_PAGE} target="_blank" rel="noreferrer">

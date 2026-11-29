@@ -17,7 +17,7 @@ import type {
   Portion,
   WeightEntry
 } from '../shared/types.ts'
-import { HEVY_DETAIL_VERSION, type ActivityRow } from './sync/map.ts'
+import { HEVY_DETAIL_VERSION, PRIMARY_SOURCES, sameSession, type ActivityRow } from './sync/map.ts'
 import type { WithingsWeight } from './importers/withings.ts'
 
 type ActivityRecord = typeof activities.$inferSelect
@@ -166,6 +166,19 @@ export class Repo {
       .from(activities)
       .where(and(eq(activities.source, row.source), eq(activities.externalId, row.externalId)))
       .get()
+    // One workout recorded twice (Concept2 and the watch, Hevy and the watch) counts once, with Hevy's or Concept2's numbers.
+    const sameDay = this.listActivities(row.date, row.date)
+    if (row.source === 'garmin') {
+      if (sameDay.some((a) => PRIMARY_SOURCES.includes(a.source) && sameSession(a, row))) {
+        if (existing) {
+          this.db.delete(activities).where(eq(activities.id, existing.id)).run()
+          this.store.changed()
+        }
+        return false
+      }
+    } else if (PRIMARY_SOURCES.includes(row.source)) {
+      for (const a of sameDay) if (a.source === 'garmin' && sameSession(a, row)) this.db.delete(activities).where(eq(activities.id, a.id)).run()
+    }
     const values = {
       kind: row.kind,
       source: row.source,

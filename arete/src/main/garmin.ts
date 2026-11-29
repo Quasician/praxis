@@ -1,8 +1,11 @@
-// Garmin: your nights (sleep and HRV) from your own Personal API key, for the morning's readiness.
+// Garmin: your nights (sleep and HRV) from your own Personal API key, for the morning's readiness, and your recorded
+// activities (walks, hikes, runs, rows and the rest) with their real lengths.
 // The key is encrypted like the other keys; the 24-hour access token it buys is kept in memory only.
 import { addDays, toLocalDate } from '../shared/logic.ts'
 import { hm } from '../shared/readiness.ts'
-import { exchangeKey, fetchNights, GarminError, type GarminToken } from './importers/garminApi.ts'
+import { exchangeKey, fetchActivities, fetchNights, GarminError, type GarminToken } from './importers/garminApi.ts'
+import { mapGarminActivity } from './sync/map.ts'
+import { log } from './log.ts'
 import type { Repo } from './repo.ts'
 import type { Settings } from './settings.ts'
 
@@ -40,7 +43,24 @@ export async function syncGarmin(settings: Settings, repo: Repo, now = new Date(
   }
   repo.saveNights(nights)
   const last = nights.find((n) => n.date === today && n.minutes != null)
-  return last ? `Last night: ${hm(last.minutes!)} of sleep${last.hrvStatus ? `, HRV ${last.hrvStatus.toLowerCase()}` : ''}` : `${nights.length} night${nights.length === 1 ? '' : 's'} read; last night isn't in yet`
+  const sleepLine = last ? `Last night: ${hm(last.minutes!)} of sleep${last.hrvStatus ? `, HRV ${last.hrvStatus.toLowerCase()}` : ''}` : `${nights.length} night${nights.length === 1 ? '' : 's'} read; last night isn't in yet`
+  // Activities: four weeks the first time, then the last few days so edits and late uploads come through.
+  // A failure here (other than the token) shouldn't hide the sleep that did come in.
+  let activityLine = ''
+  try {
+    const from = repo.latestActivityDate('garmin') ? addDays(today, -EACH_TIME_DAYS) : addDays(today, -(FIRST_DAYS - 1))
+    let added = 0
+    for (const a of await fetchActivities(await access(key), from, today)) {
+      const row = mapGarminActivity(a)
+      if (row && repo.upsertSynced(row)) added++
+    }
+    if (added) activityLine = added === 1 ? ' · 1 new activity' : ` · ${added} new activities`
+  } catch (err) {
+    if (err instanceof GarminError && err.status === 401) throw err
+    log('garmin activities FAILED', err)
+    activityLine = " · activities didn't come through this time"
+  }
+  return sleepLine + activityLine
 }
 
 /** Days until the key runs out (by the date you saved), or null. */

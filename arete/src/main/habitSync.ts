@@ -2,7 +2,7 @@
 // - every task labelled @habit becomes a habit (recurring ones are active,
 //   undated ones wait in the queue); Arete never makes daily copies;
 // - ticking a habit's task in Todoist or Praxis logs it in Arete;
-// - doing the habit (synced from Hevy or Concept2, or ticked in Arete) closes
+// - doing the habit (synced from Hevy, Concept2 or Garmin, or ticked in Arete) closes
 //   the task, which moves it to its next date;
 // - a habit made in Arete gets one recurring @habit task in the Inbox;
 // - on Sundays, the weekly review goes in the Inbox.
@@ -71,7 +71,7 @@ export function syncHabitTasks(settings: Settings, repo: Repo, now = new Date())
         }
       }
 
-      // 4. Done here (or synced from Hevy or Concept2): tick its task, which moves it on.
+      // 4. Done here (or synced from Hevy, Concept2 or Garmin): tick its task, which moves it on.
       const todays = repo.listActivities(today, today)
       for (const h of settings.habits.filter((x) => x.active && linked(x))) {
         if (repo.habitTask(h.id, today) || doneLevel(h, today, todays) === 'none') continue

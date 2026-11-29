@@ -4,7 +4,7 @@ import { api, useInvalidate } from '../api'
 import { formatDistance } from '../format'
 
 const SOURCE_LABEL = { manual: 'Logged',
-  habit: 'Habit', hevy: 'Hevy', concept2: 'Concept2' } as const
+  habit: 'Habit', hevy: 'Hevy', concept2: 'Concept2', garmin: 'Garmin' } as const
 
 export function ActivityLine({ activity: a, compact = false }: { activity: Activity; compact?: boolean }) {
   const invalidate = useInvalidate()

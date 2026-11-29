@@ -205,7 +205,7 @@ function TodayCard({ status: s, recovery }: { status: HabitStatus; recovery: boo
               {recovery ? `Did it (${h.minimumMinutes} min)` : `Minimum (${h.minimumMinutes} min)`}
             </button>
           </div>
-          <p className="subtle small">Synced workouts from Hevy or Concept2 tick this off on their own.</p>
+          <p className="subtle small">Workouts synced from Hevy, Concept2 or Garmin tick this off on their own, with their real length.</p>
         </>
       )}
       {error && <p className="error small">{error}</p>}

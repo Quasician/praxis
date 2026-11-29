@@ -96,6 +96,8 @@ export const VO2_PERCENTILES: Record<AgeGroup, Record<number, number>> = {
 export function isTwoKTest(a: Activity): boolean {
   return (
     a.kind === 'row' &&
+    // The watch only estimates indoor-rowing distance; the monitor's number is the one to test against.
+    a.source !== 'garmin' &&
     a.distanceM === 2000 &&
     !!a.durationSec &&
     a.durationSec >= 300 &&
