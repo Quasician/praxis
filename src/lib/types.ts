@@ -93,8 +93,17 @@ export interface PlannerSettings {
   peakWeekend?: string;        // "08:30-12:00": the same on days off
   phoneMirror?: boolean;       // 5.6: contexts as @ctx- labels and where-you-left-off notes as comments in Todoist (default on)
   moveUnfit?: boolean;         // 5.7: when a plan is accepted, what was due today but didn't fit moves to a day with room (default on)
-  dayLimit?: number;           // 5.6: minutes of tasks a day can hold before Praxis offers to spread the extras (0: off)
+  dayLimit?: number;           // 5.6: minutes of tasks a day can hold before Praxis spreads the extras (0: off; 5.9: it does it by itself)
+  windows?: TimeWindow[];      // 5.9: when kinds of tasks belong (reading in the morning…); undefined: not set up yet (drafts are offered)
 }
+
+/**
+ * 5.9 A time window for a kind of task. `match`: words in the task's name, @labels or #Project names, comma-separated.
+ * `work` / `off`: "HH:MM-HH:MM" on work days and days off ("" = no preference that day). Strict: only ever planned inside
+ * it (if there's no room, it waits for another day); otherwise inside it when there's room, anywhere else when not.
+ * A window may start before "Day starts" or end after "Day ends": that time opens for these tasks only.
+ */
+export interface TimeWindow { id: string; name: string; match: string; work: string; off: string; strict?: boolean; why?: string }
 
 export interface CalendarSetting { id: string; name: string; url: string; color: string; enabled?: boolean }
 export interface TaskMemory { due: string; moves: number }
@@ -115,8 +124,13 @@ export interface DayRecord {
   seen?: Record<string, import("../domain/trace").Seen>;       // 5.0: where today's blocks sat
   moves?: import("../domain/trace").Move[];                     // 5.0: blocks moved once their time had come
   gate?: { id: string; choice: "start" | "move" | "skip"; at: string }[];  // 4.7: what you chose at each block's gate
-  overload?: "spread" | "kept";             // 5.6: what you chose when the day was over its limit
+  overload?: "spread" | "kept" | "auto";    // 5.6: what you chose when the day was over its limit (5.9: "auto", Praxis spread it)
+  spread?: SpreadNote;                      // 5.9: what Praxis moved off a too-busy day by itself, for the note and its undo
+  leftovers?: string[];                     // 5.9: tasks with no room left this week, waiting for you: today or next week
+  decided?: Record<string, "today" | "next">; // 5.9: what you chose for each of them
 }
+/** 5.9: tasks Praxis moved off a too-busy day, with where they were (for the undo). */
+export interface SpreadNote { moved: { id: string; content: string; to: string; due: Due | null }[]; seen?: boolean; undone?: boolean }
 /** A finished focus session: how long a task really took vs. its estimate. */
 export interface Sample { wp: number; est: number; actual: number; at: string; guess?: number }
 export interface Focus { taskId: string; content: string; startedAt: string; minutes: number; guess?: number;

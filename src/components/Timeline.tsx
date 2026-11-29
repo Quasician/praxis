@@ -188,6 +188,7 @@ export function PlanBanner() {
         </div>
       </div>
       {plan.unplaced.length > 0 && <UnfitLine unfit={plan.unplaced.map((c) => c.task)} off={cfg.moveUnfit === false} />}
+      {plan.unplaced.some((c) => c.window) && <div className="plan-hint" id="plan-window-wait">No room in its time window today: {plan.unplaced.filter((c) => c.window).map((c) => `${plain(c.task.content)} (${c.window})`).join(" · ")}.</div>}
       {plan.fillWhy && <div className="plan-hint" id="plan-fill-why">Lighter or fuller than usual: {plan.fillWhy}.</div>}
       <div className="plan-hint">★ = what you commit to; bonus blocks are only if you have energy left. Drag blocks to adjust, or onto the list to leave one out.</div>
     </div>
@@ -203,7 +204,7 @@ function UnfitLine({ unfit, off }: { unfit: import("../lib/types").Task[]; off: 
   const names = (ts: typeof unfit) => <>{ts.slice(0, 6).map((t) => <span key={t.id}>{plain(t.content)}</span>)}{ts.length > 6 && <span>+{ts.length - 6} more</span>}</>;
   return (
     <>
-      {moving.length > 0 && <div className="plan-unplaced" id="plan-unfit-moves" title="Each goes to the next day with room. A task that keeps not fitting ends up in triage.">Didn't fit, moves to a day with room when you accept: {names(moving)}</div>}
+      {moving.length > 0 && <div className="plan-unplaced" id="plan-unfit-moves" title="Each goes to a day this week with room; one with no room this week asks you: today or next week. A task that keeps not fitting ends up in triage.">Didn't fit, moves to a day with room this week when you accept: {names(moving)}</div>}
       {staying.length > 0 && <div className="plan-unplaced" id="plan-unfit-stays">{off ? "Didn't fit today" : "Didn't fit, stays on today"}: {names(staying)}</div>}
     </>
   );

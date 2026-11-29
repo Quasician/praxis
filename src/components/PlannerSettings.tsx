@@ -8,6 +8,7 @@ import { Dialog } from "./common";
 import { SCALES, type ScaleName } from "../domain/rewards";
 import { previewScale } from "../lib/chime";
 import { CONTEXTS, CTX_KEYS, musicLink, parseWindow, type Ctx } from "../domain/contexts";
+import { WindowsSettings, windowProblem } from "./WindowsSettings";
 
 const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -34,6 +35,10 @@ export function PlannerBody() {
       // 5.2: a window that doesn't read as "HH:MM-HH:MM" is left empty rather than saved half-right.
       peakWeekday: parseWindow(s.peakWeekday) ? s.peakWeekday!.trim() : "", peakWeekend: parseWindow(s.peakWeekend) ? s.peakWeekend!.trim() : "",
     };
+    // 5.9: a time window has to read right before it's saved.
+    const winBad = (next.windows || []).map(windowProblem).find(Boolean);
+    if (winBad) { toast(winBad); return; }
+    if (next.windows) next.windows = next.windows.map((w) => ({ ...w, name: w.name.trim().slice(0, 40), match: w.match.trim().slice(0, 200), work: w.work.trim(), off: w.off.trim() }));
     const bad = CTX_KEYS.filter((k) => (music[k] || "").trim() && !musicLink(music[k]));
     if (bad.length) { toast(`That isn't a Spotify link: ${bad.map((k) => CONTEXTS[k].name).join(", ")}. Use Share → Copy link to playlist in Spotify.`); return; }
     const contextMusic = Object.fromEntries(CTX_KEYS.map((k) => [k, musicLink(music[k])]).filter(([, v]) => v)) as Partial<Record<Ctx, string>>;
@@ -53,7 +58,7 @@ export function PlannerBody() {
 
       <label className="switch-row"><input type="checkbox" name="auto" checked={s.auto} onChange={(e) => set("auto", e.target.checked)} /> <span>Propose a plan automatically the first time I open Praxis each day</span></label>
       <label className="switch-row"><input type="checkbox" name="phoneMirror" id="ps-phone-mirror" checked={s.phoneMirror !== false} onChange={(e) => set("phoneMirror", e.target.checked)} /> <span>Show contexts and where I left off in Todoist, for my phone (as @ctx- labels and comments)</span></label>
-      <label className="switch-row"><input type="checkbox" name="moveUnfit" id="ps-move-unfit" checked={s.moveUnfit !== false} onChange={(e) => set("moveUnfit", e.target.checked)} /> <span>When I accept a plan, move what didn't fit to the next day with room (daily repeats, p1s, deadlines today and bills stay)</span></label>
+      <label className="switch-row"><input type="checkbox" name="moveUnfit" id="ps-move-unfit" checked={s.moveUnfit !== false} onChange={(e) => set("moveUnfit", e.target.checked)} /> <span>When I accept a plan, move what didn't fit to a day this week with room, and ask me about what has none (daily repeats, p1s, deadlines today and bills stay)</span></label>
       <label className="switch-row"><input type="checkbox" name="morningCommit" checked={s.morningCommit} onChange={(e) => set("morningCommit", e.target.checked)} /> <span>Start each day with a one-minute commit (pick today's {s.commitCount})</span></label>
       <label className="switch-row"><input type="checkbox" name="adaptive" checked={s.adaptive} onChange={(e) => set("adaptive", e.target.checked)} /> <span>Make plans lighter or fuller based on how much I finished last week</span></label>
       <label className="switch-row"><input type="checkbox" name="learn" checked={s.learn} onChange={(e) => set("learn", e.target.checked)} /> <span>Learn from my history: Deep work in my best hours, durations from how long things really take</span></label>
@@ -97,6 +102,8 @@ export function PlannerBody() {
         <label>High-willpower label <span className="unit">@<input type="text" name="deepLabel" value={s.deepLabel} onChange={(e) => set("deepLabel", e.target.value)} /></span></label>
         <label>Low-willpower label <span className="unit">@<input type="text" name="lightLabel" value={s.lightLabel} onChange={(e) => set("lightLabel", e.target.value)} /></span></label>
       </div>
+
+      <WindowsSettings s={s} set={(w) => set("windows", w)} />
 
       {/* 5.2 */}
       <h3 className="ps-h">Contexts</h3>

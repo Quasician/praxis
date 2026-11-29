@@ -319,6 +319,24 @@ export async function bulkPlace(pairs: [Task, string][], label: string, lead = "
   } catch (e) { undos.forEach((u) => u()); toast(`Couldn't move them: ${errMsg(e)}`); }
 }
 
+/** 5.9: the same as bulkPlace without its toast (the caller says what happened). Throws when Todoist says no. */
+export async function placeQuiet(pairs: [Task, string][]) {
+  if (!pairs.length) return;
+  const undos = pairs.map(([t, date]) => patchTask(t.id, () => ({ due: { ...dueFor(t, date) } as Due })));
+  try { await syncOrThrow(pairs.map(([t, date]) => itemUpdate({ id: t.id, due: dueFor(t, date) }))); reconcileSoon(); }
+  catch (e) { undos.forEach((u) => u()); throw new Error(errMsg(e)); }
+}
+/** 5.9: change a repeating task's rule (Todoist works out the next date from it). */
+export async function setRepeat(task: Task, str: string) {
+  await syncOrThrow([itemUpdate({ id: task.id, due: { string: str, ...(task.due?.lang ? { lang: task.due.lang } : {}) } })]);
+  reconcileSoon(0);
+}
+/** 5.9: put tasks back on the dates they had. */
+export async function restoreDues(olds: { id: string; due: Due | null }[]) {
+  await syncOrThrow(olds.map((o) => itemUpdate({ id: o.id, due: o.due ? { date: o.due.date, ...(o.due.is_recurring ? { string: o.due.string, is_recurring: true } : {}) } : null })));
+  reconcileSoon(0);
+}
+
 /** Like updateConfig, but starts from what's on disk right now: the Now pop-out and the main window both write. */
 // 5.0: one fresh write at a time, so two changes made together (a gate choice and its skip) never overwrite each other.
 export function updateConfigFresh(fn: (c: Config) => Config): Promise<Config> {

@@ -1883,6 +1883,14 @@ dialog.settings-dialog { width: min(980px, calc(100vw - 40px)); max-width: none;
 .ps-activity { display: grid; gap: 6px; }
 .ps-activity-row { display: grid; grid-template-columns: 160px 1fr auto; gap: 6px; align-items: center; }
 #ps-activity-add { justify-self: start; }
+.ps-drafts { list-style: none; margin: 4px 0 8px; padding: 0; display: grid; gap: 4px; }
+.ps-only { font-size: 11px; padding: 1px 7px; margin-left: 6px; border-radius: 999px; background: color-mix(in srgb, var(--accent, #6b8cff) 16%, transparent); }
+.ps-windows { display: grid; gap: 6px; }
+.ps-window-row { display: grid; grid-template-columns: 140px 1fr 110px 110px 64px auto; gap: 6px; align-items: center; }
+.ps-window-row > span { display: grid; gap: 2px; }
+.ps-window-head { font-size: 11.5px; color: var(--ink-3); }
+.ps-misfits ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.ps-misfits li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
 /* 5.4: an Arete habit's start card: chips, today's session or Hevy targets, and the minimum. */
 .gate-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .gate-chip { font-size: 13px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink-2); }
@@ -1919,3 +1927,8 @@ dialog.settings-dialog { width: min(980px, calc(100vw - 40px)); max-width: none;
 .ol-list { margin: 0; padding-left: 18px; color: var(--ink-2); }
 .ol-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .ol-row button { padding: 4px 12px; font-size: 12.5px; border-radius: 999px; }
+.ol-to { color: var(--ink-2); white-space: nowrap; }
+.ol-left { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.ol-left li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ol-left .ol-name { flex: 1 1 200px; min-width: 0; }
+.ol-left button { padding: 3px 11px; font-size: 12px; border-radius: 999px; }

@@ -192,8 +192,17 @@ export const dayLabel = (key: string) => fromYmd(key).toLocaleDateString([], { w
 /**
  * Spread leftover tasks over the next days instead of piling them all onto tomorrow:
  * each goes to the earliest day that stays under 80% full (deep ones: at most one per work day).
+ * No day with room? It goes to the lightest day anyway (see fitTasks for the version that says so instead).
  */
 export function spreadTasks(cfg: PlannerSettings, tasks: Task[], days: Date[], active: Task[], events: CalEvent[]): [Task, string][] {
+  return fitTasks(cfg, tasks, days, active, events, true).placed;
+}
+
+/**
+ * 5.9: like spreadTasks, but a task only goes to a day that really has room for it (under 80% full first, then up to
+ * full). One that fits nowhere comes back in `homeless`, so you can decide (unless `force`: then the lightest day).
+ */
+export function fitTasks(cfg: PlannerSettings, tasks: Task[], days: Date[], active: Task[], events: CalEvent[], force = false): { placed: [Task, string][]; homeless: Task[] } {
   const moving = new Set(tasks.map((t) => t.id));
   const info = days.map((date) => {
     const key = ymd(date);
@@ -203,14 +212,26 @@ export function spreadTasks(cfg: PlannerSettings, tasks: Task[], days: Date[], a
     return { key, cap, load: onDay.filter((t) => !parseDue(t.due)!.hasTime).reduce((s, t) => s + blockMinutes(t), 0),
       deep: onDay.filter((t) => willpower(t, cfg) === 3).length, deepMax: workBand(cfg, date) ? 1 : 2 };
   });
-  const out: [Task, string][] = [];
+  const placed: [Task, string][] = [], homeless: Task[] = [];
   for (const t of [...tasks].sort((a, b) => willpower(b, cfg) - willpower(a, cfg))) {
     const dur = blockMinutes(t), deep = willpower(t, cfg) === 3;
     const ok = info.filter((d) => !deep || d.deep < d.deepMax);
-    const pick = ok.find((d) => d.load + dur <= d.cap * 0.8)
-      || [...(ok.length ? ok : info)].sort((a, b) => a.load / Math.max(1, a.cap) - b.load / Math.max(1, b.cap))[0];
+    let pick = ok.find((d) => d.load + dur <= d.cap * 0.8) || ok.find((d) => d.load + dur <= d.cap);
+    if (!pick && force && info.length) pick = [...(ok.length ? ok : info)].sort((a, b) => a.load / Math.max(1, a.cap) - b.load / Math.max(1, b.cap))[0];
+    if (!pick) { homeless.push(t); continue; }
     pick.load += dur; if (deep) pick.deep++;
-    out.push([t, pick.key]);
+    placed.push([t, pick.key]);
   }
-  return out;
+  return { placed, homeless };
+}
+
+/**
+ * 5.9: the days left in this week after today (the same week the week view plans: from Friday on, through next Sunday),
+ * and the week after it. Praxis spreads a busy day only within this week; next week is your call.
+ */
+export const restOfWeek = (now = new Date()) => targetWeek(now).filter((d) => ymd(d) > ymd(now));
+export function weekAfter(now = new Date()): Date[] {
+  const week = targetWeek(now);
+  const start = addDays(week[week.length - 1], 1);   // the Monday after this week's Sunday
+  return Array.from({ length: 7 }, (_, i) => addDays(start, i));
 }

@@ -9,15 +9,16 @@ import { buildPlan, plannerCfg, stillToPlan, type PlanItem } from "../domain/pla
 import { effectiveFill, learn, recordPlan } from "../domain/progress";
 import { bands, capacity, recordDays, weakHours } from "../domain/record";
 import { willpower } from "../lib/tasks";
-import { addDays, startOfToday, ymd } from "../lib/dates";
+import { ymd } from "../lib/dates";
 import { unfitToMove } from "../domain/load";
-import { spreadTasks } from "../domain/week";
+import { fitTasks, restOfWeek } from "../domain/week";
+import { addLeftovers } from "./spread";
 import { plain } from "../lib/text";
-import { updateConfig } from "./actions";
+import { placeQuiet, restoreDues, updateConfig, updateConfigFresh } from "./actions";
 import { triageItems } from "../domain/triage";
 import { fetchCompleted, queryClient, qk, refreshTodoist } from "./queries";
 
-import { bulkPlace, reconcileSoon } from "./actions";
+import { reconcileSoon } from "./actions";
 import { toast, useUi } from "../state/ui";
 import { fetchAll } from "../lib/api";
 import type { EventsResult } from "./queries";
@@ -48,6 +49,7 @@ function inputs() {
   const projects = new Map((queryClient.getQueryData<Project[]>(qk.projects) || []).map((p) => [p.id, p.name]));
   return {
     contextOf: (t: Task) => contextOf(t, projects.get(t.project_id) || ""),
+    windows: cfg.windows, projectOf: (t: Task) => projects.get(t.project_id) || "",   // 5.9
     cfg, today, fill, fillWhy: why, energy, tiny,
     capacityMin: cap?.min ?? null, capacityDays: cap?.days ?? 0, weakFrom: weak?.from ?? null, resting,
     learned: learn(cfg, config.samples, completed),
@@ -159,11 +161,13 @@ export async function acceptPlan(opts: { committed?: boolean } = {}): Promise<Pl
 }
 
 /**
- * 5.7: what was due today but didn't fit in the plan moves to the next day with room, instead of sitting on today with no
+ * 5.7: what was due today but didn't fit in the plan moves to a day with room, instead of sitting on today with no
  * time (and never showing on the timeline). Daily repeats, p1s, deadlines today and bills stay (domain/load.ts). Looks again
  * first, so a task finished or moved elsewhere meanwhile is left alone. Off in the planner settings, or on a slammed day
  * (the morning commit asks about the rest itself). Moving one counts as a slip, so a task that keeps not fitting reaches
  * triage instead of bouncing along forever.
+ * 5.9: only to a day this week that really has room. What fits nowhere this week stays on today and waits for you in the
+ * leftovers card (take it today, or next week).
  */
 async function moveUnfit(unfit: Task[], lead: string): Promise<number> {
   const config = queryClient.getQueryData<Config>(qk.config) || {};
@@ -178,7 +182,13 @@ async function moveUnfit(unfit: Task[], lead: string): Promise<number> {
     move = unfitToMove(move);
   } catch { return 0; }   // offline: leave them on today
   if (!move.length) return 0;
-  const days = Array.from({ length: 7 }, (_, i) => addDays(startOfToday(), i + 1));
-  await bulkPlace(spreadTasks(cfg, move, days, await activeTasks(), inputs().events), "that didn't fit to days with room", lead);
+  const { placed, homeless } = fitTasks(cfg, move, restOfWeek(), await activeTasks(), inputs().events);
+  try { await placeQuiet(placed); }
+  catch (e) { toast(`${lead}Couldn't move what didn't fit: ${(e as Error).message}`); return 0; }
+  const day = ymd(new Date());
+  if (homeless.length) await updateConfigFresh((c) => addLeftovers(c, day, homeless.map((t) => t.id))).catch(() => undefined);
+  const parts = [placed.length ? `${placed.length} that didn't fit moved to days with room` : "", homeless.length ? `${homeless.length} with no room this week wait for you` : ""].filter(Boolean);
+  const olds = placed.map(([t]) => ({ id: t.id, due: t.due }));
+  toast(`${lead}${parts.join("; ")}.`, olds.length ? { label: "Undo", run: () => restoreDues(olds).catch((e) => toast((e as Error).message)) } : undefined);
   return move.length;
 }

@@ -172,7 +172,15 @@ try {
     let noted = false, sawOverload = false;
     while (a.ci || a.ol || a.st) {   // answer what's waiting, and the next one takes its turn
       // 5.6: the day over its limit, and stale tasks, take their turns in the same spot.
-      if (a.ol) { sawOverload = true; await page.click(".cv-left #ol-keep"); await tick(1000); a = await waitFor(async () => { const x = await asks(); return any(x) ? x : null; }, "the next ask"); continue; }
+      // 5.9: Praxis spread it by itself: OK the note; leftovers with no room this week stay on today.
+      if (a.ol) {
+        sawOverload = true;
+        if (SHOTS) await page.locator(".cv-left #overload").screenshot({ path: path.join(SHOTS, "spread-card.png") });
+        if (await page.locator(".cv-left #ol-ok").count()) await page.click(".cv-left #ol-ok");
+        else if (await page.locator(".cv-left #ol-all-today").count()) await page.click(".cv-left #ol-all-today");
+        else await page.locator(".cv-left #ol-left .ol-today").first().click();
+        await tick(1000); a = await waitFor(async () => { const x = await asks(); return any(x) ? x : null; }, "the next ask"); continue;
+      }
       if (a.st) { await page.click(".cv-left #stale-today"); await tick(1000); a = await waitFor(async () => { const x = await asks(); return any(x) ? x : null; }, "the next ask"); continue; }
       if (!/\d+ more thing/.test(await page.locator(".cv-left #check-in .ci-more").textContent())) throw new Error("the check-in doesn't say something else is waiting");
       // 5.2: "Didn't happen" asks for the first step for next time; the first one gets a note, the rest go without.
@@ -183,7 +191,7 @@ try {
       }
       a = await waitFor(async () => { const x = await asks(); return any(x) ? x : null; }, "the next ask");
     }
-    if (sawOverload && (await config()).history?.[today]?.overload !== "kept") throw new Error("keeping an overloaded day wasn't remembered");
+    if (sawOverload && (await config()).history?.[today]?.overload !== "auto") throw new Error("the overloaded day wasn't spread by itself");
     if (noted && !Object.values((await config()).resume || {}).some((n) => n.text === "Start with the bank's phone number")) throw new Error("the where-I-left-off note wasn't kept");
     const text = await page.locator(".cv-left #whats-new").textContent();
     // The card shows the newest notes (at most three versions' worth): it must lead with the newest one in src/data/news.ts.
@@ -205,6 +213,16 @@ try {
     if (shown.join() !== "reminders") throw new Error(`searching "lock" shows: ${shown.join()}`);
     await page.waitForSelector(".settings-body #fl-lock");
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "settings.png") });
+    // 5.9: time windows, drafted from the stand-in's tasks ("Call the bank" lands under Money & admin).
+    await page.fill("#settings-search", ""); await tick(200);
+    await page.click('.settings-nav [data-section="planner"]'); await tick(500);
+    await page.waitForSelector("#ps-windows #ps-drafts li");
+    const drafted = await page.$$eval("#ps-drafts li", (els) => els.map((e) => e.dataset.id));
+    if (!drafted.length || drafted.some((id) => !/^[a-z-]+$/.test(id))) throw new Error(`time window drafts: ${drafted.join()}`);
+    await page.locator("#ps-windows").scrollIntoViewIfNeeded();
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "time-windows.png") });
+    await page.click("#ps-windows-use"); await tick(300);
+    if ((await page.locator("#ps-window-rows .ps-window-row[data-id]").count()) !== drafted.length) throw new Error("using the drafts didn't make a row each");
     await page.click("#settings-close"); await tick(300);
     // The old dialogs open their section of the settings.
     await page.evaluate(() => window.dispatchEvent(new CustomEvent("praxis:wallpaper"))); await tick(500);
