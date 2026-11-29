@@ -93,7 +93,8 @@ const KIND_WORDS: [RegExp, ActivityKind][] = [
   [/\b(stretch\w*|yoga|mobility)\b/, 'stretch'],
   [/\bpiano\b/, 'piano'],
   [/\b(music|production|produc\w*|beat\w*|daw|compos\w*)\b/, 'music'],
-  [/\b(art|draw\w*|paint\w*|sketch\w*)\b/, 'art']
+  [/\b(art|draw\w*|paint\w*|sketch\w*)\b/, 'art'],
+  [/\b(read|reading|books?)\b/, 'read']
 ]
 
 export function guessKind(content: string): ActivityKind {
@@ -109,7 +110,8 @@ const DEFAULT_CUES: Partial<Record<ActivityKind, string>> = {
   stretch: 'After my workout',
   art: 'After dinner',
   music: 'After dinner',
-  piano: 'After dinner'
+  piano: 'After dinner',
+  read: 'With my morning light, after I wake up'
 }
 
 function defaultCue(kind: ActivityKind, time: string | null): string {
@@ -204,6 +206,8 @@ export function mergeTodoistHabits(existing: Habit[], tasks: TodoistHabitTask[],
         if (open >= 0) h.pauses = h.pauses!.map((p, i) => (i === open ? { ...p, to: today } : p)).filter((p) => p.to! > p.from)
         else h.startDate = today
       }
+      // 0.24: a habit made before Arete knew its type (reading was "Other") takes the type its name says.
+      if (h.kind === 'other' && kind !== 'other') h.kind = kind
       Object.assign(h, {
         name: g.name,
         days,

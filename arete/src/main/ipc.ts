@@ -30,9 +30,12 @@ import type {
 } from '../shared/types.ts'
 import { MEAL_SLOTS, TYPED_SECRETS, type MealSlot } from '../shared/types.ts'
 import { Todoist } from './todoist.ts'
+import { parseBook, readingPlan, readingSessionTask, READING_PROJECT, type BookTask, type ReadingView } from '../shared/reading.ts'
 import { feedbackLine, parseFeedback, parseMenu, reasonLine, REASONS, VERDICTS, type PlannedMeal, type Reason, type Verdict } from '../shared/menu.ts'
 
 let menuCache: { at: number; meals: PlannedMeal[] } | null = null
+// 0.24: the reading plan, read from Todoist at most every ten minutes (or when you ask).
+let readingCache: { at: number; view: ReadingView; open: Set<string>; session: { id: string; labels: string[] } | null } | null = null
 
 export const SYNCED_EVENT = 'arete:synced'
 
@@ -187,6 +190,54 @@ export function registerIpc(repo: Repo, settings: Settings, getWindow: () => Bro
     return planned
   })
   handle('deleteMeal', (id: number) => repo.deleteMeal(id))
+
+  // 0.24: the Reading tab.
+  handle('readingPlan', async (fresh?: boolean): Promise<ReadingView> => {
+    const token = settings.getSecret('todoist')
+    if (!token) return { connected: false, project: READING_PROJECT, found: false, plan: null, sessionTask: null }
+    if (readingCache && !fresh && Date.now() - readingCache.at < 10 * 60_000) return readingCache.view
+    const td = new Todoist(token)
+    const pid = await td.projectId(READING_PROJECT)
+    type T = BookTask & { due?: { date: string; is_recurring?: boolean } | null }
+    const open = pid ? await td.projectTasks<T>(pid) : []
+    const done = pid ? await td.completedInProject<T>(pid, new Date(Date.now() - 400 * 86_400_000)) : []
+    const local = (iso: string) => toLocalDate(new Date(iso))
+    const plan = pid ? readingPlan([...open.map((t) => parseBook(t, local)), ...done.filter((t) => t.completed_at).map((t) => parseBook(t, local))]) : null
+    // The reading sessions: a recurring "read…" task outside the plan that isn't a habit yet.
+    const tracked = settings.habits.some((h) => h.kind === 'read' && (h.todoistTaskIds ?? []).length)
+    const candidates = tracked ? [] : await td.search<{ id: string; content: string; labels?: string[]; due?: { date: string; is_recurring?: boolean } | null }>('read').catch(() => [])
+    const s = readingSessionTask(candidates, new Set(open.map((t) => t.id)))
+    const view: ReadingView = {
+      connected: true,
+      project: READING_PROJECT,
+      found: !!pid,
+      plan,
+      sessionTask: s ? { id: s.id, content: s.content, due: s.due?.date ?? null } : null
+    }
+    readingCache = { at: Date.now(), view, open: new Set(open.map((t) => t.id)), session: s ? { id: s.id, labels: s.labels ?? [] } : null }
+    return view
+  })
+  // Finishing a book is ticking its task.
+  handle('finishBook', async (taskId: string) => {
+    const token = settings.getSecret('todoist')
+    if (!token) throw new Error('Add a Todoist token in Settings first.')
+    if (!readingCache?.open.has(taskId)) throw new Error('That book is no longer open in Todoist.')
+    await new Todoist(token).closeTask(taskId)
+    readingCache = null
+    log('reading', 'book finished', taskId)
+  })
+  // Reading sessions become a habit: the recurring task gets @habit, and the habit sync takes it from there.
+  handle('trackReading', async (taskId: string) => {
+    const token = settings.getSecret('todoist')
+    if (!token) throw new Error('Add a Todoist token in Settings first.')
+    const s = readingCache?.session
+    if (!s || s.id !== taskId) throw new Error('That reading task has changed. Refresh and try again.')
+    await new Todoist(token).setLabels(taskId, [...s.labels, 'habit'])
+    readingCache = null
+    log('reading', 'sessions tracked as a habit', taskId)
+    await runHabitSync(repo, settings, getWindow)
+    return settings.public()
+  })
 
   handle('logHabit', async (habitId: string, version: 'full' | 'minimum') => {
     const h = settings.habits.find((x) => x.id === habitId)

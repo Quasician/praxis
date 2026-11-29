@@ -17,7 +17,8 @@ export const ACTIVITY_KINDS = [
   'meditate',
   'art',
   'music',
-  'piano'
+  'piano',
+  'read'
 ] as const
 export type ActivityKind = (typeof ACTIVITY_KINDS)[number]
 
@@ -41,7 +42,8 @@ export const KIND_LABELS: Record<ActivityKind, string> = {
   meditate: 'Meditate',
   art: 'Art',
   music: 'Music',
-  piano: 'Piano'
+  piano: 'Piano',
+  read: 'Read'
 }
 
 /** habit: a check-in from a habit (ticked in Arete, Todoist or Praxis). */
@@ -358,6 +360,13 @@ export interface AreteApi {
   /** Quits, installs the downloaded update and reopens Arete. */
   installUpdate(): Promise<void>
   onUpdateStatus(callback: (status: UpdateStatus) => void): () => void
+
+  /** 0.24: the reading plan from Todoist (cached ten minutes unless fresh). */
+  readingPlan(fresh?: boolean): Promise<import('./reading.ts').ReadingView>
+  /** 0.24: ticks a book's task in Todoist. */
+  finishBook(taskId: string): Promise<void>
+  /** 0.24: labels the recurring reading task @habit, so Arete tracks the sessions as a habit. */
+  trackReading(taskId: string): Promise<PublicSettings>
 
   /** Logs a habit as done today (full or minimum version) and ticks its Todoist task. */
   logHabit(habitId: string, version: 'full' | 'minimum'): Promise<Activity>

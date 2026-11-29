@@ -11,17 +11,20 @@ import { BodyPage } from './pages/WeightPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { SleepPage } from './pages/SleepPage'
 import { HabitsPage } from './pages/HabitsPage'
+import { ReadingPage } from './pages/ReadingPage'
 import icon from './assets/icon.png'
 import { useThemeController } from './theme'
 
-// 0.22: one tab per area. Each holds that area's latest numbers, trend, goal and history.
+// 0.22: one tab per area. (0.24: Reading.) Each holds that area's latest numbers, trend, goal and history.
 const NAV: { page: Page; label: string }[] = [
+  // 0.24: what you act on first (Food is the one you log by hand), what fills itself from syncs lower down.
   { page: 'week', label: 'Week' },
   { page: 'habits', label: 'Habits' },
-  { page: 'training', label: 'Training' },
   { page: 'food', label: 'Food' },
-  { page: 'body', label: 'Body' },
+  { page: 'training', label: 'Training' },
+  { page: 'reading', label: 'Reading' },
   { page: 'sleep', label: 'Sleep' },
+  { page: 'body', label: 'Body' },
   { page: 'settings', label: 'Settings' }
 ]
 
@@ -58,6 +61,7 @@ export function App() {
         {page === 'food' && <FoodPage />}
         {page === 'body' && <BodyPage />}
         {page === 'sleep' && <SleepPage />}
+        {page === 'reading' && <ReadingPage />}
         {page === 'settings' && <SettingsPage />}
       </main>
     </div>

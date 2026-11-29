@@ -17,7 +17,7 @@ import { goalProgress } from '@shared/goals'
 import { liftHistories } from '@shared/progress'
 import { weeklyReview, type WeeklyReview } from '@shared/review'
 import { findWins } from '@shared/wins'
-import { ACTIVITY_KINDS, KIND_LABELS, type ActivityKind, type PublicSettings } from '@shared/types'
+import { ACTIVITY_KINDS, KIND_LABELS, isTraining, type ActivityKind, type PublicSettings } from '@shared/types'
 import { api, errorText, keys, useInvalidate, useSettings, useUpdateSettings } from '../api'
 import { useUi } from '../store'
 import { formatWeight, longDate, monthDay, weekday } from '../format'
@@ -151,7 +151,7 @@ export function HabitsPage() {
 
 // ---------- today ----------
 
-function TodayCard({ status: s, recovery }: { status: HabitStatus; recovery: boolean }) {
+export function TodayCard({ status: s, recovery }: { status: HabitStatus; recovery: boolean }) {
   const invalidate = useInvalidate()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -205,7 +205,11 @@ function TodayCard({ status: s, recovery }: { status: HabitStatus; recovery: boo
               {recovery ? `Did it (${h.minimumMinutes} min)` : `Minimum (${h.minimumMinutes} min)`}
             </button>
           </div>
-          <p className="subtle small">Workouts synced from Hevy, Concept2 or Garmin tick this off on their own, with their real length.</p>
+          <p className="subtle small">
+            {isTraining(h.kind)
+              ? 'Workouts synced from Hevy, Concept2 or Garmin tick this off on their own, with their real length.'
+              : 'Ticking its task in Todoist or Praxis counts too.'}
+          </p>
         </>
       )}
       {error && <p className="error small">{error}</p>}
@@ -252,7 +256,7 @@ function toFormedText(s: HabitStatus): string {
   return `≈ ${s.toFormed} more repetition${s.toFormed === 1 ? '' : 's'} in a row to formed`
 }
 
-function StrengthRow({ status: s, onEdit, today }: { status: HabitStatus; onEdit: () => void; today: string }) {
+export function StrengthRow({ status: s, onEdit, today }: { status: HabitStatus; onEdit: () => void; today: string }) {
   const next = MILESTONES.find((m) => m > s.repetitions)
   return (
     <div className="strength-row">

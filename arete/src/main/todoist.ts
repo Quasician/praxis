@@ -82,6 +82,43 @@ export class Todoist {
     await this.request('POST', '/comments', { task_id: taskId, content })
   }
 
+  /** 0.24: a project's id by its name (case ignored), or null. */
+  async projectId(name: string): Promise<string | null> {
+    const ps = await this.all<{ id: string; name: string; is_archived?: boolean; is_deleted?: boolean }>('/projects')
+    return ps.find((p) => !p.is_archived && !p.is_deleted && p.name.trim().toLowerCase() === name.trim().toLowerCase())?.id ?? null
+  }
+
+  /** 0.24: a project's open tasks. */
+  projectTasks<T extends { id: string }>(projectId: string): Promise<T[]> {
+    return this.all<T & { checked?: boolean; is_deleted?: boolean }>(`/tasks?project_id=${encodeURIComponent(projectId)}`).then((ts) =>
+      ts.filter((t) => !t.checked && !t.is_deleted)
+    )
+  }
+
+  /** 0.24: tasks finished in a project since a moment, in Todoist's three-month windows. */
+  async completedInProject<T extends { id: string }>(projectId: string, since: Date, now = new Date()): Promise<T[]> {
+    const out: T[] = []
+    for (let from = since.getTime(); from < now.getTime(); from += 89 * 86_400_000) {
+      const until = new Date(Math.min(now.getTime() + 60_000, from + 89 * 86_400_000))
+      out.push(...(await this.all<T>(
+        `/tasks/completed/by_completion_date?since=${encodeURIComponent(new Date(from).toISOString())}&until=${encodeURIComponent(until.toISOString())}&project_id=${encodeURIComponent(projectId)}`
+      )))
+    }
+    return out
+  }
+
+  /** 0.24: open tasks whose name has these words (Todoist's search). */
+  search<T extends { id: string }>(words: string): Promise<T[]> {
+    return this.all<T & { checked?: boolean; is_deleted?: boolean }>(`/tasks/filter?query=${encodeURIComponent(`search: ${words}`)}`).then((ts) =>
+      ts.filter((t) => !t.checked && !t.is_deleted)
+    )
+  }
+
+  /** 0.24: sets a task's labels (the whole list). */
+  async setLabels(id: string, labels: string[]): Promise<void> {
+    await this.request('POST', `/tasks/${encodeURIComponent(id)}`, { labels })
+  }
+
   /** Open tasks labelled @habit. */
   habitTasks(): Promise<TodoistHabitTask[]> {
     return this.all<TodoistHabitTask & { checked?: boolean; is_deleted?: boolean }>(

@@ -20,7 +20,7 @@ export const PRAXIS_FILE = 'praxis-today.json'
 /** The Praxis contexts Arete's activities belong to (Praxis has eight; Arete only ever fills these two). */
 export type BridgeContext = 'body' | 'creative'
 
-const CREATIVE: ActivityKind[] = ['art', 'music', 'piano']
+const CREATIVE: ActivityKind[] = ['art', 'music', 'piano', 'read']
 export const contextOfKind = (kind: ActivityKind): BridgeContext => (CREATIVE.includes(kind) ? 'creative' : 'body')
 
 export interface BridgeHabit {

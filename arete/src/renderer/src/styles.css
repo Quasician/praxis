@@ -39,6 +39,7 @@
   --kind-art: #ffb37a;
   --kind-music: #8fe3c8;
   --kind-piano: #e2d48a;
+  --kind-read: #c9b6f2;
   --body-base: rgba(255, 255, 255, 0.1);
   --body-idle: rgba(255, 255, 255, 0.05);
   --body-skin: rgba(255, 255, 255, 0.035);
@@ -91,6 +92,7 @@
   --kind-art: #b8601a;
   --kind-music: #1f8a6a;
   --kind-piano: #8a7418;
+  --kind-read: #6a4fb0;
   --body-base: rgba(30, 40, 80, 0.12);
   --body-idle: rgba(30, 40, 80, 0.06);
   --body-skin: rgba(30, 40, 80, 0.04);
@@ -669,6 +671,9 @@ label {
 }
 .kind-piano {
   color: var(--kind-piano);
+}
+.kind-read {
+  color: var(--kind-read);
 }
 .history-day h3 {
   margin-top: 18px;
@@ -1610,3 +1615,92 @@ select.goal-select {
 .area-tile-note { font-size: 12px; color: var(--subtle); }
 .area-tile-bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin-top: 4px; }
 .area-tile-bar > span { display: block; height: 100%; background: var(--ok); }
+
+/* 0.24 Reading */
+.reading-sub {
+  margin: 16px 0 6px;
+  font-size: 0.95rem;
+}
+.book-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 0;
+  border-top: 1px solid var(--border, rgba(127, 127, 127, 0.18));
+}
+.book-row:first-of-type {
+  border-top: none;
+}
+.book-main {
+  flex: 1;
+  min-width: 0;
+}
+.book-row.late .book-main > .subtle {
+  color: var(--warn, #d9822b);
+}
+.book-type {
+  flex: none;
+  font-size: 0.75rem;
+  padding: 2px 8px;
+  border-radius: 999px;
+  margin-top: 2px;
+  color: var(--kind-read);
+  border: 1px solid color-mix(in srgb, var(--kind-read) 45%, transparent);
+}
+.book-type.nonfiction {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.reading-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kind-read) 15%, transparent);
+  overflow: hidden;
+  margin: 6px 0 12px;
+}
+.reading-bar span {
+  display: block;
+  height: 100%;
+  background: var(--kind-read);
+}
+.rounds {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.round {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.round-n {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 0.8rem;
+  border: 1px solid color-mix(in srgb, var(--kind-read) 40%, transparent);
+}
+.round.now .round-n {
+  background: var(--kind-read);
+  color: var(--bg, #111);
+  border-color: var(--kind-read);
+}
+.round.done {
+  opacity: 0.6;
+}
+.round.later {
+  opacity: 0.85;
+}
+.book-done {
+  text-decoration: line-through;
+  opacity: 0.7;
+}
+.finished-books {
+  margin: 0;
+  padding-left: 18px;
+}
