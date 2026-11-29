@@ -1,5 +1,5 @@
 // 5.3 The bridge to Arete: two small files on this PC, one written by each app. Arete writes what it knows about today
-// (its habits and their minimum versions, today's workouts from Hevy and Concept2, how many meals are logged) to
+// (its habits and their minimum versions, today's workouts from Hevy, Concept2 and Garmin, how many meals are logged) to
 // %APPDATA%\Arete\bridge\arete-today.json; Praxis writes its plan for the day to %APPDATA%\Praxis\bridge\praxis-today.json.
 // Each app only reads the other's. No keys, weights or meal descriptions go in either file.
 // Pure functions: reading Arete's file, what Praxis writes, and matching workouts to blocks.
@@ -127,20 +127,32 @@ export const areteHabitFor = (taskId: string, arete: AreteToday | null | undefin
 export const areteTiny = (taskId: string, arete: AreteToday | null | undefined) => areteHabitFor(taskId, arete)?.minimum;
 
 export interface BlockLike { id: string; start: number; end: number; min: number }
-export interface Match { id: string; minutes: number; why: string }
+/** `correct`: the block was already answered by you; the workout only puts its real length in. */
+export interface Match { id: string; minutes: number; why: string; src: string; correct?: true }
 
-const SOURCE: Record<string, string> = { hevy: "Hevy", concept2: "Concept2", manual: "Arete" };
+const SOURCE: Record<string, string> = { hevy: "Hevy", concept2: "Concept2", garmin: "Garmin", manual: "Arete" };
 const NEAR = 90 * 60_000;   // a workout counts for a block if it started within 90 minutes of it
+
+/** An answer a synced workout gave ("From Concept2: …"), as opposed to one you gave. */
+export const fromWorkout = (a: Actual | undefined) => !!a?.src || (!!a?.why && /^From (Hevy|Concept2|Garmin|Arete)\b/.test(a.why));
+
+/**
+ * 5.8: whether a block is still open to a workout. Unanswered, or answered by you as done or partly: your answer stands
+ * (done stays done) but its length was a guess, so the real workout's length replaces it when it syncs later. A skip, or
+ * an answer a workout already gave, stays as it is.
+ */
+const openToWorkout = (a: Actual | undefined) => !a || (a.o !== "skipped" && !fromWorkout(a));
 
 /**
  * Ended blocks for Arete's habits that a real workout answers: same kind, started near the block (or, with no start time,
- * the only one of that kind today). Each workout answers one block. Blocks already answered are left alone.
+ * the only one of that kind today). Each workout answers one block. A block you answered before the workout synced gets the
+ * workout's real length (`correct`).
  */
 export function matchWorkouts(blocks: BlockLike[], arete: AreteToday | null | undefined, answered: Record<string, Actual | undefined>, now: number): Match[] {
   if (!arete) return [];
   const used = new Set<number>(), out: Match[] = [];
   for (const b of [...blocks].sort((x, y) => x.start - y.start)) {
-    if (answered[b.id] || b.end > now) continue;
+    if (!openToWorkout(answered[b.id]) || b.end > now) continue;
     const h = areteHabitFor(b.id, arete);
     if (!h) continue;
     const same = arete.sessions.map((s, i) => ({ s, i })).filter(({ s, i }) => s.kind === h.kind && !used.has(i));
@@ -148,9 +160,13 @@ export function matchWorkouts(blocks: BlockLike[], arete: AreteToday | null | un
     const pick = timed.sort((x, y) => Math.abs(Date.parse(x.s.startedAt!) - b.start) - Math.abs(Date.parse(y.s.startedAt!) - b.start))[0]
       || (same.length === 1 && !same[0].s.startedAt ? same[0] : undefined);
     if (!pick) continue;
+    const mine = answered[b.id];
+    // Your answer already has a length and the workout has none to give: nothing to put right.
+    if (mine && !pick.s.minutes) continue;
     used.add(pick.i);
     const minutes = pick.s.minutes ? Math.round(pick.s.minutes) : b.min;
-    out.push({ id: b.id, minutes, why: `From ${SOURCE[pick.s.source] || "Arete"}${pick.s.title ? `: ${pick.s.title}` : ""}` });
+    const src = SOURCE[pick.s.source] || "Arete";
+    out.push({ id: b.id, minutes, why: `From ${src}${pick.s.title ? `: ${pick.s.title}` : ""}`, src, ...(mine ? { correct: true as const } : {}) });
   }
   return out;
 }
@@ -159,11 +175,12 @@ const SYNC_STEP = 10 * 60_000, SYNC_FOR = 60 * 60_000;
 
 /**
  * Ask Arete to sync when a block for one of its habits ended in the last hour with no workout to match yet. The value moves on
- * every 10 minutes while that lasts, so Arete tries again a few times as Hevy or Concept2 catch up, then stops.
+ * every 10 minutes while that lasts, so Arete tries again a few times as Hevy, Concept2 or Garmin catch up, then stops. A block
+ * you answered yourself still asks, so the real length can replace your guess.
  */
 export function wantSync(blocks: BlockLike[], arete: AreteToday | null | undefined, answered: Record<string, Actual | undefined>, now: number): string | null {
   if (!arete) return null;
-  const waiting = blocks.some((b) => b.end <= now && now - b.end < SYNC_FOR && !answered[b.id] && areteHabitFor(b.id, arete)?.context === "body"
+  const waiting = blocks.some((b) => b.end <= now && now - b.end < SYNC_FOR && openToWorkout(answered[b.id]) && areteHabitFor(b.id, arete)?.context === "body"
     && !matchWorkouts([b], arete, {}, now).length);
   return waiting ? new Date(Math.floor(now / SYNC_STEP) * SYNC_STEP).toISOString() : null;
 }
@@ -194,12 +211,12 @@ export interface AreteCard {
   chips: string[];
   today?: { label: string; head?: string; sub?: string; rows?: { name: string; target: string; last: string | null }[]; more?: number };
   minimum: string;
-  syncs?: string;   // which app's workout answers the check-in (Hevy, Concept2)
+  syncs?: string;   // which app's workout answers the check-in (Hevy, Concept2, Garmin)
 }
 
 const STAGE: Record<string, string> = { starting: "Starting", building: "Building", sticking: "Sticking", formed: "Formed" };
 const KIND: Record<string, string> = { lift: "Lifting", row: "Row", walk: "Walk", run: "Run", hike: "Hike", climb: "Climb", stretch: "Stretch", meditate: "Meditation", art: "Art", music: "Music", piano: "Piano" };
-const SYNCS: Record<string, string> = { lift: "Hevy", row: "Concept2" };
+const SYNCS: Record<string, string> = { lift: "Hevy", row: "Concept2 or Garmin", walk: "Garmin", run: "Garmin", hike: "Garmin", climb: "Garmin" };
 const DAY = 864e5;
 
 /** "yesterday", "Thu" within the week, else "Nov 20". */

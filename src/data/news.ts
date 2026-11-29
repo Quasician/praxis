@@ -4,6 +4,11 @@
 export interface News { v: string; title: string; lines: string[] }
 
 export const NEWS: News[] = [
+  { v: "5.8.0", title: "Real minutes for your workouts", lines: [
+    "Walks, hikes, runs and rows you record on your Garmin watch now answer their blocks too (with Arete 0.23), at their real length.",
+    "Answered a block before the workout synced? Your answer stays, and the workout's real length replaces the one you gave.",
+    "Skips stay skips, and a reason you typed for \"partly\" is kept.",
+  ] },
   { v: "5.7.0", title: "Nothing left hanging on today", lines: [
     "When you accept a plan, tasks due today that didn't fit move to the next day with room, so today's list matches your timeline.",
     "Daily repeats, p1s, anything with a deadline today and bills stay on today. The plan shows which is which before you accept.",

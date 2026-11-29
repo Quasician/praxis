@@ -120,12 +120,12 @@ Praxis is built to be easy on the eyes on a big monitor all day:
 
 [Arete](https://github.com/Quasician/arete) measures training, food and weight; Praxis plans and runs the day. With both installed they share two small files on this PC, one written by each app, and each only reads the other's:
 
-- **Arete writes** `%APPDATA%\Arete\bridge\arete-today.json`: its habits (with their Todoist tasks and minimum versions), today's workouts from Hevy and Concept2, and how many meals are logged. No weights, calories or meal descriptions.
+- **Arete writes** `%APPDATA%\Arete\bridge\arete-today.json`: its habits (with their Todoist tasks and minimum versions), today's workouts from Hevy, Concept2 and Garmin, and how many meals are logged. No weights, calories or meal descriptions.
 - **Praxis writes** `%APPDATA%\Praxis\bridge\praxis-today.json`: today's blocks and their contexts, the day's energy, which tiny versions you did, and when it's waiting on a workout.
 
 What that changes:
 
-- **Workouts answer their blocks.** When a block for one of Arete's habits ends and a matching workout came in (same kind, started near the block), Praxis records it as done with the workout's real length and doesn't ask. If the workout hasn't arrived, Praxis asks Arete to sync, every 10 minutes for an hour.
+- **Workouts answer their blocks.** When a block for one of Arete's habits ends and a matching workout came in (same kind, started near the block), Praxis records it as done with the workout's real length and doesn't ask. If the workout hasn't arrived, Praxis asks Arete to sync, every 10 minutes for an hour. Since 5.8 (with Arete 0.23), Garmin activities such as walks, hikes and runs answer blocks too, and a block you answered before the workout synced keeps your answer (done or partly, and any reason you typed) but takes the workout's real length; skips stay as they are.
 - **One tiny version.** An Arete habit's tiny version is its minimum from Arete (read-only in the morning commit), and doing it in Praxis logs the minimum in Arete instead of the full length.
 
 - **The habit week in the weekly review (5.6).** Arete adds last week's habit review to its file (each habit's kept count, what slipped, its suggestions), and Praxis's weekly review shows it, so there's one weekly review. With Praxis running, Arete no longer adds its own "Arete weekly review" task.
@@ -546,6 +546,7 @@ Pushes that don't change the version are only checked, not released.
 - ~~3.6: never rot: offline queue, self-healing days, capture hotkey~~ ✓
 - ~~3.7: rewards: sky events, constellation legends, the Sunday letter, optional sound~~ ✓
 - ~~3.8: finish the theme: sunrise and sunset rituals, ideas as clouds, Areas in the sky, the Horizon clouds over as the day fills~~ ✓
+- ~~5.8: real minutes: Garmin activities answer blocks, and a synced workout's length replaces one you guessed~~ ✓
 - ~~5.6: a day's limit, one decision for stale tasks, repeats that pile up, one weekly review, connections, contexts and notes in Todoist for the phone, patch saves, what you use~~ ✓
 - ~~5.5: the morning commit opens on Arete's suggestion (Garmin sleep, HRV, yesterday's training)~~ ✓
 - ~~5.4: a start card for workouts: Hevy targets, last time, program week and the minimum~~ ✓

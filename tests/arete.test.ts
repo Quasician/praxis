@@ -8,8 +8,9 @@ import path from "path";
 import { areteTiny, matchWorkouts, parseAreteToday, praxisToday, todaysBlocks, wantSync, type AreteToday } from "../src/domain/arete";
 import { cleanCard, routineFor, startCard, whenText } from "../src/domain/arete";
 import { bridgePaths, readArete, writePraxis } from "../server/bridge";
+import { withWorkoutLength } from "../src/domain/actuals";
 import { ymd } from "../src/lib/dates";
-import type { Task } from "../src/lib/types";
+import type { Config, Task } from "../src/lib/types";
 
 const at = (h: number, m = 0) => { const d = new Date(); d.setHours(h, m, 0, 0); return d; };
 const floating = (d: Date) => `${ymd(d)}T${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}:00`;
@@ -52,8 +53,10 @@ test("a real workout answers its habit's block: same kind, near the block's time
   const row = { id: "t-row", start: at(6, 30).getTime(), end: at(7, 0).getTime(), min: 30 };
   const walk = { id: "t-walk", start: at(7, 0).getTime(), end: at(7, 30).getTime(), min: 30 };
   const other = { id: "t-other", start: at(6, 30).getTime(), end: at(7, 0).getTime(), min: 30 };
-  assert.deepEqual(matchWorkouts([row, walk, other], arete, {}, now), [{ id: "t-row", minutes: 31, why: "From Concept2: Zone 2" }]);
-  assert.deepEqual(matchWorkouts([row], arete, { "t-row": { o: "partly", at: "" } }, now), [], "your own answer stands");
+  assert.deepEqual(matchWorkouts([row, walk, other], arete, {}, now), [{ id: "t-row", minutes: 31, why: "From Concept2: Zone 2", src: "Concept2" }]);
+  assert.deepEqual(matchWorkouts([row], arete, { "t-row": { o: "skipped", at: "" } }, now), [], "a skip stands");
+  assert.deepEqual(matchWorkouts([row], arete, { "t-row": { o: "done", min: 31, at: "", why: "From Concept2: Zone 2", src: "Concept2" } }, now), [], "already from the workout");
+  assert.deepEqual(matchWorkouts([row], arete, { "t-row": { o: "done", min: 31, at: "", why: "From Concept2: Zone 2" } }, now), [], "already from the workout (before 5.8)");
   assert.deepEqual(matchWorkouts([row], arete, {}, at(6, 50).getTime()), [], "not before the block ends");
   const evening = { ...row, start: at(18).getTime(), end: at(18, 30).getTime() };
   assert.deepEqual(matchWorkouts([evening], arete, {}, at(20).getTime()), [], "a morning row doesn't answer an evening block");
@@ -61,7 +64,28 @@ test("a real workout answers its habit's block: same kind, near the block's time
   const two = { ...arete, habits: [{ ...arete.habits[0], taskIds: ["t-row", "t-row-2"] }] };
   assert.equal(matchWorkouts([row, twice], two, {}, now).length, 1, "one workout, one block");
   const untimed = { ...arete, sessions: [{ ...arete.sessions[0], startedAt: null, minutes: null, source: "manual", title: null }] };
-  assert.deepEqual(matchWorkouts([row], untimed, {}, now), [{ id: "t-row", minutes: 30, why: "From Arete" }], "no start time: the only one that day, at the planned length");
+  assert.deepEqual(matchWorkouts([row], untimed, {}, now), [{ id: "t-row", minutes: 30, why: "From Arete", src: "Arete" }], "no start time: the only one that day, at the planned length");
+  assert.deepEqual(matchWorkouts([row], untimed, { "t-row": { o: "done", min: 30, at: "" } }, now), [], "your length stands when the workout has none");
+});
+
+test("5.8: you answered first; the real workout's length replaces yours when it syncs (Garmin walks too)", () => {
+  const now = at(13).getTime();
+  const walk = { id: "t-walk", start: at(12, 0).getTime(), end: at(12, 30).getTime(), min: 30 };
+  const walked = parseAreteToday(file({ sessions: [{ kind: "walk", context: "body", source: "garmin", startedAt: at(12, 5).toISOString(), minutes: 42, title: "Milpitas Walking" }] }), TODAY)!;
+  const mine = { "t-walk": { o: "done" as const, min: 30, at: at(12, 31).toISOString() } };
+  assert.deepEqual(matchWorkouts([walk], walked, mine, now), [{ id: "t-walk", minutes: 42, why: "From Garmin: Milpitas Walking", src: "Garmin", correct: true }]);
+  assert.deepEqual(matchWorkouts([walk], walked, {}, now), [{ id: "t-walk", minutes: 42, why: "From Garmin: Milpitas Walking", src: "Garmin" }], "unanswered: answered from Garmin");
+
+  const day = TODAY, a = mine["t-walk"];
+  const cfg = { history: { [day]: { planned: [], actual: { ...mine } } }, samples: [{ wp: 1, est: 30, actual: 30, at: a.at }, { wp: 2, est: 60, actual: 30, at: "other" }] } as unknown as Config;
+  const out = withWorkoutLength(cfg, day, "t-walk", 42, "From Garmin: Milpitas Walking", "Garmin");
+  assert.deepEqual(out.history![day]!.actual!["t-walk"], { o: "done", min: 42, at: a.at, why: "From Garmin: Milpitas Walking", src: "Garmin" });
+  assert.deepEqual(out.samples!.map((x) => x.actual), [42, 30], "the answer's own sample gets the real length, no other");
+  assert.deepEqual(matchWorkouts([walk], walked, out.history![day]!.actual!, now), [], "put right once");
+  const partly = { ...cfg, history: { [day]: { planned: [], actual: { "t-walk": { o: "partly", min: 15, at: a.at, why: "Cut short by rain" } } } } } as unknown as Config;
+  assert.deepEqual(withWorkoutLength(partly, day, "t-walk", 18, "From Garmin", "Garmin").history![day]!.actual!["t-walk"], { o: "partly", min: 18, at: a.at, why: "Cut short by rain", src: "Garmin" }, "your reason stays");
+  const skipped = { history: { [day]: { planned: [], actual: { "t-walk": { o: "skipped", at: a.at } } } } } as unknown as Config;
+  assert.equal(withWorkoutLength(skipped, day, "t-walk", 42, "x", "Garmin"), skipped);
 });
 
 test("Praxis asks Arete to sync while a habit block waits for its workout, every 10 minutes for an hour", () => {
@@ -71,7 +95,8 @@ test("Praxis asks Arete to sync while a habit block waits for its workout, every
   assert.equal(a, b, "the same request inside one 10-minute step");
   assert.notEqual(b, c, "a new one the next step, so Arete tries again");
   assert.equal(wantSync([walk], arete, {}, at(8, 45).getTime()), null, "gives up after an hour");
-  assert.equal(wantSync([walk], arete, { "t-walk": { o: "done", at: "" } }, at(7, 34).getTime()), null, "already answered");
+  assert.ok(wantSync([walk], arete, { "t-walk": { o: "done", min: 30, at: "" } }, at(7, 34).getTime()), "answered by you: still asks, for the real length");
+  assert.equal(wantSync([walk], arete, { "t-walk": { o: "skipped", at: "" } }, at(7, 34).getTime()), null, "skipped");
   const row = { id: "t-row", start: at(6, 30).getTime(), end: at(7, 0).getTime(), min: 30 };
   assert.equal(wantSync([row], arete, {}, at(7, 5).getTime()), null, "already matched");
   assert.equal(wantSync([walk], null, {}, at(7, 34).getTime()), null, "no Arete, no request");
@@ -127,7 +152,7 @@ test("start card: a row shows its stage, the program week, today's length, last 
   assert.deepEqual(c.chips, ["Arete · Building · strength 41%", "Rowing program · week 5 of 12"]);
   assert.deepEqual(c.today, { label: "Today in Arete", head: "Row · 25 minutes", sub: "Last row yesterday: 31 min at 2:28 /500 m" });
   assert.equal(c.minimum, "Just 5 minutes: Morning row");
-  assert.equal(c.syncs, "Concept2");
+  assert.equal(c.syncs, "Concept2 or Garmin");
   assert.equal(startCard({ id: "t-other", content: "Write the report" }, withRoutines), null, "not an Arete habit: no card");
 });
 

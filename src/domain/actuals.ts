@@ -9,7 +9,8 @@ import { SAMPLES_KEEP } from "./progress";
 
 export type Outcome = "done" | "partly" | "skipped";
 /** One answer: what happened and, for done or partly, the minutes it took. */
-export interface Actual { o: Outcome; min?: number; at: string; why?: string }
+export interface Actual { o: Outcome; min?: number; at: string; why?: string;
+  src?: string }   // 5.8: the app whose synced workout gave the length (Hevy, Concept2, Garmin), when one did
 
 export interface EndedBlock { id: string; title: string; start: number; end: number; min: number; task: Task }
 
@@ -62,6 +63,25 @@ export function withActual(c: Config, day: string, block: { id: string; min: num
     ...c,
     history: { ...(c.history || {}), [day]: { ...rec, actual: { ...(rec.actual || {}), [block.id]: actual } } },
     samples: sample ? [...(c.samples || []), sample].slice(-SAMPLES_KEEP) : c.samples,
+  };
+}
+
+/**
+ * 5.8: a synced workout's real length put into an answer you already gave (done stays done, partly stays partly). The sample
+ * that answer made (estimate vs. actual) gets the real length too, so how long this kind of task takes isn't learned from a guess.
+ */
+export function withWorkoutLength(c: Config, day: string, id: string, minutes: number, why: string, src: string): Config {
+  const rec = c.history?.[day] as DayRecord | undefined;
+  const old = rec?.actual?.[id];
+  if (!rec || !old || old.o === "skipped") return c;
+  const min = Math.min(Math.max(1, Math.round(minutes)), 600);
+  const samples = (c.samples || []).map((s) => (s.at === old.at && old.min != null && s.actual === old.min ? { ...s, actual: min } : s));
+  // A reason you typed stays; otherwise the line says where the length came from.
+  const next: Actual = { ...old, min, src: src.slice(0, 40), ...(old.why ? {} : { why: why.slice(0, 300) }) };
+  return {
+    ...c,
+    history: { ...(c.history || {}), [day]: { ...rec, actual: { ...(rec.actual || {}), [id]: next } } },
+    samples: c.samples ? samples : c.samples,
   };
 }
 

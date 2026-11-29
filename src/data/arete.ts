@@ -1,12 +1,13 @@
 // 5.3 The bridge to Arete, in the window: reads Arete's file every minute, writes Praxis's when the day changes, and answers
-// the check-in for a habit block from the real workout (Hevy or Concept2, through Arete) instead of asking you.
+// the check-in for a habit block from the real workout (Hevy, Concept2 or Garmin, through Arete) instead of asking you. 5.8: if you
+// answered first, the workout's real length replaces the length you gave once it syncs.
 import { useEffect, useMemo, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../lib/api";
 import { ymd } from "../lib/dates";
 import type { Config, Project } from "../lib/types";
 import { VERSION } from "../lib/version";
-import { actualsOf, withActual, type EndedBlock } from "../domain/actuals";
+import { actualsOf, withActual, withWorkoutLength, type EndedBlock } from "../domain/actuals";
 import { CONTEXTS, contextOf } from "../domain/contexts";
 import { matchWorkouts, parseAreteToday, praxisToday, todaysBlocks, wantSync, type AreteToday, type PraxisBlock } from "../domain/arete";
 import { answerBlock } from "./actuals";
@@ -70,7 +71,10 @@ export function useAreteBridge() {
       if (busy.current.has(m.id)) continue;
       busy.current.add(m.id);
       const b = blocks.find((x) => x.id === m.id)!;
-      const done = b.task
+      const done = m.correct
+        // You answered before the workout synced: keep your answer, with the workout's real length.
+        ? updateConfigFresh((c: Config) => withWorkoutLength(c, day, b.id, m.minutes, m.why, m.src))
+        : b.task
         // Still open in Todoist: Done ticks it off, as your answer would (Arete sees the workout is already logged).
         ? answerBlock(b as EndedBlock, "done", m.minutes, cfg, true, m.why)
         // Arete already ticked it off: just record how it went.
