@@ -5,10 +5,11 @@
 //      then priority and overdue age; the hardest work gets the earliest slots.
 import { ceilTo, minOfDay, parseDue, sameDay, startOfToday, toMin, ymd } from "../lib/dates";
 import { isMilestone, willpower } from "../lib/tasks";
-import type { CalEvent, Config, Energy, PlannerSettings, Task } from "../lib/types";
+import type { CalEvent, Config, Energy, PlannerSettings, Task, TimeWindow } from "../lib/types";
 import { layoutBlocks, visibleEvents } from "./layout";
 import { learnedMinutes, type Learned } from "./progress";
 import { parseWindow } from "./contexts";
+import { rangeOn, windowOf } from "./windows";
 
 export const PLANNER_DEFAULTS: PlannerSettings = {
   auto: true,
@@ -58,20 +59,36 @@ export function subtractBusy(from: number, to: number, busy: [number, number][])
 }
 
 /** Today's free time for planning. */
-export function freeIntervals(cfg: PlannerSettings, todayTasks: Task[], events: CalEvent[]) {
-  const start = Math.max(toMin(cfg.dayStart), ceilTo(minOfDay(new Date()) + 5, 15));
+export function freeIntervals(cfg: PlannerSettings, todayTasks: Task[], events: CalEvent[], span?: [number, number]) {
+  const start = Math.max(span ? span[0] : toMin(cfg.dayStart), ceilTo(minOfDay(new Date()) + 5, 15));
   const busy: [number, number][] = [];
   const work = workBand(cfg);
   if (work) busy.push([work[0], work[1] + cfg.afterWork]);
   for (const b of layoutBlocks(todayTasks, visibleEvents(events, todayTasks).filter((e) => !e.transparent))) {
     busy.push([b.start - cfg.gap, b.end + cfg.gap]);
   }
-  return subtractBusy(start, toMin(cfg.dayEnd), busy);
+  return subtractBusy(start, span ? span[1] : toMin(cfg.dayEnd), busy);
 }
 
-export interface Candidate { task: Task; source: "today" | "milestone"; overdueDays: number; milestone?: Task; target?: string }
+/** 5.9: where `dur` minutes fit in the free time, inside `allowed` (null: anywhere), as [slot index, start] candidates. */
+function fitsIn(free: [number, number][], dur: number, allowed: [number, number][] | null): { slot: number; a: number; z: number }[] {
+  const out: { slot: number; a: number; z: number }[] = [];
+  free.forEach(([fa, fz], slot) => {
+    for (const [ra, rz] of allowed || [[fa, fz]]) {
+      const a = ceilTo(Math.max(fa, ra), 5), z = Math.min(fz, rz);
+      if (z - a >= dur) out.push({ slot, a, z });
+    }
+  });
+  return out.sort((x, y) => x.a - y.a);
+}
+
+
+
+/** window (5.9): it waits for another day because its time window had no room (a strict window). */
+export interface Candidate { task: Task; source: "today" | "milestone"; overdueDays: number; milestone?: Task; target?: string; window?: string }
 /** late (4.0): it only fitted in the hours where your blocks rarely get done. */
-export interface PlanItem extends Candidate { start: number; dur: number; committed?: boolean; star?: boolean; tiny?: string; late?: boolean }
+/** inWindow (5.9): the name of the time window it was planned in. */
+export interface PlanItem extends Candidate { start: number; dur: number; committed?: boolean; star?: boolean; tiny?: string; late?: boolean; inWindow?: string }
 /** weakAll (4.0): all of today's free time is in your weak hours, so nothing could be moved out of them. */
 export interface Plan { items: PlanItem[]; unplaced: Candidate[]; freeMin: number; weakAll?: boolean }
 
@@ -93,6 +110,8 @@ export interface PlanInput {
   resting?: Set<string>;       // projects set down in a weekly review: their steps aren't pulled into the plan
   contextOf?: (t: Task) => string;  // 5.2: what headspace a task needs (domain/contexts.ts)
   now?: Date;                  // for tests: which day it is (work day or day off)
+  windows?: TimeWindow[];      // 5.9: when kinds of tasks belong (domain/windows.ts)
+  projectOf?: (t: Task) => string;  // 5.9: a task's project name, for #Project in a window
 }
 
 /** 5.2: today's peak-energy window from the settings (work day or day off), minutes of the day, or null. */
@@ -168,15 +187,35 @@ export function buildPlan(input: PlanInput): Plan {
 
   // 5.2: one context at a time, and only so many contexts in a day.
   let waiting: Candidate[] = [];
+  const unplacedEarly: Candidate[] = [];
   const ctxOf = input.contextOf;
   if (ctxOf && cfg.batch !== false && energy === "full") ({ kept: cands, waiting } = batchByContext(cands, ctxOf, cfg.maxContexts ?? 4));
   const seam = ctxOf && cfg.batch !== false ? cfg.seam ?? 10 : 0;
   const peak = peakWindow(cfg, input.now || new Date());
   let last: { end: number; ctx: string } | null = null;
 
-  const free = freeIntervals(cfg, input.today, input.events);
-  const freeMin = free.reduce((s, [a, z]) => s + (z - a), 0);
-  const budget = Math.floor(freeMin * ((input.fill ?? cfg.fill) / 100));
+  // 5.9: time windows. Each candidate's window today; the day opens earlier or later for windows that need it.
+  const day = input.now || new Date();
+  const winOf = new Map<string, { name: string; range: [number, number]; strict: boolean }>();
+  for (const c of cands) {
+    const w = windowOf(c.task, input.windows, input.projectOf?.(c.task) || "");
+    const r = w ? rangeOn(w, cfg, day) : null;
+    if (w && r) winOf.set(c.task.id, { name: w.name, range: r, strict: !!w.strict });
+  }
+  const dayFrom = toMin(cfg.dayStart), dayTo = toMin(cfg.dayEnd);
+  const spans = [...winOf.values()].map((w) => w.range);
+  const span: [number, number] = [Math.min(dayFrom, ...spans.map((r) => r[0])), Math.max(dayTo, ...spans.map((r) => r[1]))];
+  // Strict ones whose window is already behind you today wait for another day.
+  const nowMin = minOfDay(new Date());
+  for (const c of [...cands]) {
+    const w = winOf.get(c.task.id);
+    if (w?.strict && w.range[1] <= nowMin) { cands = cands.filter((x) => x !== c); unplacedEarly.push({ ...c, window: w.name }); }
+  }
+
+  const free = freeIntervals(cfg, input.today, input.events, span);
+  const freeMin = freeIntervals(cfg, input.today, input.events).reduce((s, [a, z]) => s + (z - a), 0);
+  const budget = Math.floor(freeMin * ((input.fill ?? cfg.fill) / 100)) +
+    free.reduce((s, [a, z]) => s + Math.max(0, Math.min(z, dayFrom) - a) + Math.max(0, z - Math.max(a, dayTo)), 0);   // the opened-up time is for windows only
   const learned = cfg.learn ? input.learned : null;
   let weakFrom = cfg.learn && energy === "full" && input.weakFrom != null ? input.weakFrom : null;
   // With no free time before the weak hours there is nothing to choose between: say so once instead of marking every block.
@@ -184,7 +223,7 @@ export function buildPlan(input: PlanInput): Plan {
   if (weakAll) weakFrom = null;
   const capacity = cfg.learn && energy === "full" && input.capacityMin != null ? input.capacityMin : null;
   let used = 0, committedMin = 0;
-  const items: PlanItem[] = [], unplaced: Candidate[] = [...waiting];
+  const items: PlanItem[] = [], unplaced: Candidate[] = [...waiting, ...unplacedEarly];
   let committed = 0, deepCommitted = 0;
   for (const c of cands) {
     if (energy === "slammed" && items.length >= 1) { unplaced.push(c); continue; }
@@ -195,27 +234,60 @@ export function buildPlan(input: PlanInput): Plan {
     // Deep work goes into your peak hours (5.2), or else as close as possible to the hours you actually finish Deep work;
     // the rest takes the earliest slot.
     const pref = deep && peak ? peak[0] : deep && learned?.deepHour != null ? learned.deepHour : null;
-    let slot = -1, start = 0;
-    if (pref === null) {
-      // The earliest slot that starts before your weak hours, if there is one; otherwise the earliest slot.
-      if (weakFrom !== null) slot = free.findIndex(([a, z]) => a < weakFrom && z - a >= dur);
-      if (slot === -1) slot = free.findIndex(([a, z]) => z - a >= dur);
-      if (slot !== -1) start = free[slot][0];
-      // 5.2: a short seam when the context changes, so you land before the next thing starts.
-      const ctx = ctxOf ? ctxOf(c.task) : "";
-      if (slot !== -1 && last && seam > 0 && ctx !== last.ctx && start >= last.end && start < last.end + cfg.gap + seam) {
-        const later = ceilTo(last.end + cfg.gap + seam, 5);
-        if (later + dur <= free[slot][1]) start = later;
-      }
-    } else {
-      let bestDist = Infinity;
-      free.forEach(([a, z], i) => {
-        if (z - a < dur) return;
-        const s0 = Math.min(ceilTo(Math.min(Math.max(pref, a), z - dur), 5), z - dur);
-        const dist = Math.abs(s0 - pref);
-        if (dist < bestDist) { bestDist = dist; slot = i; start = s0; }
-      });
+    // 5.9: where it may go, in order of preference. Its own window first. Without one (or a soft one that's full): the
+    // normal day, keeping clear the windows of tasks still waiting their turn, then the normal day as it is.
+    const win = winOf.get(c.task.id);
+    // Tasks still waiting for a window: what each window needs left over, so others only take what it can spare.
+    const needs = new Map<string, { range: [number, number]; need: number }>();
+    for (const x of cands.slice(cands.indexOf(c) + 1)) {
+      const w = winOf.get(x.task.id);
+      if (!w) continue;
+      const k = w.range.join("-"), n = needs.get(k) || { range: w.range, need: 0 };
+      n.need += learnedMinutes(x.task, cfg, learned) + cfg.gap; needs.set(k, n);
     }
+    const spares = (s0: number) => [...needs.values()].every(({ range, need }) =>
+      free.reduce((sum, [fa, fz]) => {
+        const a = Math.max(fa, range[0]), z = Math.min(fz, range[1]);
+        if (z <= a) return sum;
+        const cut = Math.max(0, Math.min(z, s0 + dur + cfg.gap) - Math.max(a, s0 - cfg.gap));
+        return sum + (z - a) - cut;
+      }, 0) >= need);
+    const tries: { allowed: [number, number][]; inWindow?: string; spare?: boolean }[] = [];
+    if (win) tries.push({ allowed: [win.range], inWindow: win.name });
+    if (!win?.strict) {
+      if (needs.size) tries.push({ allowed: [[dayFrom, dayTo]], spare: true });
+      tries.push({ allowed: [[dayFrom, dayTo]] });
+    }
+    let slot = -1, start = 0, inWindow: string | undefined;
+    for (const tr of tries) {
+      let fits = fitsIn(free, dur, tr.allowed);
+      // Keeping room: also try just before or just after each waiting window, then keep the starts that spare it.
+      if (tr.spare) fits = fits.flatMap((f) => [f.a, ...[...needs.values()].flatMap(({ range }) => [ceilTo(range[1] + cfg.gap, 5), range[0] - cfg.gap - dur - ((range[0] - cfg.gap - dur) % 5)])]
+        .filter((a, i, all) => a >= f.a && a + dur <= f.z && all.indexOf(a) === i).map((a) => ({ ...f, a })))
+        .filter((f) => spares(f.a)).sort((x, y) => x.a - y.a);
+      if (!fits.length) continue;
+      inWindow = tr.inWindow;
+      if (pref === null || tr.inWindow) {
+        // The earliest slot that starts before your weak hours, if there is one; otherwise the earliest slot.
+        const f = (weakFrom !== null && !tr.inWindow && fits.find((x) => x.a < weakFrom!)) || fits[0];
+        slot = f.slot; start = f.a;
+        // 5.2: a short seam when the context changes, so you land before the next thing starts.
+        const ctx = ctxOf ? ctxOf(c.task) : "";
+        if (last && seam > 0 && ctx !== last.ctx && start >= last.end && start < last.end + cfg.gap + seam) {
+          const later = ceilTo(last.end + cfg.gap + seam, 5);
+          if (later + dur <= f.z) start = later;
+        }
+      } else {
+        let bestDist = Infinity;
+        for (const f of fits) {
+          const s0 = Math.min(ceilTo(Math.min(Math.max(pref, f.a), f.z - dur), 5), f.z - dur);
+          const dist = Math.abs(s0 - pref);
+          if (dist < bestDist) { bestDist = dist; slot = f.slot; start = s0; }
+        }
+      }
+      break;
+    }
+    if (slot === -1 && win?.strict) { unplaced.push({ ...c, window: win.name }); continue; }
     if (slot === -1) { unplaced.push(c); continue; }
     const [a, z] = free[slot];
     // The first few you place are your commitments (at most one Deep); the rest are bonus.
@@ -224,7 +296,7 @@ export function buildPlan(input: PlanInput): Plan {
     const fits = committed === 0 || ((capacity === null || committedMin + dur <= capacity) && !late);
     const commit = committed < cfg.commitCount && (!deep || deepCommitted === 0) && fits;
     if (commit) { committed++; committedMin += dur; if (deep) deepCommitted++; }
-    items.push({ ...c, start, dur, committed: commit, ...(tiny ? { tiny } : {}), ...(late ? { late } : {}) });
+    items.push({ ...c, start, dur, committed: commit, ...(tiny ? { tiny } : {}), ...(late ? { late } : {}), ...(inWindow ? { inWindow } : {}) });
     if (!last || start + dur >= last.end) last = { end: start + dur, ctx: ctxOf ? ctxOf(c.task) : "" };
     used += dur;
     const pieces: [number, number][] = [];

@@ -4,6 +4,14 @@
 export interface News { v: string; title: string; lines: string[] }
 
 export const NEWS: News[] = [
+  { v: "5.9.0", title: "Busy days spread themselves, and things happen at their time", lines: [
+    "A day over its limit now spreads itself: the extras move to days this week with room, and a note shows what moved, with an undo.",
+    "What has no room anywhere this week asks you, one line each: take it today, or next week (it names the day).",
+    "Plans do the same with what didn't fit: days with room this week, and the rest to you.",
+    "Time windows (Planner settings): reading in the morning, chores after work, the wind-down before bed. Drafted from your own tasks.",
+    "A window marked \"only here\" is never planned elsewhere; with no room left, the task waits for another day. Other tasks leave it room.",
+    "A repeat set at a time outside its window (reading at 7:30pm) gets a one-click change in Planner settings.",
+  ] },
   { v: "5.8.0", title: "Real minutes for your workouts", lines: [
     "Walks, hikes, runs and rows you record on your Garmin watch now answer their blocks too (with Arete 0.23), at their real length.",
     "Answered a block before the workout synced? Your answer stays, and the workout's real length replaces the one you gave.",
