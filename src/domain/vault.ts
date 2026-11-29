@@ -105,3 +105,72 @@ export function hubsFrom(folders: { folder: string; files: string[] }[], have: V
   }
   return out;
 }
+
+// ---------- 5.11: what to try, and quick capture ----------
+
+const TRY_HEADING = /^#{1,6}\s+(what to try|to try|try next)\s*$/i;
+const OPEN_BOX = /^(\s*[-*+]\s+)\[ \](\s+)(.+?)\s*$/;
+
+/** Unchecked checkbox items under a "What to try" heading, in the note's order. */
+export function triesIn(md: string): string[] {
+  const out: string[] = [];
+  let inside = false;
+  for (const l of md.split(/\r?\n/)) {
+    if (/^#{1,6}\s/.test(l)) { inside = TRY_HEADING.test(l.trim()); continue; }
+    if (!inside) continue;
+    const m = l.match(OPEN_BOX);
+    if (m && m[3].trim()) out.push(m[3].trim());
+  }
+  return out;
+}
+
+/** The note with that "What to try" item ticked (the first one with exactly this text), or null when it isn't there. */
+export function withTick(md: string, text: string): string | null {
+  const nl = md.includes("\r\n") ? "\r\n" : "\n";
+  const lines = md.split(/\r?\n/);
+  let inside = false;
+  for (let i = 0; i < lines.length; i++) {
+    if (/^#{1,6}\s/.test(lines[i])) { inside = TRY_HEADING.test(lines[i].trim()); continue; }
+    if (!inside) continue;
+    const m = lines[i].match(OPEN_BOX);
+    if (m && m[3].trim() === text.trim()) { lines[i] = `${m[1]}[x]${m[2]}${m[3]}`; return lines.join(nl); }
+  }
+  return null;
+}
+
+export interface TryItem { file: string; text: string }
+
+const URL_RE = /\bhttps?:\/\/[^\s<>)\]]+/;
+const VIDEO = /^https?:\/\/(www\.|m\.)?(youtube\.com\/(watch|shorts|live)|youtu\.be\/|vimeo\.com\/\d)/i;
+
+/** A file name Windows accepts: no \/:*?"<>|, no dots or spaces at the ends, not too long. */
+export function fileTitle(s: string, max = 70): string {
+  return s.replace(/[\\/:*?"<>|#^[\]]/g, " ").replace(/\s+/g, " ").trim().replace(/^[. ]+|[. ]+$/g, "").slice(0, max).trim();
+}
+
+/**
+ * A captured thought or link as an Inbox note: its file name (no folder, no .md) and its text. A link alone is named by
+ * its site and the time; a video link is also embedded, so it plays in the note.
+ */
+export function captureNote(text: string, now = new Date()): { name: string; body: string } | null {
+  const clean = text.replace(/\r/g, "").trim().slice(0, 20000);
+  if (!clean) return null;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const day = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`, hm = `${pad(now.getHours())}${pad(now.getMinutes())}`;
+  const first = clean.split("\n")[0].trim();
+  const url = clean.match(URL_RE)?.[0] || null;
+  let site = "";
+  try { if (url) site = new URL(url).hostname.replace(/^www\./, ""); } catch { /* not a link after all */ }
+  const linkOnly = !!url && first === url;
+  const name = (linkOnly ? fileTitle(`${VIDEO.test(url!) ? "Video" : "Link"} ${day} ${hm} ${site}`) : fileTitle(first)) || `Note ${day} ${hm}`;
+  const yaml = (s: string) => `"${s.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
+  const video = !!url && !!site && VIDEO.test(url);
+  const rest = clean.split("\n").slice(1).join("\n").trim();
+  const body = [
+    "---", "tags: [inbox]", `added: ${day}`, ...(url && site ? [`source: ${yaml(url)}`] : []), "---",
+    `# ${linkOnly ? name : first.slice(0, 200)}`, "",
+    ...(video ? [`![](${url})`, ""] : linkOnly ? [url!, ""] : []),   // a video plays in the note; any other link stays clickable
+    ...(rest ? [rest, ""] : []),
+  ];
+  return { name, body: body.join("\n") };
+}

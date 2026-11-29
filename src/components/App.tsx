@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { useVaultTries } from "../data/vault";
 import { useMirrorContexts } from "../data/mirror";
 import { watchUsage } from "../data/usage";
 import { ApiError } from "../lib/api";
@@ -77,6 +78,7 @@ function Shell() {
   useAppearance();
   useBlockNotifications();
   useDesktopBridge();
+  useVaultTries();   // 5.11
   useAreteBridge();
   useTrayDial();
   useDoneHotkey();

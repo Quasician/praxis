@@ -228,6 +228,7 @@ function refreshTrayMenu() {
     { label: "Now (always on top)", click: () => openMini() },
     { label: "Mark Now done", accelerator: NOW_DONE, click: nowDone },
     { label: "Capture clipboard to Inbox", accelerator: CAPTURE, click: () => { capture().catch(() => undefined); } },
+    { label: "Capture clipboard to notes", accelerator: CAPTURE_NOTE, click: () => { captureNote().catch(() => undefined); } },
     { label: "Show a test reminder", click: () => showNudge(testNudge(), true) },
     { label: "Close the block gate", click: () => guard?.closeGate() },
     { label: "Wallpaper…", click: () => trigger("wallpaper") },
@@ -352,6 +353,19 @@ const NOW_DONE = "CommandOrControl+Alt+D";
 const nowDone = () => win?.webContents.executeJavaScript('window.dispatchEvent(new Event("praxis:now-done"))').catch(() => undefined);
 /** Ctrl+Alt+Q anywhere (3.6): whatever text is on the clipboard becomes a task in your Todoist Inbox, without switching windows. */
 const CAPTURE = "CommandOrControl+Alt+Q";
+/** Ctrl+Alt+N anywhere (5.11): the clipboard (a video link, a thought) becomes a note in your Obsidian vault's Inbox, not a task. */
+const CAPTURE_NOTE = "CommandOrControl+Alt+N";
+async function captureNote() {
+  const text = String(await clipboard.readText() || "").trim();
+  const say = (title: string, body: string) => { if (Notification.isSupported()) new Notification({ title, body, silent: true }).show(); };
+  if (!text) return say("Nothing to capture", "Copy a link or some text first, then press Ctrl+Alt+N.");
+  try {
+    const r = await win?.webContents.executeJavaScript(`window.__praxisNote ? window.__praxisNote(${JSON.stringify(text.slice(0, 20000))}) : { ok: false, error: "Praxis is still starting." }`) as { ok: boolean; title?: string; error?: string } | undefined;
+    if (!r?.ok) return say("Couldn't save that note", r?.error || "Open Praxis and try again.");
+    say("Saved to your notes", `“${r.title}” is in your vault's Inbox.`);
+    log("note captured", (r.title || "").length);
+  } catch (e) { say("Couldn't save that note", (e as Error).message); }
+}
 async function capture() {
   const text = String(await clipboard.readText() || "").trim();
   const say = (title: string, body: string) => { if (Notification.isSupported()) new Notification({ title, body, silent: true }).show(); };
@@ -543,6 +557,7 @@ function registerQuickAdd() {
   if (!globalShortcut.register(QUICK_ADD, quickAdd)) log("couldn't register", QUICK_ADD, "(another app may be using it)");
   if (!globalShortcut.register(NOW_DONE, nowDone)) log("couldn't register", NOW_DONE, "(another app may be using it)");
   if (!globalShortcut.register(CAPTURE, () => { capture().catch(() => undefined); })) log("couldn't register", CAPTURE, "(another app may be using it)");
+  if (!globalShortcut.register(CAPTURE_NOTE, () => { captureNote().catch(() => undefined); })) log("couldn't register", CAPTURE_NOTE, "(another app may be using it)");
 }
 
 // ---------- open at login (on by default) ----------

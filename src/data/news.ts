@@ -4,6 +4,12 @@
 export interface News { v: string; title: string; lines: string[] }
 
 export const NEWS: News[] = [
+  { v: "5.11.0", title: "Your notes feed your practice", lines: [
+    "A hobby block's start card shows the next thing to try, from the \"What to try\" lists in that hobby's notes.",
+    "When the block ends, one tap ticks it off in the note. Your own list in the hobby's note comes first, then your newest notes.",
+    "Ctrl+Alt+N sends the clipboard (a video link, a thought) to your vault's Inbox as a note, not a task. A video link plays in the note.",
+    "Or type \"note: …\" in the command bar.",
+  ] },
   { v: "5.10.0", title: "Your notes in Obsidian", lines: [
     "Point Praxis at your Obsidian vault (Planner settings → Notes in Obsidian) and it finds your hobby notes.",
     "A block for a hobby opens its note when it starts, so where you left off is right there.",

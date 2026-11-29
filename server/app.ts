@@ -11,7 +11,7 @@ import { cachedCliStatus, cliStatus } from "./claudecode";
 import { mergeIncomingConfig } from "./configMerge";
 import { applyConfigPatch } from "../src/lib/configPatch";
 import { bridgePaths, readArete, writePraxis, type BridgePaths } from "./bridge";
-import { checkVault, findHubs, logSession } from "./vault";
+import { capture, checkVault, findHubs, logSession, tickTry, tries } from "./vault";
 import type { Session, VaultCfg } from "../src/domain/vault";
 
 export interface ServerOptions {
@@ -343,6 +343,30 @@ export function createPraxisServer(opts: ServerOptions) {
       if (bad) return sendJSON(res, 200, { ok: false, error: bad });
       try { return sendJSON(res, 200, { ok: true, hubs: findHubs(p, saved?.path === p ? saved.notes : []) }); }
       catch (e) { return sendJSON(res, 200, { ok: false, error: (e as Error).message }); }
+    }
+    // 5.11: what to try next, per hobby note; ticking one off; and a captured thought or link into the vault's Inbox.
+    if (route === "GET /api/vault/tries") {
+      const v = (store.readConfig() as { vault?: VaultCfg }).vault;
+      if (!v?.path || checkVault(v.path)) return sendJSON(res, 200, { tries: {} });
+      const out: Record<string, { file: string; text: string }[]> = {};
+      for (const n of v.notes || []) { try { const t = tries(v.path, n.note); if (t.length) out[n.note] = t; } catch { /* a note that's gone: nothing to try */ } }
+      return sendJSON(res, 200, { tries: out });
+    }
+    if (route === "POST /api/vault/tick" || route === "POST /api/vault/capture") {
+      const v = (store.readConfig() as { vault?: VaultCfg }).vault;
+      const bad = !v?.path ? "Set your Obsidian vault in Planner settings first (Notes in Obsidian)." : checkVault(v.path);
+      if (bad || !v) return sendJSON(res, 400, { error: bad });
+      let body: { file?: unknown; text?: unknown };
+      try { body = JSON.parse(await readBody(req, 50_000)); } catch { return sendJSON(res, 400, { error: "Invalid JSON" }); }
+      const text = typeof body.text === "string" ? body.text : "";
+      if (!text.trim()) return sendJSON(res, 400, { error: "Nothing to save." });
+      try {
+        if (route === "POST /api/vault/capture") return sendJSON(res, 200, { note: capture(v.path, text) });
+        const file = String(body.file || "");
+        // Only notes in a hobby's own folder.
+        if (!(v.notes || []).some((n) => n.note.split("/")[0] === file.split("/")[0])) return sendJSON(res, 400, { error: "Not one of your hobby notes." });
+        return sendJSON(res, 200, { ticked: tickTry(v.path, file, text) });
+      } catch (e) { return sendJSON(res, 400, { error: (e as Error).message }); }
     }
     if (route === "POST /api/vault/log") {
       const v = (store.readConfig() as { vault?: VaultCfg }).vault;

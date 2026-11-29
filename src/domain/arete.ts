@@ -43,6 +43,7 @@ export interface PraxisToday {
   version: number; app: "praxis"; appVersion: string; writtenAt: string; date: string;
   energy: "full" | "low" | "slammed" | null;
   blocks: PraxisBlock[];
+  vault?: string;               // 5.11: your Obsidian vault's folder
   tinyDone: string[];           // tasks whose tiny version you did today: Arete logs those as the minimum, not the full length
   wantSync: string | null;      // a block for one of Arete's habits ended with no workout to match yet: Arete syncs once per new value
 }
@@ -186,10 +187,11 @@ export function wantSync(blocks: BlockLike[], arete: AreteToday | null | undefin
 }
 
 /** What Praxis writes for Arete. */
-export function praxisToday(o: { appVersion: string; date: string; energy?: PraxisToday["energy"]; blocks: PraxisBlock[]; tinyDone?: string[]; wantSync: string | null }, now = new Date()): PraxisToday {
+export function praxisToday(o: { appVersion: string; date: string; energy?: PraxisToday["energy"]; blocks: PraxisBlock[]; tinyDone?: string[]; wantSync: string | null; vault?: string }, now = new Date()): PraxisToday {
   return {
     version: BRIDGE_VERSION, app: "praxis", appVersion: o.appVersion, writtenAt: now.toISOString(), date: o.date,
     energy: o.energy || null, blocks: o.blocks.slice(0, 60), tinyDone: [...new Set(o.tinyDone || [])].slice(0, 100), wantSync: o.wantSync,
+    ...(o.vault ? { vault: o.vault.slice(0, 500) } : {}),   // 5.11: your Obsidian vault, so Arete keeps book notes in the same place
   };
 }
 

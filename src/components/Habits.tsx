@@ -10,6 +10,7 @@ import { plannerCfg } from "../domain/planner";
 import { CONTEXTS, contextOf, firstLink, musicFor } from "../domain/contexts";
 import { resumeOf } from "../domain/resume";
 import { noteFor, obsidianLink } from "../domain/vault";
+import { captureToVault, nextTry } from "../data/vault";
 import { startCard } from "../domain/arete";
 import { areteNow } from "../data/arete";
 import { answerBlock } from "../data/actuals";
@@ -239,7 +240,7 @@ export function Celebration() {
   </>;
 }
 
-declare global { interface Window { __praxisToday?: () => Task[]; __praxisSchedule?: () => Slot[]; __praxisCapture?: (text: string) => Promise<{ ok: boolean; queued?: boolean; title?: string; error?: string }> } }
+declare global { interface Window { __praxisToday?: () => Task[]; __praxisSchedule?: () => Slot[]; __praxisCapture?: (text: string) => Promise<{ ok: boolean; queued?: boolean; title?: string; error?: string }>; __praxisNote?: (text: string) => Promise<{ ok: boolean; title?: string; error?: string }> } }
 
 // ---------- the desktop app's reminders ----------
 /** Lets the desktop app read today's timed blocks and act on its reminder buttons (Done, Start, +5 min). */
@@ -262,11 +263,13 @@ export function useDesktopBridge() {
         const ctx = contextOf(t, projects.get(t.project_id) || ""), link = firstLink(t) || vlink, music = musicFor(t, ctx, config);
         const host = link === vlink && vnote ? `your ${vnote.split("/").pop()!.replace(/\.md$/i, "")} note` : link ? new URL(link).hostname.replace(/^www\./, "") : "";
         const tiny = config?.tiny?.[t.id] || (host ? `Open ${host} and find where to start` : ""), note = resumeOf(config, t.id);
+        const tryItem = nextTry(t);   // 5.11: the next thing to try, from this hobby's notes
         const arete = startCard(t, areteNow(), now);   // 5.4: an Arete habit's block shows its session and minimum
         return [{
           id: t.id, title: plain(t.content), start, end: start + blockMinutes(t) * 60_000,
           ...(lockFor(t, plannerCfg(config)) ? { deep: true } : {}),
           ctx: CONTEXTS[ctx].name, ...(tiny ? { tiny } : {}), ...(note ? { note } : {}), ...(link ? { link } : {}), ...(music ? { music } : {}),
+          ...(tryItem ? { tryItem: plain(tryItem.text) } : {}),
           ...(arete ? { arete } : {}),
         }];
       });
@@ -286,6 +289,12 @@ export function useDesktopBridge() {
         reconcileSoon(1500);
         return { ok: true, queued: pendingCount() > before, title };
       } catch (e) { return { ok: false, error: (e as Error).message }; }
+    };
+    // 5.11: the notes hotkey sends the clipboard here; it becomes a note in your Obsidian vault's Inbox.
+    window.__praxisNote = async (text: string) => {
+      if (!queryClient.getQueryData<Config>(qk.config)?.vault?.path) return { ok: false, error: "Set your Obsidian vault first: Settings → Planner → Notes in Obsidian." };
+      try { const note = await captureToVault(String(text || "")); return { ok: true, title: note.replace(/^Inbox\//, "").replace(/\.md$/i, "") }; }
+      catch (e) { return { ok: false, error: (e as Error).message }; }
     };
     const find = (e: Event) => todayTasks().find((t) => t.id === (e as CustomEvent<string>).detail);
     // 5.1.1: a reminder's button names a task that today's list may not hold right now (it was just refreshed, or the

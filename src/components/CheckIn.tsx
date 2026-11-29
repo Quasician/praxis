@@ -13,7 +13,7 @@ import { toast } from "../state/ui";
 import { useNow } from "./useNow";
 import { updateConfigFresh } from "../data/actions";
 import { withResume } from "../domain/resume";
-import { logToVault } from "../data/vault";
+import { logToVault, nextTry, tickTry } from "../data/vault";
 
 const SHOW = 4;
 
@@ -36,6 +36,7 @@ export function CheckInCard({ more = 0 }: { more?: number }) {
   // After Done or Partly a row stays for one more question: how long it took (Done has already ticked it off).
   const asking = useAsking((s) => s.asking);
   const [busy, setBusy] = useState<string | null>(null);
+  const [tried, setTried] = useState<Record<string, string>>({});   // 5.11: "what to try" items answered in this card, by block
   const rows: EndedBlock[] = [...Object.values(asking).map((a) => a.b), ...ended.filter((b) => !asking[b.id])].sort((a, b) => a.end - b.end);
   if (!rows.length) return null;
   const shown = rows.slice(0, SHOW), hidden = rows.length - shown.length;
@@ -89,6 +90,22 @@ export function CheckInCard({ more = 0 }: { more?: number }) {
                     <button type="submit" className="ghost-btn ci-note-save" disabled={busy === b.id}>{a.o === "skipped" ? "Done" : "Save note"}</button>
                   </form>
                 )}
+                {/* 5.11: the thing your notes said to try: tick it off there if you did. */}
+                {a.o !== "skipped" && (() => {
+                  const item = nextTry(b.task);
+                  if (tried[b.id]) return <div className="ci-row ci-sub" data-try="answered">{tried[b.id]}</div>;
+                  if (!item) return null;
+                  return (
+                    <div className="ci-row ci-try">
+                      <span className="ci-sub">Tried “{plain(item.text).slice(0, 90)}”?</span>
+                      <button type="button" className="ghost-btn ci-try-yes" disabled={busy === b.id} onClick={() => run(b.id, async () => {
+                        const ok = await tickTry(item);
+                        setTried((x) => ({ ...x, [b.id]: ok ? "Ticked off in your notes." : "It had already changed in your notes." }));
+                      })}>Yes, tick it off</button>
+                      <button type="button" className="ghost-btn ci-try-no" disabled={busy === b.id} onClick={() => setTried((x) => ({ ...x, [b.id]: "Still on your list for next time." }))}>Not yet</button>
+                    </div>
+                  );
+                })()}
                 {a.o !== "skipped" && (
                   <div className="ci-row">
                     <span className="ci-sub">{a.o === "done" ? "Really took" : "Put in"}</span>

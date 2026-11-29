@@ -52,7 +52,7 @@ export function useAreteBridge() {
       id: b.id, title: b.title, start: new Date(b.start).toISOString(), end: new Date(b.end).toISOString(),
       ctx: b.task ? CONTEXTS[contextOf(b.task, names.get(b.task.project_id) || "")].name : "",
     }));
-    return praxisToday({ appVersion: VERSION, date: day, energy: rec?.energy || null, blocks: out, tinyDone: rec?.tinyDone, wantSync: want });
+    return praxisToday({ appVersion: VERSION, date: day, energy: rec?.energy || null, blocks: out, tinyDone: rec?.tinyDone, wantSync: want, vault: config.vault?.path });
   }, [bridge, config, blocks, projects, day, rec, want]);
   const sent = useRef("");
   useEffect(() => {
