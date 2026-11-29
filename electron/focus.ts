@@ -15,6 +15,7 @@ import { spawn, type ChildProcess } from "child_process";
 import { blockedBy, gates, lockCfg, lockedUntil, type LockFocus } from "../src/domain/focuslock";
 import type { Nudge, Slot } from "../src/domain/nudges";
 import { firstLink, musicLink } from "../src/domain/contexts";
+import { isObsidianLink } from "../src/domain/vault";
 import { cleanCard, type AreteCard } from "../src/domain/arete";
 import { helper, helperExe } from "./wallpaper";
 
@@ -78,7 +79,8 @@ export function createFocusGuard(deps: FocusDeps) {
     if (!gates(lc, !!planned.find((p) => p.id === n.taskId)?.committed)) return false;
     // 5.2: the card also brings the block's context, first step and note; the link and playlist open on Start. Both are
     // checked again here (https links only; Spotify links only for music), whatever the window sent.
-    const link = slot?.link ? firstLink({ content: "", description: slot.link }) : null;
+    // 5.10: or a note in your Obsidian vault (only obsidian://open links).
+    const link = slot?.link ? firstLink({ content: "", description: slot.link }) || (isObsidianLink(slot.link) ? slot.link : null) : null;
     const music = musicLink(slot?.music);
     const s = (v: unknown, n: number) => (typeof v === "string" && v.trim() ? v.trim().slice(0, n) : undefined);
     openGate({ key: n.key, taskId: n.taskId, title: n.title, start: slot?.start ?? n.at ?? Date.now(), end: slot?.end ?? Date.now() + 30 * 60_000, opened: Date.now(), deep: !!n.deep,
@@ -92,9 +94,12 @@ export function createFocusGuard(deps: FocusDeps) {
     closeGate();
     gate = job;
     const main = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
-    const host = (u?: string) => { try { return u ? new URL(u).hostname.replace(/^www\./, "") : undefined; } catch { return undefined; } };
+    const host = (u?: string) => {
+      if (u && isObsidianLink(u)) { const f = decodeURIComponent(u.split("&file=")[1] || "").split("/").pop()!.replace(/\.md$/i, ""); return `your ${f} note`; }
+      try { return u ? new URL(u).hostname.replace(/^www\./, "") : undefined; } catch { return undefined; }
+    };
     const payload = { key: job.key, taskId: job.taskId, title: job.title, start: job.start, end: job.end, deep: !!job.deep,
-      ctx: job.ctx, tiny: job.tiny, note: job.note, opens: host(job.link), music: !!job.music, arete: job.arete };
+      ctx: job.ctx, tiny: job.tiny, note: job.note, opens: host(job.link), ...(job.link && isObsidianLink(job.link) ? { notes: true } : {}), music: !!job.music, arete: job.arete };
     gateWins = screen.getAllDisplays().map((d) => {
       const w = card({ gate: JSON.stringify({ ...payload, main: d.id === main.id }) }, d.bounds, d.id === main.id);
       if (d.id === main.id) gateMain = w;

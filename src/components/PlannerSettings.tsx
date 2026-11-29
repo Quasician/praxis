@@ -9,6 +9,8 @@ import { SCALES, type ScaleName } from "../domain/rewards";
 import { previewScale } from "../lib/chime";
 import { CONTEXTS, CTX_KEYS, musicLink, parseWindow, type Ctx } from "../domain/contexts";
 import { WindowsSettings, windowProblem } from "./WindowsSettings";
+import { VaultSettings } from "./VaultSettings";
+import type { VaultCfg } from "../domain/vault";
 
 const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -23,6 +25,7 @@ export function PlannerBody() {
   const setRule = (i: number, k: "match" | "link", v: string) => setByActivity((rs) => rs.map((r, j) => (j === i ? { ...r, [k]: v } : r)));
   const close = useUi((s) => s.closeDialog);
   const [s, setS] = useState<Settings>(cfg);
+  const [vault, setVault] = useState<VaultCfg | null>(config?.vault || null);   // 5.10
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => setS((x) => ({ ...x, [k]: v }));
   const num = (v: string, lo: number, hi: number, d: number) => { const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, Math.round(n))) : d; };
 
@@ -47,7 +50,8 @@ export function PlannerBody() {
     const badRule = rules.find((r) => !r.match || !musicLink(r.link));
     if (badRule) { toast(badRule.match ? `“${badRule.match}” needs a Spotify playlist link.` : "Each activity playlist needs the words to look for in a task's name."); return; }
     const activityMusic = rules.map((r) => ({ match: r.match.slice(0, 80), link: musicLink(r.link)! })).slice(0, 20);
-    try { await updateConfig((c) => ({ ...c, planner: { ...(c.planner || {}), ...next }, contextMusic, activityMusic })); toast("Planner settings saved"); close("planner"); }
+    const vaultNext = vault ? { path: vault.path, notes: vault.notes.map((n) => ({ note: n.note, match: n.match.trim().slice(0, 200) })) } : undefined;
+    try { await updateConfig((c) => { const out = { ...c, planner: { ...(c.planner || {}), ...next }, contextMusic, activityMusic, ...(vaultNext ? { vault: vaultNext } : {}) }; if (!vaultNext) delete out.vault; return out; }); toast("Planner settings saved"); close("planner"); }
     catch (e) { toast(`Couldn't save: ${(e as Error).message}`); }
   };
 
@@ -104,6 +108,7 @@ export function PlannerBody() {
       </div>
 
       <WindowsSettings s={s} set={(w) => set("windows", w)} />
+      <VaultSettings vault={vault} set={setVault} />
 
       {/* 5.2 */}
       <h3 className="ps-h">Contexts</h3>

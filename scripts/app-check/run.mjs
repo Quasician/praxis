@@ -223,6 +223,15 @@ try {
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "time-windows.png") });
     await page.click("#ps-windows-use"); await tick(300);
     if ((await page.locator("#ps-window-rows .ps-window-row[data-id]").count()) !== drafted.length) throw new Error("using the drafts didn't make a row each");
+    // 5.10: Notes in Obsidian finds the hobby notes in a vault.
+    const vaultDir = fs.mkdtempSync(path.join(os.tmpdir(), "praxis-vault-"));
+    fs.mkdirSync(path.join(vaultDir, ".obsidian")); fs.mkdirSync(path.join(vaultDir, "Piano")); fs.mkdirSync(path.join(vaultDir, "Inbox"));
+    fs.writeFileSync(path.join(vaultDir, "Piano", "Piano.md"), "# Piano\n\n## Practice log\n");
+    fs.writeFileSync(path.join(vaultDir, "Inbox", "Inbox.md"), "# Inbox\n");
+    await page.fill("#ps-vault-path", vaultDir); await page.click("#ps-vault-find");
+    await page.waitForSelector('#ps-vault-notes [data-note="Piano/Piano.md"]');
+    if (await page.locator('#ps-vault-notes [data-note="Inbox/Inbox.md"]').count()) throw new Error("the inbox counted as a hobby note");
+    if (SHOTS) { await page.locator("#ps-vault").scrollIntoViewIfNeeded(); await page.screenshot({ path: path.join(SHOTS, "vault.png") }); }
     await page.click("#settings-close"); await tick(300);
     // The old dialogs open their section of the settings.
     await page.evaluate(() => window.dispatchEvent(new CustomEvent("praxis:wallpaper"))); await tick(500);

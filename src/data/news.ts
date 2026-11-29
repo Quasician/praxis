@@ -4,6 +4,11 @@
 export interface News { v: string; title: string; lines: string[] }
 
 export const NEWS: News[] = [
+  { v: "5.10.0", title: "Your notes in Obsidian", lines: [
+    "Point Praxis at your Obsidian vault (Planner settings → Notes in Obsidian) and it finds your hobby notes.",
+    "A block for a hobby opens its note when it starts, so where you left off is right there.",
+    "Each session you answer goes into that note's Practice log: the date, the real minutes, and where you left off.",
+  ] },
   { v: "5.9.0", title: "Busy days spread themselves, and things happen at their time", lines: [
     "A day over its limit now spreads itself: the extras move to days this week with room, and a note shows what moved, with an undo.",
     "What has no room anywhere this week asks you, one line each: take it today, or next week (it names the day).",
