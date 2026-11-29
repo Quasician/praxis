@@ -37,3 +37,22 @@ test("stale: a one-off pushed 3 times, or on the list 3 weeks; not repeating one
   const s = staleTasks(today, { slipped: { due: "2026-11-28", moves: 3 } }, { decided: "2026-11-25" });
   assert.deepEqual(s.map((x) => x.id).sort(), ["shoes", "slipped"]);
 });
+
+test("didn't fit: one-offs and weekly repeats move; daily repeats, p1s, deadlines today, bills and timed tasks stay", async (t) => {
+  at(t);
+  const { unfitToMove } = await import("../src/domain/load");
+  const tomorrow = ymd(new Date(2026, 10, 29));
+  const unfit = [
+    task("Switch out bath towel", 5, { due: { date: ymd(new Date()), is_recurring: true, string: "every week" } as Task["due"] }),
+    task("Pick this month's Headspace course", 15),
+    task("Meditation", 10, { due: { date: ymd(new Date()), is_recurring: true, string: "every day" } as Task["due"] }),
+    task("Stretch", 10, { due: { date: ymd(new Date()), is_recurring: true, string: "every weekday" } as Task["due"] }),
+    task("Urgent", 30, { priority: 4 }),
+    task("Form", 30, { deadline: { date: ymd(new Date()) } as Task["deadline"] }),
+    task("Pay water bill", 10),
+    task("Overdue errand", 20, { due: { date: "2026-11-25" } as Task["due"] }),
+    task("Timed later", 20, { due: { date: ymd(new Date()) + "T19:00:00" } as Task["due"] }),
+    task("Next step", 30, { due: { date: tomorrow } as Task["due"] }),
+  ];
+  assert.deepEqual(unfitToMove(unfit).map((x) => x.id), ["Switch out bath towel", "Pick this month's Headspace course", "Overdue errand"]);
+});

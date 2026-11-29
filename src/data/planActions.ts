@@ -9,13 +9,15 @@ import { buildPlan, plannerCfg, stillToPlan, type PlanItem } from "../domain/pla
 import { effectiveFill, learn, recordPlan } from "../domain/progress";
 import { bands, capacity, recordDays, weakHours } from "../domain/record";
 import { willpower } from "../lib/tasks";
-import { ymd } from "../lib/dates";
+import { addDays, startOfToday, ymd } from "../lib/dates";
+import { unfitToMove } from "../domain/load";
+import { spreadTasks } from "../domain/week";
 import { plain } from "../lib/text";
 import { updateConfig } from "./actions";
 import { triageItems } from "../domain/triage";
 import { fetchCompleted, queryClient, qk, refreshTodoist } from "./queries";
 
-import { reconcileSoon } from "./actions";
+import { bulkPlace, reconcileSoon } from "./actions";
 import { toast, useUi } from "../state/ui";
 import { fetchAll } from "../lib/api";
 import type { EventsResult } from "./queries";
@@ -137,17 +139,46 @@ export async function acceptPlan(opts: { committed?: boolean } = {}): Promise<Pl
       id: it.task.id, content: it.task.content, wp: willpower(it.task, cfg), project: it.task.project_id, committed: !!it.committed, ...(it.star ? { star: true } : {}), ...(it.tiny ? { tiny: it.tiny } : {}), min: it.dur, start: it.start,
     })), opts.committed),
   })).catch(() => undefined);
+  const unfit = useUi.getState().plan.unplaced.map((c) => c.task).filter((t) => !items.some((it) => it.task.id === t.id));
   const commands = items.map((it) => itemUpdate({ id: it.task.id, due: timedDue(it.task, new Date(), it.start), duration: { amount: it.dur, unit: "minute" } }));
+  let lead = "";
   try {
     const rejected = await sync(commands);
     discardPlan();
     toast(rejected.length
       ? `Planned ${commands.length - rejected.length} of ${commands.length}. Todoist rejected ${rejected.length}.`
       : `Planned ${commands.length} block${commands.length > 1 ? "s" : ""}. Your phone will remind you as each one starts.`);
+    if (!rejected.length) lead = `Planned ${commands.length} block${commands.length > 1 ? "s" : ""}. `;
   } catch (e) {
     toast(`Couldn't save the plan: ${(e as Error).message}`);
     return [];
   }
-  reconcileSoon(0);
+  const moved = await moveUnfit(unfit, lead).catch(() => 0);
+  if (!moved) reconcileSoon(0);
   return items;
+}
+
+/**
+ * 5.7: what was due today but didn't fit in the plan moves to the next day with room, instead of sitting on today with no
+ * time (and never showing on the timeline). Daily repeats, p1s, deadlines today and bills stay (domain/load.ts). Looks again
+ * first, so a task finished or moved elsewhere meanwhile is left alone. Off in the planner settings, or on a slammed day
+ * (the morning commit asks about the rest itself). Moving one counts as a slip, so a task that keeps not fitting reaches
+ * triage instead of bouncing along forever.
+ */
+async function moveUnfit(unfit: Task[], lead: string): Promise<number> {
+  const config = queryClient.getQueryData<Config>(qk.config) || {};
+  const cfg = plannerCfg(config);
+  const energy = config.history?.[ymd(new Date())]?.energy || "full";
+  if (cfg.moveUnfit === false || energy === "slammed") return 0;
+  let move = unfitToMove(unfit);
+  if (!move.length) return 0;
+  try {
+    const fresh = await fetchAll<Task>(`/tasks?ids=${encodeURIComponent(move.map((t) => t.id).join(","))}`);
+    move = stillToPlan(move.map((task) => ({ task })), fresh, new Date()).kept.map((x) => x.task);
+    move = unfitToMove(move);
+  } catch { return 0; }   // offline: leave them on today
+  if (!move.length) return 0;
+  const days = Array.from({ length: 7 }, (_, i) => addDays(startOfToday(), i + 1));
+  await bulkPlace(spreadTasks(cfg, move, days, await activeTasks(), inputs().events), "that didn't fit to days with room", lead);
+  return move.length;
 }
