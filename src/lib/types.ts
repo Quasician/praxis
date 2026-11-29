@@ -92,6 +92,7 @@ export interface PlannerSettings {
   peakWeekday?: string;        // "15:30-18:00": deep work goes here on work days ("" to leave it to what Praxis learns)
   peakWeekend?: string;        // "08:30-12:00": the same on days off
   phoneMirror?: boolean;       // 5.6: contexts as @ctx- labels and where-you-left-off notes as comments in Todoist (default on)
+  moveUnfit?: boolean;         // 5.7: when a plan is accepted, what was due today but didn't fit moves to a day with room (default on)
   dayLimit?: number;           // 5.6: minutes of tasks a day can hold before Praxis offers to spread the extras (0: off)
 }
 

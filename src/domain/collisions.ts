@@ -60,7 +60,7 @@ export function datesOf(t: Task, to: Date): string[] {
 }
 
 /** Repeating tasks whose date is part of their meaning: bills, rent, cards, taxes. Those never move. */
-const DATE_BOUND = /\b(pay|bill|rent|card|tax|taxes|invoice|loan|mortgage|renew)\b/i;
+export const DATE_BOUND = /\b(pay|bill|rent|card|tax|taxes|invoice|loan|mortgage|renew)\b/i;
 
 export interface Collision { day: string; tasks: { id: string; title: string; min: number }[]; move: { id: string; title: string; to: string; shift: number }[] }
 

@@ -8,6 +8,7 @@ import type { Task } from "../lib/types";
 import { completeTask } from "../data/actions";
 import { acceptPlan, discardPlan, proposePlan } from "../data/planActions";
 import { useCommitted, useData } from "../data/useData";
+import { unfitToMove } from "../domain/load";
 import { useUi } from "../state/ui";
 import { hourPx, minToY, pointerMin, startDrag } from "./drag";
 import { useHourHeight, useNow } from "./useNow";
@@ -186,12 +187,7 @@ export function PlanBanner() {
           <button id="plan-accept" className="primary" disabled={!plan.items.length} onClick={() => acceptPlan()}>Accept</button>
         </div>
       </div>
-      {plan.unplaced.length > 0 && (
-        <div className="plan-unplaced">Didn't fit today:{" "}
-          {plan.unplaced.slice(0, 6).map((c) => <span key={c.task.id}>{plain(c.task.content)}</span>)}
-          {plan.unplaced.length > 6 && <span>+{plan.unplaced.length - 6} more</span>}
-        </div>
-      )}
+      {plan.unplaced.length > 0 && <UnfitLine unfit={plan.unplaced.map((c) => c.task)} off={cfg.moveUnfit === false} />}
       {plan.fillWhy && <div className="plan-hint" id="plan-fill-why">Lighter or fuller than usual: {plan.fillWhy}.</div>}
       <div className="plan-hint">★ = what you commit to; bonus blocks are only if you have energy left. Drag blocks to adjust, or onto the list to leave one out.</div>
     </div>
@@ -199,3 +195,16 @@ export function PlanBanner() {
 }
 
 export const hasTime = (t: Task) => !!parseDue(t.due)?.hasTime;
+
+/** 5.7: what didn't fit, split into what moves to a day with room when you accept and what stays on today. */
+function UnfitLine({ unfit, off }: { unfit: import("../lib/types").Task[]; off: boolean }) {
+  const moving = off ? [] : unfitToMove(unfit);
+  const staying = unfit.filter((t) => !moving.includes(t));
+  const names = (ts: typeof unfit) => <>{ts.slice(0, 6).map((t) => <span key={t.id}>{plain(t.content)}</span>)}{ts.length > 6 && <span>+{ts.length - 6} more</span>}</>;
+  return (
+    <>
+      {moving.length > 0 && <div className="plan-unplaced" id="plan-unfit-moves" title="Each goes to the next day with room. A task that keeps not fitting ends up in triage.">Didn't fit, moves to a day with room when you accept: {names(moving)}</div>}
+      {staying.length > 0 && <div className="plan-unplaced" id="plan-unfit-stays">{off ? "Didn't fit today" : "Didn't fit, stays on today"}: {names(staying)}</div>}
+    </>
+  );
+}

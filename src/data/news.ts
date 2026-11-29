@@ -4,6 +4,11 @@
 export interface News { v: string; title: string; lines: string[] }
 
 export const NEWS: News[] = [
+  { v: "5.7.0", title: "Nothing left hanging on today", lines: [
+    "When you accept a plan, tasks due today that didn't fit move to the next day with room, so today's list matches your timeline.",
+    "Daily repeats, p1s, anything with a deadline today and bills stay on today. The plan shows which is which before you accept.",
+    "A task that keeps not fitting counts as a slip, so it ends up in triage instead of moving forever. Turn this off in Planner settings.",
+  ] },
   { v: "5.6.0", title: "A lighter, steadier week", lines: [
     "A day holds about five hours of tasks (see Planner settings). Past that, one card offers to spread the extras; repeats and deadlines stay.",
     "A one-off task that keeps getting moved gets one question: do it today, make it smaller, put it on Someday, or call it done.",

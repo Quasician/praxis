@@ -3,6 +3,7 @@
 import { blockMinutes } from "../lib/tasks";
 import { parseDue, startOfToday } from "../lib/dates";
 import type { Task } from "../lib/types";
+import { DATE_BOUND, rhythmOf } from "./collisions";
 
 /** Minutes of tasks on the day (today's and overdue ones, each at its block length). */
 export const dayLoad = (today: Task[]) => today.reduce((s, t) => s + blockMinutes(t), 0);
@@ -29,4 +30,28 @@ export function overload(today: Task[], limitMin: number, now = new Date()): { l
   let left = load;
   for (const t of movable) { if (left <= limitMin) break; move.push(t); left -= blockMinutes(t); }
   return move.length ? { load, limit: limitMin, move } : { load, limit: limitMin, move: [] };
+}
+
+/**
+ * 5.7 What didn't fit in today's plan and should move to another day instead of sitting on today with no time.
+ * Stays put: a daily repeat (tomorrow brings its own), a p1, anything due by a deadline today, and a bill or other
+ * date-bound task. Everything else moves, repeating tasks too (their rhythm carries on from the new date).
+ */
+export function unfitToMove(unfit: Task[]): Task[] {
+  const end = +startOfToday() + 864e5;
+  return unfit.filter((t) => {
+    const d = parseDue(t.due);
+    if (!d || +d.d >= end) return false;                                  // not due today (a milestone step, say)
+    if (d.hasTime && +d.d >= +startOfToday()) return false;               // it has a slot today
+    if (t.priority === 4) return false;
+    const dl = t.deadline?.date ? Date.parse(`${t.deadline.date}T00:00:00`) : NaN;
+    if (Number.isFinite(dl) && dl < end) return false;
+    if (DATE_BOUND.test(t.content)) return false;
+    if (t.due?.is_recurring) {
+      const r = rhythmOf(t.due.string || "", d.d);
+      if (r.kind === "days" && r.n === 1) return false;
+      if (r.kind === "weekdays" && r.days.length >= 5) return false;
+    }
+    return true;
+  });
 }
