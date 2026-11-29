@@ -13,6 +13,7 @@ import { toast } from "../state/ui";
 import { useNow } from "./useNow";
 import { updateConfigFresh } from "../data/actions";
 import { withResume } from "../domain/resume";
+import { logToVault } from "../data/vault";
 
 const SHOW = 4;
 
@@ -46,14 +47,19 @@ export function CheckInCard({ more = 0 }: { more?: number }) {
   const pick = (b: EndedBlock, o: Outcome) => run(b.id, async () => {
     // Saved straight away with the planned length, so walking off without answering the second question still counts.
     await answerBlock(b, o, o === "done" ? b.min : undefined, cfg);
+    logToVault(b, o);   // 5.10: into the hobby's note in Obsidian
     // 5.2: done clears its "where I left off" note; partly and didn't-happen ask for one.
     if (o === "done") await updateConfigFresh((c) => (c.resume?.[b.id] ? withResume(c, b.id, null) : c));
     setAsking((x) => ({ ...x, [b.id]: { b, o } }));
   });
-  const note = (b: EndedBlock, text: string) => run(b.id, () => { mirrorResume(b.id, text); return updateConfigFresh((c) => withResume(c, b.id, text)); });
+  const note = (b: EndedBlock, text: string) => run(b.id, () => {
+    mirrorResume(b.id, text);
+    const a = asking[b.id]; if (a) logToVault(b, a.o, undefined, text);
+    return updateConfigFresh((c) => withResume(c, b.id, text));
+  });
   const length = (b: EndedBlock, min: number | undefined) => run(b.id, async () => {
     const a = asking[b.id];
-    if (min != null && a) await answerBlock(b, a.o, min, cfg, false);
+    if (min != null && a) { await answerBlock(b, a.o, min, cfg, false); logToVault(b, a.o, min); }
     setAsking((x) => { const y = { ...x }; delete y[b.id]; return y; });
   });
 

@@ -9,6 +9,7 @@ import { blockOf, withGate, withUnlock } from "../domain/actuals";
 import { plannerCfg } from "../domain/planner";
 import { CONTEXTS, contextOf, firstLink, musicFor } from "../domain/contexts";
 import { resumeOf } from "../domain/resume";
+import { noteFor, obsidianLink } from "../domain/vault";
 import { startCard } from "../domain/arete";
 import { areteNow } from "../data/arete";
 import { answerBlock } from "../data/actuals";
@@ -255,8 +256,11 @@ export function useDesktopBridge() {
         if (!d?.hasTime || !sameDay(d.d, now)) return [];
         const start = d.d.getTime();
         // 5.2: what the start card shows and opens.
-        const ctx = contextOf(t, projects.get(t.project_id) || ""), link = firstLink(t), music = musicFor(t, ctx, config);
-        const host = link ? new URL(link).hostname.replace(/^www\./, "") : "";
+        // 5.10: no link in the task? A hobby block opens its note in your Obsidian vault.
+        const vnote = noteFor(t, config?.vault, projects.get(t.project_id) || "");
+        const vlink = vnote && config?.vault ? obsidianLink(config.vault, vnote) : null;
+        const ctx = contextOf(t, projects.get(t.project_id) || ""), link = firstLink(t) || vlink, music = musicFor(t, ctx, config);
+        const host = link === vlink && vnote ? `your ${vnote.split("/").pop()!.replace(/\.md$/i, "")} note` : link ? new URL(link).hostname.replace(/^www\./, "") : "";
         const tiny = config?.tiny?.[t.id] || (host ? `Open ${host} and find where to start` : ""), note = resumeOf(config, t.id);
         const arete = startCard(t, areteNow(), now);   // 5.4: an Arete habit's block shows its session and minimum
         return [{

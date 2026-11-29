@@ -147,6 +147,7 @@ export interface Config {
   contextMusic?: Partial<Record<import("../domain/contexts").Ctx, string>>;   // 5.2: a playlist that starts with each context
   activityMusic?: { match: string; link: string }[];                          // 5.2.1: a playlist for an activity (wins over its context)
   resume?: Record<string, { text: string; at: string }>;                      // 5.2: where you left off, by task
+  vault?: import("../domain/vault").VaultCfg;                                 // 5.10: your Obsidian vault and its hobby notes
   staleDecided?: Record<string, string>;                                        // 5.6: stale tasks you decided about, and when
   usage?: Record<string, string[]>;                                             // 5.6: days each feature was used (last 60), for pruning
   areasSeen?: string[];                     // 5.1.5: projects already considered for an area (new ones join one by name)

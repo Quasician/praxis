@@ -11,6 +11,8 @@ import { cachedCliStatus, cliStatus } from "./claudecode";
 import { mergeIncomingConfig } from "./configMerge";
 import { applyConfigPatch } from "../src/lib/configPatch";
 import { bridgePaths, readArete, writePraxis, type BridgePaths } from "./bridge";
+import { checkVault, findHubs, logSession } from "./vault";
+import type { Session, VaultCfg } from "../src/domain/vault";
 
 export interface ServerOptions {
   dataDir: string;
@@ -330,6 +332,31 @@ export function createPraxisServer(opts: ServerOptions) {
       if (!body || typeof body !== "object" || Array.isArray(body) || (body as { app?: unknown }).app !== "praxis") return sendJSON(res, 400, { error: "Not Praxis's bridge file" });
       try { return sendJSON(res, 200, { written: writePraxis(bridge, body as Record<string, unknown>) }); }
       catch (e) { return sendJSON(res, 500, { error: (e as Error).message }); }
+    }
+
+    // 5.10: your Obsidian vault. GET finds the hobby notes (in the vault you're typing in Settings, or the saved one);
+    // POST puts an answered session in a note's Practice log. Only the saved vault is ever written to.
+    if (route === "GET /api/vault/hubs") {
+      const saved = (store.readConfig() as { vault?: VaultCfg }).vault;
+      const p = String(url.searchParams.get("path") || saved?.path || "").trim().slice(0, 500);
+      const bad = checkVault(p);
+      if (bad) return sendJSON(res, 200, { ok: false, error: bad });
+      try { return sendJSON(res, 200, { ok: true, hubs: findHubs(p, saved?.path === p ? saved.notes : []) }); }
+      catch (e) { return sendJSON(res, 200, { ok: false, error: (e as Error).message }); }
+    }
+    if (route === "POST /api/vault/log") {
+      const v = (store.readConfig() as { vault?: VaultCfg }).vault;
+      if (!v?.path || checkVault(v.path)) return sendJSON(res, 200, { written: false });
+      let body: { note?: unknown; session?: Partial<Session> };
+      try { body = JSON.parse(await readBody(req, 20_000)); } catch { return sendJSON(res, 400, { error: "Invalid JSON" }); }
+      const s = body.session || {}, note = String(body.note || "");
+      if (!v.notes?.some((n) => n.note === note)) return sendJSON(res, 400, { error: "Not one of your hobby notes." });
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(s.date)) || typeof s.title !== "string" || (s.outcome !== "done" && s.outcome !== "partly")) return sendJSON(res, 400, { error: "Not a session." });
+      const minutes = Number(s.minutes);
+      try {
+        return sendJSON(res, 200, { written: logSession(v.path, note, { date: String(s.date), title: s.title.slice(0, 200), outcome: s.outcome,
+          minutes: Number.isFinite(minutes) && minutes > 0 && minutes < 1440 ? Math.round(minutes) : null, ...(typeof s.note === "string" && s.note.trim() ? { note: s.note.slice(0, 300) } : {}) }) });
+      } catch (e) { return sendJSON(res, 400, { error: (e as Error).message }); }
     }
 
     if (route === "GET /api/config") return sendJSON(res, 200, store.readConfig());

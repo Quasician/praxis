@@ -27,7 +27,7 @@ function useClock(ms = 1000) {
   return now;
 }
 
-interface GateJob { key: string; taskId: string; title: string; start: number; end: number; main?: boolean; deep?: boolean; ctx?: string; tiny?: string; note?: string; opens?: string; music?: boolean; arete?: AreteCard }
+interface GateJob { key: string; taskId: string; title: string; start: number; end: number; main?: boolean; deep?: boolean; ctx?: string; tiny?: string; note?: string; opens?: string; notes?: boolean; music?: boolean; arete?: AreteCard }
 
 export function GateCard() {
   useDoc();
@@ -38,7 +38,7 @@ export function GateCard() {
   const [sent, setSent] = useState(false);
   const [err, setErr] = useState("");
   // 5.1.8: "Needs the browser": start this deep block without the lock. 5.2: ticked already when the block opens a link.
-  const [free, setFree] = useState(!!g.opens);
+  const [free, setFree] = useState(!!g.opens && !g.notes);   // 5.10: a note in Obsidian doesn't need the browser
   const [open, setOpen] = useState(true);    // 5.2: open the block's link and playlist on Start
   const send = (action: string, body: Record<string, unknown> = {}) => {
     setSent(true);
