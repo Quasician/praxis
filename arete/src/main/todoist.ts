@@ -15,6 +15,24 @@ export class TodoistError extends Error {
   }
 }
 
+export interface BookTaskFields {
+  content: string
+  description: string
+  labels: string[]
+  due: string | null
+  deadline: string | null
+}
+
+function bookBody(f: Partial<BookTaskFields>): Record<string, unknown> {
+  return {
+    ...(f.content !== undefined ? { content: f.content } : {}),
+    ...(f.description !== undefined ? { description: f.description } : {}),
+    ...(f.labels !== undefined ? { labels: f.labels } : {}),
+    ...(f.due !== undefined ? (f.due ? { due_date: f.due } : { due_string: 'no date' }) : {}),
+    ...(f.deadline !== undefined ? { deadline_date: f.deadline } : {})
+  }
+}
+
 export interface TodoistTask {
   id: string
   content: string
@@ -112,6 +130,22 @@ export class Todoist {
     return this.all<T & { checked?: boolean; is_deleted?: boolean }>(`/tasks/filter?query=${encodeURIComponent(`search: ${words}`)}`).then((ts) =>
       ts.filter((t) => !t.checked && !t.is_deleted)
     )
+  }
+
+  /** 0.25: makes a project (for the reading plan, when there's none yet) and returns its id. */
+  async createProject(name: string): Promise<string> {
+    const p = await this.request<{ id: string }>('POST', '/projects', { name })
+    return p.id
+  }
+
+  /** 0.25: a book task in the plan, with its date (when its round starts) and deadline (when to finish it). */
+  async createBookTask(projectId: string, f: BookTaskFields): Promise<{ id: string }> {
+    return this.request<{ id: string }>('POST', '/tasks', { project_id: projectId, ...bookBody(f) })
+  }
+
+  /** 0.25: changes a book task; a null date or deadline clears it. */
+  async updateBookTask(id: string, f: Partial<BookTaskFields>): Promise<void> {
+    await this.request('POST', `/tasks/${encodeURIComponent(id)}`, bookBody(f))
   }
 
   /** 0.24: sets a task's labels (the whole list). */

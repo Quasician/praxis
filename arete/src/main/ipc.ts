@@ -30,7 +30,8 @@ import type {
 } from '../shared/types.ts'
 import { MEAL_SLOTS, TYPED_SECRETS, type MealSlot } from '../shared/types.ts'
 import { Todoist } from './todoist.ts'
-import { parseBook, readingPlan, readingSessionTask, READING_PROJECT, type BookTask, type ReadingView } from '../shared/reading.ts'
+import { parseBook, readingPlan, readingSessionTask, READING_PROJECT, type Book, type BookTask, type ReadingView } from '../shared/reading.ts'
+import { findDuplicate, planChanges, PlanEditError, type EditOptions, type PlanEdit, type TaskChange } from '../shared/readingEdit.ts'
 import { feedbackLine, parseFeedback, parseMenu, reasonLine, REASONS, VERDICTS, type PlannedMeal, type Reason, type Verdict } from '../shared/menu.ts'
 
 let menuCache: { at: number; meals: PlannedMeal[] } | null = null
@@ -216,6 +217,60 @@ export function registerIpc(repo: Repo, settings: Settings, getWindow: () => Bro
     }
     readingCache = { at: Date.now(), view, open: new Set(open.map((t) => t.id)), session: s ? { id: s.id, labels: s.labels ?? [] } : null }
     return view
+  })
+  // 0.25: adding books and changing the plan. Each edit reads the plan fresh from Todoist, works out what changes, and
+  // sends only that (a new book, the descriptions whose round numbers or pairings moved, the dates that moved).
+  handle('editReading', async (edit: PlanEdit, opts?: EditOptions): Promise<{ changed: number; summary: string }> => {
+    const token = settings.getSecret('todoist')
+    if (!token) throw new Error('Add a Todoist token in Settings first.')
+    const td = new Todoist(token)
+    let pid = await td.projectId(READING_PROJECT)
+    if (!pid) {
+      if (edit.op !== 'add') throw new Error(`There's no “${READING_PROJECT}” project in Todoist.`)
+      pid = await td.createProject(READING_PROJECT)
+      log('reading', 'made the reading project')
+    }
+    const open = await td.projectTasks<BookTask>(pid)
+    const local = (iso: string) => toLocalDate(new Date(iso))
+    const finished: Book[] = (await td.completedInProject<BookTask>(pid, new Date(Date.now() - 400 * 86_400_000)))
+      .filter((t) => t.completed_at)
+      .map((t) => parseBook(t, local))
+    if (edit.op === 'add' && !edit.allowDuplicate) {
+      const dup = findDuplicate(edit.book.title, [...open.map((t) => parseBook(t)), ...finished])
+      if (dup) throw new Error(`DUPLICATE: “${dup.title}” is already in your reading list.`)
+    }
+    let result: { changes: TaskChange[]; summary: string }
+    try {
+      result = planChanges(open, finished, edit, toLocalDate(new Date()), opts)
+    } catch (err) {
+      if (err instanceof PlanEditError) throw new Error(err.message)
+      throw err
+    }
+    const { changes, summary } = result
+    const projectId = pid
+    let done = 0
+    // A few at a time: a new round at the end rewrites every open book's "of 25".
+    const queue = [...changes]
+    const worker = async () => {
+      for (let c = queue.shift(); c; c = queue.shift()) {
+        if (c.kind === 'create') await td.createBookTask(projectId, c.fields)
+        else if (c.kind === 'update') await td.updateBookTask(c.id, c.fields)
+        else await td.deleteTask(c.id)
+        done++
+      }
+    }
+    try {
+      await Promise.all(Array.from({ length: Math.min(4, changes.length) }, worker))
+    } catch (err) {
+      readingCache = null
+      log('reading', 'edit stopped part way', edit.op, `${done} of ${changes.length}`)
+      const why = err instanceof Error ? err.message : String(err)
+      throw new Error(`Todoist stopped after ${done} of ${changes.length} changes (${why}). Refresh, then use “Tidy the plan” to finish the round numbers, pairings and dates.`)
+    } finally {
+      readingCache = null
+    }
+    log('reading', 'plan edited', edit.op, `${changes.length} changes`)
+    return { changed: changes.length, summary }
   })
   // Finishing a book is ticking its task.
   handle('finishBook', async (taskId: string) => {

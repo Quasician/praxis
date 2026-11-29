@@ -365,6 +365,11 @@ export interface AreteApi {
   readingPlan(fresh?: boolean): Promise<import('./reading.ts').ReadingView>
   /** 0.24: ticks a book's task in Todoist. */
   finishBook(taskId: string): Promise<void>
+  /**
+   * 0.25: adds a book or changes the plan (move, remove, reorder rounds, move dates) in Todoist. An add whose title is
+   * already in the list fails with a message starting "DUPLICATE:" unless allowDuplicate is set.
+   */
+  editReading(edit: import('./readingEdit.ts').PlanEdit, opts?: import('./readingEdit.ts').EditOptions): Promise<{ changed: number; summary: string }>
   /** 0.24: labels the recurring reading task @habit, so Arete tracks the sessions as a habit. */
   trackReading(taskId: string): Promise<PublicSettings>
 

@@ -1704,3 +1704,112 @@ select.goal-select {
   margin: 0;
   padding-left: 18px;
 }
+
+/* 0.25 Editing the reading plan */
+.reading-search {
+  width: 100%;
+  margin: 0 0 10px;
+}
+.reading-done-line {
+  margin: -2px 0 8px;
+}
+.round-main {
+  flex: 1;
+  min-width: 0;
+}
+.round-head {
+  display: block;
+  width: 100%;
+  background: none;
+  border: 0;
+  padding: 2px 6px;
+  margin: -2px -6px;
+  border-radius: 6px;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.round-head:hover:not(:disabled),
+.round.open .round-head {
+  background: var(--hover);
+}
+.round-head:disabled {
+  cursor: default;
+}
+.round.open {
+  opacity: 1;
+}
+.round-tools {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 4px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--kind-read) 30%, transparent);
+}
+.round-books {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.round-books li {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+.round-books .link {
+  margin-left: auto;
+}
+.inline-label {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+.search-results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.search-results li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 8px 0;
+  border-top: 1px solid var(--border, rgba(127, 127, 127, 0.18));
+}
+.search-results li:first-child {
+  border-top: none;
+}
+.search-empty {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.dup-warning {
+  padding: 8px 12px;
+  border-radius: 8px;
+  border-left: 3px solid var(--accent);
+  background: var(--accent-soft);
+  font-size: 0.9rem;
+}
+.dup-warning.strong {
+  border-left-width: 5px;
+}
+.reading-nudge {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--kind-read) 12%, transparent);
+}
+.reading-nudge p {
+  margin: 0;
+}
+.reading-tidy {
+  margin-top: 12px;
+}

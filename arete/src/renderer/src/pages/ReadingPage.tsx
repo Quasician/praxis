@@ -1,10 +1,12 @@
 // 0.24 Reading: the reading habit (sessions, from the recurring reading task) and the reading plan (one Todoist task per
 // book in the Reading List project: rounds of a novel and a nonfiction book, each with a finish-by date).
-import { useMemo, useState } from 'react'
+// 0.25: books can be added, changed, moved and removed here, rounds reordered and their dates moved, and the plan searched.
+import { useMemo, useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { addDays, toLocalDate, weekStartOf } from '@shared/logic'
+import { addDays, daysBetween, toLocalDate, weekStartOf } from '@shared/logic'
 import { habitStatus } from '@shared/habits'
-import { daysLeft, type Book, type ReadingView, type Round } from '@shared/reading'
+import { daysLeft, type Book, type BookType, type ReadingPlan, type ReadingView, type Round } from '@shared/reading'
+import { allBooks, findDuplicate, normalTitle, placeDates, searchBooks, type BookPlace, type EditOptions, type PlanEdit } from '@shared/readingEdit'
 import { api, errorText, keys, useInvalidate, useSettings } from '../api'
 import { useUi } from '../store'
 import { monthDay, weekday } from '../format'
@@ -22,6 +24,8 @@ export function ReadingPage() {
   const view = useQuery({ queryKey: KEY, queryFn: () => api.readingPlan(), staleTime: 5 * 60_000 })
   const activities = useQuery({ queryKey: keys.activities(ALL, today), queryFn: () => api.listActivities(ALL, today) })
   const [refreshing, setRefreshing] = useState(false)
+  const [editing, setEditing] = useState<Editing | null>(null)
+  const [lastChange, setLastChange] = useState<string | null>(null)
   const invalidate = useInvalidate()
 
   async function refresh() {
@@ -51,6 +55,11 @@ export function ReadingPage() {
           </p>
         </div>
         <div className="row">
+          {view.data?.connected && (
+            <button className="button" onClick={() => setEditing({})}>
+              Add a book
+            </button>
+          )}
           <button className="button ghost" onClick={refresh} disabled={refreshing}>
             {refreshing ? 'Refreshing…' : 'Refresh from Todoist'}
           </button>
@@ -76,13 +85,46 @@ export function ReadingPage() {
           ) : (
             <TrackCard view={view.data} pausedName={habit && !habit.active ? habit.name : null} />
           )}
-          {view.data?.plan && <NowReading view={view.data} today={today} />}
+          {view.data?.plan && <NowReading view={view.data} today={today} onEdit={setEditing} onChanged={setLastChange} />}
         </div>
-        <div className="col">{view.data && <PlanCard view={view.data} today={today} />}</div>
+        <div className="col">
+          {view.data && <PlanCard view={view.data} today={today} onEdit={setEditing} lastChange={lastChange} onChanged={setLastChange} />}
+        </div>
       </div>
+      {editing && view.data && (
+        <BookEditor
+          view={view.data}
+          today={today}
+          editing={editing}
+          onClose={() => setEditing(null)}
+          onDone={(summary) => {
+            setLastChange(summary)
+            setEditing(null)
+          }}
+        />
+      )}
     </div>
   )
 }
+
+/** What the book form opens on: a book to change, or a new one (maybe with a place or title in mind). */
+interface Editing {
+  book?: Book
+  place?: BookPlace
+  title?: string
+}
+
+/** Sends an edit to Todoist, then reads the plan again. Returns the line to show, e.g. "Added “Jade City” · 3 changes". */
+async function sendEdit(edit: PlanEdit, opts?: EditOptions): Promise<string> {
+  const r = await api.editReading(edit, opts)
+  await api.readingPlan(true)
+  return r.changed ? `${r.summary} · ${r.changed} change${r.changed === 1 ? '' : 's'} in Todoist` : `${r.summary} · nothing to change`
+}
+
+/** The round you're reading now (and any with a finished book): rounds can't move into or be put in before it. */
+const lockedUpTo = (plan: ReadingPlan) => Math.max(0, plan.current?.n ?? 0, ...plan.rounds.filter((r) => r.books.some((b) => b.finished)).map((r) => r.n))
+const roundLabel = (r: Round) => `Round ${r.n}: ${r.books.map((b) => b.title).join(' + ')}`
+const KIND_NAMES: Record<BookType, string> = { fiction: 'Novel', nonfiction: 'Nonfiction', other: 'Book' }
 
 /** No reading habit yet: offer to make the recurring reading task one. */
 function TrackCard({ view, pausedName }: { view: ReadingView | undefined; pausedName: string | null }) {
@@ -128,19 +170,47 @@ function TrackCard({ view, pausedName }: { view: ReadingView | undefined; paused
 }
 
 /** The current round, and anything you're reading off the plan. */
-function NowReading({ view, today }: { view: ReadingView; today: string }) {
+function NowReading({ view, today, onEdit, onChanged }: { view: ReadingView; today: string; onEdit: (e: Editing) => void; onChanged: (s: string) => void }) {
   const plan = view.plan!
   const cur = plan.current
+  const invalidate = useInvalidate()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  // Finished the round before early: the next one is still set to start later.
+  const early = cur && cur.start && cur.start > today && plan.rounds[0]?.n !== cur.n && !cur.books.some((b) => b.finished) ? cur : null
+  async function startToday() {
+    if (!early) return
+    setBusy(true)
+    setError(null)
+    try {
+      onChanged(await sendEdit({ op: 'startRound', n: early.n, date: today }))
+      invalidate('reading')
+    } catch (err) {
+      setError(errorText(err))
+    } finally {
+      setBusy(false)
+    }
+  }
   return (
     <section className="card">
       <h2>Now reading{cur ? ` · Round ${cur.n}${plan.total ? ` of ${plan.total}` : ''}` : ''}</h2>
       {!cur && !plan.offPlan.length && <p className="subtle">{plan.booksInPlan ? 'Every book in the plan is finished.' : `Nothing open in ${view.project}.`}</p>}
-      {cur && cur.books.filter((b) => !b.finished).map((b) => <BookRow key={b.id} book={b} today={today} />)}
+      {early && (
+        <div className="reading-nudge">
+          <p>
+            Round {early.n} is set to start {weekday(early.start!)} {shortDate(early.start!, today)}. You've finished the round before:
+            start it today and move the rest of the plan up {daysBetween(today, early.start!)} days?
+          </p>
+          <button className="button small" disabled={busy} onClick={startToday}>{busy ? 'Moving…' : 'Start it today'}</button>
+          {error && <p className="error small">{error}</p>}
+        </div>
+      )}
+      {cur && cur.books.filter((b) => !b.finished).map((b) => <BookRow key={b.id} book={b} today={today} onEdit={() => onEdit({ book: b })} />)}
       {cur && cur.books.filter((b) => b.finished).map((b) => <p key={b.id} className="subtle small">✓ {b.title}, finished {monthDay(b.finished!)}</p>)}
       {plan.offPlan.length > 0 && (
         <>
           <h3 className="reading-sub">Also reading</h3>
-          {plan.offPlan.map((b) => <BookRow key={b.id} book={b} today={today} />)}
+          {plan.offPlan.map((b) => <BookRow key={b.id} book={b} today={today} onEdit={() => onEdit({ book: b })} />)}
         </>
       )}
       {plan.current && (() => {
@@ -151,7 +221,7 @@ function NowReading({ view, today }: { view: ReadingView; today: string }) {
   )
 }
 
-function BookRow({ book: b, today }: { book: Book; today: string }) {
+function BookRow({ book: b, today, onEdit }: { book: Book; today: string; onEdit: () => void }) {
   const invalidate = useInvalidate()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -170,7 +240,7 @@ function BookRow({ book: b, today }: { book: Book; today: string }) {
   }
   return (
     <div className={`book-row${left !== null && left < 0 ? ' late' : ''}`}>
-      <span className={`book-type ${b.type}`}>{b.type === 'fiction' ? 'Novel' : b.type === 'nonfiction' ? 'Nonfiction' : 'Book'}</span>
+      <span className={`book-type ${b.type}`}>{KIND_NAMES[b.type]}</span>
       <div className="book-main">
         <strong>{b.title}</strong>
         {b.note && <span className="subtle small"> · {b.note}</span>}
@@ -182,22 +252,61 @@ function BookRow({ book: b, today }: { book: Book; today: string }) {
         </div>
         {error && <p className="error small">{error}</p>}
       </div>
+      <button className="link" onClick={onEdit}>Edit</button>
       <button className="button ghost small" disabled={busy} onClick={finish}>{busy ? '…' : 'Finished'}</button>
     </div>
   )
 }
 
-/** All the rounds, and what's been finished. */
-function PlanCard({ view, today }: { view: ReadingView; today: string }) {
+/** All the rounds, and what's been finished; search, and the round tools. */
+function PlanCard({
+  view,
+  today,
+  onEdit,
+  lastChange,
+  onChanged
+}: {
+  view: ReadingView
+  today: string
+  onEdit: (e: Editing) => void
+  lastChange: string | null
+  onChanged: (s: string) => void
+}) {
   const [all, setAll] = useState(false)
+  const [query, setQuery] = useState('')
+  const [openRound, setOpenRound] = useState<number | null>(null)
+  const [tidying, setTidying] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const invalidate = useInvalidate()
+  const plan = view.plan
+  const results = useMemo(() => (plan && query.trim() ? searchBooks(plan, query) : []), [plan, query])
   if (!view.connected) return null
   if (!view.found)
-    return <section className="card"><h2>The plan</h2><p className="subtle">No Todoist project called “{view.project}”. Put one task per book there and it shows up here.</p></section>
-  const plan = view.plan!
-  if (!plan.rounds.length) return null
+    return (
+      <section className="card">
+        <h2>The plan</h2>
+        <p className="subtle">No Todoist project called “{view.project}” yet. Add a book and Arete makes it, one task per book.</p>
+        <button className="button" onClick={() => onEdit({})}>Add a book</button>
+      </section>
+    )
+  if (!plan) return null
   const shown: Round[] = all ? plan.rounds : plan.rounds.filter((r) => r.state !== 'done').slice(0, 6)
   const pct = plan.booksInPlan ? Math.round((plan.booksDone / plan.booksInPlan) * 100) : 0
   const recent = plan.finished.filter((b) => b.finished! >= addDays(today, -365))
+
+  async function tidy() {
+    setTidying(true)
+    setError(null)
+    try {
+      onChanged(await sendEdit({ op: 'tidy' }))
+      invalidate('reading')
+    } catch (err) {
+      setError(errorText(err))
+    } finally {
+      setTidying(false)
+    }
+  }
+
   return (
     <section className="card">
       <h2>The plan</h2>
@@ -206,40 +315,384 @@ function PlanCard({ view, today }: { view: ReadingView; today: string }) {
         {plan.endsOn && ` · ends ${monthYear(plan.endsOn)}`}
       </p>
       <div className="reading-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}><span style={{ width: `${Math.max(1, pct)}%` }} /></div>
-      <ol className="rounds">
-        {shown.map((r) => (
-          <li key={r.n} className={`round ${r.state}`}>
-            <span className="round-n">{r.state === 'done' ? '✓' : r.n}</span>
-            <div>
-              <div>
-                {r.books.map((b, i) => (
-                  <span key={b.id} className={b.finished ? 'book-done' : undefined}>
-                    {i > 0 && ' + '}
-                    {b.title}
-                  </span>
-                ))}
-              </div>
-              <div className="subtle small">
-                {r.state === 'now' ? 'Now' : r.state === 'next' ? 'Next' : ''}
-                {r.state === 'now' || r.state === 'next' ? ' · ' : ''}
-                {r.start && r.finishBy ? `${shortDate(r.start, today)} → ${shortDate(r.finishBy, today)}` : r.finishBy ? `until ${shortDate(r.finishBy, today)}` : r.start ? `from ${shortDate(r.start, today)}` : 'no dates'}
-                {r.books[0]?.note && ` · ${[...new Set(r.books.map((b) => b.note).filter(Boolean))].join(' · ')}`}
-              </div>
-            </div>
-          </li>
-        ))}
-      </ol>
-      {plan.rounds.length > shown.length || all ? (
-        <button className="link" onClick={() => setAll((x) => !x)}>{all ? 'Show fewer' : `Show all ${plan.rounds.length} rounds`}</button>
-      ) : null}
-      {recent.length > 0 && (
+      <input
+        type="search"
+        className="reading-search"
+        placeholder="Search the plan: a title, a series or a theme"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        onKeyDown={(e) => e.key === 'Escape' && setQuery('')}
+      />
+      {lastChange && <p className="subtle small reading-done-line">✓ {lastChange}</p>}
+      {error && <p className="error small">{error}</p>}
+
+      {query.trim() ? (
+        <SearchResults plan={plan} results={results} query={query} today={today} onEdit={onEdit} />
+      ) : (
         <>
-          <h3 className="reading-sub">Finished this year</h3>
-          <ul className="finished-books">
-            {recent.map((b) => <li key={b.id}>{b.title} <span className="subtle small">· {monthDay(b.finished!)}</span></li>)}
-          </ul>
+          {!plan.rounds.length && <p className="subtle">No books in rounds yet. Add one to start the plan.</p>}
+          <ol className="rounds">
+            {shown.map((r) => (
+              <li key={r.n} className={`round ${r.state}${openRound === r.n ? ' open' : ''}`}>
+                <span className="round-n">{r.state === 'done' ? '✓' : r.n}</span>
+                <div className="round-main">
+                  <button
+                    className="round-head"
+                    disabled={r.state === 'done'}
+                    aria-expanded={openRound === r.n}
+                    title={r.state === 'done' ? undefined : 'Change this round'}
+                    onClick={() => setOpenRound((x) => (x === r.n ? null : r.n))}
+                  >
+                    <div>
+                      {r.books.map((b, i) => (
+                        <span key={b.id} className={b.finished ? 'book-done' : undefined}>
+                          {i > 0 && ' + '}
+                          {b.title}
+                        </span>
+                      ))}
+                    </div>
+                    <div className="subtle small">
+                      {r.state === 'now' ? 'Now' : r.state === 'next' ? 'Next' : ''}
+                      {r.state === 'now' || r.state === 'next' ? ' · ' : ''}
+                      {r.start && r.finishBy ? `${shortDate(r.start, today)} → ${shortDate(r.finishBy, today)}` : r.finishBy ? `until ${shortDate(r.finishBy, today)}` : r.start ? `from ${shortDate(r.start, today)}` : 'no dates'}
+                      {r.books[0]?.note && ` · ${[...new Set(r.books.map((b) => b.note).filter(Boolean))].join(' · ')}`}
+                    </div>
+                  </button>
+                  {openRound === r.n && <RoundTools plan={plan} round={r} today={today} onEdit={onEdit} onChanged={onChanged} />}
+                </div>
+              </li>
+            ))}
+          </ol>
+          {plan.rounds.length > shown.length || all ? (
+            <button className="link" onClick={() => setAll((x) => !x)}>{all ? 'Show fewer' : `Show all ${plan.rounds.length} rounds`}</button>
+          ) : null}
+          {recent.length > 0 && (
+            <>
+              <h3 className="reading-sub">Finished this year</h3>
+              <ul className="finished-books">
+                {recent.map((b) => <li key={b.id}>{b.title} <span className="subtle small">· {monthDay(b.finished!)}</span></li>)}
+              </ul>
+            </>
+          )}
+          <p className="subtle small reading-tidy">
+            Click a round to change it. Changed the list in Todoist?{' '}
+            <button className="link-button" disabled={tidying} onClick={tidy}>{tidying ? 'Tidying…' : 'Tidy the plan'}</button> to put the round
+            numbers, pairings and dates back in step.
+          </p>
         </>
       )}
     </section>
   )
+}
+
+/** Books matching the search, each with where it is in the plan. */
+function SearchResults({ plan, results, query, today, onEdit }: { plan: ReadingPlan; results: Book[]; query: string; today: string; onEdit: (e: Editing) => void }) {
+  const stateOf = (b: Book) => plan.rounds.find((r) => r.n === b.round)?.state
+  if (!results.length)
+    return (
+      <div className="search-empty">
+        <p className="subtle">Nothing in the plan matches “{query.trim()}”.</p>
+        <button className="button small" onClick={() => onEdit({ title: query.trim() })}>Add “{query.trim()}”</button>
+      </div>
+    )
+  return (
+    <ul className="search-results">
+      {results.map((b) => {
+        const st = stateOf(b)
+        return (
+          <li key={b.id}>
+            <span className={`book-type ${b.type}`}>{KIND_NAMES[b.type]}</span>
+            <div className="book-main">
+              <strong>{b.title}</strong>
+              {b.note && <span className="subtle small"> · {b.note}</span>}
+              <div className="subtle small">
+                {b.finished
+                  ? `Finished ${shortDate(b.finished, today)}${b.round !== null ? ` · round ${b.round}` : ''}`
+                  : b.round === null
+                    ? `Off the plan${b.finishBy ? ` · finish by ${shortDate(b.finishBy, today)}` : ''}`
+                    : `Round ${b.round}${st === 'now' ? ' · now' : st === 'next' ? ' · next' : ''}${b.start ? ` · from ${shortDate(b.start, today)}` : ''}${b.finishBy ? ` · finish by ${shortDate(b.finishBy, today)}` : ''}`}
+              </div>
+            </div>
+            {!b.finished && <button className="link" onClick={() => onEdit({ book: b })}>Edit</button>}
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+/** An open round's tools: edit its books, add one, move it earlier or later, start it on another day. */
+function RoundTools({ plan, round: r, today, onEdit, onChanged }: { plan: ReadingPlan; round: Round; today: string; onEdit: (e: Editing) => void; onChanged: (s: string) => void }) {
+  const invalidate = useInvalidate()
+  const [date, setDate] = useState(r.start ?? today)
+  const [busy, setBusy] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const lock = lockedUpTo(plan)
+  const ns = plan.rounds.map((x) => x.n)
+  const i = ns.indexOf(r.n)
+  const canEarlier = i > 0 && ns[i - 1] > lock && r.n > lock
+  const canLater = i < ns.length - 1 && r.n > lock
+  async function run(label: string, edit: PlanEdit) {
+    setBusy(label)
+    setError(null)
+    try {
+      onChanged(await sendEdit(edit))
+      invalidate('reading')
+    } catch (err) {
+      setError(errorText(err))
+    } finally {
+      setBusy(null)
+    }
+  }
+  return (
+    <div className="round-tools">
+      <ul className="round-books">
+        {r.books.map((b) => (
+          <li key={b.id}>
+            <span className={b.finished ? 'book-done' : undefined}>{b.title}</span>
+            <span className="subtle small">
+              {' '}· {KIND_NAMES[b.type]}
+              {b.finished ? `, finished ${monthDay(b.finished)}` : b.finishBy ? `, finish by ${shortDate(b.finishBy, today)}` : ''}
+            </span>
+            {!b.finished && <button className="link" onClick={() => onEdit({ book: b })}>Edit</button>}
+          </li>
+        ))}
+      </ul>
+      <div className="form-row tight">
+        <button className="button ghost small" onClick={() => onEdit({ place: { kind: 'round', n: r.n } })}>Add a book to this round</button>
+        <button className="button ghost small" onClick={() => onEdit({ place: { kind: 'new', after: r.n } })}>New round after it</button>
+        <button className="button ghost small" disabled={!canEarlier || !!busy} onClick={() => run('earlier', { op: 'moveRound', n: r.n, dir: -1 })}>
+          {busy === 'earlier' ? 'Moving…' : '↑ Earlier'}
+        </button>
+        <button className="button ghost small" disabled={!canLater || !!busy} onClick={() => run('later', { op: 'moveRound', n: r.n, dir: 1 })}>
+          {busy === 'later' ? 'Moving…' : '↓ Later'}
+        </button>
+      </div>
+      <form
+        className="form-row tight"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (date) void run('start', { op: 'startRound', n: r.n, date })
+        }}
+      >
+        <label className="inline-label">
+          Starts
+          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
+        </label>
+        <button className="button small" disabled={!!busy || !date || date === r.start}>{busy === 'start' ? 'Moving…' : 'Move the dates'}</button>
+        <span className="subtle small">The rounds after it move too, so each starts when the one before ends.</span>
+      </form>
+      {error && <p className="error small">{error}</p>}
+    </div>
+  )
+}
+
+/** Add a book, or change one: what it is, where it goes in the plan, and its dates. */
+function BookEditor({ view, today, editing, onClose, onDone }: { view: ReadingView; today: string; editing: Editing; onClose: () => void; onDone: (summary: string) => void }) {
+  const invalidate = useInvalidate()
+  const plan = view.plan
+  const rounds = plan?.rounds ?? []
+  const book = editing.book
+  const lock = plan ? lockedUpTo(plan) : 0
+  const openRounds = rounds.filter((r) => r.state !== 'done')
+  const lastN = rounds.at(-1)?.n ?? 0
+  const afterChoices = [...(lock === 0 ? [0] : []), ...rounds.filter((r) => r.n >= lock).map((r) => r.n)]
+  const length = book?.start && book.finishBy ? daysBetween(book.start, book.finishBy) : null
+
+  const firstPlace: BookPlace =
+    editing.place ?? (book ? (book.round !== null ? { kind: 'round', n: book.round } : { kind: 'off' }) : { kind: 'new', after: lastN })
+  const firstDates = book && !editing.place ? { start: book.start, finishBy: book.finishBy } : placeDates(rounds, firstPlace, today, length)
+
+  const [title, setTitle] = useState(book?.title ?? editing.title ?? '')
+  const [type, setType] = useState<BookType>(book?.type ?? (editing.place?.kind === 'round' ? missingType(rounds.find((r) => r.n === (editing.place as { n: number }).n)) : 'fiction'))
+  const [note, setNote] = useState(book?.note ?? '')
+  const [kind, setKind] = useState<BookPlace['kind']>(firstPlace.kind)
+  const [roundN, setRoundN] = useState(firstPlace.kind === 'round' ? firstPlace.n : (plan?.current?.n ?? openRounds[0]?.n ?? 1))
+  const [after, setAfter] = useState(firstPlace.kind === 'new' ? firstPlace.after : lastN)
+  const [start, setStart] = useState(firstDates.start ?? '')
+  const [finishBy, setFinishBy] = useState(firstDates.finishBy ?? '')
+  const [chain, setChain] = useState(true)
+  const [ackDup, setAckDup] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const place: BookPlace = kind === 'round' ? { kind, n: roundN } : kind === 'new' ? { kind, after } : { kind: 'off' }
+  const dup = useMemo(() => {
+    if (!plan || !title.trim()) return null
+    if (book && normalTitle(book.title) === normalTitle(title)) return null
+    return findDuplicate(title, allBooks(plan), book?.id)
+  }, [plan, title, book])
+
+  /** A new place brings that place's dates, unless it's where the book already is. */
+  function moveTo(next: BookPlace) {
+    setKind(next.kind)
+    if (next.kind === 'round') setRoundN(next.n)
+    if (next.kind === 'new') setAfter(next.after)
+    const here = book && ((next.kind === 'round' && next.n === book.round) || (next.kind === 'off' && book.round === null))
+    const d = here ? { start: book!.start, finishBy: book!.finishBy } : placeDates(rounds, next, today, length)
+    setStart(d.start ?? '')
+    if (next.kind !== 'off' || !book) setFinishBy(d.finishBy ?? (next.kind === 'off' ? finishBy : ''))
+  }
+
+  async function save(e: FormEvent) {
+    e.preventDefault()
+    if (!title.trim()) return setError('A book needs a title.')
+    // A title that's already in the list is raised first; a second press adds it anyway.
+    if (dup && !ackDup) {
+      setAckDup(true)
+      return
+    }
+    setBusy(true)
+    setError(null)
+    const fields = { title, type, note: note.trim() || null, start: kind === 'off' ? null : start || null, finishBy: finishBy || null }
+    const edit: PlanEdit = book ? { op: 'update', id: book.id, book: fields, place } : { op: 'add', book: fields, place, allowDuplicate: ackDup }
+    try {
+      const summary = await sendEdit(edit, { chain })
+      invalidate('reading')
+      onDone(summary)
+    } catch (err) {
+      const msg = errorText(err)
+      if (msg.startsWith('DUPLICATE:')) {
+        setAckDup(true)
+        setError(msg.replace(/^DUPLICATE:\s*/, '') + ' Add it anyway?')
+      } else setError(msg)
+      setBusy(false)
+    }
+  }
+
+  async function remove() {
+    if (!book) return
+    if (!window.confirm(`Delete “${book.title}” from Todoist? Its task goes for good. To keep it without a round, choose “Off the plan” instead.`)) return
+    setBusy(true)
+    setError(null)
+    try {
+      const summary = await sendEdit({ op: 'remove', id: book.id }, { chain })
+      invalidate('reading')
+      onDone(summary)
+    } catch (err) {
+      setError(errorText(err))
+      setBusy(false)
+    }
+  }
+
+  const dupWhere = dup
+    ? dup.finished
+      ? `you finished it ${shortDate(dup.finished, today)}`
+      : dup.round !== null
+        ? `it's in round ${dup.round}${dup.finishBy ? `, to finish by ${shortDate(dup.finishBy, today)}` : ''}`
+        : "you're reading it off the plan"
+    : ''
+
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <form className="card modal" onClick={(e) => e.stopPropagation()} onSubmit={save}>
+        <h2>{book ? 'Edit book' : 'Add a book'}</h2>
+        <div className="form-row">
+          <label className="grow">
+            Title
+            <input
+              autoFocus
+              value={title}
+              maxLength={160}
+              onChange={(e) => {
+                setTitle(e.target.value)
+                setAckDup(false)
+              }}
+              placeholder="e.g. Jade City"
+            />
+          </label>
+          <label>
+            Kind
+            <select value={type} onChange={(e) => setType(e.target.value as BookType)}>
+              <option value="fiction">Novel</option>
+              <option value="nonfiction">Nonfiction</option>
+              <option value="other">Other</option>
+            </select>
+          </label>
+        </div>
+        {dup && (
+          <div className={`dup-warning${ackDup ? ' strong' : ''}`} role="alert">
+            <strong>Already in your list:</strong> “{dup.title}”{dup.note ? ` (${dup.note})` : ''}, {dupWhere}.
+            {ackDup ? ` Press ${book ? 'Save' : 'Add'} anyway to ${book ? 'keep this title' : 'add it a second time'}.` : ' Change the title, or add it anyway.'}
+          </div>
+        )}
+        <label>
+          Series or theme
+          <input value={note} maxLength={120} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Green Bone Saga — Book 1 of 3, or Creativity" />
+        </label>
+        <div className="form-row">
+          <label>
+            Where
+            <select
+              value={kind}
+              onChange={(e) => {
+                const k = e.target.value as BookPlace['kind']
+                moveTo(k === 'round' ? { kind: k, n: roundN } : k === 'new' ? { kind: k, after } : { kind: 'off' })
+              }}
+            >
+              {openRounds.length > 0 && <option value="round">In a round</option>}
+              <option value="new">In a new round</option>
+              <option value="off">Off the plan (reading it anyway)</option>
+            </select>
+          </label>
+          {kind === 'round' && (
+            <label className="grow">
+              Round
+              <select value={roundN} onChange={(e) => moveTo({ kind: 'round', n: Number(e.target.value) })}>
+                {openRounds.map((r) => (
+                  <option key={r.n} value={r.n}>{roundLabel(r)}</option>
+                ))}
+              </select>
+            </label>
+          )}
+          {kind === 'new' && (
+            <label className="grow">
+              Goes
+              <select value={after} onChange={(e) => moveTo({ kind: 'new', after: Number(e.target.value) })}>
+                {afterChoices.map((n) => (
+                  <option key={n} value={n}>
+                    {n === 0 ? 'Before round 1' : n === lastN ? `At the end, after round ${n}` : `After ${roundLabel(rounds.find((r) => r.n === n)!)}`}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
+        <div className="form-row">
+          {kind !== 'off' && (
+            <label>
+              Starts
+              <input type="date" value={start} onChange={(e) => setStart(e.target.value)} />
+            </label>
+          )}
+          <label>
+            Finish by
+            <input type="date" value={finishBy} min={kind !== 'off' && start ? start : undefined} onChange={(e) => setFinishBy(e.target.value)} />
+          </label>
+        </div>
+        {kind !== 'off' || (book && book.round !== null) ? (
+          <label className="checkbox-row">
+            <input type="checkbox" checked={chain} onChange={(e) => setChain(e.target.checked)} />
+            Later rounds move to follow on, so each starts when the one before ends
+          </label>
+        ) : null}
+        {error && <p className="error small">{error}</p>}
+        <div className="row">
+          <button className="button" disabled={busy}>
+            {busy ? 'Saving…' : ackDup && dup ? (book ? 'Save anyway' : 'Add anyway') : book ? 'Save' : 'Add'}
+          </button>
+          <button type="button" className="button ghost" onClick={onClose}>Cancel</button>
+          {book && (
+            <button type="button" className="button ghost danger-button" disabled={busy} onClick={remove}>Delete</button>
+          )}
+        </div>
+      </form>
+    </div>
+  )
+}
+
+/** A book added to a round is most likely the kind it doesn't have yet. */
+function missingType(r: Round | undefined): BookType {
+  if (!r) return 'fiction'
+  return r.books.some((b) => b.type === 'fiction') && !r.books.some((b) => b.type === 'nonfiction') ? 'nonfiction' : 'fiction'
 }
