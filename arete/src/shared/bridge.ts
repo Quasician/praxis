@@ -6,6 +6,7 @@
 // Pure functions here, so the format can be tested.
 import { addDays, programWeek, KG_PER_LB } from './logic.ts'
 import { habitStatus, restarting, type DoneLevel, type Habit, type HabitStatus, type Stage } from './habits.ts'
+import { keepingLines, type BodyWeek, type KeepingLine } from './weekSummary.ts'
 import { latestPerformance, type Performed, type Routine, type RoutineSet } from './progression.ts'
 import type { GoalProgress } from './goals.ts'
 import { readiness, type Night, type Readiness } from './readiness.ts'
@@ -112,6 +113,10 @@ export interface BridgeWeek {
   slipped: string | null
   habits: { name: string; scheduled: number; kept: number; minimum: number }[]
   suggestions: string[]
+  /** 0.28: habits to keep first, as of today (slipping or lapsed). */
+  keeping?: KeepingLine[]
+  /** 0.28: the body for the same week: active minutes, workouts, sleep, weight trend, food. */
+  body?: BodyWeek
 }
 
 /** What the start card needs beyond habits and activities. All optional, so older callers still work. */
@@ -341,7 +346,7 @@ export function minutesForTick(h: Habit, taskId: string, praxis: PraxisToday | n
  * 0.15: the habit review Praxis shows in its weekly review. On Sunday it's this week so far (the review happens that
  * day); any other day it's the last full week, Monday to Sunday. Names and counts only.
  */
-export function bridgeWeek(habits: Habit[], activities: Activity[], today: string): BridgeWeek | undefined {
+export function bridgeWeek(habits: Habit[], activities: Activity[], today: string, body?: BodyWeek): BridgeWeek | undefined {
   const active = habits.filter((h) => h.active)
   if (!active.length) return undefined
   const thisWeek = weekStartOf(today)
@@ -353,6 +358,8 @@ export function bridgeWeek(habits: Habit[], activities: Activity[], today: strin
     keptRate: r.keptRate,
     slipped: r.slipped,
     habits: r.habits.map((w) => ({ name: w.habit.name, scheduled: w.scheduled, kept: w.full + w.minimum, minimum: w.minimum })),
-    suggestions: r.suggestions.slice(0, 3)
+    suggestions: r.suggestions.slice(0, 3),
+    keeping: keepingLines(habits, activities, today),
+    ...(body ? { body } : {})
   }
 }

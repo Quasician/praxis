@@ -4,6 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { toLocalDate } from '../shared/logic.ts'
 import { ARETE_FILE, PRAXIS_FILE, areteToday, bridgeWeek, parsePraxisToday, type PraxisToday } from '../shared/bridge.ts'
+import { bodyWeek, reviewWeekStart } from '../shared/weekSummary.ts'
 import { goalProgress } from '../shared/goals.ts'
 import { liftHistories } from '../shared/progress.ts'
 import type { Routine } from '../shared/progression.ts'
@@ -86,7 +87,29 @@ function writeNow(): void {
       Object.entries(ls).map(([k, v]) => [k, { ok: !!v?.ok, at: String(v?.at ?? ''), message: String(v?.message ?? '').slice(0, 160) }])
     )
     // 0.15: last week's habit review, so Praxis's weekly review covers habits too.
-    data.week = bridgeWeek(settings.habits, activities, today)
+    // 0.28: with the body for the same week, so Praxis's review covers Arete's side in one look. A failure here only
+    // leaves the body out; the rest of the file still goes out.
+    let bodyOfWeek: ReturnType<typeof bodyWeek> | undefined
+    try {
+      const rw = reviewWeekStart(today)
+      const pub = settings.public()
+      bodyOfWeek = bodyWeek({
+        today,
+        activities,
+        typical: pub.typicalMinutes,
+        activeGoal: pub.activeMinutesGoal,
+        plan: settings.plan,
+        program: settings.program,
+        nights: garminConnected(settings) ? repo.listNights(addDays(rw.start, -1), rw.end) : null,
+        sleepGoal: pub.sleepGoalMinutes,
+        weights: repo.listWeights(addDays(rw.start, -21), rw.end),
+        meals: repo.listMealsRange(rw.start, rw.end),
+        units
+      })
+    } catch (err) {
+      log('bridge: no body summary', err)
+    }
+    data.week = bridgeWeek(settings.habits, activities, today, bodyOfWeek)
     // Only write when something changed (or it's been a while), so Praxis isn't woken for nothing.
     const body = JSON.stringify({ ...data, writtenAt: '' })
     if (body === lastBody && now.getTime() - lastWrite < REFRESH_MS - POLL_MS) return

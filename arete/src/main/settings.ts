@@ -43,6 +43,8 @@ interface StoredSettings {
   progressLog: { at: string; changes: Change[] }[]
   /** Ids of wins already announced with a notification. */
   notifiedWins: string[]
+  /** 0.28: this week's summary comment on the weekly review task in Todoist (updated in place), and what it said. */
+  weekSummary: { weekStart: string; taskId: string; commentId: string; text: string } | null
   /** Monday of the last week whose review was put in Todoist. */
   lastReviewWeek: string | null
   plan: WeeklyPlan
@@ -77,6 +79,7 @@ const DEFAULTS: StoredSettings = {
   progression: { enabled: false, stepKg: DEFAULT_STEP_KG, ranges: {} },
   progressLog: [],
   notifiedWins: [],
+  weekSummary: null,
   lastReviewWeek: null,
   plan: emptyPlan(),
   program: null,
@@ -146,6 +149,11 @@ function validProgression(p: unknown): p is ProgressionSettings {
   )
 }
 
+function validSummary(v: unknown): v is NonNullable<StoredSettings['weekSummary']> {
+  const x = v as Record<string, unknown> | null
+  return !!x && typeof x === 'object' && ['weekStart', 'taskId', 'commentId', 'text'].every((k) => typeof x[k] === 'string' && (x[k] as string).length <= 4000)
+}
+
 function validDateOrNull(d: unknown): d is string | null {
   return d === null || d === undefined || (typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d))
 }
@@ -202,6 +210,7 @@ export class Settings {
         progression: validProgression(parsed.progression) ? parsed.progression : structuredClone(DEFAULTS.progression),
         progressLog: Array.isArray(parsed.progressLog) ? parsed.progressLog.slice(-30) : [],
         notifiedWins: Array.isArray(parsed.notifiedWins) ? parsed.notifiedWins.filter((x) => typeof x === 'string').slice(-300) : [],
+        weekSummary: validSummary(parsed.weekSummary) ? parsed.weekSummary : null,
         lastReviewWeek: validDateOrNull(parsed.lastReviewWeek) ? (parsed.lastReviewWeek ?? null) : null,
         plan: validPlan(parsed.plan) ? parsed.plan : emptyPlan(),
         program: validProgram(parsed.program) ? (parsed.program ?? null) : null,
@@ -410,6 +419,13 @@ export class Settings {
   }
   recordProgression(changes: Change[]): void {
     this.data.progressLog = [...this.data.progressLog, { at: new Date().toISOString(), changes }].slice(-30)
+    this.save()
+  }
+  get weekSummary() {
+    return this.data.weekSummary
+  }
+  setWeekSummary(v: StoredSettings['weekSummary']): void {
+    this.data.weekSummary = v
     this.save()
   }
   wasNotified(id: string): boolean {

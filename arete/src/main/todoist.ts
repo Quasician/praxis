@@ -100,6 +100,23 @@ export class Todoist {
     await this.request('POST', '/comments', { task_id: taskId, content })
   }
 
+  /** 0.28: adds a comment and returns its id. */
+  async addCommentId(taskId: string, content: string): Promise<string> {
+    const c = await this.request<{ id: string }>('POST', '/comments', { task_id: taskId, content })
+    return String(c.id)
+  }
+
+  /** 0.28: rewrites one of your comments. False when it's gone (deleted in Todoist). */
+  async updateComment(id: string, content: string): Promise<boolean> {
+    try {
+      await this.request('POST', `/comments/${encodeURIComponent(id)}`, { content })
+      return true
+    } catch (err) {
+      if (err instanceof TodoistError && err.status === 404) return false
+      throw err
+    }
+  }
+
   /** 0.24: a project's id by its name (case ignored), or null. */
   async projectId(name: string): Promise<string | null> {
     const ps = await this.all<{ id: string; name: string; is_archived?: boolean; is_deleted?: boolean }>('/projects')

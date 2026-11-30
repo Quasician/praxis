@@ -17,6 +17,7 @@ import { restarting } from '../shared/habits.ts'
 import { announceWins } from './announce.ts'
 import { readPraxisToday, refreshBridgeRoutines, scheduleBridgeWrite } from './bridge.ts'
 import { checkVault, ensureBookNote, keepPassage, markFinished } from './vault.ts'
+import { syncWeekSummary } from './weekSummary.ts'
 import { obsidianLink } from '../shared/bookNotes.ts'
 import { applyProgression, previewProgression, routineExerciseNames } from './progress.ts'
 import { morningTrend, toLocalDate } from '../shared/logic.ts'
@@ -454,6 +455,8 @@ export async function runSync(
   } catch {
     // Announcing is a bonus; never let it break syncing.
   }
+  // 0.28: the week so far, on the weekly review task in Todoist, for the Sunday recap on your phone.
+  await syncWeekSummary(settings, repo).catch((err) => log('week summary failed', err))
   getWindow()?.webContents.send(SYNCED_EVENT, report)
   scheduleBridgeWrite()
   return report
