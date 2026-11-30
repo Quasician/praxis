@@ -11,6 +11,7 @@ import { toast, useUi } from "../state/ui";
 import { Dialog } from "./common";
 import { useSkyRecord } from "./SkyView";
 import { useArete } from "../data/arete";
+import { bodyPhrases } from "../domain/arete";
 import { collisions, type Collision } from "../domain/collisions";
 import { bulkPlace } from "../data/actions";
 
@@ -133,6 +134,17 @@ function ReviewBody() {
         ))}
       </section>
 
+      {/* 5.12: first, any habit Arete says needs keeping; it's where the long run is won. */}
+      {habitWeek?.keeping && habitWeek.keeping.length > 0 && (
+        <section id="review-keeping" className="rv-keeping">
+          <h3>Keep these first <small>from Arete</small></h3>
+          {habitWeek.keeping.map((k) => (
+            <p key={k.name} className="rv-line"><span className="rv-dot rest" />{k.name} <small>{k.state === "lapsed" ? `nothing for ${k.quietDays} days: restart it small or retire it on purpose, in Arete's Habits tab` : "missed twice in a row: the short version counts"}</small></p>
+          ))}
+          <p className="rv-sub">Before starting anything new next week, bring {habitWeek.keeping.length === 1 ? "this one" : "these"} back or set {habitWeek.keeping.length === 1 ? "it" : "them"} down on purpose.</p>
+        </section>
+      )}
+
       {habitWeek && habitWeek.habits.length > 0 && (
         <section id="review-habits">
           <h3>Habits <small>from Arete</small></h3>
@@ -140,6 +152,13 @@ function ReviewBody() {
             <p key={h.name} className="rv-line"><span className={`rv-dot${h.kept >= h.scheduled && h.scheduled ? " done" : h.kept ? " on" : ""}`} />{h.name} <small>{h.kept} of {h.scheduled} kept{h.minimum ? ` · ${h.minimum} as the minimum` : ""}</small></p>
           ))}
           {habitWeek.suggestions.length > 0 && <ul className="rv-says">{habitWeek.suggestions.map((s) => <li key={s}>{s}</li>)}</ul>}
+        </section>
+      )}
+
+      {habitWeek?.body && (
+        <section id="review-body">
+          <h3>Body <small>from Arete{habitWeek.body.partial ? ", the week so far" : ""}</small></h3>
+          <p className="rv-line rv-body">{bodyPhrases(habitWeek.body).join(" · ")}</p>
         </section>
       )}
 
