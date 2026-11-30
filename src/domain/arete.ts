@@ -36,7 +36,18 @@ export interface AreteReadiness { suggest: "full" | "low"; why: string; hasSleep
 export interface AreteSync { ok: boolean; at: string; message: string }
 /** 5.6 How each habit went over the last week Arete reviewed: Praxis shows it so there's one weekly review, not two. */
 export interface AreteWeek { weekStart: string; keptRate: number | null; slipped: string | null;
-  habits: { name: string; scheduled: number; kept: number; minimum: number }[]; suggestions: string[] }
+  habits: { name: string; scheduled: number; kept: number; minimum: number }[]; suggestions: string[];
+  keeping?: AreteKeeping[];   // 5.12: habits to keep first, as of today
+  body?: AreteBody }          // 5.12: the body for the same week
+/** 5.12 A habit Arete says needs keeping first: slipping (two planned days missed in a row) or lapsed (nothing for a week). */
+export interface AreteKeeping { name: string; state: "slipping" | "lapsed"; quietDays: number }
+/** 5.12 The week's body from Arete: active minutes, planned workouts, sleep, weight trend and food (each when there's data). */
+export interface AreteBody {
+  partial: boolean; activeMinutes: number; activeGoal: number; workoutsDone: number; workoutsPlanned: number;
+  sleep: { nights: number; avgMinutes: number; atGoal: number; goal: number } | null;
+  weight: { trend: number; change: number | null; units: "lb" | "kg" } | null;
+  food: { days: number; kcal: number | null; proteinG: number | null } | null;
+}
 
 export interface PraxisBlock { id: string; title: string; start: string; end: string; ctx: string }
 export interface PraxisToday {
@@ -116,8 +127,40 @@ function parseWeek(v: unknown): AreteWeek | null {
     const h = x as Record<string, unknown>;
     return h && str(h.name) ? [{ name: h.name.slice(0, 80), scheduled: num(h.scheduled), kept: num(h.kept), minimum: num(h.minimum) }] : [];
   });
+  const keeping = (Array.isArray(w.keeping) ? w.keeping : []).slice(0, 12).flatMap((x): AreteKeeping[] => {
+    const k = x as Record<string, unknown>;
+    return k && str(k.name) && (k.state === "slipping" || k.state === "lapsed") ? [{ name: k.name.slice(0, 80), state: k.state, quietDays: num(k.quietDays) }] : [];
+  });
+  const body = parseBody(w.body);
   return { weekStart: w.weekStart, keptRate: typeof w.keptRate === "number" ? w.keptRate : null, slipped: str(w.slipped) ? w.slipped : null, habits,
-    suggestions: (Array.isArray(w.suggestions) ? w.suggestions.filter(str) : []).slice(0, 3).map((x) => x.slice(0, 200)) };
+    suggestions: (Array.isArray(w.suggestions) ? w.suggestions.filter(str) : []).slice(0, 3).map((x) => x.slice(0, 200)),
+    ...(Array.isArray(w.keeping) ? { keeping } : {}), ...(body ? { body } : {}) };
+}
+
+/** 5.12: Arete's body summary, or null when it's missing or odd. */
+function parseBody(v: unknown): AreteBody | null {
+  const b = v as Record<string, unknown> | null | undefined;
+  if (!b || typeof b !== "object" || typeof b.activeMinutes !== "number") return null;
+  const n = (x: unknown) => (typeof x === "number" && Number.isFinite(x) ? x : null);
+  const s = b.sleep as Record<string, unknown> | null, wt = b.weight as Record<string, unknown> | null, f = b.food as Record<string, unknown> | null;
+  return {
+    partial: !!b.partial, activeMinutes: Math.max(0, Math.round(b.activeMinutes)), activeGoal: num(b.activeGoal) || 150,
+    workoutsDone: num(b.workoutsDone), workoutsPlanned: num(b.workoutsPlanned),
+    sleep: s && n(s.avgMinutes) != null && num(s.nights) > 0 ? { nights: num(s.nights), avgMinutes: n(s.avgMinutes)!, atGoal: num(s.atGoal), goal: num(s.goal) || 480 } : null,
+    weight: wt && n(wt.trend) != null ? { trend: n(wt.trend)!, change: n(wt.change), units: wt.units === "kg" ? "kg" : "lb" } : null,
+    food: f && num(f.days) > 0 ? { days: num(f.days), kcal: n(f.kcal), proteinG: n(f.proteinG) } : null,
+  };
+}
+
+const hm = (min: number) => `${Math.floor(min / 60)}h${String(min % 60).padStart(2, "0")}`;
+/** 5.12: the body as a few short phrases, for the weekly review. */
+export function bodyPhrases(b: AreteBody): string[] {
+  const out = [`${b.activeMinutes} of ${b.activeGoal} active min`];
+  if (b.workoutsPlanned) out.push(`workouts ${b.workoutsDone} of ${b.workoutsPlanned}`);
+  if (b.sleep) out.push(`sleep ${hm(b.sleep.avgMinutes)} a night (${b.sleep.atGoal} of ${b.sleep.nights} at goal)`);
+  if (b.weight) out.push(`weight ${b.weight.trend.toFixed(1)} ${b.weight.units}${b.weight.change != null ? ` (${b.weight.change > 0 ? "+" : b.weight.change < 0 ? "−" : "±"}${Math.abs(b.weight.change).toFixed(1)})` : ""}`);
+  if (b.food) out.push(`food ${b.food.days} day${b.food.days === 1 ? "" : "s"} logged${b.food.proteinG != null ? `, ${b.food.proteinG} g protein` : ""}`);
+  return out;
 }
 
 /** The Arete habit a task is (by its recurring Todoist task), if any. */

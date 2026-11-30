@@ -194,3 +194,18 @@ test("5.5: Arete's morning suggestion is read when it's well formed", () => {
   assert.equal(parseAreteToday(file({ readiness: { suggest: "slammed", why: "x" } }), TODAY)!.readiness, null, "Arete never suggests Slammed");
   assert.equal(parseAreteToday(file({}), TODAY)!.readiness, null, "no Garmin, no suggestion");
 });
+
+// 5.12: the weekly review sees what to keep first and the body, from Arete.
+import { bodyPhrases } from "../src/domain/arete";
+test("Arete's week carries habits to keep first and the body; odd ones are dropped", () => {
+  const week = { weekStart: "2026-11-23", keptRate: 0.8, slipped: null, habits: [], suggestions: [],
+    keeping: [{ name: "Reading time", state: "lapsed", quietDays: 9 }, { name: "Odd", state: "fine" }, { state: "slipping" }],
+    body: { partial: true, activeMinutes: 162, activeGoal: 150, workoutsDone: 3, workoutsPlanned: 4,
+      sleep: { nights: 5, avgMinutes: 425, atGoal: 1, goal: 480 }, weight: { trend: 182.4, change: -0.6, units: "lb" }, food: { days: 5, kcal: 1880, proteinG: 128 } } };
+  const a = parseAreteToday(file({ week }), TODAY)!;
+  assert.deepEqual(a.week!.keeping, [{ name: "Reading time", state: "lapsed", quietDays: 9 }]);
+  assert.deepEqual(bodyPhrases(a.week!.body!), ["162 of 150 active min", "workouts 3 of 4", "sleep 7h05 a night (1 of 5 at goal)", "weight 182.4 lb (−0.6)", "food 5 days logged, 128 g protein"]);
+  const bare = parseAreteToday(file({ week: { ...week, keeping: undefined, body: { activeMinutes: 20, sleep: null, weight: null, food: null } } }), TODAY)!;
+  assert.equal(bare.week!.keeping, undefined, "older Arete: no keeping list at all");
+  assert.deepEqual(bodyPhrases(bare.week!.body!), ["20 of 150 active min"]);
+});

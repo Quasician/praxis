@@ -48,7 +48,12 @@ fs.writeFileSync(areteFile, JSON.stringify({ version: 1, app: "arete", appVersio
     minimum: "Just 5 minutes: Morning row", stage: "building", strength: 0.4, dontMissTwice: false }],
   sessions: [{ kind: "row", context: "body", source: "concept2", startedAt: atToday(7, 2), minutes: 31, title: "Zone 2" }], food: { meals: 1 },
   // 5.5: last night from Garmin, through Arete: the morning commit opens on Low.
-  readiness: { suggest: "low", why: "Low: 6 h 20 m of sleep (you usually get 7 h 30 m) · HRV balanced · a lower-body day yesterday.", hasSleep: true } }));
+  readiness: { suggest: "low", why: "Low: 6 h 20 m of sleep (you usually get 7 h 30 m) · HRV balanced · a lower-body day yesterday.", hasSleep: true },
+  // 5.12: the week for Praxis's review: a habit to keep first and the body.
+  week: { weekStart: today, keptRate: 0.75, slipped: null, habits: [{ name: "Morning row", scheduled: 4, kept: 3, minimum: 1 }], suggestions: [],
+    keeping: [{ name: "Reading time", state: "lapsed", quietDays: 9 }],
+    body: { partial: true, activeMinutes: 162, activeGoal: 150, workoutsDone: 3, workoutsPlanned: 4, sleep: { nights: 5, avgMinutes: 425, atGoal: 1, goal: 480 },
+      weight: { trend: 182.4, change: -0.6, units: "lb" }, food: { days: 5, kcal: 1880, proteinG: 128 } } } }));
 
 const fake = startFakeTodoist(FAKE_PORT, now);
 const app = spawn(process.execPath, ["dist/server/standalone.cjs"], {
@@ -385,6 +390,10 @@ try {
   });
   await check("the weekly review sets a stalled project down", async () => {
     await page.click("#menu-btn"); await page.click("#review-btn"); await tick(2000);
+    // 5.12: Arete's side: what to keep first, and the body.
+    if (!(await page.locator("#review-keeping").textContent()).includes("Reading time")) throw new Error("the review doesn't show the habit to keep first");
+    if (!(await page.locator("#review-body").textContent()).includes("162 of 150 active min")) throw new Error("the review doesn't show the body");
+    if (SHOTS) { await page.locator("#review-keeping").scrollIntoViewIfNeeded(); await page.screenshot({ path: path.join(SHOTS, "review-arete.png") }); }
     const card = page.locator(".rv-stalled", { hasText: "Learn the piano piece" });
     await card.locator('[data-do="rest"]').click(); await tick(2000);
     await card.locator(".rv-answer").waitFor();
