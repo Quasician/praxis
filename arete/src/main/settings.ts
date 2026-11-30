@@ -55,6 +55,8 @@ interface StoredSettings {
   garminKeyExpires: string | null
   weightGoal: WeightGoal | null
   sleepGoalMinutes: number
+  /** 0.26: your Obsidian vault's folder (book notes go in its Books folder), or null. */
+  vaultPath: string | null
   activeMinutesGoal: number
   bedtimeGoal: string
   wakeGoal: string
@@ -84,6 +86,7 @@ const DEFAULTS: StoredSettings = {
   garminKeyExpires: null,
   weightGoal: null,
   sleepGoalMinutes: DEFAULT_SLEEP_GOAL,
+  vaultPath: null,
   activeMinutesGoal: DEFAULT_ACTIVE_GOAL,
   bedtimeGoal: DEFAULT_BEDTIME_GOAL,
   wakeGoal: DEFAULT_WAKE_GOAL
@@ -208,6 +211,7 @@ export class Settings {
         garminKeyExpires: validDateOrNull(parsed.garminKeyExpires) ? (parsed.garminKeyExpires ?? null) : null,
         weightGoal: validWeightGoal(parsed.weightGoal) ? parsed.weightGoal : null,
         sleepGoalMinutes: validSleepGoal(parsed.sleepGoalMinutes) ? parsed.sleepGoalMinutes : DEFAULT_SLEEP_GOAL,
+        vaultPath: typeof parsed.vaultPath === 'string' && parsed.vaultPath.length <= 500 ? parsed.vaultPath : null,
         activeMinutesGoal: validActiveGoal(parsed.activeMinutesGoal) ? parsed.activeMinutesGoal : DEFAULT_ACTIVE_GOAL,
         bedtimeGoal: validClock(parsed.bedtimeGoal) ? parsed.bedtimeGoal : DEFAULT_BEDTIME_GOAL,
         wakeGoal: validClock(parsed.wakeGoal) ? parsed.wakeGoal : DEFAULT_WAKE_GOAL
@@ -271,6 +275,7 @@ export class Settings {
       garminKeyExpires: this.data.garminKeyExpires,
       weightGoal: this.data.weightGoal,
       sleepGoalMinutes: this.data.sleepGoalMinutes,
+      vaultPath: this.data.vaultPath,
       activeMinutesGoal: this.data.activeMinutesGoal,
       bedtimeGoal: this.data.bedtimeGoal,
       wakeGoal: this.data.wakeGoal
@@ -334,6 +339,10 @@ export class Settings {
       if (!validProgram(patch.program)) throw new Error('Invalid program')
       this.data.program = patch.program
     }
+    if (patch.vaultPath !== undefined) {
+      if (patch.vaultPath !== null && (typeof patch.vaultPath !== 'string' || !patch.vaultPath.trim() || patch.vaultPath.length > 500)) throw new Error('Invalid vault folder')
+      this.data.vaultPath = patch.vaultPath === null ? null : patch.vaultPath.trim()
+    }
     if (patch.sleepGoalMinutes !== undefined) {
       if (!validSleepGoal(patch.sleepGoalMinutes)) throw new Error('Pick a sleep goal between 5 and 11 hours')
       this.data.sleepGoalMinutes = patch.sleepGoalMinutes
@@ -383,6 +392,9 @@ export class Settings {
 
   get habits() {
     return this.data.habits
+  }
+  get vaultPath() {
+    return this.data.vaultPath
   }
   get recoveryUntil() {
     return this.data.recoveryUntil

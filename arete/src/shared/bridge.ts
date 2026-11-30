@@ -148,6 +148,8 @@ export interface PraxisToday {
    * session yet: Arete syncs (once per new value) so Praxis can see it.
    */
   wantSync: string | null
+  /** 5.11: the Obsidian vault Praxis uses, so book notes go to the same place. */
+  vault: string | null
 }
 
 /** "Just 5 minutes: Morning row": the same shape Praxis uses for its own tiny versions. */
@@ -319,7 +321,8 @@ export function parsePraxisToday(text: string | null, today: string): PraxisToda
     energy,
     blocks: blocks as unknown as PraxisBlock[],
     tinyDone: Array.isArray(r['tinyDone']) ? (r['tinyDone'] as unknown[]).filter(isStr) : [],
-    wantSync: isStr(r['wantSync']) ? r['wantSync'] : null
+    wantSync: isStr(r['wantSync']) ? r['wantSync'] : null,
+    vault: isStr(r['vault']) && r['vault'].length <= 500 ? r['vault'] : null
   }
 }
 

@@ -32,6 +32,8 @@ const api: AreteApi = {
   mealReason: call('mealReason'),
   readingPlan: call('readingPlan'),
   finishBook: call('finishBook'),
+  keepLine: call('keepLine'),
+  openBookNote: call('openBookNote'),
   editReading: call('editReading'),
   trackReading: call('trackReading'),
   deleteMeal: call('deleteMeal'),

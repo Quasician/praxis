@@ -243,6 +243,8 @@ export interface PublicSettings {
   /** Where you should be: drawn as dashed guide lines on the charts. */
   weightGoal: WeightGoal | null
   sleepGoalMinutes: number
+  /** 0.26: your Obsidian vault's folder, or null. */
+  vaultPath: string | null
   activeMinutesGoal: number
   /** When you aim to fall asleep and wake up, "HH:MM". */
   bedtimeGoal: string
@@ -271,6 +273,7 @@ export interface SettingsPatch {
   activeMinutesGoal?: number
   bedtimeGoal?: string
   wakeGoal?: string
+  vaultPath?: string | null
 }
 
 export interface DayView {
@@ -363,6 +366,10 @@ export interface AreteApi {
 
   /** 0.24: the reading plan from Todoist (cached ten minutes unless fresh). */
   readingPlan(fresh?: boolean): Promise<import('./reading.ts').ReadingView>
+  /** 0.26: keeps a passage in the book's note in your Obsidian vault (made from your template the first time). */
+  keepLine(input: { taskId: string; text: string; page?: string }): Promise<{ note: string }>
+  /** 0.26: opens the book's note in Obsidian (making it first if needed). */
+  openBookNote(taskId: string): Promise<void>
   /** 0.24: ticks a book's task in Todoist. */
   finishBook(taskId: string): Promise<void>
   /**

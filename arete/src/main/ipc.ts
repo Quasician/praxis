@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { app, clipboard, dialog, ipcMain, type BrowserWindow } from 'electron'
+import { app, clipboard, dialog, ipcMain, shell, type BrowserWindow } from 'electron'
 import { log } from './log.ts'
 import { diagnostics } from './diagnostics.ts'
 import type { Repo } from './repo.ts'
@@ -14,7 +14,9 @@ import { estimateMeal } from './estimate.ts'
 import { claudeCodeStatus } from './claudeCode.ts'
 import { inRecovery, startQueuedHabit, syncHabitTasks } from './habitSync.ts'
 import { announceWins } from './announce.ts'
-import { refreshBridgeRoutines, scheduleBridgeWrite } from './bridge.ts'
+import { readPraxisToday, refreshBridgeRoutines, scheduleBridgeWrite } from './bridge.ts'
+import { checkVault, ensureBookNote, keepPassage, markFinished } from './vault.ts'
+import { obsidianLink } from '../shared/bookNotes.ts'
 import { applyProgression, previewProgression, routineExerciseNames } from './progress.ts'
 import { morningTrend, toLocalDate } from '../shared/logic.ts'
 import type { WeightGoal } from '../shared/targets.ts'
@@ -63,6 +65,10 @@ export function registerIpc(repo: Repo, settings: Settings, getWindow: () => Bro
   handle('getSettings', () => settings.public())
   handle('updateSettings', (patch: SettingsPatch) => {
     const { weightGoal, ...rest } = patch
+    if (typeof patch.vaultPath === 'string') {
+      const bad = checkVault(patch.vaultPath.trim())
+      if (bad) throw new Error(bad)
+    }
     if (weightGoal !== undefined) settings.setWeightGoal(weightGoal === null ? null : startWeightGoal(weightGoal))
     settings.update(rest)
     if (patch.openAtLogin !== undefined) applyOpenAtLogin(settings.openAtLogin)
@@ -192,11 +198,31 @@ export function registerIpc(repo: Repo, settings: Settings, getWindow: () => Bro
   })
   handle('deleteMeal', (id: number) => repo.deleteMeal(id))
 
+  // 0.26: your Obsidian vault: the one set here, else the one Praxis uses (kept once seen, so it works with Praxis closed).
+  const vaultFor = (): string | null => {
+    const own = settings.vaultPath
+    if (own) return checkVault(own) ? null : own
+    const fromPraxis = readPraxisToday()?.vault
+    if (fromPraxis && !checkVault(fromPraxis)) {
+      settings.update({ vaultPath: fromPraxis })
+      log('reading', 'using the vault Praxis uses')
+      return fromPraxis
+    }
+    return null
+  }
+  /** A book's title, from the plan as last read (open, off the plan or finished). */
+  const titleOf = (taskId: string): string | null => {
+    const p = readingCache?.view.plan
+    if (!p) return null
+    return [...p.rounds.flatMap((r) => r.books), ...p.offPlan, ...p.finished].find((b) => b.id === taskId)?.title ?? null
+  }
+
   // 0.24: the Reading tab.
   handle('readingPlan', async (fresh?: boolean): Promise<ReadingView> => {
     const token = settings.getSecret('todoist')
-    if (!token) return { connected: false, project: READING_PROJECT, found: false, plan: null, sessionTask: null }
-    if (readingCache && !fresh && Date.now() - readingCache.at < 10 * 60_000) return readingCache.view
+    const vault = vaultFor()
+    if (!token) return { connected: false, project: READING_PROJECT, found: false, plan: null, sessionTask: null, vault }
+    if (readingCache && !fresh && Date.now() - readingCache.at < 10 * 60_000) return { ...readingCache.view, vault }
     const td = new Todoist(token)
     const pid = await td.projectId(READING_PROJECT)
     type T = BookTask & { due?: { date: string; is_recurring?: boolean } | null }
@@ -216,7 +242,27 @@ export function registerIpc(repo: Repo, settings: Settings, getWindow: () => Bro
       sessionTask: s ? { id: s.id, content: s.content, due: s.due?.date ?? null } : null
     }
     readingCache = { at: Date.now(), view, open: new Set(open.map((t) => t.id)), session: s ? { id: s.id, labels: s.labels ?? [] } : null }
-    return view
+    return { ...view, vault }
+  })
+  // 0.26: a line worth keeping goes into the book's note in your vault.
+  handle('keepLine', async (input: { taskId: string; text: string; page?: string }) => {
+    const vault = vaultFor()
+    if (!vault) throw new Error('Set your Obsidian vault first.')
+    const title = titleOf(String(input?.taskId ?? ''))
+    if (!title) throw new Error('That book is no longer in your reading list. Refresh and try again.')
+    const text = typeof input.text === 'string' ? input.text.trim() : ''
+    if (!text || text.length > 4000) throw new Error('Write the passage (up to 4,000 characters).')
+    const page = typeof input.page === 'string' ? input.page.trim().slice(0, 40) : ''
+    const note = keepPassage(vault, title, { text, date: toLocalDate(new Date()), ...(page ? { page } : {}) })
+    log('reading', 'kept a line', note.length)
+    return { note }
+  })
+  handle('openBookNote', async (taskId: string) => {
+    const vault = vaultFor()
+    if (!vault) throw new Error('Set your Obsidian vault first.')
+    const title = titleOf(String(taskId ?? ''))
+    if (!title) throw new Error('That book is no longer in your reading list. Refresh and try again.')
+    await shell.openExternal(obsidianLink(vault, ensureBookNote(vault, title, toLocalDate(new Date()))))
   })
   // 0.25: adding books and changing the plan. Each edit reads the plan fresh from Todoist, works out what changes, and
   // sends only that (a new book, the descriptions whose round numbers or pairings moved, the dates that moved).
@@ -277,7 +323,15 @@ export function registerIpc(repo: Repo, settings: Settings, getWindow: () => Bro
     const token = settings.getSecret('todoist')
     if (!token) throw new Error('Add a Todoist token in Settings first.')
     if (!readingCache?.open.has(taskId)) throw new Error('That book is no longer open in Todoist.')
+    const title = titleOf(taskId)
     await new Todoist(token).closeTask(taskId)
+    // 0.26: its note (if it has one) gets the day you finished.
+    try {
+      const vault = vaultFor()
+      if (vault && title) markFinished(vault, title, toLocalDate(new Date()))
+    } catch (err) {
+      log('reading', 'note not updated', err)
+    }
     readingCache = null
     log('reading', 'book finished', taskId)
   })

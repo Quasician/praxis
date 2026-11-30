@@ -86,6 +86,7 @@ export function ReadingPage() {
             <TrackCard view={view.data} pausedName={habit && !habit.active ? habit.name : null} />
           )}
           {view.data?.plan && <NowReading view={view.data} today={today} onEdit={setEditing} onChanged={setLastChange} />}
+          {view.data?.plan && <KeepLine view={view.data} />}
         </div>
         <div className="col">
           {view.data && <PlanCard view={view.data} today={today} onEdit={setEditing} lastChange={lastChange} onChanged={setLastChange} />}
@@ -104,6 +105,91 @@ export function ReadingPage() {
         />
       )}
     </div>
+  )
+}
+
+/**
+ * 0.26 A line worth keeping: the passage goes into the book's note in your Obsidian vault, under "Passages", with the
+ * page and the day. The commonplace book fills up as a side effect of reading.
+ */
+function KeepLine({ view }: { view: ReadingView }) {
+  const invalidate = useInvalidate()
+  const plan = view.plan!
+  const books = [...(plan.current?.books.filter((b) => !b.finished) ?? []), ...plan.offPlan]
+  const [bookId, setBookId] = useState('')
+  const [text, setText] = useState('')
+  const [page, setPage] = useState('')
+  const [folder, setFolder] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [kept, setKept] = useState<{ id: string; title: string } | null>(null)
+  if (!books.length) return null
+  const book = books.find((b) => b.id === bookId) ?? books[0]
+
+  async function run(fn: () => Promise<void>) {
+    setBusy(true)
+    setError(null)
+    try {
+      await fn()
+    } catch (err) {
+      setError(errorText(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+  const useVault = () =>
+    run(async () => {
+      await api.updateSettings({ vaultPath: folder.trim() })
+      invalidate('settings', 'reading')
+    })
+  const keep = () =>
+    run(async () => {
+      await api.keepLine({ taskId: book.id, text, page })
+      setKept({ id: book.id, title: book.title })
+      setText('')
+      setPage('')
+    })
+
+  return (
+    <section className="card" id="keep-line">
+      <h2>A line worth keeping?</h2>
+      {!view.vault ? (
+        <>
+          <p className="subtle small">
+            Passages go into a note per book in your Obsidian vault. Set the vault in Praxis (Planner settings → Notes in Obsidian) and
+            Arete follows, or give its folder here.
+          </p>
+          <div className="row">
+            <input aria-label="Vault folder" placeholder="G:\Atelier" value={folder} onChange={(e) => setFolder(e.target.value)} style={{ flex: 1 }} />
+            <button className="button ghost" disabled={busy || !folder.trim()} onClick={useVault}>Use this vault</button>
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="row keep-row">
+            {books.length > 1 ? (
+              <select aria-label="Book" value={book.id} onChange={(e) => setBookId(e.target.value)}>
+                {books.map((b) => <option key={b.id} value={b.id}>{b.title}</option>)}
+              </select>
+            ) : (
+              <strong>{book.title}</strong>
+            )}
+            <input aria-label="Page or chapter" className="keep-page" placeholder="Page" maxLength={40} value={page} onChange={(e) => setPage(e.target.value)} />
+          </div>
+          <textarea aria-label="The passage" rows={3} maxLength={4000} placeholder="The passage, in the book's words" value={text} onChange={(e) => setText(e.target.value)} />
+          <div className="row">
+            <button className="button" disabled={busy || !text.trim()} onClick={keep}>{busy ? 'Keeping…' : 'Keep it'}</button>
+            {kept && (
+              <span className="subtle small">
+                Kept in “{kept.title}”.{' '}
+                <button className="link" onClick={() => api.openBookNote(kept.id).catch((err) => setError(errorText(err)))}>Open the note</button>
+              </span>
+            )}
+          </div>
+        </>
+      )}
+      {error && <p className="error small">{error}</p>}
+    </section>
   )
 }
 
@@ -205,12 +291,12 @@ function NowReading({ view, today, onEdit, onChanged }: { view: ReadingView; tod
           {error && <p className="error small">{error}</p>}
         </div>
       )}
-      {cur && cur.books.filter((b) => !b.finished).map((b) => <BookRow key={b.id} book={b} today={today} onEdit={() => onEdit({ book: b })} />)}
+      {cur && cur.books.filter((b) => !b.finished).map((b) => <BookRow key={b.id} book={b} today={today} notes={!!view.vault} onEdit={() => onEdit({ book: b })} />)}
       {cur && cur.books.filter((b) => b.finished).map((b) => <p key={b.id} className="subtle small">✓ {b.title}, finished {monthDay(b.finished!)}</p>)}
       {plan.offPlan.length > 0 && (
         <>
           <h3 className="reading-sub">Also reading</h3>
-          {plan.offPlan.map((b) => <BookRow key={b.id} book={b} today={today} onEdit={() => onEdit({ book: b })} />)}
+          {plan.offPlan.map((b) => <BookRow key={b.id} book={b} today={today} notes={!!view.vault} onEdit={() => onEdit({ book: b })} />)}
         </>
       )}
       {plan.current && (() => {
@@ -221,7 +307,7 @@ function NowReading({ view, today, onEdit, onChanged }: { view: ReadingView; tod
   )
 }
 
-function BookRow({ book: b, today, onEdit }: { book: Book; today: string; onEdit: () => void }) {
+function BookRow({ book: b, today, notes, onEdit }: { book: Book; today: string; notes: boolean; onEdit: () => void }) {
   const invalidate = useInvalidate()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -252,6 +338,7 @@ function BookRow({ book: b, today, onEdit }: { book: Book; today: string; onEdit
         </div>
         {error && <p className="error small">{error}</p>}
       </div>
+      {notes && <button className="link" title="Open this book's note in Obsidian" onClick={() => api.openBookNote(b.id).catch((err) => setError(errorText(err)))}>Notes</button>}
       <button className="link" onClick={onEdit}>Edit</button>
       <button className="button ghost small" disabled={busy} onClick={finish}>{busy ? '…' : 'Finished'}</button>
     </div>

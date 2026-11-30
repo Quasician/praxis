@@ -1813,3 +1813,32 @@ select.goal-select {
 .reading-tidy {
   margin-top: 12px;
 }
+
+/* 0.26 A line worth keeping */
+#keep-line textarea {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 8px 0;
+  resize: vertical;
+  font: inherit;
+  color: var(--text);
+  background: var(--field);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  padding: 7px 9px;
+}
+#keep-line textarea:focus {
+  outline: 2px solid var(--primary-line);
+  outline-offset: 0;
+}
+.keep-row {
+  justify-content: space-between;
+}
+.keep-row select {
+  flex: 1;
+  min-width: 0;
+}
+.keep-page {
+  width: 90px;
+  flex: none;
+}
