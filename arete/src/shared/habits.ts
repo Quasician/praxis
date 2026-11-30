@@ -30,6 +30,12 @@ export interface Habit {
   queueOrder?: number
   /** Recurring Todoist tasks (labelled @habit) this habit comes from. */
   todoistTaskIds?: string[]
+  /** 0.27: restarted after a lapse: through this day only the minimum is asked for. */
+  restartUntil?: string | null
+  /** 0.27: the day you retired it on purpose (it's paused with its history kept), or null. */
+  retiredOn?: string | null
+  /** 0.27: its Todoist tasks' repeat rules from before it was retired, by task id, so bringing it back restores them. */
+  retiredRules?: Record<string, string> | null
 }
 
 export type DoneLevel = 'full' | 'minimum' | 'none'
@@ -131,6 +137,10 @@ export interface HabitStatus {
   /** Scheduled days and kept days in the last 14 days (up to yesterday). */
   scheduled14: number
   kept14: number
+  /** 0.27: the planned days missed in a row up to yesterday, oldest first (empty once today's is done). */
+  missDates: string[]
+  /** 0.27: the last day it was done at all (planned or not), or null. */
+  lastDone: string | null
 }
 
 export function habitStatus(habit: Habit, activities: Activity[], today: string): HabitStatus {
@@ -138,6 +148,7 @@ export function habitStatus(habit: Habit, activities: Activity[], today: string)
   let strength = 0
   let repetitions = 0
   let missStreak = 0
+  let missDates: string[] = []
   const milestones: { repetitions: number; date: string }[] = []
   const last28From = addDays(today, -28)
   let scheduled28 = 0
@@ -163,9 +174,11 @@ export function habitStatus(habit: Habit, activities: Activity[], today: string)
       strength += (1 - strength) * REPETITION_RATE
       repetitions++
       missStreak = 0
+      missDates = []
       if (MILESTONES.includes(repetitions)) milestones.push({ repetitions, date })
     } else {
       missStreak++
+      missDates.push(date)
       strength *= 1 - MISS_PENALTY[Math.min(missStreak, MISS_PENALTY.length) - 1]
     }
     if (date >= last28From && date < today) {
@@ -210,13 +223,18 @@ export function habitStatus(habit: Habit, activities: Activity[], today: string)
           : strength < 0.6
             ? 'building'
             : 'sticking'
+  const doneToday = todayScheduled && todayLevel !== 'none'
+  const lastDone = mine.filter((a) => a.date <= today).map((a) => a.date).sort().at(-1) ?? null
   return {
     habit,
     strength,
     repetitions,
     stage,
     formedOn,
-    needsAttention: !!formedOn && strength < ATTENTION_STRENGTH,
+    // 0.27: a formed habit is flagged at two misses in a row, long before its strength has visibly dropped.
+    needsAttention: !!formedOn && (strength < ATTENTION_STRENGTH || (!doneToday && missStreak >= SLIP_MISSES)),
+    missDates: doneToday ? [] : missDates,
+    lastDone,
     toFormed: repetitionsBetween(strength, FORMED_STRENGTH),
     scheduled14,
     kept14,
@@ -246,6 +264,100 @@ export function dontMissTwiceNudges(statuses: HabitStatus[], today: string): { i
     }))
 }
 
+// ---------- 0.27 keeping habits ----------
+// Starting a habit is the easy part; the months after are where they go missing, usually without a decision: a new
+// habit takes the attention and an older one quietly stops. Three rules keep that from happening unnoticed:
+//   • slipping: missed twice in a row. Flagged at once, formed habits too, with the minimum as the way back.
+//   • lapsed: slipping, and nothing done for a week. One question: restart small, or retire it on purpose.
+//   • keep before you add: no new habit starts while one is slipping, lapsed, restarting or formed-but-fading.
+
+/** Misses in a row at which a habit counts as slipping. */
+export const SLIP_MISSES = 2
+/** Days with nothing done at which a slipping habit counts as lapsed. */
+export const QUIET_DAYS = 7
+/** A restart asks only for the minimum for this many days. */
+export const RESTART_DAYS = 7
+
+/** In its restart week: only the minimum is asked for. */
+export function restarting(habit: Habit, date: string): boolean {
+  return !!habit.restartUntil && date <= habit.restartUntil
+}
+
+export interface Keeping {
+  status: HabitStatus
+  state: 'slipping' | 'lapsed'
+  /** The first planned day missed in this run. */
+  since: string
+  /** Days since it was last done at all (or since it was due to start). */
+  quietDays: number
+}
+
+/** The habits that need a decision or a way back: slipping or lapsed (not ones already in their restart week). */
+export function keeping(statuses: HabitStatus[], today: string): Keeping[] {
+  const out: Keeping[] = []
+  for (const s of statuses) {
+    const h = s.habit
+    if (!h.active || h.queued || h.startDate > today || restarting(h, today)) continue
+    if (s.missStreak < SLIP_MISSES || !s.missDates.length) continue
+    const quietDays = daysBetween(s.lastDone ?? addDays(h.startDate, -1), today)
+    out.push({ status: s, state: quietDays >= QUIET_DAYS ? 'lapsed' : 'slipping', since: s.missDates[0], quietDays })
+  }
+  return out
+}
+
+/** The next Monday after a day (a fresh start lands better on one). */
+export function nextMonday(today: string): string {
+  return addDays(weekStartOf(today), 7)
+}
+
+/**
+ * Restart after a lapse, today or on a later day. The first two misses stand (they happened); the rest of the gap is
+ * recorded as a break, so a long lapse costs what two misses cost, not twenty. Then a week of minimums.
+ */
+export function restartHabit(status: HabitStatus, today: string, from = today): Habit {
+  const h = status.habit
+  const start = from < today ? today : from
+  const pauseFrom = status.missDates[SLIP_MISSES] ?? (start > today ? today : null)
+  // A break that's still open (it was retired or paused) ends where the restart begins.
+  const pauses = (h.pauses ?? []).map((p) => (p.to === null ? { ...p, to: start } : p)).filter((p) => p.to! > p.from)
+  if (pauseFrom && pauseFrom < start && !pauses.some((p) => p.from <= pauseFrom && p.to! >= start)) pauses.push({ from: pauseFrom, to: start })
+  return { ...h, active: true, pauses, restartUntil: addDays(start, RESTART_DAYS - 1), retiredOn: null, retiredRules: null }
+}
+
+/** Retire a habit on purpose: paused with its history kept, the gap after the first two misses a break, the day noted. */
+export function retireHabit(status: HabitStatus, today: string): Habit {
+  const h = status.habit
+  const from = status.missDates[SLIP_MISSES] ?? today
+  return { ...h, active: false, restartUntil: null, retiredOn: today, pauses: [...(h.pauses ?? []).filter((p) => p.to !== null), { from, to: null }] }
+}
+
+/**
+ * 0.27: the notes that go with keeping habits, once each: a habit that lapsed (one question: restart small or retire),
+ * and the morning a restart you set for later begins.
+ */
+export function keepingNudges(statuses: HabitStatus[], today: string): { id: string; title: string; body: string }[] {
+  const out: { id: string; title: string; body: string }[] = []
+  for (const k of keeping(statuses, today)) {
+    if (k.state !== 'lapsed') continue
+    const h = k.status.habit
+    out.push({
+      id: `lapse:${h.id}:${k.since}`,
+      title: `${h.name} has gone quiet`,
+      body: `Nothing for ${k.quietDays} days. That happens. Restart it small, or retire it on purpose: one tap in Arete's Habits tab.`
+    })
+  }
+  for (const s of statuses) {
+    const h = s.habit
+    if (!h.active || !h.restartUntil || addDays(h.restartUntil, -(RESTART_DAYS - 1)) !== today || !s.todayScheduled) continue
+    out.push({
+      id: `restart:${h.id}:${today}`,
+      title: `Fresh start: ${h.name}`,
+      body: `It starts again today. Just the ${h.minimumMinutes}-minute version this week; the aim is to show up, not to catch up.`
+    })
+  }
+  return out
+}
+
 /** Suggest a recovery week when a habit has slipped twice in a row, or the week is going badly. */
 export function recoverySuggestion(statuses: HabitStatus[]): string | null {
   const slipping = statuses.filter((s) => s.habit.active && s.missStreak >= 2)
@@ -266,6 +378,8 @@ export const HOLD_DAYS = 14
 export interface QueueAdvice {
   /** True when it's a good time to start the next queued habit. */
   ready: boolean
+  /** 0.27: an existing habit needs keeping first, so nothing new starts (not just "better to wait"). */
+  blocked?: boolean
   /** The newest active habit, which the advice is about. */
   newest: HabitStatus | null
   /** Plain-language reason. */
@@ -277,6 +391,37 @@ export interface QueueAdvice {
  * active habit has held for two weeks, kept on at least 80% of its planned days.
  */
 export function queueAdvice(statuses: HabitStatus[], today: string): QueueAdvice {
+  // 0.27 keep before you add: every habit you already have, formed ones too, comes before a new one.
+  const list = (names: string[]) => (names.length <= 2 ? names.join(' and ') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`)
+  const loose = keeping(statuses, today)
+  if (loose.length) {
+    const one = loose.length === 1
+    return {
+      ready: false,
+      blocked: true,
+      newest: null,
+      reason: `${list(loose.map((k) => k.status.habit.name))} ${one ? 'is' : 'are'} slipping. Bring ${one ? 'it' : 'them'} back (the minimum counts) or retire ${one ? 'it' : 'them'} on purpose before starting something new.`
+    }
+  }
+  const started = statuses.filter((s) => s.habit.active && !s.habit.queued && s.habit.startDate <= today)
+  const again = started.filter((s) => restarting(s.habit, today))
+  if (again.length) {
+    return {
+      ready: false,
+      blocked: true,
+      newest: null,
+      reason: `${list(again.map((s) => s.habit.name))} ${again.length === 1 ? 'is in its restart week' : 'are in their restart weeks'} (until ${shortDate(again.map((s) => s.habit.restartUntil!).sort().at(-1)!)}). Let ${again.length === 1 ? 'it' : 'them'} settle before starting something new.`
+    }
+  }
+  const fading = started.filter((s) => s.needsAttention)
+  if (fading.length) {
+    return {
+      ready: false,
+      blocked: true,
+      newest: null,
+      reason: `${list(fading.map((s) => s.habit.name))} ${fading.length === 1 ? 'was formed but has' : 'were formed but have'} lost strength. Steady ${fading.length === 1 ? 'it' : 'them'} before starting something new.`
+    }
+  }
   const active = statuses.filter((s) => s.habit.active && !s.habit.queued && s.stage !== 'formed')
   const newest = [...active].sort((a, b) => b.habit.startDate.localeCompare(a.habit.startDate))[0] ?? null
   if (!newest) return { ready: true, newest: null, reason: 'Every active habit is formed, so there is room for a new one.' }
@@ -378,13 +523,21 @@ export function validHabit(h: unknown): h is Habit {
     (x.todoistTaskIds == null ||
       (Array.isArray(x.todoistTaskIds) &&
         x.todoistTaskIds.length <= 20 &&
-        x.todoistTaskIds.every((t) => typeof t === 'string' && t.length > 0 && t.length <= 40)))
+        x.todoistTaskIds.every((t) => typeof t === 'string' && t.length > 0 && t.length <= 40))) &&
+    (x.restartUntil == null || /^\d{4}-\d{2}-\d{2}$/.test(x.restartUntil)) &&
+    (x.retiredOn == null || /^\d{4}-\d{2}-\d{2}$/.test(x.retiredOn)) &&
+    (x.retiredRules == null ||
+      (typeof x.retiredRules === 'object' &&
+        !Array.isArray(x.retiredRules) &&
+        Object.keys(x.retiredRules).length <= 20 &&
+        Object.entries(x.retiredRules).every(([k, v]) => k.length <= 40 && typeof v === 'string' && v.length <= 200)))
   )
 }
 
 /** Pauses or resumes a habit, keeping its history either side of the pause. */
 export function setActive(habit: Habit, active: boolean, today: string): Habit {
   if (habit.active === active) return habit
+  if (active && habit.retiredOn) habit = { ...habit, retiredOn: null }   // 0.27: back from retirement
   const pauses = [...(habit.pauses ?? [])]
   if (!active) pauses.push({ from: today, to: null })
   else {

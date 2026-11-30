@@ -201,6 +201,9 @@ export function mergeTodoistHabits(existing: Habit[], tasks: TodoistHabitTask[],
         h.startDate = firstDue > today ? firstDue : today
         h.pauses = []
       } else if (!h.active) {
+        // 0.27: a retired habit whose task has a repeating date again is back.
+        h.retiredOn = null
+        h.retiredRules = null
         const open = (h.pauses ?? []).findIndex((p) => p.to === null)
         h.active = true
         if (open >= 0) h.pauses = h.pauses!.map((p, i) => (i === open ? { ...p, to: today } : p)).filter((p) => p.to! > p.from)
@@ -276,6 +279,16 @@ const DAY_ABBR = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']
 export function dueStringFor(days: number[], time: string | null, startDate?: string): string {
   const which = days.length === 7 ? 'day' : [...days].sort().map((d) => DAY_ABBR[d]).join(', ')
   return `every ${which}${time ? ` at ${time}` : ''}${startDate ? ` starting ${startDate}` : ''}`
+}
+
+/**
+ * 0.27: a repeat rule that starts on a given day: "every wed, sat at 7:30pm" → "every wed, sat at 7:30pm starting
+ * 2026-12-07". An "ending" part is kept; an older "starting" part is replaced.
+ */
+export function ruleStarting(rule: string, from: string): string {
+  const end = rule.match(/\b(?:ending|until)\s+(?:on\s+)?(\S+)/i)
+  const base = rule.split(/\s+\b(?:starting|ending|until|from)\b/i)[0].trim()
+  return `${base} starting ${from}${end ? ` ending ${end[1]}` : ''}`
 }
 
 /** The task of a habit that is due on a given day (for closing it when the habit is done). */

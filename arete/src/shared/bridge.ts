@@ -5,7 +5,7 @@
 // No keys, tokens, weights or meal descriptions go in either file.
 // Pure functions here, so the format can be tested.
 import { addDays, programWeek, KG_PER_LB } from './logic.ts'
-import { habitStatus, type DoneLevel, type Habit, type HabitStatus, type Stage } from './habits.ts'
+import { habitStatus, restarting, type DoneLevel, type Habit, type HabitStatus, type Stage } from './habits.ts'
 import { latestPerformance, type Performed, type Routine, type RoutineSet } from './progression.ts'
 import type { GoalProgress } from './goals.ts'
 import { readiness, type Night, type Readiness } from './readiness.ts'
@@ -239,7 +239,8 @@ function bridgeHabit(s: HabitStatus, activities: Activity[], today: string): Bri
     taskIds: h.todoistTaskIds ?? [],
     scheduledToday: s.todayScheduled,
     doneToday: s.todayLevel,
-    fullMinutes: h.fullMinutes,
+    // 0.27: in its restart week only the minimum is asked for, so that's the block Praxis plans.
+    fullMinutes: restarting(h, today) ? h.minimumMinutes : h.fullMinutes,
     minimumMinutes: h.minimumMinutes,
     minimum: minimumText(h),
     stage: s.stage,

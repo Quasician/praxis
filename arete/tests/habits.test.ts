@@ -166,7 +166,8 @@ test('the queue waits until the newest habit has held two weeks at 80%', () => {
   assert.equal(advice.ready, true)
   // A habit that starts in the future holds the queue.
   const art = { ...daily, id: 'a', name: 'Art', kind: 'art' as const, startDate: '2027-01-05' }
-  advice = queueAdvice([habitStatus(art, [], '2026-12-04'), ...statusesAt('2026-12-04', walks)], '2026-12-04')
+  // (Meditation kept every day, so nothing is slipping: 0.27 holds the queue for that first.)
+  advice = queueAdvice([habitStatus(art, [], '2026-12-04'), ...statusesAt('2026-12-04', [...walks, ...every('2026-11-20', 14)])], '2026-12-04')
   assert.equal(advice.ready, false)
   assert.match(advice.reason, /Art starts Jan 5/)
 })

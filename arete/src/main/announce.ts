@@ -1,7 +1,7 @@
 // Windows notifications for new personal records and habit milestones.
 import { Notification } from 'electron'
 import { addDays, morningTrend, toLocalDate, KG_PER_LB } from '../shared/logic.ts'
-import { dontMissTwiceNudges, habitStatus } from '../shared/habits.ts'
+import { dontMissTwiceNudges, habitStatus, keepingNudges } from '../shared/habits.ts'
 import { findWins } from '../shared/wins.ts'
 import { goalProgress } from '../shared/goals.ts'
 import { liftHistories } from '../shared/progress.ts'
@@ -41,8 +41,9 @@ export function announceWins(settings: Settings, repo: Repo): void {
 
   // Never miss twice: the day after a missed habit, one gentle note with the minimum version (from 7 in the morning).
   if (new Date().getHours() >= 7) {
-    const nudges = dontMissTwiceNudges(statuses, today).filter((n) => !settings.wasNotified(n.id))
-    for (const n of nudges.slice(0, 2)) new Notification({ title: n.title, body: n.body, silent: true }).show()
+    // 0.27: keeping habits first (a lapse needs a decision; a restart morning is the one day it matters most).
+    const nudges = [...keepingNudges(statuses, today), ...dontMissTwiceNudges(statuses, today)].filter((n) => !settings.wasNotified(n.id))
+    for (const n of nudges.slice(0, 3)) new Notification({ title: n.title, body: n.body, silent: true }).show()
     settings.markNotified(nudges.map((n) => n.id))
   }
 }

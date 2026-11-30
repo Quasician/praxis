@@ -7,8 +7,8 @@
 // - a habit made in Arete gets one recurring @habit task in the Inbox;
 // - on Sundays, the weekly review goes in the Inbox.
 import { addDays, toLocalDate, weekStartOf } from '../shared/logic.ts'
-import { doneLevel, type Habit } from '../shared/habits.ts'
-import { HABIT_LABEL, dueStringFor, mergeTodoistHabits, taskDueOn } from '../shared/todoistHabits.ts'
+import { doneLevel, habitStatus, restartHabit, restarting, retireHabit, type Habit } from '../shared/habits.ts'
+import { HABIT_LABEL, dueStringFor, mergeTodoistHabits, ruleStarting, taskDueOn } from '../shared/todoistHabits.ts'
 import { reviewText, weeklyReview } from '../shared/review.ts'
 import type { Repo } from './repo.ts'
 import type { Settings } from './settings.ts'
@@ -63,7 +63,7 @@ export function syncHabitTasks(settings: Settings, repo: Repo, now = new Date())
           if (date < h.startDate || date > today || repo.habitTask(h.id, date)) continue
           if (doneLevel(h, date, repo.listActivities(date, date)) === 'none') {
             // Its tiny version done in Praxis counts as the minimum, not the full length.
-            const minutes = minutesForTick(h, c.taskId, date === today ? praxis : null, inRecovery(settings, date))
+            const minutes = minutesForTick(h, c.taskId, date === today ? praxis : null, inRecovery(settings, date) || restarting(h, date))
             repo.addHabitCheckIn(h.kind, date, h.name, minutes)
           }
           repo.saveHabitTask(h.id, date, c.taskId, 'closed')
@@ -152,4 +152,44 @@ export async function startQueuedHabit(
         : x
     )
   })
+}
+
+/**
+ * 0.27 Keeping habits: restart one after a lapse (today or on a later day: its Todoist tasks start repeating again from
+ * that day, so the missed ones don't pile up), retire one on purpose (its tasks lose their date, so Praxis stops
+ * planning them, and their repeat rules are kept for later), or bring a retired one back (the rules return).
+ */
+export async function keepHabit(settings: Settings, repo: Repo, habitId: string, action: 'restart' | 'retire', from?: string): Promise<void> {
+  const h = settings.habits.find((x) => x.id === habitId)
+  if (!h || h.queued) throw new Error('That habit no longer exists.')
+  const today = toLocalDate(new Date())
+  const start = from && /^\d{4}-\d{2}-\d{2}$/.test(from) && from >= today && from <= addDays(today, 14) ? from : today
+  const status = habitStatus(h, repo.allActivities(), today)
+  const token = settings.getSecret('todoist')
+  const td = token && settings.habitTasks ? new Todoist(token) : null
+  const ids = h.todoistTaskIds ?? []
+  let next: Habit
+  if (action === 'retire') {
+    const rules: Record<string, string> = {}
+    if (td) {
+      for (const id of ids) {
+        const t = await td.task<{ id: string; due?: { string?: string; is_recurring?: boolean } | null }>(id)
+        if (t?.due?.is_recurring && t.due.string) rules[id] = t.due.string.slice(0, 200)
+      }
+      for (const id of Object.keys(rules)) await td.updateTask(id, { dueString: 'no date' })
+    }
+    next = { ...retireHabit(status, today), retiredRules: Object.keys(rules).length ? rules : null }
+    log('habit retired', h.id, Object.keys(rules).length)
+  } else {
+    if (td) {
+      const kept = h.retiredRules ?? {}
+      for (const id of ids) {
+        const rule = kept[id] ?? (await td.task<{ id: string; due?: { string?: string; is_recurring?: boolean } | null }>(id))?.due?.string
+        if (rule) await td.updateTask(id, { dueString: ruleStarting(rule, start) })
+      }
+    }
+    next = restartHabit(status, today, start)
+    log('habit restarted', h.id, start)
+  }
+  settings.update({ habits: settings.habits.map((x) => (x.id === habitId ? next : x)) })
 }

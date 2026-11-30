@@ -1842,3 +1842,28 @@ select.goal-select {
   width: 90px;
   flex: none;
 }
+
+/* 0.27 Keeping habits */
+.stage-restart {
+  color: var(--kind-read);
+  border-color: color-mix(in srgb, var(--kind-read) 45%, transparent);
+}
+.keeping {
+  border-color: var(--accent-line);
+}
+.keeping-row {
+  padding: 10px 0;
+  border-top: 1px solid var(--panel-border);
+}
+.keeping-row:first-of-type {
+  border-top: none;
+}
+.keeping-head {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+.keeping-row p {
+  margin: 6px 0;
+}

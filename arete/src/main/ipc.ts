@@ -12,7 +12,8 @@ import { checkForUpdates, getUpdateStatus, installUpdate } from './updater.ts'
 import { applyOpenAtLogin } from './startup.ts'
 import { estimateMeal } from './estimate.ts'
 import { claudeCodeStatus } from './claudeCode.ts'
-import { inRecovery, startQueuedHabit, syncHabitTasks } from './habitSync.ts'
+import { inRecovery, keepHabit, startQueuedHabit, syncHabitTasks } from './habitSync.ts'
+import { restarting } from '../shared/habits.ts'
 import { announceWins } from './announce.ts'
 import { readPraxisToday, refreshBridgeRoutines, scheduleBridgeWrite } from './bridge.ts'
 import { checkVault, ensureBookNote, keepPassage, markFinished } from './vault.ts'
@@ -353,10 +354,18 @@ export function registerIpc(repo: Repo, settings: Settings, getWindow: () => Bro
     if (!h) throw new Error('That habit no longer exists.')
     if (version !== 'full' && version !== 'minimum') throw new Error('Invalid version')
     const today = toLocalDate(new Date())
-    const minutes = version === 'minimum' || inRecovery(settings, today) ? h.minimumMinutes : h.fullMinutes
+    const minutes = version === 'minimum' || inRecovery(settings, today) || restarting(h, today) ? h.minimumMinutes : h.fullMinutes
     const activity = repo.addHabitCheckIn(h.kind, today, h.name, minutes)
     void runHabitSync(repo, settings, getWindow).then(() => announceWins(settings, repo))
     return activity
+  })
+
+  // 0.27: restart a lapsed habit (today or a later day), or retire it on purpose.
+  handle('keepHabit', async (habitId: string, action: 'restart' | 'retire', from?: string) => {
+    if (action !== 'restart' && action !== 'retire') throw new Error('Invalid action')
+    await keepHabit(settings, repo, String(habitId), action, typeof from === 'string' ? from : undefined)
+    void runHabitSync(repo, settings, getWindow)
+    return settings.public()
   })
 
   handle('startHabit', async (habitId: string, plan: { days: number[]; time: string | null; startDate: string; fullMinutes: number }) => {

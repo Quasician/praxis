@@ -382,6 +382,8 @@ export interface AreteApi {
 
   /** Logs a habit as done today (full or minimum version) and ticks its Todoist task. */
   logHabit(habitId: string, version: 'full' | 'minimum'): Promise<Activity>
+  /** 0.27: restart a lapsed habit (today, or from a later day such as next Monday), or retire it on purpose. */
+  keepHabit(habitId: string, action: 'restart' | 'retire', from?: string): Promise<PublicSettings>
   /** Starts a habit from the "Up next" queue, giving its Todoist task these days and time. */
   startHabit(
     habitId: string,

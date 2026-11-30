@@ -5,7 +5,11 @@ import {
   MILESTONES,
   STAGE_LABELS,
   habitStatus,
+  keeping,
+  nextMonday,
   queueAdvice,
+  restarting,
+  type Keeping,
   recoverySuggestion,
   setActive,
   starterHabits,
@@ -78,6 +82,7 @@ export function HabitsPage() {
           {fresh.map((s) => (
             <Celebration key={s.habit.id} status={s} />
           ))}
+          {!recovery && <KeepingCard statuses={live} today={today} />}
           <RecoveryBanner statuses={live} settings={settings} today={today} recovery={recovery} />
           <div className="habit-today">
             {live
@@ -111,7 +116,10 @@ export function HabitsPage() {
                           <button className="link" onClick={() => setEditing(s.habit)}>
                             {s.habit.name}
                           </button>{' '}
-                          <span className="subtle">({Math.round(s.strength * 100)}%)</span>
+                          <span className="subtle">
+                            ({Math.round(s.strength * 100)}%{s.habit.retiredOn ? `, retired ${monthDay(s.habit.retiredOn)}` : ''})
+                          </span>
+                          {s.habit.retiredOn && <BringBack habitId={s.habit.id} />}
                         </span>
                       ))}
                   </p>
@@ -156,6 +164,9 @@ export function TodayCard({ status: s, recovery }: { status: HabitStatus; recove
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const h = s.habit
+  // 0.27: in its restart week only the minimum is asked for, the same as a recovery week.
+  const restartWeek = restarting(h, toLocalDate(new Date()))
+  recovery = recovery || restartWeek
 
   async function log(version: 'full' | 'minimum') {
     setBusy(true)
@@ -181,7 +192,7 @@ export function TodayCard({ status: s, recovery }: { status: HabitStatus; recove
         <strong>If:</strong> {h.cue}
         {h.time && ` · ${formatTime(h.time)}`}
         <br />
-        <strong>Then:</strong> {recovery ? `${h.minimumMinutes} min (recovery week)` : `${h.fullMinutes} min, or at least ${h.minimumMinutes}`}
+        <strong>Then:</strong> {recovery ? `${h.minimumMinutes} min (${restartWeek ? 'restart week' : 'recovery week'})` : `${h.fullMinutes} min, or at least ${h.minimumMinutes}`}
       </p>
       {done ? (
         <p className="done-line">
@@ -263,6 +274,7 @@ export function StrengthRow({ status: s, onEdit, today }: { status: HabitStatus;
       <div className="strength-head">
         <strong>{s.habit.name}</strong>
         <StageChip status={s} />
+        {restarting(s.habit, today) && <span className="stage stage-restart">Restarting · minimum until {monthDay(s.habit.restartUntil!)}</span>}
         <span className="strength-pct">{Math.round(s.strength * 100)}%</span>
         <span className="subtle small">
           {s.repetitions} repetition{s.repetitions === 1 ? '' : 's'}
@@ -293,6 +305,132 @@ export function StrengthRow({ status: s, onEdit, today }: { status: HabitStatus;
   )
 }
 
+// ---------- 0.27 keeping ----------
+
+/**
+ * The habits that need you before anything new: slipping ones get the minimum as the way back; lapsed ones get one
+ * question, restart small (today, or a fresh start on Monday) or retire it on purpose. No catching up, no guilt.
+ */
+function KeepingCard({ statuses, today }: { statuses: HabitStatus[]; today: string }) {
+  const update = useUpdateSettings()
+  const list = keeping(statuses, today)
+  if (!list.length) return null
+  return (
+    <section className="card keeping" id="keeping">
+      <h2>Keep these first</h2>
+      <p className="subtle small">
+        Habits rarely end with a decision; they go quiet while something new takes the attention. These have gone quiet.
+        Missing a few days is normal. What matters is the next one.
+      </p>
+      {list.map((k) => (
+        <KeepingRow key={k.status.habit.id} k={k} today={today} />
+      ))}
+      {list.length >= 2 && (
+        <p className="subtle small">
+          Several at once usually means the week, not the habits. A recovery week asks only the minimum of every habit for 7 days.{' '}
+          <button className="link" onClick={() => update.mutate({ recoveryUntil: addDays(today, 6) })}>
+            Take a recovery week
+          </button>
+        </p>
+      )}
+    </section>
+  )
+}
+
+function KeepingRow({ k, today }: { k: Keeping; today: string }) {
+  const invalidate = useInvalidate()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const h = k.status.habit
+  const monday = nextMonday(today)
+  const missed = k.status.missDates
+  const when = missed.length <= 3 ? missed.map((d) => weekday(d)).join(' and ').replace(/ and (?=.* and )/g, ', ') : `${missed.length} planned days in a row`
+  async function run(fn: () => Promise<unknown>) {
+    setBusy(true)
+    setError(null)
+    try {
+      await fn()
+      invalidate('settings', 'activities', 'week')
+    } catch (err) {
+      setError(errorText(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <div className={`keeping-row ${k.state}`} data-habit={h.id}>
+      <div className="keeping-head">
+        <span className={`kind kind-${h.kind}`}>{KIND_LABELS[h.kind]}</span>
+        <strong>{h.name}</strong>
+        <span className="subtle small">{k.state === 'lapsed' ? `nothing for ${k.quietDays} days` : `missed ${when}`}</span>
+      </div>
+      {k.state === 'slipping' ? (
+        <>
+          <p className="small">
+            Don't let it be three. The {h.minimumMinutes}-minute version keeps it alive{k.status.todayScheduled ? ', and today is a planned day' : `; next: ${k.status.nextScheduled ? weekday(k.status.nextScheduled) : 'soon'}`}.
+          </p>
+          {k.status.todayScheduled && (
+            <div className="row">
+              <button className="button small" disabled={busy} onClick={() => run(() => api.logHabit(h.id, 'minimum'))}>
+                Did the minimum ({h.minimumMinutes} min)
+              </button>
+            </div>
+          )}
+        </>
+      ) : (
+        <>
+          <p className="small">
+            Restart it small: a week of the {h.minimumMinutes}-minute version, and the quiet days are set aside rather than counted
+            against it. Or retire it on purpose; its history stays, and you can bring it back any time.
+          </p>
+          <div className="row">
+            <button className="button small" disabled={busy} onClick={() => run(() => api.keepHabit(h.id, 'restart'))}>
+              Restart today
+            </button>
+            <button className="button ghost small" disabled={busy} onClick={() => run(() => api.keepHabit(h.id, 'restart', monday))}>
+              Fresh start {weekday(monday)} {monthDay(monday)}
+            </button>
+            <button
+              className="button ghost small"
+              disabled={busy}
+              onClick={() => {
+                if (window.confirm(`Retire "${h.name}"? It stops being planned (its Todoist task loses its date); its history stays, and "Bring back" restores it.`))
+                  void run(() => api.keepHabit(h.id, 'retire'))
+              }}
+            >
+              Retire it
+            </button>
+          </div>
+        </>
+      )}
+      {error && <p className="error small">{error}</p>}
+    </div>
+  )
+}
+
+function BringBack({ habitId }: { habitId: string }) {
+  const invalidate = useInvalidate()
+  const [busy, setBusy] = useState(false)
+  return (
+    <button
+      className="link"
+      disabled={busy}
+      onClick={async () => {
+        setBusy(true)
+        try {
+          await api.keepHabit(habitId, 'restart')
+          invalidate('settings', 'activities', 'week')
+        } finally {
+          setBusy(false)
+        }
+      }}
+    >
+      {' '}
+      Bring back
+    </button>
+  )
+}
+
 // ---------- recovery ----------
 
 function RecoveryBanner({
@@ -318,6 +456,8 @@ function RecoveryBanner({
       </div>
     )
   }
+  // 0.27: slipping habits are in "Keep these first", which offers the recovery week itself.
+  if (keeping(statuses, today).length) return null
   const reason = recoverySuggestion(statuses)
   if (!reason) return null
   return (
@@ -467,7 +607,8 @@ function QueueCard({
       <h2>Up next</h2>
       <p className="subtle small">
         Starting several habits at once makes each one harder. These wait their turn: the next one is suggested once the
-        newest habit has held for two weeks on at least 80% of its days.
+        newest habit has held for two weeks on at least 80% of its days, and only while every habit you already have is
+        holding (keep before you add).
       </p>
       {queued.length === 0 ? (
         <p className="subtle">
@@ -475,7 +616,7 @@ function QueueCard({
         </p>
       ) : (
         <>
-          <p className={advice.ready ? 'ready-line' : 'subtle'}>{advice.reason}</p>
+          <p className={advice.ready ? 'ready-line' : advice.blocked ? 'warn-line' : 'subtle'}>{advice.reason}</p>
           <ol className="queue">
             {queued.map((h, i) => (
               <li key={h.id}>
@@ -497,7 +638,12 @@ function QueueCard({
                     ↓
                   </button>
                   {i === 0 && (
-                    <button className={advice.ready ? 'button small' : 'button ghost small'} onClick={() => onStart(h)}>
+                    <button
+                      className={advice.ready ? 'button small' : 'button ghost small'}
+                      disabled={advice.blocked}
+                      title={advice.blocked ? 'Keep the habits you have first' : undefined}
+                      onClick={() => onStart(h)}
+                    >
                       Start
                     </button>
                   )}

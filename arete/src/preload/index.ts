@@ -47,6 +47,7 @@ const api: AreteApi = {
   },
   logHabit: call('logHabit'),
   startHabit: call('startHabit'),
+  keepHabit: call('keepHabit'),
   previewProgression: call('previewProgression'),
   routineExercises: call('routineExercises'),
   copyDiagnostics: call('copyDiagnostics'),

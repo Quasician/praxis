@@ -190,6 +190,17 @@ export class Todoist {
     })
   }
 
+  /** 0.27: one open task, or null when it's gone. */
+  async task<T extends { id: string }>(id: string): Promise<T | null> {
+    try {
+      const t = await this.request<T & { checked?: boolean; is_deleted?: boolean }>('GET', `/tasks/${encodeURIComponent(id)}`)
+      return t && !t.checked && !t.is_deleted ? t : null
+    } catch (err) {
+      if (err instanceof TodoistError && err.status === 404) return null
+      throw err
+    }
+  }
+
   async updateTask(id: string, patch: { dueString?: string; durationMinutes?: number }): Promise<void> {
     await this.request('POST', `/tasks/${encodeURIComponent(id)}`, {
       ...(patch.dueString ? { due_string: patch.dueString } : {}),
