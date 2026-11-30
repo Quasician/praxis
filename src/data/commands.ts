@@ -1,5 +1,6 @@
 // 5.0 The command bar: runs what you typed (domain/commands reads it), each change with a one-line undo.
 import { addDays, fmtMin, minOfDay, parseDue, startOfToday, ymd } from "../lib/dates";
+import { captureToVault } from "./vault";
 import { blockMinutes, dueFor, dueKey, lockFor, timedDue } from "../lib/tasks";
 import { api, itemUpdate, syncOrThrow } from "../lib/api";
 import type { Config, Task } from "../lib/types";
@@ -94,6 +95,10 @@ export async function runSimple(cmd: Command): Promise<Result | null> {
     return prev ? { ok: true, msg: "Timer stopped.", undo: () => updateConfigFresh((c) => ({ ...c, focus: prev })) } : { ok: true, msg: "No timer was running." };
   }
   if (cmd.kind === "add") { await quickAdd(cmd.text, false); return { ok: true, msg: "" }; }
+  if (cmd.kind === "note") {
+    try { const note = await captureToVault(cmd.text); return { ok: true, msg: `Saved to your notes: ${note.replace(/\.md$/i, "")}.` }; }
+    catch (e) { return { ok: false, msg: (e as Error).message }; }
+  }
   if (cmd.kind === "open") {
     if (cmd.what === "plan") { await proposePlan(); return { ok: true, msg: "" }; }
     if (cmd.what === "day" || cmd.what === "week" || cmd.what === "sky") { ui.setView(cmd.what === "sky" ? "areas" : cmd.what); return { ok: true, msg: "" }; }

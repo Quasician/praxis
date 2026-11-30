@@ -238,6 +238,36 @@ try {
     await page.waitForSelector('.settings-body[data-section="wallpaper"]');
     await page.click("#settings-close"); await tick(300);
   });
+  await check("notes: \"note: …\" lands in the vault's Inbox; a hobby's next thing to try is found and shown at the gate (5.11)", async () => {
+    const v = fs.mkdtempSync(path.join(os.tmpdir(), "praxis-vault-"));
+    fs.mkdirSync(path.join(v, ".obsidian")); fs.mkdirSync(path.join(v, "Piano"));
+    fs.writeFileSync(path.join(v, "Piano", "Piano.md"), "# Piano\n\n## What to try\n- [ ] Hands separately at 60 bpm\n\n## Practice log\n");
+    const H = { "Content-Type": "application/json", "X-Planner": "1" };
+    await fetch(`${BASE}/api/config`, { method: "POST", headers: H, body: JSON.stringify({ ...(await config()), vault: { path: v, notes: [{ note: "Piano/Piano.md", match: "piano" }] } }) });
+    await page.reload(); await tick(3000);
+    await page.keyboard.press("Control+k"); await page.waitForSelector("#cmd-input");
+    await page.fill("#cmd-input", "note: Try the slow metronome trick"); await page.press("#cmd-input", "Enter"); await tick(1500);
+    const said = await page.locator("#cmd-result").textContent();
+    await page.keyboard.press("Escape");
+    if (!said.includes("Saved to your notes")) throw new Error(`the command bar said: ${said}`);
+    if (!fs.readFileSync(path.join(v, "Inbox", "Try the slow metronome trick.md"), "utf8").includes("# Try the slow metronome trick")) throw new Error("the note isn't in the vault's Inbox");
+    const t = await (await fetch(`${BASE}/api/vault/tries`, { headers: H })).json();
+    if (t.tries?.["Piano/Piano.md"]?.[0]?.text !== "Hands separately at 60 bpm") throw new Error(`what to try: ${JSON.stringify(t)}`);
+    const r = await (await fetch(`${BASE}/api/vault/tick`, { method: "POST", headers: H, body: JSON.stringify(t.tries["Piano/Piano.md"][0]) })).json();
+    if (!r.ticked || !fs.readFileSync(path.join(v, "Piano", "Piano.md"), "utf8").includes("- [x] Hands separately at 60 bpm")) throw new Error("ticking it off didn't reach the note");
+    // The gate shows it under where you left off.
+    const g = await ctx.newPage();
+    await g.clock.install({ time: new Date(+now + 3 * 3600e3) });
+    const start = +now + 3 * 3600e3, job = { key: "start:p", taskId: "t0", title: "Piano practice", start, end: start + 1800e3, main: true, note: "Left hand, bars 9-16", tryItem: "Hands separately at 60 bpm", opens: "your Piano note", notes: true };
+    await g.goto(`${BASE}/?gate=${encodeURIComponent(JSON.stringify(job))}&theme=dark`); await g.clock.runFor(500);
+    if (!(await g.locator("#gate-try").textContent()).includes("Hands separately at 60 bpm")) throw new Error("the gate doesn't show what to try");
+    if (SHOTS) await g.screenshot({ path: path.join(SHOTS, "gate-try.png") });
+    await g.close();
+    // Back to no vault, so the later checks run as before.
+    const { vault: _v, ...rest } = await config();
+    await fetch(`${BASE}/api/config`, { method: "POST", headers: H, body: JSON.stringify(rest) });
+    await page.reload(); await tick(3000);
+  });
   await check("the block gate asks start, move or skip; the lock card makes unlocking slow", async () => {
     const g = await ctx.newPage();
     await g.clock.install({ time: new Date(+now + 3 * 3600e3) });   // 1 PM

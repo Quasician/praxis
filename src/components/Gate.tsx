@@ -27,7 +27,7 @@ function useClock(ms = 1000) {
   return now;
 }
 
-interface GateJob { key: string; taskId: string; title: string; start: number; end: number; main?: boolean; deep?: boolean; ctx?: string; tiny?: string; note?: string; opens?: string; notes?: boolean; music?: boolean; arete?: AreteCard }
+interface GateJob { key: string; taskId: string; title: string; start: number; end: number; main?: boolean; deep?: boolean; ctx?: string; tiny?: string; note?: string; tryItem?: string; opens?: string; notes?: boolean; music?: boolean; arete?: AreteCard }
 
 export function GateCard() {
   useDoc();
@@ -63,9 +63,11 @@ export function GateCard() {
         {/* 5.4: an Arete habit: where it stands, as chips. */}
         {a && a.chips.length > 0 && <div className="gate-chips" id="gate-chips">{a.chips.map((c) => <span key={c} className="gate-chip">{c}</span>)}</div>}
         {/* 5.2: land first: where you left off, then the tiny first step. 5.4: for an Arete habit, today's session and its minimum. */}
-        {(g.note || g.tiny || a) && (
+        {(g.note || g.tiny || g.tryItem || a) && (
           <div className={`gate-onramp${a?.today?.rows ? " wide" : ""}`} id="gate-onramp">
             {g.note && <p className="gate-resume" id="gate-resume"><span>Where you left off</span>{plain(g.note)}</p>}
+            {/* 5.11: the next thing to try, from this hobby's notes. */}
+            {g.tryItem && <p className="gate-resume" id="gate-try"><span>To try, from your notes</span>{plain(g.tryItem)}</p>}
             {a?.today && (
               <div className="gate-today" id="gate-today">
                 <span>{a.today.label}</span>

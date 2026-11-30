@@ -25,6 +25,7 @@ export interface Slot {
   deep?: boolean;      // 5.1.8: its focus timer locks
   // 5.2, for the block's start card: its context, the first small step, where you left off, what to open.
   ctx?: string; tiny?: string; note?: string; link?: string; music?: string;
+  tryItem?: string;    // 5.11: the next thing to try, from the hobby's notes
   arete?: import("./arete").AreteCard;   // 5.4: for a block of one of Arete's habits: its session, targets and minimum
 }
 
