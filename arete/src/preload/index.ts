@@ -1,8 +1,10 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type { AreteApi, SyncReport, UpdateStatus } from '../shared/types.ts'
+import type { IpcChannel } from '../shared/ipcArgs.ts'
 
 const call =
-  (channel: string) =>
+  // Only channels with an argument schema in src/shared/ipcArgs.ts (the main process refuses any other).
+  (channel: IpcChannel) =>
   (...args: unknown[]) =>
     ipcRenderer.invoke(`arete:${channel}`, ...args)
 

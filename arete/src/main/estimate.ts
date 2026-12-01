@@ -1,6 +1,8 @@
 // Estimates a meal's calories and protein from a plain description, using Claude: through Claude Code on this PC
 // (your Claude subscription) when it's signed in, else an Anthropic API key. The key is read in the main process only.
+import * as v from 'valibot'
 import { askClaudeCode, claudeCodeStatus } from './claudeCode.ts'
+import { EstimateReply, MessagesReply } from '../shared/claudeAnswers.ts'
 
 const MODEL = 'claude-haiku-5-5'
 const PORTION_HINT = {
@@ -81,8 +83,14 @@ async function estimateWithKey(
   if (res.status === 401 || res.status === 403) throw new Error('Anthropic rejected the API key. Check it in Settings.')
   if (res.status === 429) throw new Error('Anthropic is rate-limiting requests. Try again in a minute.')
   if (!res.ok) throw new Error(`The estimate failed (Anthropic returned ${res.status}).`)
-  const body = (await res.json()) as { content?: { type: string; text?: string }[] }
-  const text = body.content?.find((c) => c.type === 'text')?.text ?? ''
+  let body: unknown = null
+  try {
+    body = await res.json()
+  } catch {
+    // not JSON: read as an empty answer below
+  }
+  const reply = v.safeParse(MessagesReply, body)
+  const text = (reply.success && reply.output.content.find((c) => c.type === 'text')?.text) || ''
   return parseEstimate(text)
 }
 
@@ -90,22 +98,23 @@ async function estimateWithKey(
 export function parseEstimate(text: string): MealEstimate {
   const match = text.match(/\{[\s\S]*\}/)
   if (!match) throw new Error("The estimate came back in an unexpected form. Try again.")
-  let raw: Record<string, unknown>
+  let json: unknown
   try {
-    raw = JSON.parse(match[0])
+    json = JSON.parse(match[0])
   } catch {
     throw new Error("The estimate came back in an unexpected form. Try again.")
   }
-  const num = (v: unknown) => (typeof v === 'number' && isFinite(v) ? Math.round(v) : null)
-  const kcal = num(raw.kcal)
-  if (kcal == null || kcal < 0 || kcal > 10_000) throw new Error("The estimate didn't include sensible calories. Try again.")
-  const low = num(raw.kcal_low) ?? kcal
-  const high = num(raw.kcal_high) ?? kcal
+  const r = v.safeParse(EstimateReply, json)
+  const kcal = r.success ? Math.round(r.output.kcal) : null
+  if (!r.success || kcal == null || kcal < 0 || kcal > 10_000) throw new Error("The estimate didn't include sensible calories. Try again.")
+  const round = (n: number | null | undefined) => (n == null ? null : Math.round(n))
+  const low = round(r.output.kcal_low) ?? kcal
+  const high = round(r.output.kcal_high) ?? kcal
   return {
     kcal,
-    kcalLow: Math.min(low, kcal),
-    kcalHigh: Math.max(high, kcal),
-    proteinG: Math.max(0, Math.min(500, num(raw.protein_g) ?? 0)),
-    note: typeof raw.note === 'string' ? raw.note.slice(0, 120) : ''
+    kcalLow: Math.max(0, Math.min(low, kcal)),
+    kcalHigh: Math.min(10_000, Math.max(high, kcal)),
+    proteinG: Math.max(0, Math.min(500, round(r.output.protein_g) ?? 0)),
+    note: (r.output.note ?? '').slice(0, 120)
   }
 }

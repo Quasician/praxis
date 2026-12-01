@@ -8,6 +8,8 @@ import { syncWithings, withingsConnected } from '../withings.ts'
 import { WithingsError } from '../importers/withingsApi.ts'
 import { garminConnected, syncGarmin } from '../garmin.ts'
 import { GarminError } from '../importers/garminApi.ts'
+import { readConcept2Page, readHevyPage } from '../../shared/incoming.ts'
+import { log } from '../log.ts'
 
 // The release checks point this at a stand-in Hevy (the routines in hevyRoutines.ts read the same variable).
 const HEVY_BASE = process.env['ARETE_HEVY_BASE'] || 'https://api.hevyapp.com'
@@ -23,10 +25,15 @@ class HttpError extends Error {
   }
 }
 
-async function getJson<T>(url: string, headers: Record<string, string>): Promise<T> {
+async function getJson(url: string, headers: Record<string, string>): Promise<unknown> {
   const res = await fetch(url, { headers, signal: AbortSignal.timeout(TIMEOUT_MS) })
   if (!res.ok) throw new HttpError(res.status, `HTTP ${res.status}`)
-  return (await res.json()) as T
+  return (await res.json()) as unknown
+}
+
+/** Records that didn't fit the expected shape are skipped; the log says how many, never what was in them. */
+const noteDropped = (service: string, dropped: number) => {
+  if (dropped) log('sync', service, `skipped ${dropped} record(s) that didn't fit the expected shape`)
 }
 
 function describeError(err: unknown, service: string): string {
@@ -40,22 +47,19 @@ function describeError(err: unknown, service: string): string {
   return `Couldn't reach ${service}. Check your internet connection.`
 }
 
-interface HevyPage {
-  page: number
-  page_count: number
-  workouts: HevyWorkout[]
-}
-
 export async function syncHevy(apiKey: string, repo: Repo): Promise<string> {
   // Re-read everything once if older imports lack per-exercise detail.
   const incremental = repo.latestActivityDate('hevy') !== null && !repo.hevyNeedsBackfill()
   let added = 0
   for (let page = 1; page <= MAX_PAGES; page++) {
-    const data = await getJson<HevyPage>(`${HEVY_BASE}/v1/workouts?page=${page}&pageSize=10`, {
-      'api-key': apiKey,
-      accept: 'application/json'
-    })
-    const workouts = data.workouts ?? []
+    const data = readHevyPage(
+      await getJson(`${HEVY_BASE}/v1/workouts?page=${page}&pageSize=10`, {
+        'api-key': apiKey,
+        accept: 'application/json'
+      })
+    )
+    noteDropped('hevy', data.dropped)
+    const workouts: HevyWorkout[] = data.items
     let allKnown = workouts.length > 0
     for (const w of workouts) {
       const row = mapHevyWorkout(w)
@@ -65,14 +69,9 @@ export async function syncHevy(apiKey: string, repo: Repo): Promise<string> {
     }
     // Newest workouts come first, so once a whole page is already known we've caught up.
     if (incremental && allKnown) break
-    if (page >= (data.page_count ?? 0) || workouts.length === 0) break
+    if (page >= data.pageCount || workouts.length + data.dropped === 0) break
   }
   return added === 1 ? '1 new workout' : `${added} new workouts`
-}
-
-interface Concept2Page {
-  data: Concept2Result[]
-  meta?: { pagination?: { links?: { next?: string } } }
 }
 
 export async function syncConcept2(token: string, repo: Repo): Promise<string> {
@@ -83,15 +82,18 @@ export async function syncConcept2(token: string, repo: Repo): Promise<string> {
   let url: string | undefined = `https://log.concept2.com/api/users/me/results?${params}`
   let added = 0
   for (let page = 0; url && page < MAX_PAGES; page++) {
-    const data: Concept2Page = await getJson<Concept2Page>(url, {
-      authorization: `Bearer ${token}`,
-      accept: 'application/vnd.c2logbook.v1+json'
-    })
-    for (const r of data.data ?? []) {
+    const data = readConcept2Page(
+      await getJson(url, {
+        authorization: `Bearer ${token}`,
+        accept: 'application/vnd.c2logbook.v1+json'
+      })
+    )
+    noteDropped('concept2', data.dropped)
+    for (const r of data.items as Concept2Result[]) {
       const row = mapConcept2Result(r)
       if (row && repo.upsertSynced(row)) added++
     }
-    const next = data.meta?.pagination?.links?.next
+    const next = data.next
     url = next && next.startsWith('https://log.concept2.com/') ? next : undefined
   }
   return added === 1 ? '1 new session' : `${added} new sessions`

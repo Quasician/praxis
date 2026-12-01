@@ -1,14 +1,4 @@
 {
-  "src/main/claudeCode.ts": {
-    "@typescript-eslint/no-unsafe-assignment": {
-      "count": 1
-    }
-  },
-  "src/main/estimate.ts": {
-    "@typescript-eslint/no-unsafe-assignment": {
-      "count": 1
-    }
-  },
   "src/main/sync/hevyRoutines.ts": {
     "@typescript-eslint/no-unsafe-assignment": {
       "count": 2

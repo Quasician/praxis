@@ -5,6 +5,8 @@ import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import * as v from 'valibot'
+import { ClaudeCodeOutput } from '../shared/claudeAnswers.ts'
 
 export interface ClaudeCodeStatus {
   installed: boolean
@@ -99,6 +101,18 @@ function run(l: Launcher, args: string[], input: string, timeoutMs: number): Pro
 
 let cache: { at: number; status: ClaudeCodeStatus } | null = null
 
+/** Claude Code's JSON output, read without assuming its shape: not JSON, null or a list all read as nothing. */
+export function outputOf(text: string): v.InferOutput<typeof ClaudeCodeOutput> {
+  let json: unknown = null
+  try {
+    json = JSON.parse(text)
+  } catch {
+    // not JSON
+  }
+  const r = v.safeParse(ClaudeCodeOutput, json && typeof json === 'object' && !Array.isArray(json) ? json : {})
+  return r.success ? r.output : {}
+}
+
 /** Is Claude Code installed and signed in? (Cached for 5 minutes.) */
 export async function claudeCodeStatus(fresh = false): Promise<ClaudeCodeStatus> {
   if (!fresh && cache && Date.now() - cache.at < 5 * 60_000) return cache.status
@@ -109,7 +123,7 @@ export async function claudeCodeStatus(fresh = false): Promise<ClaudeCodeStatus>
       const v = await run(l, ['--version'], '', 20_000)
       status.version = (v.out.match(/\d+\.\d+\.\d+/) || [''])[0]
       const a = await run(l, ['auth', 'status'], '', 20_000)
-      const j = JSON.parse(a.out.trim() || '{}') as { authMethod?: string }
+      const j = outputOf(a.out.trim())
       status.loggedIn = a.code === 0 && (j.authMethod ?? 'unknown') !== 'none'
     } catch {
       // installed, but couldn't tell: treat as not signed in
@@ -138,14 +152,9 @@ export async function askClaudeCode(system: string, user: string, schema: object
       user,
       120_000
     )
-    let j: Record<string, unknown> = {}
-    try {
-      j = JSON.parse(r.out.trim().split('\n').filter(Boolean).pop() || '{}')
-    } catch {
-      // not JSON
-    }
-    if (j['structured_output'] && typeof j['structured_output'] === 'object') return j['structured_output'] as Record<string, unknown>
-    const msg = String(j['result'] || r.err || r.out || '').trim()
+    const j = outputOf(r.out.trim().split('\n').filter(Boolean).pop() || '')
+    if (j.structured_output) return j.structured_output
+    const msg = String(j.result || r.err || r.out || '').trim()
     if (/log ?in|logged in|authenticat|\/login/i.test(msg)) {
       cache = null
       throw new Error("Claude Code isn't signed in. Open a terminal, run `claude`, and sign in with your Claude account.")

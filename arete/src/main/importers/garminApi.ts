@@ -3,6 +3,8 @@
 // no refresh token, so a new one is asked for with the key when it runs out. The key never leaves the main process.
 import type { Night } from '../../shared/readiness.ts'
 import type { GarminActivity } from '../sync/map.ts'
+import { readGarminActivities, readGarminHrv, readGarminSleep } from '../../shared/incoming.ts'
+import { log } from '../log.ts'
 
 const BASE = process.env['ARETE_GARMIN_BASE'] || 'https://personal.connectapi.garmin.com'
 const TOKEN_PATH = '/personalapitoken-service/personal-api/personal-api-key/token'
@@ -60,12 +62,21 @@ export async function exchangeKey(key: string, f: Fetch = fetch, now = Date.now(
   return { token, until: jwtExpiry(token) ?? now + 24 * 3600_000 }
 }
 
-async function get<T>(token: string, path: string, f: Fetch): Promise<T> {
+async function get(token: string, path: string, f: Fetch): Promise<unknown> {
   const res = await f(BASE + path, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' }, signal: AbortSignal.timeout(TIMEOUT_MS) })
   if (res.status === 401 || res.status === 403) throw new GarminError('Garmin asked to sign in again.', res.status)
   if (!res.ok) throw new GarminError(`Garmin answered HTTP ${res.status} for ${path.split('?')[0]}.`, res.status)
   const text = await res.text()
-  return (text ? JSON.parse(text) : null) as T
+  try {
+    return text ? (JSON.parse(text) as unknown) : null
+  } catch {
+    throw new GarminError(`Garmin's answer for ${path.split('?')[0]} wasn't JSON.`, res.status)
+  }
+}
+
+/** Records that didn't fit the expected shape are skipped; the log says how many, never what was in them. */
+const noteDropped = (what: string, dropped: number) => {
+  if (dropped) log('sync', 'garmin', `skipped ${dropped} ${what} that didn't fit the expected shape`)
 }
 
 interface SleepRow {
@@ -90,29 +101,29 @@ export async function fetchActivities(token: string, start: string, end: string,
   const out: GarminActivity[] = []
   for (let from = 0; from < 50 * ACTIVITY_PAGE; from += ACTIVITY_PAGE) {
     const q = new URLSearchParams({ start: String(from), limit: String(ACTIVITY_PAGE), startDate: start, endDate: end, sortOrder: 'asc' })
-    const page = await get<GarminActivity[] | null>(token, `/activitylist-service/activities/search/activities?${q}`, f)
-    const list = Array.isArray(page) ? page : []
-    out.push(...list)
-    if (list.length < ACTIVITY_PAGE) break
+    const page = await get(token, `/activitylist-service/activities/search/activities?${q}`, f)
+    const read = readGarminActivities(page)
+    noteDropped('activities', read.dropped)
+    out.push(...read.items)
+    if (read.items.length + read.dropped < ACTIVITY_PAGE) break
   }
   return out
 }
 
 /** Nights from start to end (inclusive, at most 28 days), sleep and HRV together. */
 export async function fetchNights(token: string, start: string, end: string, f: Fetch = fetch): Promise<Night[]> {
-  const sleep = await get<SleepRow[] | { dailySleepSummaries?: SleepRow[] }>(
-    token,
-    `/sleep-service/sleep/dailySleepSummariesByDate?startDate=${start}&endDate=${end}`,
-    f
-  )
+  const sleep = readGarminSleep(await get(token, `/sleep-service/sleep/dailySleepSummariesByDate?startDate=${start}&endDate=${end}`, f))
+  noteDropped('nights', sleep.dropped)
   // HRV is a separate service; a watch or account without it shouldn't stop sleep from coming in.
   let hrv: HrvRow[] = []
   try {
-    hrv = (await get<{ hrvSummaries?: HrvRow[] } | null>(token, `/hrv-service/hrv/daily/${start}/${end}`, f))?.hrvSummaries ?? []
+    const read = readGarminHrv(await get(token, `/hrv-service/hrv/daily/${start}/${end}`, f))
+    noteDropped('HRV days', read.dropped)
+    hrv = read.items
   } catch (err) {
     if (!(err instanceof GarminError) || err.status === 401) throw err
   }
-  return mapNights(Array.isArray(sleep) ? sleep : (sleep?.dailySleepSummaries ?? []), hrv, start, end)
+  return mapNights(sleep.items, hrv, start, end)
 }
 
 const n = (v: unknown) => (typeof v === 'number' && isFinite(v) ? v : null)

@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { app, clipboard, dialog, ipcMain, shell, type BrowserWindow } from 'electron'
 import { log } from './log.ts'
+import { checkArgs, type IpcChannel } from '../shared/ipcArgs.ts'
 import { diagnostics } from './diagnostics.ts'
 import type { Repo } from './repo.ts'
 import type { Settings } from './settings.ts'
@@ -44,13 +45,21 @@ let readingCache: { at: number; view: ReadingView; open: Set<string>; session: {
 
 export const SYNCED_EVENT = 'arete:synced'
 
+/** A call's checked arguments; a call that doesn't fit is refused with the field's name (logged by the caller). */
+export function argsFor(channel: IpcChannel, args: unknown[]): unknown[] {
+  const c = checkArgs(channel, args)
+  if (!c.ok) throw new Error(`Arete couldn't read that request (${c.error}).`)
+  return c.args
+}
+
 export function registerIpc(repo: Repo, settings: Settings, getWindow: () => BrowserWindow | null): void {
   currentRepo = repo
   // Every failure the window sees also goes in the log, with which action it was.
-  const handle = <A extends unknown[], R>(channel: string, fn: (...args: A) => R) =>
+  // Every call's arguments are checked against its schema (src/shared/ipcArgs.ts) before the handler runs.
+  const handle = <A extends unknown[], R>(channel: IpcChannel, fn: (...args: A) => R) =>
     ipcMain.handle(`arete:${channel}`, async (_event, ...args) => {
       try {
-        return await fn(...(args as A))
+        return await fn(...(argsFor(channel, args) as A))
       } catch (err) {
         log('action', channel, 'FAILED', err)
         throw err

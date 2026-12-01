@@ -1,6 +1,9 @@
 // Withings Public API: sign-in tokens and weigh-ins, for the owner's own account only.
 // The network calls take a fetch function so the mapping can be tested without Electron or the internet.
 import type { WithingsWeight } from './withings.ts'
+import * as v from 'valibot'
+import { readWithingsMeasures, WithingsReply } from '../../shared/incoming.ts'
+import { log } from '../log.ts'
 
 /** Withings won't redirect to localhost, so the sign-in lands on this page (on the arete repo's GitHub Pages site),
  *  which hands it straight to Arete on this PC at CALLBACK_PORT. It must match the URL registered on Withings. */
@@ -65,7 +68,13 @@ async function post(fetchFn: Fetch, url: string, form: Record<string, string>, b
     signal: AbortSignal.timeout(TIMEOUT_MS)
   })
   if (!res.ok) throw new WithingsError(res.status, `Withings answered HTTP ${res.status}.`)
-  const json = (await res.json()) as { status: number; body?: Record<string, unknown>; error?: string }
+  let raw: unknown
+  try {
+    raw = await res.json()
+  } catch {
+    throw new WithingsError(-1, "Withings' answer wasn't JSON.")
+  }
+  const json = v.parse(WithingsReply, raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {})
   if (json.status !== 0) throw new WithingsError(json.status, describeWithings(json.status))
   return json.body ?? {}
 }
@@ -180,9 +189,11 @@ export async function fetchWeights(fetchFn: Fetch, access: string, lastUpdate: n
       },
       access
     )
-    rows.push(...weightsFromGroups((body.measuregrps as MeasureGroup[]) ?? [], body.timezone as string | undefined))
-    if (typeof body.updatetime === 'number') updateTime = Math.max(updateTime, body.updatetime)
-    if (body.more && typeof body.offset === 'number') offset = body.offset
+    const read = readWithingsMeasures(body)
+    if (read.dropped) log('sync', 'withings', `skipped ${read.dropped} measure group(s) that didn't fit the expected shape`)
+    rows.push(...weightsFromGroups(read.items, read.timezone))
+    if (read.updateTime !== null) updateTime = Math.max(updateTime, read.updateTime)
+    if (read.more && read.offset !== null) offset = read.offset
     else break
   }
   return { rows, updateTime }

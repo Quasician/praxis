@@ -39,7 +39,8 @@ export interface HevyWorkout {
 export function mapHevyWorkout(w: HevyWorkout): ActivityRow | null {
   if (!w?.id || !w.start_time) return null
   const start = new Date(w.start_time)
-  if (isNaN(start.getTime())) return null
+  // A start no calendar day can be written for (before 1970 or past 9999) is a broken record, not a workout.
+  if (isNaN(start.getTime()) || start.getFullYear() < 1970 || start.getFullYear() > 9999) return null
   const end = w.end_time ? new Date(w.end_time) : null
   const exercises = w.exercises ?? []
   let sets = 0

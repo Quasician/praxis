@@ -4,6 +4,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import type { Routine, RoutineSet } from '../../shared/progression.ts'
+import { readRoutinePage } from '../../shared/incoming.ts'
+import { log } from '../log.ts'
 
 const BASE = process.env['ARETE_HEVY_BASE'] || 'https://api.hevyapp.com'
 const TIMEOUT_MS = 20_000
@@ -97,12 +99,12 @@ export async function listRoutines(key: string): Promise<{ routines: Routine[]; 
   const routines: Routine[] = []
   const raw: unknown[] = []
   for (let page = 1; page <= 20; page++) {
-    const data = await call<{ page_count?: number; routines?: ApiRoutine[] }>(key, 'GET', `/v1/routines?page=${page}&pageSize=10`)
-    for (const r of data.routines ?? []) {
-      raw.push(r)
-      routines.push(fromApi(r))
-    }
-    if (page >= (data.page_count ?? 1) || !(data.routines ?? []).length) break
+    // A routine is written back whole, so one that doesn't fit the expected shape is left alone, never repaired.
+    const data = readRoutinePage(await call<unknown>(key, 'GET', `/v1/routines?page=${page}&pageSize=10`))
+    if (data.dropped) log('hevy', 'routines', `left ${data.dropped} routine(s) alone: they didn't fit the expected shape`)
+    raw.push(...data.raw)
+    for (const r of data.items) routines.push(fromApi(r))
+    if (page >= data.pageCount || data.items.length + data.dropped === 0) break
   }
   return { routines, raw }
 }
