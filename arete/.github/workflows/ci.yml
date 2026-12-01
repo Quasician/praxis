@@ -5,18 +5,27 @@ on:
     branches: [main]
   pull_request:
 
+# Checks only read the code. Third-party actions are pinned to a commit; Dependabot keeps the pins current.
+permissions:
+  contents: read
+
 jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 22
           cache: npm
       - run: npm ci
         env:
           ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      # What ships must have no high or critical advisory. Build tooling is only reported, as a warning.
+      - name: Audit what ships
+        run: npm audit --omit=dev --audit-level=high
+      - name: Audit build tooling (report only)
+        run: npm audit || echo "::warning::npm audit lists advisories in build tooling; see this step's log."
       # Lint: src/shared stays pure (no I/O), no unawaited promises, no `any` (eslint.config.mjs).
       - run: npm run lint
       - run: npm test
@@ -29,8 +38,8 @@ jobs:
   app-check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 22
           cache: npm
@@ -39,7 +48,7 @@ jobs:
       - run: xvfb-run -a -s "-screen 0 1920x1080x24" npm run check:app
         env:
           ARETE_CHECK_SHOTS: app-check-shots
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: failure()
         with:
           name: app-check-shots
@@ -49,7 +58,7 @@ jobs:
   proofs:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - name: Install Lean (the version in lean/lean-toolchain)
         run: |
           v="$(sed 's/.*:v//' lean/lean-toolchain)"

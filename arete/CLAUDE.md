@@ -13,7 +13,14 @@ npm test           # node --test on tests/*.test.ts (no framework, node:assert/s
 npm run typecheck  # tsc for main/preload (tsconfig.node.json) and renderer (tsconfig.web.json)
 npm run lint       # eslint: src/shared imports no I/O, no unawaited promises, no `any`
 npm run build      # typecheck + electron-vite build; CI runs `npm test` then this
+npm run verify     # everything CI runs, in order (the release checks too), plus the Lean proofs when `lake` is installed
 ```
+
+**Run `npm run verify` before pushing;** it stops at the first failure (`npm run verify -- --quick` runs only lint,
+tests, typecheck and the audit). CI fails when a dependency the app ships has a high or critical `npm audit` advisory;
+advisories in build tooling only warn. Dependabot (`.github/dependabot.yml`) opens grouped update PRs weekly.
+Workflows default to read-only permissions and pin third-party actions to commit SHAs: keep both when you add a
+workflow or step.
 
 Release checks (`scripts/app-check/`): the built app in a real Electron window on its own data folder, against
 stand-ins for Hevy and Garmin, clicked through the main screens, the recovery card and Settings → Backups. CI runs them
