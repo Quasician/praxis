@@ -27,6 +27,7 @@ const no = (channel: string, ...args: unknown[]) => {
 
 test('the calls the window makes are accepted', () => {
   ok('appInfo')
+  ok('praxisSeen')
   ok('getWeek', '2026-11-30')
   ok('listActivities', '2026-11-01', '2026-11-30')
   ok('addActivity', { kind: 'row', date: '2026-11-30', title: null, durationSec: 1800, distanceM: 6000 })

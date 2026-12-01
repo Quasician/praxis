@@ -305,6 +305,13 @@ nav {
 .sync-line.bad {
   color: var(--danger);
 }
+/* Praxis has gone quiet: said once, calmly, with a way to put it away. */
+.sync-line.quiet-line .link {
+  margin-left: 6px;
+  font-size: 12px;
+  color: var(--subtle);
+  text-decoration: underline;
+}
 .version {
   font-size: 11px;
   color: var(--subtle);

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { bridgeQuiet, quietFor } from '@shared/bridgeQuiet'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, errorText, useSettings, useSyncRefresh, useUpdateStatus } from './api'
 import { useUi, type Page } from './store'
@@ -109,8 +110,51 @@ function SyncPanel() {
         <div className="sync-line">Connect Hevy, Concept2, Todoist, Withings or Garmin in Settings.</div>
       )}
       {error && <div className="sync-line bad">{error}</div>}
+      <PraxisQuiet />
       <UpdateNotice />
       {version && <div className="version">v{version}</div>}
+    </div>
+  )
+}
+
+/** When this window opened: Praxis gets a few minutes to write before its silence counts. */
+const OPENED = Date.now()
+const DISMISSED = 'arete.praxisQuietDismissed'
+
+/**
+ * Praxis has stopped writing its bridge file (closed for days, or removed): one quiet line, so you know why Arete isn't
+ * seeing your plan or Praxis's ticks. Nothing when Praxis was never installed here. Dismissed until Praxis writes again.
+ */
+function PraxisQuiet() {
+  const seen = useQuery({ queryKey: ['praxisSeen'], queryFn: () => api.praxisSeen(), refetchInterval: 60_000 }).data
+  const [dismissed, setDismissed] = useState<string | null>(() => {
+    try {
+      return localStorage.getItem(DISMISSED)
+    } catch {
+      return null
+    }
+  })
+  const now = Date.now()
+  const q = bridgeQuiet(seen?.writtenAt, now, OPENED)
+  if (q.state !== 'quiet' || dismissed === seen?.writtenAt) return null
+  const dismiss = () => {
+    const w = seen?.writtenAt ?? ''
+    setDismissed(w)
+    try {
+      localStorage.setItem(DISMISSED, w)
+    } catch {
+      // only for this session, then
+    }
+  }
+  return (
+    <div
+      className="sync-line quiet-line"
+      title="Arete keeps working on its own: habits, syncs and Todoist as usual. It just isn't seeing Praxis's plan or ticks until Praxis runs again."
+    >
+      Praxis last wrote {quietFor(q.at, now)} ago.
+      <button className="link" aria-label="Dismiss" onClick={dismiss}>
+        Dismiss
+      </button>
     </div>
   )
 }

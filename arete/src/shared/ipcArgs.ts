@@ -86,6 +86,7 @@ const PlanEdit = v.variant('op', [
 /** Every channel's arguments, as a tuple. */
 export const IPC_ARGS = {
   appInfo: none,
+  praxisSeen: none,
   getUpdateStatus: none,
   checkForUpdates: none,
   installUpdate: none,

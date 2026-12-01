@@ -15,6 +15,7 @@ import type { Repo } from './repo.ts'
 import type { Settings } from './settings.ts'
 import { log } from './log.ts'
 import { checkAreteToday } from '../shared/bridgeContract.ts'
+import { writtenAtOf } from '../shared/bridgeQuiet.ts'
 
 const WRITE_DELAY_MS = 2_000
 /** Rewrite at least this often, so the date and "don't miss twice" stay current. */
@@ -67,6 +68,16 @@ export function readPraxisToday(now = new Date()): PraxisToday | null {
     return null
   }
   return parsePraxisToday(text, toLocalDate(now))
+}
+
+/** When Praxis last wrote its file, whatever day that was: null when there's no file (Praxis isn't installed here). */
+export function readPraxisWrittenAt(): string | null {
+  if (!praxisFile) return null
+  try {
+    return writtenAtOf(fs.readFileSync(praxisFile, 'utf8'), 'praxis')
+  } catch {
+    return null
+  }
 }
 
 function writeNow(): void {

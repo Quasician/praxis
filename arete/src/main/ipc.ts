@@ -16,7 +16,7 @@ import { claudeCodeStatus } from './claudeCode.ts'
 import { inRecovery, keepHabit, startQueuedHabit, syncHabitTasks } from './habitSync.ts'
 import { restarting } from '../shared/habits.ts'
 import { announceWins } from './announce.ts'
-import { readPraxisToday, refreshBridgeRoutines, scheduleBridgeWrite } from './bridge.ts'
+import { readPraxisToday, readPraxisWrittenAt, refreshBridgeRoutines, scheduleBridgeWrite } from './bridge.ts'
 import { checkVault, ensureBookNote, keepPassage, markFinished } from './vault.ts'
 import { syncWeekSummary } from './weekSummary.ts'
 import { obsidianLink } from '../shared/bookNotes.ts'
@@ -70,6 +70,8 @@ export function registerIpc(repo: Repo, settings: Settings, getWindow: () => Bro
     })
 
   handle('appInfo', () => ({ version: app.getVersion(), packaged: app.isPackaged }))
+  // When Praxis last wrote its bridge file, so the window can say when it has gone quiet.
+  handle('praxisSeen', () => ({ writtenAt: readPraxisWrittenAt() }))
   handle('getUpdateStatus', () => getUpdateStatus())
   handle('checkForUpdates', () => checkForUpdates())
   handle('installUpdate', () => installUpdate())

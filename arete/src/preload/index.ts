@@ -10,6 +10,7 @@ const call =
 
 const api: AreteApi = {
   appInfo: call('appInfo'),
+  praxisSeen: call('praxisSeen'),
   getSettings: call('getSettings'),
   updateSettings: call('updateSettings'),
   setSecret: call('setSecret'),

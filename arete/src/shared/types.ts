@@ -326,6 +326,8 @@ export type UpdateStatus =
 /** The API the window can call, exposed by the preload script as window.arete. */
 export interface AreteApi {
   appInfo(): Promise<AppInfo>
+  /** When Praxis last wrote its bridge file (any day), or null when there's no file. */
+  praxisSeen(): Promise<{ writtenAt: string | null }>
   getSettings(): Promise<PublicSettings>
   updateSettings(patch: SettingsPatch): Promise<PublicSettings>
   setSecret(name: SecretName, value: string | null): Promise<PublicSettings>
