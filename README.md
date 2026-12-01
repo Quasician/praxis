@@ -274,6 +274,22 @@ Switch to **Sky** (top of the window, or press `A`) for the bigger picture: clic
   **Do today** button that puts it on today's list, ready to drag onto the timeline.
 - Add milestones and steps right from the card; they're created in Todoist, so they're on your phone too.
 
+## Backups (5.14)
+
+Your settings and your whole history live in two files on this computer. **Settings → Backups** copies them every night to
+a folder you choose:
+
+- **What's copied:** `praxis.config.json` (areas, calendars, planner and reminder settings) and `praxis.history.sqlite`
+  (every day's record, weekly reviews and letters). **Not** your Todoist token or Claude key: they stay on this computer.
+- **When:** the first time Praxis is running after 3 AM each day, plus **Back up now**. The copy is safe to make while
+  you're using Praxis (one consistent snapshot of the database), and a half-made copy never counts as one.
+- **Where:** a "Praxis backups" folder inside the one you choose, one dated folder per copy. A OneDrive or Dropbox folder
+  gets them off this computer too (they're then in that cloud as well). Praxis touches nothing else in that folder.
+- **How many:** the newest copy from each of the last 7 days, 4 weeks and 6 months; older ones are removed.
+- **Restore:** pick a copy and type `restore` to confirm. Praxis checks the copy is whole first (each file against its
+  checksum, and the database's own check), saves what you have now to `before-restore` in its data folder, then restarts
+  on the restored data.
+
 ## What's in it
 
 - Overdue and Today tasks, sorted by time and then priority

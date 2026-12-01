@@ -35,12 +35,16 @@ export function createStore(dataDir: string) {
   // when there's no database yet doesn't create one.
   const historyFile = path.join(path.dirname(configFile), "praxis.history.sqlite");
   let opened: HistoryDb | null | undefined;
+  // 5.14: held while a backup is being restored: the database is closed and nothing is written until it's let go.
+  let held = false;
   function historyDb(create: boolean): HistoryDb | null {
+    if (held) return null;
     if (opened !== undefined) return opened;
     if (!create && !fs.existsSync(historyFile)) return null;
     return (opened = openHistoryDb(historyFile));
   }
   function writeSettings(cfg: Config) {
+    if (held) return;
     // Write to a temp file first so a crash mid-write can't corrupt your settings.
     const tmp = configFile + ".tmp";
     fs.writeFileSync(tmp, JSON.stringify(cfg, null, 2) + "\n");
@@ -55,7 +59,13 @@ export function createStore(dataDir: string) {
   }
   return {
     dataDir,
+    configFile,
     historyFile,
+    /** 5.14: stops all writes and closes the history database (a backup is being restored), or lets them go again. */
+    hold(on: boolean) {
+      held = on;
+      if (on) { opened?.close(); opened = undefined; }
+    },
     getToken: () => process.env.TODOIST_TOKEN || env.TODOIST_TOKEN || "",
     setToken(token: string | null) { setSecret("TODOIST_TOKEN", token); },
     getClaudeKey: () => process.env.ANTHROPIC_API_KEY || env.ANTHROPIC_API_KEY || "",
@@ -106,6 +116,7 @@ export function createStore(dataDir: string) {
     /** Saves everything: your history, reviews and letters to the database (only the entries that changed), the rest to
      *  the settings file. Without the database (no SQLite in this Node) all of it goes to the settings file, as before. */
     writeConfig(cfg: Config) {
+      if (held) { console.warn("Not saved: a backup is being restored."); return; }
       const db = historyDb(true);
       if (!db) return writeSettings(cfg);
       const maps: Partial<Record<MovedKey, Record<string, unknown>>> = {};

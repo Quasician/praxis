@@ -208,7 +208,7 @@ try {
   });
   await check("one settings page with search", async () => {
     await page.click("#menu-btn"); await page.click("#settings-btn"); await tick(500);
-    for (const k of ["status", "look", "planner", "reminders", "calendars", "wallpaper", "claude", "app"]) if (!(await page.locator(`.settings-nav [data-section="${k}"]`).count())) throw new Error(`no ${k} section`);
+    for (const k of ["status", "look", "planner", "reminders", "calendars", "wallpaper", "claude", "backups", "app"]) if (!(await page.locator(`.settings-nav [data-section="${k}"]`).count())) throw new Error(`no ${k} section`);
     // 5.6: the connections panel says Todoist is working.
     await page.click('.settings-nav [data-section="status"]'); await tick(300);
     if ((await page.locator('#connections [data-conn="todoist"]').getAttribute("data-state")) !== "ok") throw new Error("the connections panel doesn't show Todoist as working");
@@ -456,6 +456,28 @@ try {
   await check("today's tasks carry their context to Todoist as a label, for the phone (5.6)", async () => {
     await waitFor(() => fake.sent.some((c) => c.type === "item_update" && (c.args?.labels || []).some((l) => /^ctx-[a-z]+$/.test(l))), "a @ctx- label sent to Todoist");
     if (fake.sent.some((c) => c.type === "item_update" && c.args?.labels && c.args?.due)) throw new Error("a label change also moved a task");
+  });
+  await check("backups: a folder, a copy made at once, and a restore that needs the word typed (5.14)", async () => {
+    const folder = fs.mkdtempSync(path.join(os.tmpdir(), "praxis-onedrive-"));
+    await page.click("#menu-btn"); await page.click("#settings-btn"); await tick(500);
+    await page.click('.settings-nav [data-section="backups"]'); await tick(300);
+    if ((await page.locator("#backup-status").getAttribute("data-state")) !== "off") throw new Error("backups should start off");
+    await page.fill("#backup-folder", folder); await page.click("#backup-set");
+    await page.waitForSelector('#backup-status[data-state="ok"]');
+    const copies = fs.readdirSync(path.join(folder, "Praxis backups"));
+    if (copies.length !== 1) throw new Error(`copies in the folder: ${copies.join(", ")}`);
+    const files = fs.readdirSync(path.join(folder, "Praxis backups", copies[0])).sort().join();
+    if (files !== "backup.json,praxis.config.json,praxis.history.sqlite") throw new Error(`a copy holds: ${files}`);
+    await page.click("#backup-list li button");
+    if (!(await page.locator("#backup-restore").isDisabled())) throw new Error("restore works without the word typed");
+    await page.fill("#backup-word", "restor");
+    if (!(await page.locator("#backup-restore").isDisabled())) throw new Error("restore works with the word half typed");
+    if (SHOTS) { await page.locator("#backup-settings").scrollIntoViewIfNeeded(); await page.screenshot({ path: path.join(SHOTS, "backups.png") }); }
+    await page.fill("#backup-word", "restore"); await page.click("#backup-restore");
+    await page.waitForEvent("load", { timeout: 10000 }).catch(() => undefined);
+    await tick(1500);
+    if (!fs.readdirSync(path.join(dataDir, "before-restore")).length) throw new Error("no safety copy before the restore");
+    await page.waitForSelector("#menu-btn");
   });
   await check("diagnostics gather nothing private", async () => {
     const d = await (await fetch(`${BASE}/api/diagnostics`, { headers: { "X-Planner": "1" } })).json();
