@@ -9,6 +9,9 @@ import { NudgeCard } from "./components/Nudge";
 import { EdgeStrip } from "./components/Glance";
 import { WallpaperPage } from "./components/WallpaperPage";
 import { GateCard, LockCard } from "./components/Gate";
+import { captureErrors, reportCaught } from "./lib/errors";
+
+captureErrors();
 
 const params = new URLSearchParams(location.search);
 const mini = params.has("mini");
@@ -22,7 +25,7 @@ import "@fontsource-variable/atkinson-hyperlegible-next";
 import "@fontsource-variable/bricolage-grotesque";
 import "./styles.css";
 
-createRoot(document.getElementById("root")!).render(
+createRoot(document.getElementById("root")!, { onCaughtError: (e, info) => { reportCaught(e); console.error(e, info.componentStack); } }).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <ErrorBoundary>{gate ? <GateCard /> : lock ? <LockCard /> : nudge ? <NudgeCard /> : wallpaper ? <WallpaperPage /> : strip ? <EdgeStrip /> : mini ? <NowMini /> : <App />}</ErrorBoundary>

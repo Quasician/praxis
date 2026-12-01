@@ -15,6 +15,8 @@ import { capture, checkVault, findHubs, logSession, tickTry, tries } from "./vau
 import type { Session, VaultCfg } from "../src/domain/vault";
 import { createBackups } from "./backup";
 import { RESTORE_WORD } from "../src/domain/backup";
+import { readReport } from "../src/domain/errorlog";
+import { createErrorLog } from "./errorlog";
 
 export interface ServerOptions {
   dataDir: string;
@@ -32,6 +34,17 @@ export interface ServerOptions {
     /** 5.14: Windows' folder picker (null if cancelled), and a restart after a backup is restored. */
     pickFolder?(title: string, current?: string): Promise<string | null>; relaunch?(): void };
 }
+
+/**
+ * 5.16: the Content Security Policy every page Praxis serves carries. Only Praxis's own scripts run (no inline scripts, no
+ * eval), pages only talk to this server, and nothing can frame them. Inline styles stay allowed: React and the canvas set
+ * them. data: and blob: are for the motto and the wallpaper's pictures.
+ */
+export const CSP = [
+  "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:", "font-src 'self' data:",
+  "connect-src 'self' data: blob:", "media-src 'self' data: blob:", "worker-src 'self' blob:", "object-src 'none'", "base-uri 'none'",
+  "form-action 'self'", "frame-src 'none'", "frame-ancestors 'none'",
+].join("; ");
 
 const MIME: Record<string, string> = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
@@ -94,6 +107,8 @@ export function createPraxisServer(opts: ServerOptions) {
   const todoistBase = opts.todoistBase || process.env.TODOIST_BASE || "https://api.todoist.com/api/v1";
   const staticDir = path.resolve(opts.staticDir);
   const bridge = bridgePaths(opts.bridge);
+  // 5.16: uncaught errors, kept on this computer (errors.log), counted in diagnostics.
+  const errors = createErrorLog(opts.dataDir);
   // 5.14: the nightly copy of your data. Checked shortly after starting and then every half hour; it runs once it's past
   // 3 AM and there's no copy since (so a computer that was off at 3 makes it the next time Praxis runs).
   const backups = createBackups({ dataDir: opts.dataDir, configFile: store.configFile, historyFile: store.historyFile, hold: store.hold });
@@ -431,6 +446,14 @@ export function createPraxisServer(opts: ServerOptions) {
       } catch (e) { return sendJSON(res, 400, { error: (e as Error).message }); }
     }
 
+    // 5.16: a window reporting an error it didn't catch (or a blocked load). Scrubbed before it's written.
+    if (route === "POST /api/errors") {
+      let body: unknown;
+      try { body = JSON.parse(await readBody(req, 64e3)); } catch { return sendJSON(res, 400, { error: "Invalid JSON" }); }
+      const r = readReport(body);
+      if (!r || r.kind === "main" || r.kind === "server") return sendJSON(res, 400, { error: "Not an error report." });
+      return sendJSON(res, 200, { written: errors.record(r) });
+    }
     if (route === "GET /api/config") return sendJSON(res, 200, store.readConfig());
     // 4.3: what someone helping you needs to see, and nothing private: no tokens or keys (they're in .env, never read here),
     // no calendar links, no task titles, no letters. Settings that are about how Praxis behaves, counts for the rest, and the log's tail.
@@ -450,6 +473,7 @@ export function createPraxisServer(opts: ServerOptions) {
         backup: (() => { const b = backups.state(); return { folderSet: !!b.folder, lastAt: b.lastAt ? new Date(b.lastAt).toISOString() : null, failing: !!b.lastError, copies: b.backups.length }; })(),
         counts: { areas: count("areas"), calendars: count("calendars"), historyDays: count("history"), samples: count("samples"), letters: count("letters"), reviews: count("reviews"), ideas: count("ideas"), tiny: count("tiny"),
           projects: Object.values(sky?.cons || {}).filter((x) => !x.finished).length, resting: Object.values(sky?.cons || {}).filter((x) => x.rest && !x.finished).length },
+        errors: errors.summary(),
         log,
       });
     }
@@ -510,7 +534,8 @@ export function createPraxisServer(opts: ServerOptions) {
     if (!filePath.startsWith(staticDir + path.sep) && filePath !== staticDir) return sendJSON(res, 403, { error: "Forbidden" });
     fs.readFile(filePath, (err, data) => {
       if (err) { res.writeHead(404, { "Content-Type": "text/plain" }); return res.end("Not found"); }
-      res.writeHead(200, { "Content-Type": MIME[path.extname(filePath)] || "application/octet-stream", "Cache-Control": "no-cache" });
+      res.writeHead(200, { "Content-Type": MIME[path.extname(filePath)] || "application/octet-stream", "Cache-Control": "no-cache",
+        "Content-Security-Policy": CSP, "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer" });
       res.end(data);
     });
   }
@@ -522,6 +547,8 @@ export function createPraxisServer(opts: ServerOptions) {
       serveStatic(res, url);
     } catch (e) {
       console.error(e);
+      // Being offline isn't a bug; anything else that got this far is.
+      if (!(e instanceof TypeError && /fetch failed/i.test(e.message))) errors.recordError("server", e, `${req.method} ${url.pathname.startsWith("/api/todoist/") ? "/api/todoist/…" : url.pathname}`);
       if (!res.headersSent) sendJSON(res, 502, { error: "Couldn't reach Todoist. Are you online?" });
     }
   });
@@ -540,5 +567,5 @@ export function createPraxisServer(opts: ServerOptions) {
     });
   }
 
-  return { server, listen, store };
+  return { server, listen, store, errors };
 }

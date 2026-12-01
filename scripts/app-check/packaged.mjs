@@ -1,0 +1,82 @@
+// 5.16 The packaged-app check: the app exactly as the installer ships it (release/win-unpacked on Windows, made with
+// `electron-builder --dir`), with its Electron fuses set. Checks the fuses are what package.json asks for, that the app
+// still starts with them (asar integrity, app.asar only) and serves its pages with the Content Security Policy, and that
+// it can't be turned into a plain Node runtime.
+// Run: npm run build && npx electron-builder --win --dir --publish never && npm run check:packaged
+//      (on Linux: --linux --dir, under xvfb-run).
+import fuses from "@electron/fuses";
+import { spawn, spawnSync } from "child_process";
+import fs from "fs";
+import os from "os";
+import path from "path";
+
+const { getCurrentFuseWire, FuseV1Options } = fuses;
+const FuseState = { DISABLE: 48, ENABLE: 49 }; // the bytes in the fuse wire: "0" and "1"
+
+const PKG = JSON.parse(fs.readFileSync("package.json", "utf8"));
+const isWin = process.platform === "win32";
+const exe = process.argv[2] || (isWin ? path.join("release", "win-unpacked", `${PKG.build.productName}.exe`) : path.join("release", "linux-unpacked", PKG.name));
+const PORT = 4795, BASE = `http://localhost:${PORT}`;
+let fail = false;
+const check = async (name, fn) => {
+  try { await fn(); console.log(`  ✓ ${name}`); } catch (e) { fail = true; console.log(`  ✗ ${name}\n      ${e.message}`); }
+};
+console.log(`Praxis ${PKG.version}: packaged app checks (${exe})`);
+if (!fs.existsSync(exe)) { console.log(`  ✗ no packaged app at ${exe}`); process.exit(1); }
+
+const NAMES = { runAsNode: "RunAsNode", enableCookieEncryption: "EnableCookieEncryption", enableNodeOptionsEnvironmentVariable: "EnableNodeOptionsEnvironmentVariable",
+  enableNodeCliInspectArguments: "EnableNodeCliInspectArguments", enableEmbeddedAsarIntegrityValidation: "EnableEmbeddedAsarIntegrityValidation",
+  onlyLoadAppFromAsar: "OnlyLoadAppFromAsar", grantFileProtocolExtraPrivileges: "GrantFileProtocolExtraPrivileges" };
+await check("the fuses are set as package.json asks", async () => {
+  const wire = await getCurrentFuseWire(exe);
+  const wrong = Object.entries(PKG.build.electronFuses).filter(([k, want]) => {
+    const state = wire[FuseV1Options[NAMES[k]]];
+    return state !== (want ? FuseState.ENABLE : FuseState.DISABLE);
+  }).map(([k]) => k);
+  if (wrong.length) throw new Error(`not as asked: ${wrong.join(", ")}`);
+});
+
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), "praxis-packaged-"));
+fs.writeFileSync(path.join(dir, "desktop.json"), JSON.stringify({ edgeStrip: false, openAtLogin: false }));
+fs.writeFileSync(path.join(dir, "praxis.config.json"), JSON.stringify({ configVersion: 2, wallpaper: { enabled: false }, reminders: { style: "overlay", sound: false } }));
+const env = { ...process.env, PRAXIS_USER_DATA: dir, PRAXIS_PORT: String(PORT), PRAXIS_NO_UPDATES: "1", TODOIST_TOKEN: "check", TODOIST_BASE: "http://127.0.0.1:9" };
+
+// With the fuse off, the app ignores ELECTRON_RUN_AS_NODE and starts as itself (and is stopped after a few seconds).
+await check("it can't be run as plain Node", async () => {
+  const r = spawnSync(exe, ["-e", "process.stdout.write('ran-as-node'); process.exit(0)"], { env: { ...env, ELECTRON_RUN_AS_NODE: "1" }, encoding: "utf8", timeout: 8000 });
+  if ((r.stdout || "").includes("ran-as-node")) throw new Error("ELECTRON_RUN_AS_NODE still turns the app into Node");
+  if (isWin && r.pid) spawnSync("taskkill", ["/pid", String(r.pid), "/T", "/F"]);
+});
+
+const app = spawn(exe, [...(isWin ? [] : ["--no-sandbox"]), "--hidden"], {
+  env, stdio: ["ignore", "pipe", "pipe"],
+});
+let out = "";
+app.stdout.on("data", (b) => (out += b)); app.stderr.on("data", (b) => (out += b));
+
+await check("the packaged app starts and serves its page with the Content Security Policy", async () => {
+  const t0 = Date.now();
+  for (;;) {
+    try { const r = await fetch(`${BASE}/api/status`, { headers: { "X-Planner": "1" } }); if (r.ok) break; } catch { /* not yet */ }
+    if (app.exitCode !== null) throw new Error(`the app quit (exit code ${app.exitCode})`);
+    if (Date.now() - t0 > 60_000) throw new Error("the app's server didn't answer within 60 s");
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  const page = await fetch(BASE);
+  const csp = page.headers.get("content-security-policy") || "";
+  if (!page.ok || !(await page.text()).includes('id="root"')) throw new Error(`the page didn't load (${page.status})`);
+  if (!/script-src 'self'/.test(csp)) throw new Error(`no Content Security Policy on the page: "${csp}"`);
+});
+
+await check("nothing went wrong while it started", async () => {
+  await new Promise((r) => setTimeout(r, 4000));
+  const d = await (await fetch(`${BASE}/api/diagnostics`, { headers: { "X-Planner": "1" } })).json();
+  if (d.errors?.count) throw new Error(d.errors.last.join("\n      "));
+});
+
+if (isWin) spawnSync("taskkill", ["/pid", String(app.pid), "/T", "/F"]); else app.kill("SIGKILL");
+await new Promise((r) => setTimeout(r, 1000));
+try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* Windows may still hold a file */ }
+if (fail && out) console.log("\nApp output:\n" + out.slice(-3000));
+console.log(fail ? "\nPackaged app checks failed." : "\nAll packaged app checks passed.");
+process.exit(fail ? 1 : 0);

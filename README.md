@@ -292,6 +292,20 @@ a folder you choose:
   checksum, and the database's own check), saves what you have now to `before-restore` in its data folder, then restarts
   on the restored data.
 
+## Safety and errors
+
+- **Links open only where they should.** Praxis hands a link to Windows only if it's a web page, an email address, an
+  Obsidian note, a Spotify link or Windows' notification settings. Anything else (a file, a program, a script), from a
+  task or from imported settings, is refused and noted in `praxis.log`.
+- **Only Praxis's own code runs in its windows.** Every page carries a Content Security Policy: no scripts from
+  anywhere else, no inline scripts, and pages only talk to Praxis's own server.
+- **The installed app is locked down.** It can't be started as a plain Node runtime, ignores `NODE_OPTIONS` and
+  debugger flags, and only loads its own checked `app.asar` (Electron fuses).
+- **Errors are kept on this computer.** An error nobody caught (in the app, its server or a window), a window that
+  crashed, or a load the policy blocked goes into `errors.log` in the data folder, scrubbed of web addresses, keys,
+  email addresses, your user name and quoted text, and kept to the last 500 lines. **Copy diagnostics** includes how
+  many there were and the last few. Nothing is sent anywhere.
+
 ## What's in it
 
 - Overdue and Today tasks, sorted by time and then priority
@@ -315,6 +329,7 @@ npm run dev       # live-reloading UI (run `npm run serve` alongside for the API
 npm run typecheck
 npm test          # the planner, the record, the weekly review, forecasts, settings upgrades (tests/)
 npm run check:app # after a build: the release checks, clicking through the app (PRAXIS_CHECK_CHANNEL=chrome to use your Chrome)
+npm run check:packaged # after `electron-builder --win --dir`: the packaged app's fuses, and that it starts with them
 npm run dist      # build a Windows installer into release/
 ```
 

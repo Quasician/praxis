@@ -125,6 +125,12 @@ try {
       }
     });
   }
+
+  // 5.16: the windows the desktop app opens (the gate, the reminders) recorded no errors and nothing blocked by the CSP.
+  await check("no errors were recorded in errors.log", async () => {
+    const d = await api("/api/diagnostics");
+    if (d.errors?.count) throw new Error(d.errors.last.slice(-3).join(" | "));
+  });
 } catch (e) {
   fail = true;
   console.log(`  ✗ the desktop app: ${e.message}`);

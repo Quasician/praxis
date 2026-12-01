@@ -24,7 +24,8 @@
     "start": "npm run build && electron .",
     "dist": "npm run build && electron-builder --win --publish never",
     "release": "npm run build && electron-builder --win --publish always",
-    "check:desktop": "node scripts/app-check/desktop.mjs"
+    "check:desktop": "node scripts/app-check/desktop.mjs",
+    "check:packaged": "node scripts/app-check/packaged.mjs"
   },
   "build": {
     "appId": "com.quasician.praxis",
@@ -36,6 +37,14 @@
     "directories": {
       "output": "release",
       "buildResources": "build"
+    },
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true,
+      "grantFileProtocolExtraPrivileges": false
     },
     "win": {
       "target": [
