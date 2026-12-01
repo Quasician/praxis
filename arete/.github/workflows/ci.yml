@@ -19,3 +19,22 @@ jobs:
           ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
       - run: npm test
       - run: npm run build
+
+  # The Lean proofs in lean/: every proof must check, and tests/lean-vectors.json must be what the models print now.
+  proofs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Lean (the version in lean/lean-toolchain)
+        run: |
+          v="$(sed 's/.*:v//' lean/lean-toolchain)"
+          curl -sSfL "https://github.com/leanprover/lean4/releases/download/v$v/lean-$v-linux.tar.zst" | tar --zstd -x -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/lean-$v-linux/bin" >> "$GITHUB_PATH"
+      - name: Check the proofs
+        working-directory: lean
+        run: lake build
+      - name: Worked examples are up to date
+        working-directory: lean
+        run: |
+          lake exe vectors > ../tests/lean-vectors.json
+          git diff --exit-code -- ../tests/lean-vectors.json || (echo "Run: cd lean && lake exe vectors > ../tests/lean-vectors.json" && exit 1)

@@ -32,6 +32,9 @@ Run one test file: `node --test --experimental-transform-types --no-warnings tes
 - `tests/` — one `*.test.ts` per shared module, importing source with `.ts` extensions.
   `tests/properties.test.ts` holds fast-check property tests for the core rules (habit strength, one workout
   counts once, double progression): when you change one of those rules, keep its properties true or update them.
+- `lean/` — Lean proofs about models of habit strength and double progression (see `lean/README.md`);
+  `tests/lean-vectors.test.ts` checks the TypeScript against them. Changing either rule means changing its Lean
+  model too, re-running `lake build` and regenerating `tests/lean-vectors.json`; CI checks both.
 
 ## Rules that matter
 
