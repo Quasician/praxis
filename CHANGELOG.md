@@ -2,6 +2,15 @@
 
 What changed in each version of Praxis, newest first. How to use Praxis today is in the [README](README.md).
 
+## 5.16: Safer and steadier
+
+- **A broken calendar event no longer hides your calendar.** One event Praxis can't read (fuzz testing found one with an enormous duration) is skipped and counted; the rest of the calendar shows. A calendar over 50 MB is refused.
+- **Arete going quiet is shown, calmly.** When Arete's bridge file is a day old, a grey chip in the top bar says when Arete last wrote; × hides it until Arete writes again. Without Arete at all, Connections says "Not found on this PC (optional)".
+- **Everything that comes in is checked.** Praxis's server forwards only the Todoist calls Praxis makes, every request from a window is checked field by field, and Claude's answers are checked before the window sees them.
+- **Links open only where they should.** Only web pages, email, Obsidian notes, Spotify links and Windows' notification settings are handed to Windows; a file, program or script link is refused.
+- **Locked-down windows and install.** Every page carries a Content Security Policy, and the installed app can't be reused as a plain Node runtime and only loads its own checked `app.asar` (Electron fuses). Each release is started from its packaged form on Windows before it's published.
+- **Errors kept on this computer.** Uncaught errors, crashed windows and blocked loads go to `errors.log` in the data folder, scrubbed, and Copy diagnostics counts them.
+
 ## 5.15: Deep work set aside, and the planner's rules proved
 
 - **Low days keep your Deep work in sight.** On a Low or Slammed day, Deep work without a tiny version isn't planned. The morning commit and the timeline now list it as "Deep work set aside for a fuller day". Before, it disappeared from the plan without a word. It stays on today and is never moved for you.
