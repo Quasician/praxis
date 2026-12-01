@@ -181,6 +181,10 @@ try {
       [{ id: 'check-bench-goal', label: 'DB bench press', exercise: BENCH.title, metric: 'e1rm', regions: ['chest', 'triceps'],
         startDate: ymd(new Date(+now - 21 * 864e5)), deadline: ymd(new Date(+now + 56 * 864e5)), baseline: null, target: 35, rule: {} }]
     )
+    // That write goes past the window's cached settings (kept fresh for 30 s), so the page could keep showing "Set up a
+    // strength block" until something else happened to refresh it. Reload, as reopening Arete would, so it reads the goal.
+    await win.reload()
+    await win.waitForSelector('nav')
     await open('Training')
     await win.getByRole('tab', { name: 'Strength' }).click()
     const prog = card('Weekly progression in Hevy')
