@@ -2,6 +2,7 @@
 // `npm run verify -- --quick` stops after the type check, the tests and the audit (no build, no app checks, no proofs).
 // Stops at the first failure. Steps that need a tool this machine lacks (Lean, a screen) say so and are skipped.
 import { spawnSync } from "child_process";
+import fs from "fs";
 
 const quick = process.argv.includes("--quick");
 const linux = process.platform === "linux";
@@ -18,6 +19,8 @@ function run(label, cmd, args, opts = {}) {
 }
 
 run("Type check", "npm", ["run", "typecheck"]);
+// Lint runs once the repo has a `lint` script (it is being added separately).
+if (JSON.parse(fs.readFileSync("package.json", "utf8")).scripts?.lint) run("Lint", "npm", ["run", "lint"]);
 run("Tests", "npm", ["test"]);
 // What ships must have no high or critical advisory; build tooling is listed but does not fail (as in CI).
 run("Audit: what ships", "npm", ["audit", "--omit=dev", "--audit-level=high"]);
