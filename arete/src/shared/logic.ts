@@ -13,7 +13,7 @@ export function toLocalDate(d: Date): string {
 
 /** Parse YYYY-MM-DD as a UTC midnight timestamp, used only for date arithmetic. */
 function dayNumber(date: string): number {
-  const [y, m, d] = date.split('-').map(Number)
+  const [y = NaN, m = NaN, d = NaN] = date.split('-').map(Number)
   return Date.UTC(y, m - 1, d) / DAY_MS
 }
 
@@ -144,7 +144,9 @@ export interface MorningTrend {
 function median(values: number[]): number {
   const s = [...values].sort((a, b) => a - b)
   const mid = Math.floor(s.length / 2)
-  return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2
+  const hi = s[mid]
+  if (hi === undefined) return NaN   // no values
+  return s.length % 2 ? hi : ((s[mid - 1] ?? hi) + hi) / 2
 }
 
 /**

@@ -121,11 +121,14 @@ export function vo2Percentile(vo2: number, ageGroup: AgeGroup): number {
   const table = Object.entries(VO2_PERCENTILES[ageGroup])
     .map(([p, v]) => [Number(p), v] as const)
     .sort((a, b) => a[0] - b[0])
-  if (vo2 <= table[0][1]) return table[0][0]
-  for (let i = 1; i < table.length; i++) {
-    const [p0, v0] = table[i - 1]
-    const [p1, v1] = table[i]
+  let prev = table[0]
+  if (!prev) return 95   // never: every age group has a table
+  if (vo2 <= prev[1]) return prev[0]
+  for (const next of table.slice(1)) {
+    const [p0, v0] = prev
+    const [p1, v1] = next
     if (vo2 <= v1) return Math.round(p0 + ((vo2 - v0) / (v1 - v0)) * (p1 - p0))
+    prev = next
   }
   return 95
 }

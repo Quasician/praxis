@@ -140,6 +140,17 @@ test('a run of poor nights sets one step under what you last lifted, keeping ram
   assert.equal(during.held[0].why, HELD_STEP_UP_RUN)
 })
 
+test('lightening with a plan that has fewer sets than the routine keeps every set whole', () => {
+  const nights = nightsEnding(TODAY, [450], [300], [300], [300])
+  const last: Performed = { date: '2026-03-06', sets: [{ kg: 40, reps: 8, sec: null }, { kg: 40, reps: 8, sec: null }] }
+  const short = { sets: bench.sets.slice(0, 2), why: 'Same weight, aim for 9 on every set' }
+  const out = steerByRecovery(bench, short, last, STEP, recoveryCheck(nights, TODAY))
+  assert.equal(out.next?.why, LIGHTENED)
+  assert.equal(out.next?.sets.length, 3)
+  for (const s of out.next?.sets ?? []) assert.equal(typeof s.type, 'string')
+  assert.deepEqual(out.next?.sets[2], { ...bench.sets[2], weight_kg: 37.5 })
+})
+
 test('bodyweight and timed exercises are never steered', () => {
   const pull: RoutineExercise = { ...bench, title: 'Pull Up', sets: [{ type: 'normal', reps: 8 }] }
   const p = progressExercise(pull, { date: 'x', sets: [{ kg: null, reps: 8, sec: null }] }, [8, 12], STEP)

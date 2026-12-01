@@ -16,7 +16,7 @@ export const validClock = (t: unknown): t is string => typeof t === 'string' && 
 
 /** A clock time as hours after noon (9 pm = 9, half past midnight = 12.5, 6 am = 18), so a night reads as one stretch. */
 export function nightHours(t: string): number {
-  const [h, m] = t.split(':').map(Number)
+  const [h = NaN, m = NaN] = t.split(':').map(Number)
   const x = h + m / 60
   return x < 12 ? x + 12 : x - 12
 }

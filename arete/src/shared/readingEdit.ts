@@ -104,10 +104,10 @@ function shiftRound(ds: Draft[], n: number, days: number) {
 /** Each round after `from` starts the day the round before it is due to end. */
 function chainAfter(ds: Draft[], from: number) {
   const ns = roundsOf(ds)
-  for (let i = 0; i < ns.length; i++) {
-    const n = ns[i]
-    if (n <= from || i === 0) continue
-    const prevEnd = roundFinish(ds, ns[i - 1])
+  for (let i = 1; i < ns.length; i++) {
+    const n = ns[i], before = ns[i - 1]
+    if (n === undefined || before === undefined || n <= from) continue
+    const prevEnd = roundFinish(ds, before)
     const start = roundStart(ds, n)
     if (!prevEnd) continue
     if (start) shiftRound(ds, n, daysBetween(start, prevEnd))
@@ -157,7 +157,10 @@ function placeBook(ds: Draft[], d: Draft, place: BookPlace, today: string, book:
 
 const bookLength = (d: Draft) => (d.start && d.finishBy ? daysBetween(d.start, d.finishBy) : null)
 
-function setFields(d: Draft, b: Partial<BookFields>) {
+/** Fields to change; one left out or undefined stays as it is. */
+type FieldEdits = { [K in keyof BookFields]?: BookFields[K] | undefined }
+
+function setFields(d: Draft, b: FieldEdits) {
   if (b.title !== undefined) {
     const t = b.title.replace(/\s+/g, ' ').trim()
     if (!t) throw new PlanEditError('A book needs a title.')
@@ -260,7 +263,8 @@ export function planChanges(
       const j = i + edit.dir
       if (i < 0) throw new PlanEditError(`There's no round ${edit.n} in the plan.`)
       if (j < 0 || j >= ns.length) throw new PlanEditError(`Round ${edit.n} is already ${edit.dir < 0 ? 'first' : 'last'}.`)
-      const [a, b] = [ns[Math.min(i, j)], ns[Math.max(i, j)]]
+      const a = ns[Math.min(i, j)], b = ns[Math.max(i, j)]
+      if (a === undefined || b === undefined) throw new PlanEditError(`There's no round ${edit.n} in the plan.`)   // never: i and j are checked above
       if (a <= lock) throw new PlanEditError(`Round ${a} is started; rounds can only move among the ones you haven't started.`)
       // The earlier slot keeps its start date: the round moving into it takes it, then the other follows on.
       const slotStart = roundStart(ds, a)
@@ -349,9 +353,10 @@ export function planChanges(
 /** Labels every open book in the plan has, besides its kind ("light", say): a new book gets them too. */
 function sharedLabels(open: BookTask[]): string[] {
   const planned = open.filter((t) => parseBook(t).round !== null)
-  if (!planned.length) return []
+  const first = planned[0]
+  if (!first) return []
   const sets = planned.map((t) => new Set((t.labels ?? []).map((l) => l.toLowerCase()).filter((l) => !TYPE_LABELS.has(l))))
-  const firstLabels = (planned[0].labels ?? []).filter((l) => !TYPE_LABELS.has(l.toLowerCase()))
+  const firstLabels = (first.labels ?? []).filter((l) => !TYPE_LABELS.has(l.toLowerCase()))
   return firstLabels.filter((l) => sets.every((s) => s.has(l.toLowerCase())))
 }
 
@@ -371,7 +376,7 @@ export function normalTitle(s: string): string {
 }
 
 /** The title without its subtitle ("Making Music: 74 Creative Strategies" → "Making Music"). */
-const mainTitle = (s: string) => normalTitle(s.split(/[:(—–]| - /)[0])
+const mainTitle = (s: string) => normalTitle(s.split(/[:(—–]| - /)[0] ?? '')
 
 /** A book already in the plan (open, off the plan or finished) with this title, or null. */
 export function findDuplicate(title: string, books: Book[], exceptId?: string): Book | null {

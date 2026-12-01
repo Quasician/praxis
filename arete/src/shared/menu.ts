@@ -50,12 +50,13 @@ export function parseFeedback(comments: string[]): Map<string, MealFeedback> {
   for (const c of comments) {
     for (const line of c.split(/\r?\n/)) {
       const r = line.match(/^Arete:\s*(\d{4}-\d{2}-\d{2})\s*\|\s*(\w+)\s*\|.*\|\s*(reason|reason-off):\s*(.+?)\s*$/)
-      if (r && (REASONS as readonly string[]).includes(r[4])) {
-        const key = `${r[1]}|${r[2]}`
+      const [, date, slot, kind, reason = ''] = r ?? []
+      if (r && (REASONS as readonly string[]).includes(reason)) {
+        const key = `${date}|${slot}`
         const f = { ...(out.get(key) ?? {}) }
         const set = new Set(f.reasons ?? [])
-        if (r[3] === 'reason') set.add(r[4])
-        else set.delete(r[4])
+        if (kind === 'reason') set.add(reason)
+        else set.delete(reason)
         f.reasons = [...set]
         out.set(key, f)
         continue
@@ -82,10 +83,11 @@ export function parseMenu(text: string): PlannedMeal[] {
   const out: PlannedMeal[] = []
   for (const line of text.split(/\r?\n/)) {
     const parts = line.replace(/^[\s*•-]+/, '').split('|').map((p) => p.trim())
-    if (parts.length < 3 || !/^\d{4}-\d{2}-\d{2}$/.test(parts[0])) continue
-    const slot = parts[1].toLowerCase().replace(/s$/, '') as MealSlot
-    if (!MEAL_SLOTS.includes(slot) || !parts[2]) continue
-    out.push({ date: parts[0], slot, description: parts[2].slice(0, 500), kcal: num(parts[3], 10_000), proteinG: num(parts[4], 1_000) })
+    const [date = '', slotName = '', description = '', kcal, protein] = parts
+    if (parts.length < 3 || !/^\d{4}-\d{2}-\d{2}$/.test(date)) continue
+    const slot = slotName.toLowerCase().replace(/s$/, '') as MealSlot
+    if (!MEAL_SLOTS.includes(slot) || !description) continue
+    out.push({ date, slot, description: description.slice(0, 500), kcal: num(kcal, 10_000), proteinG: num(protein, 1_000) })
   }
   return out
 }

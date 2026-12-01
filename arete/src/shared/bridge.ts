@@ -255,8 +255,8 @@ const isWork = (s: RoutineSet) => s.type !== 'warmup'
 /** A routine exercise's next targets: "3 × 9 · 70 lb", "3 × 7", "45 s". */
 export function targetText(sets: RoutineSet[], units: Units): string {
   const work = sets.filter(isWork)
-  if (!work.length) return ''
   const s = work[0]
+  if (!s) return ''
   const times = work.length > 1 ? `${work.length} × ` : ''
   if (s.duration_seconds) return `${times}${s.duration_seconds} s`
   const reps = s.reps ?? s.rep_range?.start ?? null

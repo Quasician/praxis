@@ -101,8 +101,8 @@ export const NOT_PROGRESSED = /warm[\s-]?up|stretch|cool[\s-]?down|mobility|foam
 
 function describe(sets: RoutineSet[], show: (kg: number) => string): string {
   const work = sets.filter(isWork)
-  if (!work.length) return '–'
   const s = work[0]
+  if (!s) return '–'
   const reps = s.rep_range ? `${s.reps ?? s.rep_range.start} (${s.rep_range.start}–${s.rep_range.end})` : s.reps != null ? String(s.reps) : null
   if (s.duration_seconds) return `${work.length} × ${s.duration_seconds} s`
   if (s.weight_kg) {
@@ -235,10 +235,11 @@ export function steerByRecovery(
       // Reps as planned, unless the plan was a step up (its reps restart at the bottom of the range for the heavier weight).
       const reps = plan && planned <= current + 0.001 ? plan.sets : ex.sets
       const shift = weight - current
+      // A plan with fewer sets than the routine keeps the routine's own set for the rest (it used to leave a hole).
       const sets = ex.sets.map((s, i) =>
         isWork(s) && s.weight_kg
-          ? { ...reps[i], weight_kg: Math.round(Math.max(Math.min(s.weight_kg, stepKg), s.weight_kg + shift) * 1000) / 1000 }
-          : reps[i]
+          ? { ...(reps[i] ?? s), weight_kg: Math.round(Math.max(Math.min(s.weight_kg, stepKg), s.weight_kg + shift) * 1000) / 1000 }
+          : reps[i] ?? s
       )
       return { next: { sets, why: LIGHTENED, recovery: true }, held: null }
     }

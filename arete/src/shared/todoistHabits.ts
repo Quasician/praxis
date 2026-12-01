@@ -42,7 +42,7 @@ export interface Recurrence {
 export function parseRecurrence(due: { date: string; string?: string }): Recurrence {
   const text = (due.string ?? '').toLowerCase()
   const end = text.match(/\b(?:ending|until)\s+(?:on\s+)?(\d{4}-\d{2}-\d{2})/)
-  const rule = text.split(/\b(?:starting|ending|until|from)\b/)[0]
+  const rule = text.split(/\b(?:starting|ending|until|from)\b/)[0] ?? ''
 
   let time: string | null = null
   const dt = due.date.match(/T(\d{2}):(\d{2})/)
@@ -67,7 +67,7 @@ export function parseRecurrence(due: { date: string; string?: string }): Recurre
   }
   // "every week", "every 2 weeks", "every month": the weekday it falls on.
   if (days.length === 0) days = [weekdayOf(due.date)]
-  return { days, time, endDate: end ? end[1] : null }
+  return { days, time, endDate: end?.[1] ?? null }
 }
 
 /** "🧘 Meditation" → "Meditation"; "Lifting: Upper 1" → "Lifting". */
@@ -77,7 +77,7 @@ export function habitName(content: string): string {
     .replace(/[^\p{L}\p{N}\s:'&+/-]/gu, '')
     .replace(/\s+/g, ' ')
     .trim()
-  const head = plain.includes(':') ? plain.split(':')[0].trim() : plain
+  const head = (plain.split(':')[0] ?? '').trim()
   const name = head || plain || 'Habit'
   return (name.charAt(0).toUpperCase() + name.slice(1)).slice(0, 60)
 }
@@ -160,7 +160,7 @@ export function mergeTodoistHabits(existing: Habit[], tasks: TodoistHabitTask[],
   const paused: string[] = []
   let nextQueue = Math.max(0, ...habits.map((h) => (h.queued ? (h.queueOrder ?? 0) + 1 : 0)))
 
-  for (const g of [...groups.values()].sort((a, b) => (a.tasks[0].child_order ?? 0) - (b.tasks[0].child_order ?? 0))) {
+  for (const g of [...groups.values()].sort((a, b) => (a.tasks[0]?.child_order ?? 0) - (b.tasks[0]?.child_order ?? 0))) {
     const ids = g.tasks.map((t) => t.id)
     const kind = guessKind(g.tasks.map((t) => t.content).join(' '))
     // Match: already linked, or an Arete habit of the same name or type made before linking.
@@ -177,7 +177,7 @@ export function mergeTodoistHabits(existing: Habit[], tasks: TodoistHabitTask[],
       const full = Math.max(...recurring.map((t) => minutesOf(t) ?? 0)) || h?.fullMinutes || 30
       const ends = recs.map((r) => r.endDate)
       const endDate = ends.every((e) => e) ? (ends as string[]).sort().at(-1)! : null
-      const firstDue = recurring.map((t) => t.due!.date.slice(0, 10)).sort()[0]
+      const firstDue = recurring.map((t) => t.due!.date.slice(0, 10)).sort()[0] ?? today
       if (!h) {
         h = {
           id: `td-${slug(g.name)}`,
@@ -287,7 +287,7 @@ export function dueStringFor(days: number[], time: string | null, startDate?: st
  */
 export function ruleStarting(rule: string, from: string): string {
   const end = rule.match(/\b(?:ending|until)\s+(?:on\s+)?(\S+)/i)
-  const base = rule.split(/\s+\b(?:starting|ending|until|from)\b/i)[0].trim()
+  const base = (rule.split(/\s+\b(?:starting|ending|until|from)\b/i)[0] ?? '').trim()
   return `${base} starting ${from}${end ? ` ending ${end[1]}` : ''}`
 }
 

@@ -179,7 +179,7 @@ export function habitStatus(habit: Habit, activities: Activity[], today: string)
     } else {
       missStreak++
       missDates.push(date)
-      strength *= 1 - MISS_PENALTY[Math.min(missStreak, MISS_PENALTY.length) - 1]
+      strength *= 1 - (MISS_PENALTY[Math.min(missStreak, MISS_PENALTY.length) - 1] ?? 0)   // missStreak is at least 1 here
     }
     if (date >= last28From && date < today) {
       scheduled28++
@@ -191,7 +191,7 @@ export function habitStatus(habit: Habit, activities: Activity[], today: string)
     }
     // Formed: strong, and kept at least 80% of the last four weeks (at least four planned days).
     recent.push({ date, kept: level !== 'none' })
-    while (recent.length && recent[0].date < addDays(date, -27)) recent.shift()
+    while (recent[0] && recent[0].date < addDays(date, -27)) recent.shift()
     if (!formedOn && strength >= FORMED_STRENGTH && recent.length >= 4) {
       if (recent.filter((r) => r.kept).length / recent.length >= FORMED_KEPT_RATE) formedOn = date
     }
@@ -298,9 +298,10 @@ export function keeping(statuses: HabitStatus[], today: string): Keeping[] {
   for (const s of statuses) {
     const h = s.habit
     if (!h.active || h.queued || h.startDate > today || restarting(h, today)) continue
-    if (s.missStreak < SLIP_MISSES || !s.missDates.length) continue
+    const since = s.missDates[0]
+    if (s.missStreak < SLIP_MISSES || since === undefined) continue
     const quietDays = daysBetween(s.lastDone ?? addDays(h.startDate, -1), today)
-    out.push({ status: s, state: quietDays >= QUIET_DAYS ? 'lapsed' : 'slipping', since: s.missDates[0], quietDays })
+    out.push({ status: s, state: quietDays >= QUIET_DAYS ? 'lapsed' : 'slipping', since, quietDays })
   }
   return out
 }
@@ -361,9 +362,10 @@ export function keepingNudges(statuses: HabitStatus[], today: string): { id: str
 /** Suggest a recovery week when a habit has slipped twice in a row, or the week is going badly. */
 export function recoverySuggestion(statuses: HabitStatus[]): string | null {
   const slipping = statuses.filter((s) => s.habit.active && s.missStreak >= 2)
-  if (slipping.length > 0) {
+  const [first, ...others] = slipping
+  if (first) {
     const names = slipping.map((s) => s.habit.name).join(' and ')
-    return `${names} ${slipping.length === 1 ? 'has' : 'have'} been missed ${slipping.length === 1 ? `${slipping[0].missStreak} times` : 'more than once'} in a row.`
+    return `${names} ${others.length ? 'have' : 'has'} been missed ${others.length ? 'more than once' : `${first.missStreak} times`} in a row.`
   }
   return null
 }
@@ -542,7 +544,8 @@ export function setActive(habit: Habit, active: boolean, today: string): Habit {
   if (!active) pauses.push({ from: today, to: null })
   else {
     const open = pauses.findIndex((p) => p.to === null)
-    if (open >= 0) pauses[open] = { ...pauses[open], to: today }
+    const was = pauses[open]
+    if (was) pauses[open] = { ...was, to: today }
   }
   return { ...habit, active, pauses: pauses.filter((p) => p.to === null || p.to > p.from) }
 }

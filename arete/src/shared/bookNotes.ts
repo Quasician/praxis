@@ -62,7 +62,7 @@ export function withPassage(md: string, p: Passage): string {
   let lines = md.split(/\r?\n/)
   let h = lines.findIndex((l) => PASSAGES.test(l.trim()))
   if (h === -1) {
-    while (lines.length && !lines[lines.length - 1].trim()) lines.pop()
+    while (lines.length && !lines.at(-1)?.trim()) lines.pop()
     lines = [...lines, '', '## Passages']
     h = lines.length - 1
   }
@@ -71,8 +71,8 @@ export function withPassage(md: string, p: Passage): string {
   // What's in the section now, without the template's empty quote and without blank lines at its ends.
   let body = lines.slice(h + 1, end)
   if (body.filter((l) => l.trim()).every((l) => PLACEHOLDER.test(l.trim()))) body = []
-  while (body.length && !body[0].trim()) body.shift()
-  while (body.length && !body[body.length - 1].trim()) body.pop()
+  while (body.length && !body[0]?.trim()) body.shift()
+  while (body.length && !body.at(-1)?.trim()) body.pop()
   const section = [...body, ...(body.length ? [''] : []), ...passageBlock(p), '']
   return [...lines.slice(0, h + 1), ...section, ...lines.slice(end)].join(nl)
 }
@@ -85,7 +85,7 @@ export function withFinished(md: string, date: string): string {
   if (close === -1) return md
   const at = lines.findIndex((l, i) => i > 0 && i < close && /^finished\s*:/i.test(l))
   if (at === -1) lines.splice(close, 0, `finished: ${date}`)
-  else if (/^finished\s*:\s*$/i.test(lines[at])) lines[at] = `finished: ${date}`
+  else if (/^finished\s*:\s*$/i.test(lines[at] ?? '')) lines[at] = `finished: ${date}`
   else return md
   return lines.join(md.includes('\r\n') ? '\r\n' : '\n')
 }

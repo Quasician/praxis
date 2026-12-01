@@ -10,7 +10,7 @@ Node 22. In a Linux container, install with `ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm
 
 ```bash
 npm test           # node --test on tests/*.test.ts (no framework, node:assert/strict), ~4s
-npm run typecheck  # tsc for main/preload (tsconfig.node.json) and renderer (tsconfig.web.json)
+npm run typecheck  # tsc for main/preload (tsconfig.node.json), renderer (tsconfig.web.json), then src/shared strictly
 npm run lint       # eslint: src/shared imports no I/O, no unawaited promises, no `any`
 npm run build      # typecheck + electron-vite build; CI runs `npm test` then this
 npm run verify     # everything CI runs, in order (the release checks too), plus the Lean proofs when `lake` is installed
@@ -69,6 +69,11 @@ Run one test file: `node --test --experimental-transform-types --no-warnings tes
   doesn't, or when the reader drops a field of Praxis's file. Add fields rather than renaming or removing them, keep
   reads tolerant of missing fields, and never edit Praxis's copy by hand: after merging, run `npm run bridge:sync`
   in Praxis (its CI fails until its copy matches Arete's main). Say in the PR when Praxis needs to change too.
+- **The pure logic is type-checked more strictly.** `tsconfig.strict.json` adds `noUncheckedIndexedAccess` and
+  `exactOptionalPropertyTypes` for `src/shared`. An index, a regex group or `xs[0]` may be undefined there: handle it
+  (`?.`, `??`, destructuring with a default, an early return) rather than writing `!`. A field built from something
+  that may be undefined is spread in only when it's there (`...(x ? { x } : {})`) or typed `?: T | undefined`. Other
+  folders join by widening `include`.
 - **Lint is the layout rules, checked.** `eslint.config.mjs` stops `src/shared` importing Node, Electron, React,
   the database or `src/main`/`src/renderer`, and fails on unawaited promises, promises passed where nothing waits for
   them, non-exhaustive switches and `any` (plus unsafe `any` assignments in `src/main/`). Violations that predate the

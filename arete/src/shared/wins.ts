@@ -57,11 +57,12 @@ export function findWins(
   void estimateVo2Max // VO2max follows the 2k time, so the 2k record covers it.
 
   // Trend weight dropping below a new whole kilogram (about 2.2 lb), after 30 days of data.
-  if (trend.length > 0) {
-    let low = trend[0].value
+  const firstPoint = trend[0]
+  if (firstPoint) {
+    let low = firstPoint.value
     for (const p of trend) {
       if (p.value < low) {
-        if (Math.floor(p.value) < Math.floor(low) && p.date >= since && p.date >= addDays(trend[0].date, 30)) {
+        if (Math.floor(p.value) < Math.floor(low) && p.date >= since && p.date >= addDays(firstPoint.date, 30)) {
           wins.push({
             id: `weight:${Math.floor(p.value)}`,
             date: p.date,

@@ -47,7 +47,7 @@ export function parseBook(t: BookTask, localDate: (iso: string) => string = (s) 
   const labels = (t.labels ?? []).map((l) => l.toLowerCase())
   const type: BookType = labels.includes('fiction') || t.content.includes('📖') ? 'fiction'
     : labels.includes('nonfiction') || t.content.includes('📘') ? 'nonfiction' : 'other'
-  const desc = (t.description ?? '').split('\n')[0]
+  const desc = (t.description ?? '').split('\n')[0] ?? ''
   const parts = desc.split('·').map((p) => p.trim()).filter(Boolean)
   const r = desc.match(/\bRound\s+(\d+)\s*(?:\/|of)\s*(\d+)/i)
   const along = parts.find((p) => /^read alongside:/i.test(p))

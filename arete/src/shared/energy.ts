@@ -43,8 +43,8 @@ export interface Balance {
 
 function trendOn(trend: Point[], date: string): number | null {
   // The closest trend value on or before the date, within three days.
-  for (let i = trend.length - 1; i >= 0; i--) {
-    if (trend[i].date <= date) return daysBetween(trend[i].date, date) <= 3 ? trend[i].value : null
+  for (const p of [...trend].reverse()) {
+    if (p.date <= date) return daysBetween(p.date, date) <= 3 ? p.value : null
   }
   return null
 }
