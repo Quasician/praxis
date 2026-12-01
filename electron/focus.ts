@@ -10,7 +10,8 @@
 // you locked (Firefox, Steam and its games, Reddit), that window is minimised and a full-screen card says what you're on and
 // how long is left. "Back to work" closes the card; unlocking early takes a minute's wait and a typed sentence, and is noted
 // in the day's record. Everything you didn't lock stays usable, so the work itself is never in the way.
-import { BrowserWindow, screen, shell } from "electron";
+import { BrowserWindow, screen } from "electron";
+import { openExternal } from "./open";
 import { spawn, type ChildProcess } from "child_process";
 import { blockedBy, gates, lockCfg, lockedUntil, type LockFocus } from "../src/domain/focuslock";
 import type { Nudge, Slot } from "../src/domain/nudges";
@@ -60,7 +61,7 @@ export function createFocusGuard(deps: FocusDeps) {
     w.setAlwaysOnTop(true, "screen-saver");
     w.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
     w.removeMenu();
-    w.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: "deny" }; });
+    w.webContents.setWindowOpenHandler(({ url }) => { openExternal(url, deps.log); return { action: "deny" }; });
     w.webContents.on("will-navigate", (e, u) => { if (!u.startsWith(deps.baseUrl())) e.preventDefault(); });
     w.webContents.on("before-input-event", (e, input) => { if (input.alt && input.key === "F4") e.preventDefault(); });
     w.loadURL(`${deps.baseUrl()}/?${new URLSearchParams({ ...query, theme: deps.theme() }).toString()}`);
@@ -153,8 +154,8 @@ export function createFocusGuard(deps: FocusDeps) {
     if (action === "start") {
       deps.emit("gate-start", JSON.stringify({ taskId: g.taskId, end: g.end, free: !!body.free }));
       // 5.2: what the block needs, already open; and its context's playlist.
-      if (g.link && body.open !== false) shell.openExternal(g.link).catch(() => undefined);
-      if (g.music && body.music !== false) shell.openExternal(g.music).catch(() => undefined);
+      if (g.link && body.open !== false) void openExternal(g.link, deps.log);
+      if (g.music && body.music !== false) void openExternal(g.music, deps.log);
     }
     else if (action === "move") deps.emit("gate-move", JSON.stringify({ taskId: g.taskId, at: Number(body.at) }));
     else if (action === "skip") deps.emit("gate-skip", JSON.stringify({ taskId: g.taskId, reason: String(body.reason || "").slice(0, 300) }));

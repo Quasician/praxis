@@ -4,7 +4,7 @@
 //   • Ctrl+Shift+Space from anywhere → quick add
 //   • Opens at login (toggle in the tray menu)
 //   • Updates itself from GitHub Releases in the background
-import { app, BrowserWindow, clipboard, dialog, globalShortcut, Menu, nativeImage, nativeTheme, Notification, powerMonitor, screen, shell, Tray } from "electron";
+import { app, BrowserWindow, clipboard, dialog, globalShortcut, Menu, nativeImage, nativeTheme, Notification, powerMonitor, screen, Tray } from "electron";
 import { autoUpdater } from "electron-updater";
 import fs from "fs";
 import path from "path";
@@ -13,6 +13,9 @@ import { dueNudges, reminderCfg, testNudge, type Nudge, type Slot } from "../src
 import { pickNudge } from "../src/domain/asks";
 import { createWallpaper } from "./wallpaper";
 import { createFocusGuard } from "./focus";
+import { openExternal } from "./open";
+import { createErrorLog } from "../server/errorlog";
+import { pageOf } from "../src/domain/errorlog";
 
 const QUICK_ADD = "CommandOrControl+Shift+Space";
 const UPDATE_EVERY = 30 * 60 * 1000; // plus a check whenever the window is brought up
@@ -35,6 +38,23 @@ const log = (...a: unknown[]) => { try { fs.appendFileSync(path.join(app.getPath
 
 // Tests can point Praxis at a throwaway data folder.
 if (process.env.PRAXIS_USER_DATA) app.setPath("userData", process.env.PRAXIS_USER_DATA);
+
+// ---------- errors nobody caught ----------
+// 5.16: they land in errors.log (scrubbed, kept on this computer, counted in Copy diagnostics) and Praxis keeps running.
+// praxis.log only notes that one happened: its tail goes into diagnostics, so the details stay in the scrubbed file.
+let errorLog: ReturnType<typeof createErrorLog> | null = null;
+const errorsTo = () => (errorLog ??= createErrorLog(app.getPath("userData")));
+process.on("uncaughtException", (e) => { log("uncaught error (see errors.log)"); errorsTo().recordError("main", e); });
+process.on("unhandledRejection", (e) => { log("unhandled rejection (see errors.log)"); errorsTo().recordError("rejection", e); });
+app.on("render-process-gone", (_e, wc, d) => {
+  log("a window's page stopped:", d.reason);
+  errorsTo().record({ kind: "renderer-gone", message: `${d.reason} (exit code ${d.exitCode})`, source: pageOf(wc.getURL()) });
+});
+app.on("child-process-gone", (_e, d) => {
+  if (d.reason === "clean-exit") return;
+  log("a helper process stopped:", d.type, d.reason);
+  errorsTo().record({ kind: "process-gone", message: `${d.type} ${d.reason} (exit code ${d.exitCode})`, ...(d.name ? { source: d.name } : {}) });
+});
 
 // ---------- single instance ----------
 if (!app.requestSingleInstanceLock()) {
@@ -147,10 +167,10 @@ function createWindow() {
   // Links (Todoist, Google Calendar…) open in your normal browser, never inside Praxis.
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith(baseUrl) && new URL(url).searchParams.has("mini")) { openMini(); return { action: "deny" }; }
-    shell.openExternal(url);
+    openExternal(url, log);
     return { action: "deny" };
   });
-  win.webContents.on("will-navigate", (e, url) => { if (!url.startsWith(baseUrl)) { e.preventDefault(); shell.openExternal(url); } });
+  win.webContents.on("will-navigate", (e, url) => { if (!url.startsWith(baseUrl)) { e.preventDefault(); openExternal(url, log); } });
 
   // Closing the window keeps Praxis running in the tray (so the hotkey and reminders keep working).
   win.on("close", (e) => {
@@ -182,7 +202,7 @@ function openMini() {
   mini.setAlwaysOnTop(true, "floating");
   mini.removeMenu();
   mini.loadURL(`${baseUrl}/?mini=1`);
-  mini.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: "deny" }; });
+  mini.webContents.setWindowOpenHandler(({ url }) => { openExternal(url, log); return { action: "deny" }; });
   mini.webContents.on("will-navigate", (e, url) => { if (!url.startsWith(baseUrl)) e.preventDefault(); });
   const keep = () => { if (mini && !mini.isDestroyed()) writePrefs({ miniBounds: mini.getBounds() }); };
   mini.on("moved", keep); mini.on("resized", keep);
@@ -482,7 +502,7 @@ function showNudge(n: Nudge, test: boolean) {
     nudgeWin.setAlwaysOnTop(true, "screen-saver"); // above full-screen windows
     nudgeWin.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
     nudgeWin.removeMenu();
-    nudgeWin.webContents.setWindowOpenHandler(({ url: u }) => { shell.openExternal(u); return { action: "deny" }; });
+    nudgeWin.webContents.setWindowOpenHandler(({ url: u }) => { openExternal(u, log); return { action: "deny" }; });
     nudgeWin.webContents.on("will-navigate", (e, u) => { if (!u.startsWith(baseUrl)) e.preventDefault(); });
     nudgeWin.on("closed", () => { nudgeWin = null; current = null; });
     nudgeWin.loadURL(url);
@@ -582,7 +602,7 @@ function setupOpenAtLogin() {
 // ---------- updates (GitHub Releases) ----------
 let manualCheck = false;
 function setupUpdates() {
-  if (!app.isPackaged) return;
+  if (!app.isPackaged || process.env.PRAXIS_NO_UPDATES) return; // the release checks run the installed app without updating it
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = true;
   autoUpdater.on("error", (e) => {

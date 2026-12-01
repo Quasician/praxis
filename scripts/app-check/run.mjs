@@ -96,6 +96,8 @@ try {
   const ctx = await browser.newContext({ viewport: { width: 1920, height: 1000 }, timezoneId: "America/Los_Angeles", colorScheme: "light" });
   page = await ctx.newPage();
   page.on("pageerror", (e) => pageErrors.push(e.message));
+  // 5.16: anything the Content Security Policy blocks shows up in the console, not as a page error.
+  page.on("console", (m) => { if (m.type() === "error" && /Content Security Policy/i.test(m.text())) pageErrors.push(`CSP: ${m.text().slice(0, 200)}`); });
   await page.clock.install({ time: now });
   page.setDefaultTimeout(10000);
   console.log(`Praxis ${PKG.version}: release checks`);
@@ -516,6 +518,19 @@ try {
     for (const secret of ["check", "Learn the piano piece", "Morning block"]) if (text.includes(`"${secret}"`) || text.includes(secret + "\"")) throw new Error(`diagnostics include "${secret}"`);
   });
   await check("no errors in the page", async () => { if (pageErrors.length) throw new Error(pageErrors.slice(0, 3).join(" | ")); });
+  // 5.16: and nothing landed in errors.log (the windows' own reports, the server's uncaught errors, blocked loads).
+  await check("no errors were recorded in errors.log", async () => {
+    const d = await (await fetch(`${BASE}/api/diagnostics`, { headers: { "X-Planner": "1" } })).json();
+    if (d.errors?.count) throw new Error(d.errors.last.slice(-3).join(" | "));
+  });
+  await check("an error a window didn't catch is recorded, scrubbed", async () => {
+    await page.evaluate(() => { queueMicrotask(() => { throw new Error("check boom at https://calendar.example.com/private-feed-123/basic.ics"); }); });
+    await tick(500);
+    const d = await waitFor(async () => { const r = await (await fetch(`${BASE}/api/diagnostics`, { headers: { "X-Planner": "1" } })).json(); return r.errors?.count ? r : null; }, "the error report");
+    const line = d.errors.last.at(-1);
+    if (!/ window \[main\] Error: check boom at https:\/\/calendar\.example\.com\/…/.test(line)) throw new Error(`recorded as: ${line}`);
+    if (line.includes("private-feed")) throw new Error("the calendar's secret address was written");
+  });
 } catch (e) {
   results.push([false, "setup", e.message]); console.log(`  ✗ setup: ${e.message}`);
 } finally {

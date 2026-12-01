@@ -75,3 +75,7 @@ jobs:
       # 5.0: the real desktop app on Windows: the block gate, and the focus lock over a locked app (Notepad).
       - run: npm run check:desktop
         timeout-minutes: 15
+      # 5.16: the app as the installer ships it: its Electron fuses are set, it still starts with them, and its pages carry the CSP.
+      - run: npx electron-builder --win --dir --publish never
+      - run: npm run check:packaged
+        timeout-minutes: 5

@@ -17,6 +17,7 @@ npm run bridge:check   # Praxis's copy of the bridge contract matches Arete's ma
 npm run build          # vite (UI) + esbuild (server, Electron main) into dist/
 npm run check:app      # after build: the built app against a fake Todoist, clicked through in Playwright's Chromium
 xvfb-run -a npm run check:desktop   # after build: the real Electron app (block gate; focus lock on Windows only)
+npm run check:packaged # after `npx electron-builder --linux dir` (or `--win --dir`): the packaged app's fuses, and it starts
 ```
 
 CI (`.github/workflows/check.yml`) runs all of these in that order on every push, after `npm audit`, plus a Windows
@@ -89,6 +90,12 @@ times with that in mind, and remember DST when a test crosses March or November.
   `Good` chooser in `Praxis/Place.lean`); that is what keeps the no-double-booking proof true for it. Never weaken or
   delete a theorem to make a change pass: if a proof no longer holds, the change broke a rule, so say so in the PR.
   Install Lean with elan (the version is pinned in `lean/lean-toolchain`); a build takes seconds.
+- **Electron safety is tested.** `tests/electronSecurity.test.ts` fails when a `new BrowserWindow` lacks
+  `contextIsolation: true` and `sandbox: true` (written out in its `webPreferences`), when anything but `electron/open.ts`
+  opens a link (use its `openExternal`; the allowed links are `src/domain/links.ts`), when the CSP in `server/app.ts`
+  loosens, or when the fuses in `package.json` change. A page that needs a new source (a font, an image host) must add
+  it to `CSP` on purpose. Uncaught errors go to `errors.log` through `server/errorlog.ts`, scrubbed by
+  `src/domain/errorlog.ts`; `check:app` and `check:desktop` fail if any were recorded.
 - **Lint is the layout rules, checked.** `eslint.config.mjs` stops `src/domain` importing Node, Electron, React, the
   server, the UI or the API client, and fails on unawaited promises, promises passed where nothing waits for them,
   non-exhaustive switches and `any` (plus unsafe `any` assignments in `server/`). Violations that predate the linter
