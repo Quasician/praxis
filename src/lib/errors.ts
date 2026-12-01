@@ -1,7 +1,7 @@
 // 5.16 Errors a window didn't catch, and anything the Content Security Policy blocked, are reported to the local server,
 // which scrubs them and writes them to errors.log (see src/domain/errorlog.ts). Nothing leaves this computer.
 import type { ErrorKind } from "../domain/errorlog";
-import { pageOf } from "../domain/errorlog";
+import { pageOf, safeText } from "../domain/errorlog";
 
 const MAX_PER_PAGE = 20;
 let sent = 0;
@@ -18,7 +18,7 @@ function report(kind: ErrorKind, message: string, stack?: string) {
 /** For errors React caught in an error boundary (they never reach window.onerror). */
 export function reportCaught(e: unknown) {
   const err = e instanceof Error ? e : null;
-  report("window", err ? `${err.name}: ${err.message}` : String(e), err?.stack);
+  report("window", err ? `${err.name}: ${err.message}` : safeText(e), err?.stack);
 }
 
 export function captureErrors() {
@@ -28,7 +28,7 @@ export function captureErrors() {
   });
   window.addEventListener("unhandledrejection", (e) => {
     const r = e.reason as Error | undefined;
-    report("rejection", r instanceof Error ? `${r.name}: ${r.message}` : String(r), r instanceof Error ? r.stack : undefined);
+    report("rejection", r instanceof Error ? `${r.name}: ${r.message}` : safeText(r), r instanceof Error ? r.stack : undefined);
   });
   window.addEventListener("securitypolicyviolation", (e) => {
     report("csp", `${e.effectiveDirective || e.violatedDirective} blocked ${e.blockedURI || "inline"}`, e.sourceFile ? `at ${e.sourceFile}:${e.lineNumber}:${e.columnNumber}` : undefined);

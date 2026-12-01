@@ -22,6 +22,13 @@ export const isErrorKind = (k: unknown): k is ErrorKind => typeof k === "string"
 /** How long a message, a source and a stack may be once scrubbed. */
 const MAX_MESSAGE = 300, MAX_SOURCE = 120, MAX_FRAMES = 6;
 
+/** Any thrown value as text, without throwing itself (an object whose toString is missing or broken gives a placeholder). */
+export function safeText(v: unknown): string {
+  if (typeof v === "string") return v;
+  try { return String(v ?? ""); } catch { /* no usable toString */ }
+  try { return JSON.stringify(v) ?? "(unprintable)"; } catch { return "(unprintable)"; }
+}
+
 /**
  * Removes anything private from a piece of error text:
  *   • web addresses keep only their scheme and host (paths and queries carry calendar secrets and task ids);
@@ -30,7 +37,7 @@ const MAX_MESSAGE = 300, MAX_SOURCE = 120, MAX_FRAMES = 6;
  *   • quoted text longer than a word or two (that's where a task's title or a note shows up in a message).
  */
 export function scrub(text: unknown, max = MAX_MESSAGE): string {
-  let s = String(text ?? "");
+  let s = safeText(text);
   s = s.replace(/\b([a-z][a-z0-9+.-]*):\/\/([^/\s?#'"`)<>]*)[^\s'"`)<>]*/gi, (_m, scheme: string, host: string) => `${scheme}://${host.replace(/^[^@]*@/, "")}/…`);
   s = s.replace(/[^\s@<>()[\]]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+/g, "<email>");
   s = s.replace(/\b(sk-ant-[\w-]+|sk-[\w-]{16,}|Bearer\s+\S+)/gi, "<key>");
