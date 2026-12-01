@@ -17,6 +17,7 @@ import {
 } from '@shared/goals'
 import type { Activity, PublicSettings, Units } from '@shared/types'
 import { ACCESSORY_RANGE, LB, MAIN_RANGE, sessionsToTarget, type Change } from '@shared/progression'
+import { LIGHTEN_AFTER_NIGHTS, recovery, type Recovery } from '@shared/recovery'
 import { api, errorText, keys, useSettings, useUpdateSettings } from '../api'
 import { longDate, monthDay, weightFromKg, weightToKg } from '../format'
 import { Chart, baseOption } from '../components/Chart'
@@ -161,7 +162,7 @@ export function StrengthGoals() {
               </ul>
             </section>
             {focus && <GoalChart p={focus} units={units} height={wide ? 340 : 260} />}
-            <ProgressionCard settings={settings} />
+            <ProgressionCard settings={settings} today={today} />
           </div>
         </div>
       )}
@@ -310,9 +311,9 @@ function GoalChart({ p, units, height }: { p: GoalProgress; units: Units; height
 
 // ---------- weekly progression ----------
 
-function ProgressionCard({ settings }: { settings: PublicSettings }) {
+function ProgressionCard({ settings, today }: { settings: PublicSettings; today: string }) {
   const update = useUpdateSettings()
-  const [preview, setPreview] = useState<{ changes: Change[]; routines: number } | null>(null)
+  const [preview, setPreview] = useState<{ changes: Change[]; routines: number; held: Change[]; recovery: Recovery | null } | null>(null)
   const [busy, setBusy] = useState<'preview' | 'apply' | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [applied, setApplied] = useState<number | null>(null)
@@ -321,6 +322,15 @@ function ProgressionCard({ settings }: { settings: PublicSettings }) {
   const steps = lb ? [2.5, 5, 10].map((n) => ({ label: `${n} lb`, kg: n * LB })) : [1, 2, 2.5, 5].map((n) => ({ label: `${n} kg`, kg: n }))
   const stepValue = steps.reduce((a, b) => (Math.abs(b.kg - prog.stepKg) < Math.abs(a.kg - prog.stepKg) ? b : a)).label
   const log = [...settings.progressLog].reverse().slice(0, 3)
+  const garmin = !!settings.secrets.garmin
+  const steering = garmin && prog.recovery !== false
+  const nightsFrom = addDays(today, -40)
+  const nights = useQuery({
+    queryKey: keys.nights(nightsFrom, today),
+    queryFn: () => api.listNights(nightsFrom, today),
+    enabled: steering
+  }).data
+  const now = useMemo(() => (steering && nights ? recovery(nights, today) : null), [steering, nights, today])
 
   async function run(kind: 'preview' | 'apply') {
     setBusy(kind)
@@ -352,6 +362,14 @@ function ProgressionCard({ settings }: { settings: PublicSettings }) {
         exercises add a rep and holds add 5 seconds. Only weights and target reps change; exercises, order, notes, rest
         times and warm-ups stay as they are, and a copy of your routines is kept before each change.
       </p>
+      {garmin && prog.recovery !== false && (
+        <p className="subtle small">
+          With your Garmin nights, recovery has a say over weighted lifts. A poor night (under 5 h 30 of sleep or under 75%
+          of your usual, or a bit short with HRV low) holds any step up, and keeps your weight if the session after it fell
+          short. {LIGHTEN_AFTER_NIGHTS} poor nights in a row set the next targets one step under what you last lifted, once
+          per run. Until last night's sleep is in, step ups go ahead as usual.
+        </p>
+      )}
       <div className="form-row">
         <label className="checkbox-row">
           <input
@@ -361,6 +379,15 @@ function ProgressionCard({ settings }: { settings: PublicSettings }) {
             onChange={(e) => update.mutate({ progression: { ...prog, enabled: e.target.checked } })}
           />
           Move my Hevy routines on after each workout
+        </label>
+        <label className="checkbox-row">
+          <input
+            type="checkbox"
+            checked={prog.recovery !== false}
+            disabled={!garmin}
+            onChange={(e) => update.mutate({ progression: { ...prog, recovery: e.target.checked } })}
+          />
+          Let sleep and HRV hold or lighten targets
         </label>
         <label>
           Weight step (both dumbbells)
@@ -382,6 +409,7 @@ function ProgressionCard({ settings }: { settings: PublicSettings }) {
         )}
       </div>
       {!settings.secrets.hevy && <p className="subtle small">Needs your Hevy API key in Settings.</p>}
+      {steering && <RecoveryLine now={now} />}
       {error && (
         <p className="error small">
           {error} If it keeps happening, use Copy diagnostics in Settings → App and paste it into your chat with Claude.
@@ -396,6 +424,13 @@ function ProgressionCard({ settings }: { settings: PublicSettings }) {
         ) : (
           <ChangeTable changes={preview.changes} />
         )
+      )}
+      {preview && preview.held.length > 0 && (
+        <>
+          <h3>Held for recovery</h3>
+          <p className="subtle small">What double progression alone would set, and why it waits.</p>
+          <ChangeTable changes={preview.held} />
+        </>
       )}
       {log.length > 0 && !preview && (
         <>
@@ -424,11 +459,32 @@ function ChangeTable({ changes }: { changes: Change[] }) {
             </td>
             <td className="subtle">{c.from}</td>
             <td>→ {c.to}</td>
-            <td className="subtle small">{c.why}</td>
+            <td className="subtle small">
+              {c.why}
+              {c.recovery && <span className="pill">recovery</span>}
+            </td>
           </tr>
         ))}
       </tbody>
     </table>
+  )
+}
+
+/** This morning's say from sleep and HRV over the next targets. */
+function RecoveryLine({ now }: { now: Recovery | null }) {
+  if (!now) {
+    return <p className="subtle small">Last night's sleep isn't in from Garmin yet, so step ups go ahead as usual.</p>
+  }
+  if (now.level === 'ok') return <p className="subtle small">Last night: {now.lastNight}. Targets move on as usual.</p>
+  return (
+    <p className="small">
+      <span className={`pill ${now.level === 'lighten' ? 'warn' : ''}`}>{now.level === 'lighten' ? 'lighter' : 'holding'}</span>{' '}
+      Last night: {now.lastNight}
+      {now.poorRun > 1 ? `, ${now.poorRun} poor nights in a row` : ''}.{' '}
+      {now.level === 'lighten'
+        ? 'Next targets are one step under what you last lifted until you have a better night.'
+        : `Step ups wait for a better night, and a short session after a poor night won't take your weight down. ${LIGHTEN_AFTER_NIGHTS} poor nights in a row take one step off.`}
+    </p>
   )
 }
 

@@ -3,6 +3,7 @@
 // Trainer uses: keep the weight and add reps until every working set reaches
 // the top of the range, then add one weight step and start again at the bottom.
 // Pure functions, so they can be tested.
+import type { RecoveryCheck } from './recovery.ts'
 import type { Activity } from './types.ts'
 
 export interface RoutineSet {
@@ -45,6 +46,8 @@ export interface ProgressionSettings {
   stepKg: number
   /** Rep ranges by Hevy exercise template id; others use the defaults. */
   ranges: Record<string, RepRange>
+  /** Let sleep and HRV hold or lighten the next targets (see recovery.ts). Missing means on. */
+  recovery?: boolean
 }
 
 export const MAIN_RANGE: RepRange = [6, 10]
@@ -61,6 +64,8 @@ export interface Change {
   from: string
   to: string
   why: string
+  /** Set when recovery made the change (one step lighter after poor nights). */
+  recovery?: boolean
 }
 
 /** The latest working sets of each exercise, by Hevy exercise template id. */
@@ -191,7 +196,66 @@ export function progressExercise(
   return same ? null : { sets, why }
 }
 
-/** New versions of the routines that change, and a plain list of what changed. */
+const topWeight = (sets: RoutineSet[]) => Math.max(0, ...sets.filter(isWork).map((s) => s.weight_kg ?? 0))
+
+export const HELD_STEP_UP = 'After a poor night: the step up waits for a better one'
+export const HELD_STEP_UP_RUN = 'Poor nights in a row: the step up waits until you\'ve slept'
+export const KEPT_AFTER_POOR_NIGHT = 'Short of your reps after a poor night: keeping the weight rather than dropping it'
+export const LIGHTENED = 'Poor nights in a row: one step under what you last lifted, until you\'ve slept'
+
+/**
+ * Recovery's say over one exercise's next targets, given what double progression alone would do (`plan`, null for no
+ * change). Only weighted lifts are steered, and only by what this morning's recovery and the night before the latest
+ * session say:
+ * - a run of poor nights: one step under what you last lifted (once per run: a session done during the run isn't
+ *   lightened again);
+ * - after a poor night: no step up beyond what you've already lifted;
+ * - a session after a poor night that would take the weight down: the weight stays.
+ * Returns the targets to write (null for none) and, when recovery stopped a change, why.
+ */
+export function steerByRecovery(
+  ex: RoutineExercise,
+  plan: { sets: RoutineSet[]; why: string } | null,
+  last: Performed | null,
+  stepKg: number,
+  check: RecoveryCheck | null
+): { next: { sets: RoutineSet[]; why: string; recovery?: boolean } | null; held: string | null } {
+  const asPlanned = { next: plan, held: null }
+  if (!check || !last || NOT_PROGRESSED.test(ex.title)) return asPlanned
+  const current = topWeight(ex.sets)
+  const lifted = Math.max(0, ...last.sets.map((s) => s.kg ?? 0))
+  if (current <= 0 || lifted <= 0) return asPlanned
+  const planned = plan ? topWeight(plan.sets) : current
+  const r = check.today
+  const sessionInRun = r?.since != null && last.date >= r.since
+
+  if (r?.level === 'lighten' && !sessionInRun) {
+    const weight = Math.min(planned, roundTo(Math.max(stepKg, lifted - stepKg), stepKg))
+    if (weight < current - 0.001) {
+      // Reps as planned, unless the plan was a step up (its reps restart at the bottom of the range for the heavier weight).
+      const reps = plan && planned <= current + 0.001 ? plan.sets : ex.sets
+      const shift = weight - current
+      const sets = ex.sets.map((s, i) =>
+        isWork(s) && s.weight_kg
+          ? { ...reps[i], weight_kg: Math.round(Math.max(Math.min(s.weight_kg, stepKg), s.weight_kg + shift) * 1000) / 1000 }
+          : reps[i]
+      )
+      return { next: { sets, why: LIGHTENED, recovery: true }, held: null }
+    }
+    // Already at or under that (lightened on an earlier sync, or set lower yourself): stay until the run ends.
+    if (planned > current + 0.001) return { next: null, held: HELD_STEP_UP_RUN }
+  }
+  if (r && r.level !== 'ok' && planned > Math.max(current, lifted) + 0.001) {
+    return { next: null, held: r.level === 'lighten' || r.poorRun > 1 ? HELD_STEP_UP_RUN : HELD_STEP_UP }
+  }
+  if (planned < current - 0.001 && check.poorBefore(last.date)) return { next: null, held: KEPT_AFTER_POOR_NIGHT }
+  return asPlanned
+}
+
+/**
+ * New versions of the routines that change, a plain list of what changed, and what recovery held back (with what
+ * the target would have been).
+ */
 export function planRoutines(
   routines: Routine[],
   performance: Map<string, Performed>,
@@ -199,36 +263,31 @@ export function planRoutines(
   stepKg: number,
   show: (kg: number) => string,
   /** By exercise template id: the day Arete last changed its targets. */
-  changedOn: Map<string, string> = new Map()
-): { routines: Routine[]; changes: Change[] } {
+  changedOn: Map<string, string> = new Map(),
+  /** Sleep and HRV, from recoveryCheck(); null leaves the progression exactly as double progression has it. */
+  recovery: RecoveryCheck | null = null
+): { routines: Routine[]; changes: Change[]; held: Change[] } {
   const changed: Routine[] = []
   const changes: Change[] = []
+  const held: Change[] = []
   for (const r of routines) {
     let touched = false
     const exercises = r.exercises.map((ex) => {
-      const p = progressExercise(
-        ex,
-        performance.get(ex.exercise_template_id) ?? null,
-        rangeFor(ex),
-        stepKg,
-        changedOn.get(ex.exercise_template_id) ?? null
-      )
-      if (!p) return ex
+      const last = performance.get(ex.exercise_template_id) ?? null
+      const plan = progressExercise(ex, last, rangeFor(ex), stepKg, changedOn.get(ex.exercise_template_id) ?? null)
+      const { next, held: heldWhy } = steerByRecovery(ex, plan, last, stepKg, recovery)
+      const about = { routineId: r.id, routine: r.title, exercise: ex.title, templateId: ex.exercise_template_id, from: describe(ex.sets, show) }
+      if (heldWhy && plan) held.push({ ...about, to: describe(plan.sets, show), why: heldWhy, recovery: true })
+      if (!next) return ex
+      const work = ex.sets.filter(isWork)
+      if (JSON.stringify(next.sets.filter(isWork)) === JSON.stringify(work)) return ex
       touched = true
-      changes.push({
-        routineId: r.id,
-        routine: r.title,
-        exercise: ex.title,
-        templateId: ex.exercise_template_id,
-        from: describe(ex.sets, show),
-        to: describe(p.sets, show),
-        why: p.why
-      })
-      return { ...ex, sets: p.sets }
+      changes.push({ ...about, to: describe(next.sets, show), why: next.why, ...(next.recovery ? { recovery: true } : {}) })
+      return { ...ex, sets: next.sets }
     })
     if (touched) changed.push({ ...r, exercises })
   }
-  return { routines: changed, changes }
+  return { routines: changed, changes, held }
 }
 
 /**

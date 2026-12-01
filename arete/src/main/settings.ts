@@ -135,6 +135,7 @@ function validProgression(p: unknown): p is ProgressionSettings {
     typeof x.stepKg === 'number' &&
     x.stepKg > 0 &&
     x.stepKg <= 25 &&
+    (x.recovery === undefined || typeof x.recovery === 'boolean') &&
     typeof x.ranges === 'object' &&
     x.ranges !== null &&
     Object.keys(x.ranges).length <= 200 &&

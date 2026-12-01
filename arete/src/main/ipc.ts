@@ -19,7 +19,7 @@ import { readPraxisToday, refreshBridgeRoutines, scheduleBridgeWrite } from './b
 import { checkVault, ensureBookNote, keepPassage, markFinished } from './vault.ts'
 import { syncWeekSummary } from './weekSummary.ts'
 import { obsidianLink } from '../shared/bookNotes.ts'
-import { applyProgression, previewProgression, routineExerciseNames } from './progress.ts'
+import { applyProgression, applyProgressionPlan, previewProgression, routineExerciseNames } from './progress.ts'
 import { morningTrend, toLocalDate } from '../shared/logic.ts'
 import type { WeightGoal } from '../shared/targets.ts'
 import { addDays, buildWeek } from '../shared/logic.ts'
@@ -425,13 +425,12 @@ export async function runSync(
   // After new workouts arrive, move the Hevy routines on to their next targets.
   if (settings.progression.enabled && report.results.hevy?.ok) {
     try {
-      const changes = await applyProgression(settings, repo, app.getPath('userData'))
-      log('progression after sync', `${changes.length} change(s)`)
-      if (changes.length) {
-        report.results.hevy = {
-          ...report.results.hevy,
-          message: `${report.results.hevy.message}; ${changes.length} routine target${changes.length === 1 ? '' : 's'} moved on`
-        }
+      const { changes, held } = await applyProgressionPlan(settings, repo, app.getPath('userData'))
+      log('progression after sync', `${changes.length} change(s)`, `${held.length} held`)
+      if (changes.length || held.length) {
+        const moved = changes.length ? `; ${changes.length} routine target${changes.length === 1 ? '' : 's'} moved on` : ''
+        const waiting = held.length ? `; ${held.length} held for recovery` : ''
+        report.results.hevy = { ...report.results.hevy, message: `${report.results.hevy.message}${moved}${waiting}` }
         settings.recordSync('hevy', report.results.hevy)
       }
     } catch (err) {

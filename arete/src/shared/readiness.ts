@@ -55,23 +55,36 @@ export function hardDay(activities: Activity[], day: string): string | null {
 
 export const hm = (m: number) => `${Math.floor(m / 60)} h ${String(Math.round(m % 60)).padStart(2, '0')} m`
 
+/** Your average time asleep over the nights before `day` (up to 28), once there are at least 7; otherwise null. */
+export function usualMinutes(nights: Night[], day: string): number | null {
+  const before = nights
+    .filter((n) => n.date < day && n.date >= addDays(day, -BASELINE_NIGHTS) && n.minutes != null)
+    .map((n) => n.minutes!)
+  return before.length >= MIN_BASELINE ? Math.round(before.reduce((s, m) => s + m, 0) / before.length) : null
+}
+
+/** How short a night was: 2 for well short (under 5 h 30 or under 75% of your usual), 1 for a bit short, else 0. */
+export function sleepPoints(minutes: number, usual: number | null): number {
+  const ratio = usual ? minutes / usual : null
+  if (minutes < 330 || (ratio != null && ratio < 0.75)) return 2
+  if (minutes < 375 || (ratio != null && ratio < 0.88)) return 1
+  return 0
+}
+
+export const hrvIsLow = (status: string | null | undefined) => status === 'LOW' || status === 'POOR'
+
 export function readiness(nights: Night[], activities: Activity[], today: string): Readiness {
   const last = nights.find((n) => n.date === today && n.minutes != null)
-  const before = nights
-    .filter((n) => n.date < today && n.date >= addDays(today, -BASELINE_NIGHTS) && n.minutes != null)
-    .map((n) => n.minutes!)
-  const usual = before.length >= MIN_BASELINE ? Math.round(before.reduce((s, m) => s + m, 0) / before.length) : null
+  const usual = usualMinutes(nights, today)
   const hard = hardDay(activities, addDays(today, -1))
   const hrv = last?.hrvStatus ?? nights.find((n) => n.date === today)?.hrvStatus ?? null
-  const hrvLow = hrv === 'LOW' || hrv === 'POOR'
+  const hrvLow = hrvIsLow(hrv)
 
   let points = 0
   const why: string[] = []
   if (last) {
     const m = last.minutes!
-    const ratio = usual ? m / usual : null
-    if (m < 330 || (ratio != null && ratio < 0.75)) points += 2
-    else if (m < 375 || (ratio != null && ratio < 0.88)) points += 1
+    points += sleepPoints(m, usual)
     why.push(`${hm(m)} of sleep${usual ? ` (you usually get ${hm(usual)})` : ''}`)
   } else {
     why.push('no sleep from your watch yet, so this goes by training alone')

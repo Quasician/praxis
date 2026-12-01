@@ -4,6 +4,7 @@ import type { WeightGoal } from './targets.ts'
 import type { Habit } from './habits.ts'
 import type { LiftGoal } from './goals.ts'
 import type { Change, ProgressionSettings } from './progression.ts'
+import type { Recovery } from './recovery.ts'
 
 export const ACTIVITY_KINDS = [
   'lift',
@@ -393,7 +394,7 @@ export interface AreteApi {
   /** Names of every exercise in your Hevy routines, logged or not. */
   routineExercises(): Promise<string[]>
   /** Next targets for every routine exercise, worked out from Hevy, without changing anything. */
-  previewProgression(): Promise<{ changes: Change[]; routines: number }>
+  previewProgression(): Promise<{ changes: Change[]; routines: number; held: Change[]; recovery: Recovery | null }>
   /** Writes the next targets into the Hevy routines now. */
   applyProgression(): Promise<Change[]>
 
