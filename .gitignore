@@ -10,6 +10,9 @@ Thumbs.db
 # Your areas and planner settings (personal)
 praxis.config.json
 praxis.config.json.tmp
+praxis.config.*.json
+# Your day-by-day history, reviews and letters (5.13)
+praxis.history.sqlite*
 
 # Build output and dependencies
 node_modules/
