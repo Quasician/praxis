@@ -18,32 +18,13 @@
     }
   },
   "server/app.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    },
     "@typescript-eslint/no-misused-promises": {
       "count": 1
-    },
-    "@typescript-eslint/no-unsafe-assignment": {
-      "count": 19
     }
   },
   "server/backup.ts": {
     "@typescript-eslint/no-unsafe-assignment": {
       "count": 5
-    }
-  },
-  "server/claude.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 3
-    },
-    "@typescript-eslint/no-unsafe-assignment": {
-      "count": 4
-    }
-  },
-  "server/claudecode.ts": {
-    "@typescript-eslint/no-unsafe-assignment": {
-      "count": 2
     }
   },
   "server/historyDb.ts": {
