@@ -18,9 +18,15 @@ npm run check:app      # after build: the built app against a fake Todoist, clic
 xvfb-run -a npm run check:desktop   # after build: the real Electron app (block gate; focus lock on Windows only)
 ```
 
-CI (`.github/workflows/check.yml`) runs all of these in that order on every push, plus a Windows job that builds the
-wallpaper helper and runs `check:desktop` there. Run `typecheck`, `test` and `build` before pushing; run `check:app`
-when you change a screen, a ritual or the canvas (it needs `npx playwright install chromium` once).
+CI (`.github/workflows/check.yml`) runs all of these in that order on every push, after `npm audit`, plus a Windows
+job that builds the wallpaper helper and runs `check:desktop` there. **Run `npm run verify` before pushing:** it runs
+the same steps in the same order (and the Lean proofs when `lake` is installed) and stops at the first failure.
+`npm run verify -- --quick` runs only typecheck, tests and the audit. `check:app` needs `npx playwright install
+chromium` once.
+
+CI fails when a dependency the app ships has a high or critical `npm audit` advisory; advisories in build tooling
+only warn. Dependabot (`.github/dependabot.yml`) opens grouped update PRs weekly. Workflows default to read-only
+permissions and pin third-party actions to commit SHAs: keep both when you add a workflow or step.
 
 Run some test files only with `npm test -- arete week` (files whose names contain any of the words).
 
