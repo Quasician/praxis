@@ -205,7 +205,7 @@ export function spreadTasks(cfg: PlannerSettings, tasks: Task[], days: Date[], a
  */
 export function fitTasks(cfg: PlannerSettings, tasks: Task[], days: Date[], active: Task[], events: CalEvent[], force = false): { placed: [Task, string][]; homeless: Task[] } {
   const moving = new Set(tasks.map((t) => t.id));
-  const info = days.map((date) => {
+  const info = days.map((date): SpreadDay => {
     const key = ymd(date);
     const onDay = active.filter((t) => !moving.has(t.id) && parseDue(t.due) && ymd(parseDue(t.due)!.d) === key);
     const evs = events.filter((e) => !e.allDay && eventSpanOn(e, date));
@@ -213,15 +213,28 @@ export function fitTasks(cfg: PlannerSettings, tasks: Task[], days: Date[], acti
     return { key, cap, load: onDay.filter((t) => !parseDue(t.due)!.hasTime).reduce((s, t) => s + blockMinutes(t), 0),
       deep: onDay.filter((t) => willpower(t, cfg) === 3).length, deepMax: workBand(cfg, date) ? 1 : 2 };
   });
-  const placed: [Task, string][] = [], homeless: Task[] = [];
-  for (const t of [...tasks].sort((a, b) => willpower(b, cfg) - willpower(a, cfg))) {
-    const dur = blockMinutes(t), deep = willpower(t, cfg) === 3;
+  return spreadOver(info, tasks.map((task) => ({ task, dur: blockMinutes(task), wp: willpower(task, cfg) })), force);
+}
+
+/** A day to spread onto: minutes you can plan, minutes already on it, deep tasks on it and how many it takes. */
+export interface SpreadDay { key: string; cap: number; load: number; deep: number; deepMax: number }
+
+/**
+ * The placing part of fitTasks, on plain numbers. Proved in lean/Praxis/Spread.lean (every task placed or homeless
+ * exactly once; without `force` no day goes over its room or deep limit, and a task is homeless only when no day has
+ * room for it; with `force` nothing is homeless), and checked against that model by tests/lean-vectors.test.ts.
+ */
+export function spreadOver<T>(days: SpreadDay[], tasks: { task: T; dur: number; wp: number }[], force = false): { placed: [T, string][]; homeless: T[] } {
+  const info = days.map((d) => ({ ...d }));
+  const placed: [T, string][] = [], homeless: T[] = [];
+  for (const { task, dur, wp } of [...tasks].sort((a, b) => b.wp - a.wp)) {
+    const deep = wp === 3;
     const ok = info.filter((d) => !deep || d.deep < d.deepMax);
     let pick = ok.find((d) => d.load + dur <= d.cap * 0.8) || ok.find((d) => d.load + dur <= d.cap);
     if (!pick && force && info.length) pick = [...(ok.length ? ok : info)].sort((a, b) => a.load / Math.max(1, a.cap) - b.load / Math.max(1, b.cap))[0];
-    if (!pick) { homeless.push(t); continue; }
+    if (!pick) { homeless.push(task); continue; }
     pick.load += dur; if (deep) pick.deep++;
-    placed.push([t, pick.key]);
+    placed.push([task, pick.key]);
   }
   return { placed, homeless };
 }
