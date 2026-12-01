@@ -15,6 +15,7 @@ import { reconcileSoon, updateConfigFresh } from "./actions";
 import { qk, queryClient } from "./queries";
 import { useData } from "./useData";
 import { parseAreteTraining } from "../domain/training";
+import { writtenAtOf } from "../domain/bridgeQuiet";
 import { useNow } from "../components/useNow";
 
 const AK = ["arete"] as const;
@@ -27,7 +28,8 @@ export function useArete(enabled = true) {
       const r = await api<{ bridge: boolean; arete: unknown }>("/api/arete");
       const today = ymd(new Date());
       // 5.14: the training history still counts from a file a day or two old, for the weekly planner.
-      return { bridge: r.bridge, arete: parseAreteToday(r.arete, today), training: parseAreteTraining(r.arete, today) };
+      // 5.14: and when Arete last wrote, whatever day, so a quiet Arete is told apart from one that was never installed.
+      return { bridge: r.bridge, arete: parseAreteToday(r.arete, today), training: parseAreteTraining(r.arete, today), writtenAt: writtenAtOf(r.arete) };
     },
   });
 }
