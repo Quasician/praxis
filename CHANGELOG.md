@@ -2,6 +2,11 @@
 
 What changed in each version of Praxis, newest first. How to use Praxis today is in the [README](README.md).
 
+## 5.16.1: Steadier edge cases
+
+- **A calendar event with a negative length no longer ends before it starts.**
+- **The planner's own rules are type-checked more strictly.** Every list lookup and optional field in the planning logic has to say what happens when the value is missing, which closed a few rare crashes (an empty week, an unexpected effort level).
+
 ## 5.16: Safer and steadier
 
 - **A broken calendar event no longer hides your calendar.** One event Praxis can't read (fuzz testing found one with an enormous duration) is skipped and counted; the rest of the calendar shows. A calendar over 50 MB is refused.
