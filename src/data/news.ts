@@ -4,6 +4,12 @@
 export interface News { v: string; title: string; lines: string[] }
 
 export const NEWS: News[] = [
+  { v: "5.16.0", title: "Safer and steadier", lines: [
+    "One odd event in a calendar no longer hides the whole calendar: that event is skipped and the rest shows.",
+    "When Arete hasn't written for a day, a small chip in the top bar says so. No Arete at all is fine and says \"optional\".",
+    "Praxis now only opens web pages, email, Obsidian notes and Spotify from a link, never a file or a program.",
+    "Errors that slip through are noted on this computer, scrubbed of anything private, and counted in Copy diagnostics. Nothing is sent anywhere.",
+  ] },
   { v: "5.15.0", title: "Low days keep your Deep work in sight", lines: [
     "On a Low or Slammed day, Deep work without a tiny version isn't planned. It's now listed as \"set aside for a fuller day\" instead of vanishing from the plan.",
     "It stays on today's list and is never moved for you.",

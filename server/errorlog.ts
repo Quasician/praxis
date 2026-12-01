@@ -3,7 +3,7 @@
 // about to go down.
 import fs from "fs";
 import path from "path";
-import { appendCapped, errorLine, errorSummary, KEEP_LINES, type ErrorReport } from "../src/domain/errorlog";
+import { appendCapped, errorLine, errorSummary, KEEP_LINES, safeText, type ErrorReport } from "../src/domain/errorlog";
 
 /** At most this many lines a minute; a window stuck in a loop can't fill the disk or push out the first error. */
 const PER_MINUTE = 30;
@@ -33,7 +33,7 @@ export function createErrorLog(dataDir: string, now: () => Date = () => new Date
   /** Turns an unknown thrown value into a report. */
   function recordError(kind: ErrorReport["kind"], e: unknown, source?: string): boolean {
     const err = e instanceof Error ? e : null;
-    return record({ kind, message: err ? `${err.name}: ${err.message}` : String(e), ...(source ? { source } : {}), ...(err?.stack ? { stack: err.stack } : {}) });
+    return record({ kind, message: err ? `${err.name}: ${err.message}` : safeText(e), ...(source ? { source } : {}), ...(err?.stack ? { stack: err.stack } : {}) });
   }
 
   return { file, record, recordError, read, summary: () => errorSummary(read(), now()) };
