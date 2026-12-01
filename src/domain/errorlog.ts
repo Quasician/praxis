@@ -30,7 +30,8 @@ const MAX_MESSAGE = 300, MAX_SOURCE = 120, MAX_FRAMES = 6;
  *   • quoted text longer than a word or two (that's where a task's title or a note shows up in a message).
  */
 export function scrub(text: unknown, max = MAX_MESSAGE): string {
-  let s = String(text ?? "");
+  let s: string;
+  try { s = String(text ?? ""); } catch { s = ""; }   // an object with no usable toString (e.g. { toString: {} }) throws here
   s = s.replace(/\b([a-z][a-z0-9+.-]*):\/\/([^/\s?#'"`)<>]*)[^\s'"`)<>]*/gi, (_m, scheme: string, host: string) => `${scheme}://${host.replace(/^[^@]*@/, "")}/…`);
   s = s.replace(/[^\s@<>()[\]]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+/g, "<email>");
   s = s.replace(/\b(sk-ant-[\w-]+|sk-[\w-]{16,}|Bearer\s+\S+)/gi, "<key>");

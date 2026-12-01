@@ -94,7 +94,9 @@ test("property: scrubbing never throws, stays on one line and within its length"
     const r = scrub(s);
     return r.length <= 300 && !/[\r\n]/.test(r);
   }), { numRuns: 2000 });
-  fc.assert(fc.property(fc.jsonValue(), (v) => { readReport(v); errorLine({ kind: "window", message: String(v), stack: String(v) }, new Date(0)); return true; }));
+  // Any JSON value, including ones String() can't turn into text ({ toString: {} } once failed here).
+  fc.assert(fc.property(fc.jsonValue(), (v) => { readReport(v); errorLine({ kind: "window", message: scrub(v), stack: scrub(v, 2000) }, new Date(0)); return true; }));
+  assert.equal(scrub({ toString: {} }), "");
 });
 
 test("property: an email or a long key inside any text never survives", () => {
