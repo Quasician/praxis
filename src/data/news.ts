@@ -4,6 +4,10 @@
 export interface News { v: string; title: string; lines: string[] }
 
 export const NEWS: News[] = [
+  { v: "5.16.1", title: "Steadier edge cases", lines: [
+    "A calendar event with a negative length no longer ends before it starts.",
+    "A few rare crashes in planning (an empty week, an unexpected effort level) can't happen any more.",
+  ] },
   { v: "5.16.0", title: "Safer and steadier", lines: [
     "One odd event in a calendar no longer hides the whole calendar: that event is skipped and the rest shows.",
     "When Arete hasn't written for a day, a small chip in the top bar says so. No Arete at all is fine and says \"optional\".",
