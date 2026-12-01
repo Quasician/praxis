@@ -17,6 +17,7 @@
     "typecheck": "npm run typecheck:node && npm run typecheck:web && npm run typecheck:strict",
     "lint": "eslint . --pass-on-unpruned-suppressions",
     "test": "node --test --experimental-transform-types --no-warnings tests/*.test.ts",
+    "mutate": "stryker run",
     "verify": "node scripts/verify.mjs",
     "dist:win": "npm run build && electron-builder --win --publish never",
     "release:win": "npm run build && electron-builder --win --publish always",
@@ -31,6 +32,8 @@
     "valibot": "^1.5.0"
   },
   "devDependencies": {
+    "@stryker-mutator/core": "^10.1.1",
+    "@stryker-mutator/tap-runner": "^10.1.1",
     "@tanstack/react-query": "^5.108.4",
     "@types/node": "^22.19.0",
     "@types/react": "^19.3.3",

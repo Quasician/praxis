@@ -14,7 +14,12 @@ npm run typecheck  # tsc for main/preload (tsconfig.node.json), renderer (tsconf
 npm run lint       # eslint: src/shared imports no I/O, no unawaited promises, no `any`
 npm run build      # typecheck + electron-vite build; CI runs `npm test` then this
 npm run verify     # everything CI runs, in order (the release checks too), plus the Lean proofs when `lake` is installed
+npm run mutate     # Stryker mutation testing on src/shared; `-- --mutate src/shared/habits.ts` for one file
 ```
+
+Mutation testing is not part of `verify` or the push checks: it runs weekly in CI (`.github/workflows/mutation.yml`) and
+by hand. When you add or change a rule in `src/shared`, run it on that file and look at the survivors; a surviving mutant
+is a change to the rule no test notices. `docs/mutation-testing.md` has the baseline and how to read the report.
 
 **Run `npm run verify` before pushing;** it stops at the first failure (`npm run verify -- --quick` runs only lint,
 tests, typecheck and the audit). CI fails when a dependency the app ships has a high or critical `npm audit` advisory;

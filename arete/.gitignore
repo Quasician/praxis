@@ -25,3 +25,7 @@ Thumbs.db
 # Python bytecode
 __pycache__/
 app-check-shots/
+
+# Mutation testing (npm run mutate): reports and Stryker's sandbox
+reports/
+.stryker-tmp/

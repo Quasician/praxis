@@ -198,3 +198,28 @@ test('tidy: a book added in Todoist with stale numbers is written out to fit', (
   assert.equal(u.get('b7')!.description, 'Round 4/4 · Standalone — Complete & Uncut · Read alongside: The Smartest Guys in the Room + Outlive + The Power of Nuclear')
   assert.deepEqual(planChanges(open, [], { op: 'tidy' }, TODAY).changes, [])
 })
+
+// Mutation testing (docs/mutation-testing.md) found these unpinned.
+test('an update that names the round a book is already in keeps it there and takes the new dates', () => {
+  const u = updates(planChanges(open, [], { op: 'update', id: 'b6', book: { finishBy: '2027-02-20' }, place: { kind: 'round', n: 3 } }, TODAY).changes)
+  assert.deepEqual(u.get('b6'), { deadline: '2027-02-20' }, 'same round: only the date changes')
+  assert.equal(u.has('b5'), false, 'its partner is untouched')
+  const moved = updates(planChanges(open, [], { op: 'update', id: 'b6', book: {}, place: { kind: 'round', n: 4 } }, TODAY).changes)
+  assert.match(moved.get('b6')!.description!, /^Round 4\/4/, 'another round: it moves')
+  const offAlready = planChanges(open, [], { op: 'update', id: 'b5', book: {}, place: { kind: 'off' } }, TODAY).changes
+  const again = planChanges(open.map((x) => (x.id === 'b5' ? { ...x, description: 'Long Price Quartet — Book 1', due: null } : x)), [], { op: 'update', id: 'b5', book: { finishBy: '2027-03-01' }, place: { kind: 'off' } }, TODAY).changes
+  assert.ok(updates(offAlready).has('b5'))
+  assert.deepEqual(updates(again).get('b5'), { deadline: '2027-03-01' }, 'off the plan already: stays off, takes the date')
+})
+
+test('a book that is gone, or finished, is refused by name; a finished copy of an open book is not counted twice', () => {
+  assert.throws(() => planChanges(open, [], { op: 'remove', id: 'nope' }, TODAY), /no longer in the plan/)
+  const done = parseBook({ ...open[1], completed_at: '2026-11-28T18:00:00Z' })
+  assert.throws(() => planChanges(open.filter((x) => x.id !== 'b2'), [done], { op: 'remove', id: 'b2' }, TODAY), /“The War of Art” is finished/)
+  // Todoist can briefly list a book as both open and done: the open task wins, and it can still be edited.
+  const both = planChanges(open, [done], { op: 'update', id: 'b2', book: { title: 'The War of Art!' } }, TODAY)
+  assert.deepEqual(updates(both.changes).get('b2'), { content: '📘 The War of Art!' })
+  assert.equal(both.summary, 'Saved “The War of Art!”')
+  assert.equal(planChanges(open, [], { op: 'remove', id: 'b9' }, TODAY).summary, 'Removed “The Power of Nuclear”')
+  assert.equal(planChanges(open, [], { op: 'add', book: { title: 'Dune', type: 'fiction', note: null }, place: { kind: 'off' } }, TODAY).summary, 'Added “Dune”')
+})

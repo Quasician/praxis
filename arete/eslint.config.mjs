@@ -16,7 +16,7 @@ const notPure = [
 ];
 
 export default tseslint.config(
-  { ignores: ["out/**", "dist/**", "release/**", "lean/**", "node_modules/**", "**/*.js", "**/*.mjs", "**/*.cjs"] },
+  { ignores: [".stryker-tmp/**", "reports/**", "out/**", "dist/**", "release/**", "lean/**", "node_modules/**", "**/*.js", "**/*.mjs", "**/*.cjs"] },
   {
     files: ["**/*.ts", "**/*.tsx"],
     languageOptions: {
