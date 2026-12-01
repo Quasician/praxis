@@ -14,6 +14,7 @@ import { garminConnected, syncGarmin } from './garmin.ts'
 import type { Repo } from './repo.ts'
 import type { Settings } from './settings.ts'
 import { log } from './log.ts'
+import { checkAreteToday } from '../shared/bridgeContract.ts'
 
 const WRITE_DELAY_MS = 2_000
 /** Rewrite at least this often, so the date and "don't miss twice" stay current. */
@@ -38,6 +39,7 @@ let opts: BridgeOptions | null = null
 let ownFile = ''
 let praxisFile = ''
 let lastBody = ''
+let lastOff = ''
 let lastWrite = 0
 let timer: ReturnType<typeof setTimeout> | null = null
 let lastPraxisMtime = 0
@@ -110,6 +112,13 @@ function writeNow(): void {
       log('bridge: no body summary', err)
     }
     data.week = bridgeWeek(settings.habits, activities, today, bodyOfWeek)
+    // The file still goes out when it's off the contract (Praxis reads tolerantly), but the log says which fields,
+    // once per change. Field paths only, never values.
+    const off = checkAreteToday(JSON.parse(JSON.stringify(data))).map((p) => p.split(':')[0])
+    if (off.join() !== lastOff) {
+      lastOff = off.join()
+      if (off.length) log('bridge: file is off the contract at', off.slice(0, 8).join(', '))
+    }
     // Only write when something changed (or it's been a while), so Praxis isn't woken for nothing.
     const body = JSON.stringify({ ...data, writtenAt: '' })
     if (body === lastBody && now.getTime() - lastWrite < REFRESH_MS - POLL_MS) return

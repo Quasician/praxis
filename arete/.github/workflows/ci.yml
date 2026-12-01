@@ -18,6 +18,8 @@ jobs:
         env:
           ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
       - run: npm test
+      # The bridge contract is canonical here; this warns when Praxis's copy needs syncing.
+      - run: node scripts/bridge-copy.mjs
       - run: npm run build
 
   # The Lean proofs in lean/: every proof must check, and tests/lean-vectors.json must be what the models print now.

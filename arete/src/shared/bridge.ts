@@ -3,7 +3,8 @@
 // %APPDATA%\Arete\bridge\arete-today.json; Praxis writes its plan for the day to
 // %APPDATA%\Praxis\bridge\praxis-today.json. Each app only ever reads the other's.
 // No keys, tokens, weights or meal descriptions go in either file.
-// Pure functions here, so the format can be tested.
+// Pure functions here, so the format can be tested. The format itself (both files' fields) is defined once in
+// bridgeContract.ts, which Praxis keeps a copy of; the types below are Arete's narrower view of it.
 import { addDays, programWeek, KG_PER_LB } from './logic.ts'
 import { habitStatus, restarting, type DoneLevel, type Habit, type HabitStatus, type Stage } from './habits.ts'
 import { keepingLines, type BodyWeek, type KeepingLine } from './weekSummary.ts'
@@ -14,9 +15,8 @@ import { weeklyReview } from './review.ts'
 import { weekStartOf } from './logic.ts'
 import type { Activity, ActivityKind, ActivitySource, Meal, TrainingProgram, Units } from './types.ts'
 
-export const BRIDGE_VERSION = 1
-export const ARETE_FILE = 'arete-today.json'
-export const PRAXIS_FILE = 'praxis-today.json'
+export { BRIDGE_VERSION, ARETE_FILE, PRAXIS_FILE } from './bridgeContract.ts'
+import { BRIDGE_VERSION } from './bridgeContract.ts'
 
 /** The Praxis contexts Arete's activities belong to (Praxis has eight; Arete only ever fills these two). */
 export type BridgeContext = 'body' | 'creative'

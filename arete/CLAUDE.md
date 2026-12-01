@@ -43,9 +43,12 @@ Run one test file: `node --test --experimental-transform-types --no-warnings tes
   are stored only through `safeStorage` in `settings.ts` and never reach the renderer.
 - **Database migrations are append-only.** Add a new string to the end of `MIGRATIONS` in `src/main/schema.ts`;
   never edit or reorder an existing one. `PRAGMA user_version` tracks which ran, and users' databases depend on it.
-- **The Praxis bridge is a contract with another app.** `src/shared/bridge.ts` defines both files' shapes. Add
-  fields rather than renaming or removing them, and keep reads tolerant of missing fields. If a change needs Praxis
-  to change too, say so in the PR.
+- **The Praxis bridge is a contract with another app.** `src/shared/bridgeContract.ts` defines both files' fields
+  once (a schema, its types and a full example of each file); `src/shared/bridge.ts` builds and reads them. Change a
+  field in the contract first: `tests/bridgeContract.test.ts` fails when what Arete writes has a field the contract
+  doesn't, or when the reader drops a field of Praxis's file. Add fields rather than renaming or removing them, keep
+  reads tolerant of missing fields, and never edit Praxis's copy by hand: after merging, run `npm run bridge:sync`
+  in Praxis (its CI fails until its copy matches Arete's main). Say in the PR when Praxis needs to change too.
 - **Todoist is the user's real task list.** Only send what changed, never rewrite finished tasks, and keep any
   bulk change behind a preview or confirmation, as the reading plan and Hevy progression already do.
 - **External syncs fail quietly.** A failing sync (Hevy, Concept2, Garmin, Withings, Todoist) is logged and shown
