@@ -30,7 +30,8 @@ From then on:
 - **Ctrl+Shift+Space** from anywhere opens Praxis with the quick-add box focused.
 
 Your data stays on your computer in `%APPDATA%\Praxis` (`.env` holds the Todoist token,
-`praxis.config.json` your settings). Nothing is sent anywhere except Todoist and your calendar links.
+`praxis.config.json` your settings, `praxis.history.sqlite` every day's record, your weekly reviews and your
+letters). Nothing is sent anywhere except Todoist and your calendar links.
 
 ## Shortcuts
 

@@ -1,10 +1,12 @@
 // Where Praxis keeps your data on disk:
 //   .env                → your Todoist API token (and Anthropic API key, if you added one)
-//   praxis.config.json  → areas, planner settings, calendars, slip history
+//   praxis.config.json  → areas, planner settings, calendars and the rest of your settings
+//   praxis.history.sqlite → 5.13: every day's record, your weekly reviews and your letters (server/historyDb.ts)
 // In the desktop app this folder is %APPDATA%/Praxis; when run from source it's the project folder.
 import fs from "fs";
 import path from "path";
 import { migrate } from "./migrate";
+import { MOVED_KEYS, backupSettings, isPlainObject, openHistoryDb, type HistoryDb, type MovedKey } from "./historyDb";
 
 export type Config = Record<string, unknown> & { calendars?: CalendarConfig[] };
 export interface CalendarConfig { id: string; name: string; url: string; color: string; enabled?: boolean }
@@ -29,6 +31,22 @@ export function createStore(dataDir: string) {
     fs.writeFileSync(envFile, lines.join("\n") + "\n", { mode: 0o600 });
   }
 
+  // 5.13: the history database sits next to the settings file. It's opened the first time it's needed: reading settings
+  // when there's no database yet doesn't create one.
+  const historyFile = path.join(path.dirname(configFile), "praxis.history.sqlite");
+  let opened: HistoryDb | null | undefined;
+  function historyDb(create: boolean): HistoryDb | null {
+    if (opened !== undefined) return opened;
+    if (!create && !fs.existsSync(historyFile)) return null;
+    return (opened = openHistoryDb(historyFile));
+  }
+  function writeSettings(cfg: Config) {
+    // Write to a temp file first so a crash mid-write can't corrupt your settings.
+    const tmp = configFile + ".tmp";
+    fs.writeFileSync(tmp, JSON.stringify(cfg, null, 2) + "\n");
+    fs.renameSync(tmp, configFile);
+  }
+
   let env = readEnv();
   function setSecret(name: string, value: string | null) {
     const { [name]: _old, ...rest } = env;
@@ -37,34 +55,67 @@ export function createStore(dataDir: string) {
   }
   return {
     dataDir,
+    historyFile,
     getToken: () => process.env.TODOIST_TOKEN || env.TODOIST_TOKEN || "",
     setToken(token: string | null) { setSecret("TODOIST_TOKEN", token); },
     getClaudeKey: () => process.env.ANTHROPIC_API_KEY || env.ANTHROPIC_API_KEY || "",
     setClaudeKey(key: string | null) { setSecret("ANTHROPIC_API_KEY", key); },
-    /** Your settings, upgraded to this version's shape if an older Praxis wrote them (4.3, server/migrate.ts).
+    /** Your settings, upgraded to this version's shape if an older Praxis wrote them (4.3, server/migrate.ts), with your
+     *  history, reviews and letters joined in from the history database (5.13).
      *  A file that can't be read as settings is moved aside (never overwritten) and Praxis starts from empty settings. */
     readConfig(): Config {
-      let text: string;
-      try { text = fs.readFileSync(configFile, "utf8"); } catch { return {}; }       // no file yet
-      let raw: unknown;
-      try { raw = JSON.parse(text); } catch { raw = null; }
-      if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
-        const aside = configFile.replace(/\.json$/, "") + `.unreadable-${new Date().toISOString().replace(/[:.]/g, "-")}.json`;
-        try { fs.renameSync(configFile, aside); } catch { /* leave it where it is */ }
-        console.warn(`Settings file couldn't be read; moved it to ${aside}`);
-        return {};
+      let text: string | null = null;
+      try { text = fs.readFileSync(configFile, "utf8"); } catch { /* no file yet */ }
+      let settings: Config = {}, readable = false;
+      if (text !== null) {
+        let raw: unknown;
+        try { raw = JSON.parse(text); } catch { raw = null; }
+        if (isPlainObject(raw)) { settings = raw as Config; readable = true; }
+        else {
+          const aside = configFile.replace(/\.json$/, "") + `.unreadable-${new Date().toISOString().replace(/[:.]/g, "-")}.json`;
+          try { fs.renameSync(configFile, aside); } catch { /* leave it where it is */ }
+          console.warn(`Settings file couldn't be read; moved it to ${aside}`);
+        }
       }
-      const m = migrate(raw as Config);
-      if (m.changed) {
-        try { this.writeConfig(m.config as Config); } catch { /* still usable this session; tried again next time */ }
+      let changed = false;
+      // 5.13: history still in the settings file (the first start after updating, or written by an older Praxis after going
+      // back a version) moves into the database. A copy of the file is kept first; nothing leaves the file until the
+      // database has it. Entries from the file win over the database's, since the file's are the newer.
+      const legacy = MOVED_KEYS.filter((k) => isPlainObject(settings[k]));
+      const db = legacy.length ? historyDb(true) : historyDb(false);
+      if (db && legacy.length) {
+        try {
+          const copy = backupSettings(configFile);
+          db.merge(Object.fromEntries(legacy.map((k) => [k, settings[k]])));
+          settings = Object.fromEntries(Object.entries(settings).filter(([k]) => !legacy.includes(k as MovedKey)));
+          changed = true;
+          console.warn(`Moved your ${legacy.join(", ")} into ${historyFile}; the settings file as it was is kept at ${copy}`);
+        } catch (e) {
+          console.warn(`Couldn't move your history into the database yet (${(e as Error).message}); it stays in the settings file.`);
+        }
       }
-      return m.config as Config;
+      if (readable) {
+        const m = migrate(settings);
+        settings = m.config as Config;
+        if (m.changed || changed) {
+          try { writeSettings(settings); } catch { /* still usable this session; tried again next time */ }
+        }
+      }
+      return { ...settings, ...(db ? db.read() : {}) };
     },
+    /** Saves everything: your history, reviews and letters to the database (only the entries that changed), the rest to
+     *  the settings file. Without the database (no SQLite in this Node) all of it goes to the settings file, as before. */
     writeConfig(cfg: Config) {
-      // Write to a temp file first so a crash mid-write can't corrupt your settings.
-      const tmp = configFile + ".tmp";
-      fs.writeFileSync(tmp, JSON.stringify(cfg, null, 2) + "\n");
-      fs.renameSync(tmp, configFile);
+      const db = historyDb(true);
+      if (!db) return writeSettings(cfg);
+      const maps: Partial<Record<MovedKey, Record<string, unknown>>> = {};
+      const settings: Config = {};
+      for (const [k, v] of Object.entries(cfg)) {
+        if ((MOVED_KEYS as readonly string[]).includes(k) && isPlainObject(v)) maps[k as MovedKey] = v;
+        else settings[k] = v;
+      }
+      db.write(maps);   // first, so the settings file never says less than the database has
+      writeSettings(settings);
     },
   };
 }
