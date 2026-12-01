@@ -76,6 +76,13 @@ test('one more kept day never lowers strength; one more miss never raises it', (
       if (kept) assert.ok(after.strength >= base.strength - 1e-12)
       else assert.ok(after.strength <= base.strength + 1e-12)
       assert.equal(after.repetitions, base.repetitions + (kept ? 1 : 0))
+      // A kept day ends the miss streak; a miss adds one to it.
+      assert.equal(after.missStreak, kept ? 0 : base.missStreak + 1)
+      if (!kept) {
+        // A miss dips strength rather than resetting it: at least 82% is kept, and the first miss costs only 3%.
+        assert.ok(after.strength >= base.strength * 0.82 - 1e-12)
+        if (base.missStreak === 0) assert.ok(Math.abs(after.strength - base.strength * 0.97) < 1e-12)
+      }
     }),
     RUNS
   )
@@ -167,6 +174,13 @@ test('progression keeps reps in range, weights positive, warm-ups untouched, and
         assert.match(out.why, /heavier/)
         assert.ok(newWeight - lifted <= x.step * 1.5 + 1e-9)
       }
+      // Heavier only when every working set reached the top of the range, and then by one step (to the gram).
+      if (/heavier/.test(out.why)) {
+        assert.ok(last.sets.length >= x.sets && last.sets.every((s) => (s.reps ?? 0) >= hi), out.why)
+        assert.ok(Math.abs(newWeight - lifted - x.step) < 0.001, `${lifted} -> ${newWeight}`)
+      }
+      // Lighter than what was lifted only when even the best set was well short of the range.
+      if (newWeight < lifted - 0.001) assert.ok(Math.max(...last.sets.map((s) => s.reps ?? 0)) < x.lo - 1, out.why)
       // Under the planned weight, it only moves if this session came after Arete last set it.
       if (lifted < planned - 0.05) assert.ok(x.changedOn != null && x.sessionDay > x.changedOn)
     }),

@@ -42,8 +42,8 @@ Run one test file: `node --test --experimental-transform-types --no-warnings tes
   `tests/properties.test.ts` holds fast-check property tests for the core rules (habit strength, one workout
   counts once, double progression): when you change one of those rules, keep its properties true or update them.
 - `lean/` — Lean proofs about models of habit strength and double progression (see `lean/README.md`);
-  `tests/lean-vectors.test.ts` checks the TypeScript against them. Changing either rule means changing its Lean
-  model too, re-running `lake build` and regenerating `tests/lean-vectors.json`; CI checks both.
+  `tests/lean-vectors.test.ts` checks the TypeScript against thousands of worked examples the models print
+  (`tests/lean-vectors.json`). CI's `proofs` job rebuilds the proofs and fails if that file is out of date.
 
 ## Rules that matter
 
@@ -69,10 +69,32 @@ Run one test file: `node --test --experimental-transform-types --no-warnings tes
 - **External syncs fail quietly.** A failing sync (Hevy, Concept2, Garmin, Withings, Todoist) is logged and shown
   in Settings; it must never stop the bridge file, other syncs or the UI.
 
+## Changing habit strength or double progression
+
+These two rules are proved in Lean, so changing them takes one more step than other code. It applies when a change
+alters what `habitStatus` (`src/shared/habits.ts`) computes for strength, repetitions or the miss streak, or what
+`progressExercise` (`src/shared/progression.ts`) returns (including the constants they use and the words its `why`
+starts with). Other changes to those files, and everything else, don't touch Lean.
+
+1. Change the TypeScript, and the matching model: `lean/Arete/Strength.lean` or `lean/Arete/Progression.lean`.
+2. Install Lean if it isn't there, at the version in `lean/lean-toolchain` (the CI step shows how: download
+   `lean-<v>-linux.tar.zst` from the lean4 releases and put its `bin/` on `PATH`; without `zstd`, Python's
+   `zstandard` unpacks it). There are no Lean packages to fetch.
+3. `cd lean && lake build` (a few seconds) until every proof checks.
+4. `lake exe vectors > ../tests/lean-vectors.json`, then `cd .. && npm test`. Never edit that file by hand; if two
+   branches conflict on it, take either side and regenerate it.
+5. Keep the matching properties in `tests/properties.test.ts` true or update them, as for any rule change.
+
+Never delete, weaken or `sorry` a theorem to make the build pass. If the change means a proved property is no longer
+true (say, a miss may now cost more than 18%), that is a decision for the user: say so in the PR, and change the
+theorem only once they agree. Mention in the PR which theorems you touched.
+
 ## Releases and PRs
 
 - **Merging a version bump to `main` publishes a release** (`.github/workflows/release.yml`) that installed copies
-  pick up within half an hour. Only bump `version` in `package.json` when the PR is a release the user asked for.
+  pick up within half an hour. Only bump `version` in `package.json` when the PR is a release the user asked for,
+  and give that PR the `release` label: the Release guard check fails any PR to `main` that changes the version
+  without it.
 - Each feature release bumps the minor version (0.28.0 → 0.29.0) and adds or updates its README bullet, tagged
   with the version, e.g. `**Keeping habits (0.27):** …`, in the same plain, second-person style.
 - PR title: a plain-language phrase for what the user gets, then the version, e.g.
