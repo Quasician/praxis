@@ -18,6 +18,7 @@ npm run build          # vite (UI) + esbuild (server, Electron main) into dist/
 npm run check:app      # after build: the built app against a fake Todoist, clicked through in Playwright's Chromium
 xvfb-run -a npm run check:desktop   # after build: the real Electron app (block gate; focus lock on Windows only)
 npm run check:packaged # after `npx electron-builder --linux dir` (or `--win --dir`): the packaged app's fuses, and it starts
+npm run mutate         # Stryker mutation testing on src/domain (~15 min); `-- --mutate src/domain/week.ts` for one file
 ```
 
 CI (`.github/workflows/check.yml`) runs all of these in that order on every push, after `npm audit`, plus a Windows
@@ -29,6 +30,10 @@ chromium` once.
 CI fails when a dependency the app ships has a high or critical `npm audit` advisory; advisories in build tooling
 only warn. Dependabot (`.github/dependabot.yml`) opens grouped update PRs weekly. Workflows default to read-only
 permissions and pin third-party actions to commit SHAs: keep both when you add a workflow or step.
+
+Mutation testing is not part of `verify` or the push checks: it runs weekly in CI (`.github/workflows/mutation.yml`) and
+by hand. When you add or change a rule in `src/domain`, run it on that file and look at the survivors; a surviving mutant
+is a change to the rule no test notices. `docs/mutation-testing.md` has the baseline and how to read the report.
 
 Run some test files only with `npm test -- arete week` (files whose names contain any of the words).
 
