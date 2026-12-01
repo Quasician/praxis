@@ -17,6 +17,18 @@ code they describe. The same pattern as Arete's `lean/`.
   "This weekend" is a Saturday or Sunday at most 6 days away (Saturday on a weekday, tomorrow on Saturday, today on
   Sunday); "Next week" is a Monday 1 to 7 days away; "Tomorrow" is the next day.
 
+- `Praxis/Spread.lean`: spreading tasks over the week (`spreadOver` in `src/domain/week.ts`, the placing part of
+  `fitTasks` and `spreadTasks`, which move real Todoist tasks). Proved: every task ends up on exactly one day or
+  homeless, once (nothing lost or doubled); every task goes to one of the days given; the earliest day that stays at
+  most 80% full wins when there is one; without `force`, no day ends over its capacity or its deep-task limit because
+  of what was spread onto it, and a task is homeless only when no day has room for it, even at the end; with `force`
+  nothing is homeless, and a task goes to a day without room only when no day has room.
+- `Praxis/Limit.lean`: the day limit (`overload` in `src/domain/load.ts`). Proved: nothing is said with the limit off
+  or at or under it, and something always is over it; the tasks offered to move are the start of the movable ones
+  ranked lowest priority first and longest first, so never a repeating task, a p1, one due by a deadline today or one
+  whose time has come, and none twice; after moving them the day fits unless moving everything movable wouldn't do
+  it; and no more is moved than needed (without the last one the day would still be over).
+
 What the models leave out, and what covers it instead:
 
 - `buildPlan` has several ways to choose a place (time windows, peak hours, keeping room for windows still waiting, a
@@ -26,6 +38,12 @@ What the models leave out, and what covers it instead:
 - Which tasks are candidates, their ranking, and the energy rules are outside the model. (On a low-energy day, Deep
   work without a tiny version is set aside before placing and listed with the unplaced tasks; the fast-check property
   checks that no candidate goes missing.)
+- How a day's room for spreading is worked out (`dayCapacity`, the tasks already on it, which are deep) is outside
+  `Spread`: it takes the numbers as given. `dayCapacity` adds up `subtractBusy`'s free time, which is proved above.
+  Which tasks a caller hands to spreading is the caller's choice: the slammed-day spread leaves timed tasks out and
+  asks about them, and finished tasks are never in the list Todoist returns.
+- Which tasks stay on the day for the limit (repeating, a deadline today, a time already past) comes from dates;
+  `Limit` takes it as a yes or no, and the vectors try each reason on every example.
 - Minutes are whole numbers from 0. Calendar dates, time zones and clock changes are `addDays`'s job, covered by
   fast-check properties and by the vectors running on clock-change weeks in Los Angeles time.
 

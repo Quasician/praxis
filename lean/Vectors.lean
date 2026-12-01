@@ -58,6 +58,40 @@ def planRow (lo hi : Nat) (work : Option Iv) (gap fill : Nat) (durs : List Nat) 
     natsStr durs, arr items, natsStr st.unplaced]
 where plan lo hi budget gap free tasks := run (firstFit lo hi) budget gap free tasks
 
+/-! Spreading over the week. -/
+
+-- Days with awkward edges: no room, empty, at its deep limit, a day off, nearly full, already over (load and deep).
+def spreadDays : List Praxis.Spread.Day := [⟨0, 0, 0, 1⟩, ⟨300, 0, 0, 1⟩, ⟨300, 200, 1, 1⟩, ⟨480, 100, 0, 2⟩, ⟨100, 90, 0, 2⟩,
+  ⟨240, 300, 3, 2⟩, ⟨125, 40, 0, 1⟩]
+def spreadWeeks : List (List Praxis.Spread.Day) :=
+  upTo (spreadDays.take 6) 2 ++ [[⟨300, 0, 0, 1⟩, ⟨480, 100, 0, 2⟩, ⟨100, 90, 0, 2⟩],
+    [⟨125, 40, 0, 1⟩, ⟨300, 200, 1, 1⟩, ⟨240, 300, 3, 2⟩], [⟨240, 300, 3, 2⟩, ⟨240, 300, 3, 2⟩, ⟨0, 0, 0, 1⟩],
+    spreadDays]
+-- Tasks as (minutes, willpower): 3 is deep, 1 light.
+def spreadTasks : List (List (Nat × Nat)) :=
+  upTo [(30, 2), (60, 3), (90, 1), (120, 3), (15, 2)] 2 ++
+  [[(30, 1), (60, 3), (60, 3), (45, 2), (60, 3)], [(120, 2), (120, 2), (120, 2), (120, 2)],
+   [(15, 1), (240, 3), (20, 2), (5, 3), (90, 1), (30, 3)]]
+
+def spreadRow (days : List Praxis.Spread.Day) (ts : List (Nat × Nat)) (force : Bool) : String :=
+  let tasks := (List.range ts.length).zip ts |>.map fun (i, d, w) => ({ id := i, dur := d, wp := w } : Praxis.Spread.Task)
+  let r := Praxis.Spread.spread force days tasks
+  arr [arr (days.map fun d => natsStr [d.cap, d.load, d.deep, d.deepMax]), arr (ts.map fun (d, w) => natsStr [d, w]),
+    toString force, arr (r.placed.map fun (t, i) => natsStr [t.id, i]), natsStr (r.homeless.map (·.id))]
+
+/-! The day limit. -/
+
+-- Tasks as (minutes, priority, stays): priority 4 is p1, 0 is none.
+def limitShapes : List (Nat × Nat × Bool) :=
+  [(30, 1, false), (120, 1, false), (60, 3, false), (30, 4, false), (90, 2, true), (45, 0, false), (60, 1, true)]
+
+def limitRow (limit : Nat) (ts : List (Nat × Nat × Bool)) : String :=
+  let tasks := (List.range ts.length).zip ts |>.map fun (i, d, p, k) => ({ id := i, dur := d, pri := p, keep := k } : Praxis.Limit.Task)
+  let out := match Praxis.Limit.overload tasks limit with
+    | none => "null"
+    | some o => arr [toString o.load, natsStr (o.move.map (·.id))]
+  arr [toString limit, arr (ts.map fun (d, p, k) => arr [toString d, toString p, toString k]), out]
+
 def choiceStr : Choice → String
   | .tomorrow => "tomorrow" | .weekend => "weekend" | .nextweek => "nextweek"
 
@@ -70,6 +104,10 @@ def main : IO Unit := do
     [0, 10].flatMap fun gap => [60, 100].flatMap fun fill => (upTo [15, 45, 90, 240] 3).map (planRow lo hi work gap fill)
   let resched := [Choice.tomorrow, .weekend, .nextweek].flatMap fun c => (List.range 7).map fun dow =>
     arr [s!"\"{choiceStr c}\"", toString dow, toString (offset c dow)]
+  let spreads := spreadWeeks.flatMap fun days => spreadTasks.flatMap fun ts => [false, true].map (spreadRow days ts)
+  let limits := [0, 60, 120, 180, 400].flatMap fun limit =>
+    (upTo limitShapes 3 ++ [limitShapes, limitShapes.reverse, [(30, 2, false), (30, 2, false), (60, 2, false), (60, 2, false)]]).map
+      (limitRow limit)
   let part (name : String) (rows : List String) := s!"\"{name}\":[\n{",\n".intercalate rows}\n]"
   IO.println ("{" ++ ",".intercalate [part "subtractBusy" free, part "fitsIn" fits, part "carve" carves,
-    part "plan" plans, part "nextDate" resched] ++ "}")
+    part "plan" plans, part "nextDate" resched, part "spread" spreads, part "overload" limits] ++ "}")
