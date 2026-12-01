@@ -5,6 +5,7 @@ import type { AddressInfo } from 'node:net'
 import {
   DEFAULT_STEP_KG,
   LB,
+  lastChanged,
   latestPerformance,
   planRoutines,
   progressExercise,
@@ -56,7 +57,49 @@ test('a bad day under the range drops one step; bodyweight adds reps; holds add 
   assert.deepEqual(p2.sets.map((s) => s.reps), [7, 7])
   const hang: RoutineExercise = { ...bench, title: 'Dead Hang', exercise_template_id: 'hang', sets: [{ type: 'normal', duration_seconds: 30 }] }
   const h = progressExercise(hang, { date: 'x', sets: [{ kg: null, reps: null, sec: 38 }] }, [8, 12], DEFAULT_STEP_KG)!
-  assert.equal(h.sets[0].duration_seconds, 45)
+  assert.equal(h.sets[0].duration_seconds, 43)
+})
+
+test('holds add exactly 5 seconds, not up to the next multiple of 5', () => {
+  const hang: RoutineExercise = { ...bench, title: 'Dead Hang', exercise_template_id: 'hang', sets: [{ type: 'normal', duration_seconds: 60 }] }
+  const h = progressExercise(hang, { date: 'x', sets: [{ kg: null, reps: null, sec: 61 }] }, [8, 12], DEFAULT_STEP_KG)!
+  assert.equal(h.sets[0].duration_seconds, 66)
+})
+
+test('lighter than planned in a session after Arete set the weight: follow it down', () => {
+  const planned125 = { ...bench, sets: bench.sets.map((s) => (s.type === 'normal' ? { ...s, weight_kg: lb(125) } : s)) }
+  const after = { ...did(120, [8, 7, 7]), date: '2026-12-03' }
+  const p = progressExercise(planned125, after, [6, 10], DEFAULT_STEP_KG, '2026-11-30')!
+  const work = p.sets.filter((s) => s.type !== 'warmup')
+  assert.ok(work.every((s) => Math.abs(s.weight_kg! / LB - 120) < 0.01 && s.reps === 8))
+  assert.match(p.why, /less than planned/)
+  // The warm-up keeps its own weight.
+  assert.deepEqual(p.sets[0], planned125.sets[0])
+  // Very few reps at the lighter weight: one more step down from there.
+  const bad = progressExercise(planned125, { ...did(120, [3, 3, 2]), date: '2026-12-03' }, [6, 10], DEFAULT_STEP_KG, '2026-11-30')!
+  assert.ok(Math.abs(bad.sets[1].weight_kg! / LB - 115) < 0.01)
+})
+
+test('lighter than planned is left alone when it is the session that earned the step, or the weight is your own', () => {
+  const planned125 = { ...bench, sets: bench.sets.map((s) => (s.type === 'normal' ? { ...s, weight_kg: lb(125) } : s)) }
+  // The same day Arete stepped it up: that session is the reason, not a try at 125.
+  assert.equal(progressExercise(planned125, { ...did(120, [8, 7, 7]), date: '2026-11-30' }, [6, 10], DEFAULT_STEP_KG, '2026-11-30'), null)
+  // Arete never changed it: you set 125 yourself, so it waits for you.
+  assert.equal(progressExercise(planned125, { ...did(120, [8, 7, 7]), date: '2026-12-03' }, [6, 10], DEFAULT_STEP_KG, null), null)
+  // At the top of the range at the lighter weight: the heavier weight is still right.
+  assert.equal(progressExercise(planned125, { ...did(120, [10, 10, 10]), date: '2026-12-03' }, [6, 10], DEFAULT_STEP_KG, '2026-11-30'), null)
+})
+
+test('lastChanged gives the latest day each exercise was changed', () => {
+  const m = lastChanged(
+    [
+      { at: '2026-11-20T10:00:00Z', changes: [{ templateId: 'a' }, { templateId: 'b' }] },
+      { at: '2026-11-27T10:00:00Z', changes: [{ templateId: 'a' }] }
+    ],
+    (iso) => iso.slice(0, 10)
+  )
+  assert.equal(m.get('a'), '2026-11-27')
+  assert.equal(m.get('b'), '2026-11-20')
 })
 
 test('planRoutines only returns routines that change, with a readable list', () => {

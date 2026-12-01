@@ -1,0 +1,61 @@
+# Arete: notes for Claude
+
+Arete is a Windows desktop app (Electron + React + TypeScript) that measures training, food, sleep, weight and habits,
+the companion to [Praxis](https://github.com/Quasician/praxis). The README is the user-facing description of every
+feature; read the section for the area you're changing before you change it.
+
+## Commands
+
+Node 22. In a Linux container, install with `ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci` (CI does the same).
+
+```bash
+npm test           # node --test on tests/*.test.ts (no framework, node:assert/strict), ~4s
+npm run typecheck  # tsc for main/preload (tsconfig.node.json) and renderer (tsconfig.web.json)
+npm run build      # typecheck + electron-vite build; CI runs `npm test` then this
+```
+
+Run one test file: `node --test --experimental-transform-types --no-warnings tests/habits.test.ts`.
+`npm run dev` and `dist:win` need a desktop and Windows; you usually can't run them here.
+
+## Layout
+
+- `src/shared/` — **pure logic, no Electron, no I/O.** Habit strength and stages (`habits.ts`), double progression
+  (`progression.ts`), goals, sleep stats, reading plan, bridge file format, week summary, dates (`logic.ts`), types.
+  Almost all tests target this folder. New rules go here as pure functions so they can be tested.
+- `src/main/` — Electron main process: database (`db.ts`, `schema.ts`, `repo.ts`), settings and encrypted keys
+  (`settings.ts`), syncs (`sync/`, `importers/`, `todoist.ts`, `garmin.ts`, `withings.ts`, `habitSync.ts`), the
+  Praxis bridge (`bridge.ts`), the Obsidian vault (`vault.ts`), updater, logging, and all IPC handlers (`ipc.ts`).
+- `src/preload/index.ts` — the `window.arete` API exposed to the renderer; `index.d.ts` attaches it to `Window`. A new IPC call
+  needs a handler in `ipc.ts`, an entry here, and its type in `AreteApi` (`src/shared/types.ts`).
+- `src/renderer/src/` — React UI: one page per tab in `pages/`, shared pieces in `components/`, state in `store.ts`
+  (zustand) and data via `@tanstack/react-query` in `api.ts`. Styles are one file, `styles.css`.
+- `tests/` — one `*.test.ts` per shared module, importing source with `.ts` extensions.
+  `tests/properties.test.ts` holds fast-check property tests for the core rules (habit strength, one workout
+  counts once, double progression): when you change one of those rules, keep its properties true or update them.
+
+## Rules that matter
+
+- **Privacy.** Nothing personal ever goes in the repo, logs, bridge files or diagnostics: no keys, tokens, meal
+  descriptions, weights, notes or names. `log.ts` and `diagnostics.ts` say what may be recorded; keep to it. Keys
+  are stored only through `safeStorage` in `settings.ts` and never reach the renderer.
+- **Database migrations are append-only.** Add a new string to the end of `MIGRATIONS` in `src/main/schema.ts`;
+  never edit or reorder an existing one. `PRAGMA user_version` tracks which ran, and users' databases depend on it.
+- **The Praxis bridge is a contract with another app.** `src/shared/bridge.ts` defines both files' shapes. Add
+  fields rather than renaming or removing them, and keep reads tolerant of missing fields. If a change needs Praxis
+  to change too, say so in the PR.
+- **Todoist is the user's real task list.** Only send what changed, never rewrite finished tasks, and keep any
+  bulk change behind a preview or confirmation, as the reading plan and Hevy progression already do.
+- **External syncs fail quietly.** A failing sync (Hevy, Concept2, Garmin, Withings, Todoist) is logged and shown
+  in Settings; it must never stop the bridge file, other syncs or the UI.
+
+## Releases and PRs
+
+- **Merging a version bump to `main` publishes a release** (`.github/workflows/release.yml`) that installed copies
+  pick up within half an hour. Only bump `version` in `package.json` when the PR is a release the user asked for.
+- Each feature release bumps the minor version (0.28.0 → 0.29.0) and adds or updates its README bullet, tagged
+  with the version, e.g. `**Keeping habits (0.27):** …`, in the same plain, second-person style.
+- PR title: a plain-language phrase for what the user gets, then the version, e.g.
+  `Keeping habits: slips caught early, restart small or retire on purpose (0.27.0)`.
+- PR body: short bullets in plain words about what changed for the user, then
+  `Typecheck, build and all N tests pass.` with the real count.
+- Add tests in `tests/` for every new rule in `src/shared/`, and run `npm test` and `npm run build` before pushing.

@@ -170,13 +170,18 @@ export async function keepHabit(settings: Settings, repo: Repo, habitId: string,
   const ids = h.todoistTaskIds ?? []
   let next: Habit
   if (action === 'retire') {
-    const rules: Record<string, string> = {}
+    // Rules saved by an earlier attempt that stopped partway are kept: those tasks may already have lost their dates.
+    const rules: Record<string, string> = { ...(h.retiredRules ?? {}) }
     if (td) {
       for (const id of ids) {
         const t = await td.task<{ id: string; due?: { string?: string; is_recurring?: boolean } | null }>(id)
         if (t?.due?.is_recurring && t.due.string) rules[id] = t.due.string.slice(0, 200)
       }
-      for (const id of Object.keys(rules)) await td.updateTask(id, { dueString: 'no date' })
+      // Save the rules before clearing any date, so a failure partway (the network drops) can't lose them.
+      if (Object.keys(rules).length) {
+        settings.update({ habits: settings.habits.map((x) => (x.id === habitId ? { ...x, retiredRules: rules } : x)) })
+      }
+      for (const id of Object.keys(rules)) if (ids.includes(id)) await td.updateTask(id, { dueString: 'no date' })
     }
     next = { ...retireHabit(status, today), retiredRules: Object.keys(rules).length ? rules : null }
     log('habit retired', h.id, Object.keys(rules).length)

@@ -75,6 +75,16 @@ export function latestPerformance(activities: Activity[]): Map<string, Performed
   return out
 }
 
+/** By exercise template id, the local day Arete last changed its targets, from the progression log. */
+export function lastChanged(log: { at: string; changes: { templateId: string }[] }[], toDay: (iso: string) => string): Map<string, string> {
+  const out = new Map<string, string>()
+  for (const entry of log) {
+    const day = toDay(entry.at)
+    for (const c of entry.changes) if (!out.has(c.templateId) || day > out.get(c.templateId)!) out.set(c.templateId, day)
+  }
+  return out
+}
+
 function roundTo(kg: number, step: number): number {
   return Math.round(Math.round(kg / step) * step * 1000) / 1000
 }
@@ -105,7 +115,9 @@ export function progressExercise(
   ex: RoutineExercise,
   last: Performed | null,
   range: RepRange,
-  stepKg: number
+  stepKg: number,
+  /** The day Arete last changed this exercise's targets (YYYY-MM-DD), or null if it never has. */
+  changedOn: string | null = null
 ): { sets: RoutineSet[]; why: string } | null {
   if (!last || NOT_PROGRESSED.test(ex.title)) return null
   const work = ex.sets.filter(isWork)
@@ -118,14 +130,21 @@ export function progressExercise(
   let why: string
 
   if (planned > 0 || lifted > 0) {
-    // Only move on once the planned weight has actually been lifted.
-    if (planned > 0 && lifted < planned - 0.05) return null
     // Every working set counts, so ramped sets (lighter first) move together.
     const reps = done.filter((s) => (s.kg ?? 0) > 0).map((s) => s.reps ?? 0)
     const fewest = Math.min(...reps)
+    const topped = fewest >= hi && reps.length >= work.length
+    if (planned > 0 && lifted < planned - 0.05) {
+      // Under the planned weight. Usually the latest session is the one that earned the step up, and the heavier
+      // weight hasn't been tried yet: leave it. But a session after Arete set this weight, done lighter and not at
+      // the top of the range, means the weight was too heavy for now: follow it down rather than stay stuck.
+      // A weight you set yourself in Hevy (no change by Arete on record) is left alone.
+      const triedSince = changedOn != null && last.date > changedOn
+      if (topped || !triedSince) return null
+    }
     let weight = lifted
     let target: number
-    if (fewest >= hi && reps.length >= work.length) {
+    if (topped) {
       weight = roundTo(lifted + stepKg, stepKg)
       target = lo
       why = `Every set reached ${hi}: one step heavier, back to ${lo} reps`
@@ -135,7 +154,10 @@ export function progressExercise(
       why = `Under ${lo} reps last time: one step lighter to build back up`
     } else {
       target = Math.min(hi, Math.max(lo, fewest + 1))
-      why = `Same weight, aim for ${target} on every set`
+      why =
+        planned > 0 && lifted < planned - 0.05
+          ? `Lifted less than planned last time: stay at that weight, aim for ${target} on every set`
+          : `Same weight, aim for ${target} on every set`
     }
     // Ramped sets (e.g. 100 then 120) keep their spacing: every working set moves by the same amount.
     const shift = planned > 0 ? weight - planned : 0
@@ -153,7 +175,7 @@ export function progressExercise(
     if (new Set(work.map((s) => s.duration_seconds ?? 0)).size > 1) return null
     const best = Math.max(0, ...done.map((s) => s.sec ?? 0))
     if (!best) return null
-    const target = Math.ceil((best + 5) / 5) * 5
+    const target = best + 5
     next = (s) => (isWork(s) ? { ...s, duration_seconds: target } : s)
     why = `Held ${best} s: aim for ${target} s`
   } else {
@@ -175,14 +197,22 @@ export function planRoutines(
   performance: Map<string, Performed>,
   rangeFor: (ex: RoutineExercise) => RepRange,
   stepKg: number,
-  show: (kg: number) => string
+  show: (kg: number) => string,
+  /** By exercise template id: the day Arete last changed its targets. */
+  changedOn: Map<string, string> = new Map()
 ): { routines: Routine[]; changes: Change[] } {
   const changed: Routine[] = []
   const changes: Change[] = []
   for (const r of routines) {
     let touched = false
     const exercises = r.exercises.map((ex) => {
-      const p = progressExercise(ex, performance.get(ex.exercise_template_id) ?? null, rangeFor(ex), stepKg)
+      const p = progressExercise(
+        ex,
+        performance.get(ex.exercise_template_id) ?? null,
+        rangeFor(ex),
+        stepKg,
+        changedOn.get(ex.exercise_template_id) ?? null
+      )
       if (!p) return ex
       touched = true
       changes.push({

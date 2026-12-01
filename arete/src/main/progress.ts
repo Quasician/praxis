@@ -6,6 +6,7 @@ import {
   ACCESSORY_RANGE,
   MAIN_RANGE,
   latestPerformance,
+  lastChanged,
   planRoutines,
   type Change,
   type RoutineExercise
@@ -33,7 +34,10 @@ async function plan(settings: Settings, repo: Repo) {
   const ranges = settings.progression.ranges
   const rangeFor = (ex: RoutineExercise) =>
     ranges[ex.exercise_template_id] ?? (goalExercises.has(ex.title) ? MAIN_RANGE : ACCESSORY_RANGE)
-  const result = planRoutines(routines, latestPerformance(repo.allActivities()), rangeFor, settings.progression.stepKg, show(settings))
+  const result = planRoutines(routines, latestPerformance(repo.allActivities()), rangeFor, settings.progression.stepKg,
+    show(settings),
+    lastChanged(settings.public().progressLog, (iso) => toLocalDate(new Date(iso)))
+  )
   log('progression plan', `${routines.length} routines`, `${result.changes.length} change(s) in ${result.routines.length}`)
   return { key, raw, all: routines, ...result }
 }
