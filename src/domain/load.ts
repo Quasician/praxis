@@ -11,6 +11,7 @@ export const dayLoad = (today: Task[]) => today.reduce((s, t) => s + blockMinute
 /**
  * Over the limit? Then which tasks to move: one-offs only (a repeating task's date is its rhythm), never one due by a
  * deadline today or marked p1, lowest priority first and the longest first within that, until the day fits.
+ * Proved in lean/Praxis/Limit.lean and checked against that model by tests/lean-vectors.test.ts.
  */
 export function overload(today: Task[], limitMin: number, now = new Date()): { load: number; limit: number; move: Task[] } | null {
   if (!limitMin) return null;
