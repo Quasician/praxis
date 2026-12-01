@@ -2,7 +2,7 @@ import type { Due, Task } from "./types";
 
 export const pad2 = (n: number) => String(n).padStart(2, "0");
 export const ymd = (d: Date) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
-export const startOfToday = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+export const startOfToday = (now = new Date()) => { const d = new Date(now); d.setHours(0, 0, 0, 0); return d; };
 export const sameDay = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 export const minOfDay = (d: Date) => d.getHours() * 60 + d.getMinutes();
 export const addDays = (d: Date, n: number) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
@@ -40,11 +40,11 @@ export function durationMinutes(t: Task): number | null {
   return t.duration.unit === "day" ? t.duration.amount * 1440 : t.duration.amount;
 }
 
-/** Days a task is overdue (0 = due today or later). */
-export function daysOverdue(t: Task) {
+/** Days a task is overdue (0 = due today; negative = due later). `now` is for tests. */
+export function daysOverdue(t: Task, now = new Date()) {
   const d = parseDue(t.due);
   if (!d) return 0;
-  return Math.round((+startOfToday() - +new Date(d.d.getFullYear(), d.d.getMonth(), d.d.getDate())) / 864e5);
+  return Math.round((+startOfToday(now) - +new Date(d.d.getFullYear(), d.d.getMonth(), d.d.getDate())) / 864e5);
 }
 
 export const toMin = (hhmm: string) => { const [h, m] = String(hhmm).split(":").map(Number); return h * 60 + (m || 0); };

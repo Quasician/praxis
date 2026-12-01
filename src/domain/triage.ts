@@ -9,20 +9,20 @@ export const SLIP_LIMIT = 3;
 
 export interface TriageItem { task: Task; days: number; moves: number; recurring: boolean }
 
-export function triageItems(today: Task[], memory: Record<string, TaskMemory> = {}): TriageItem[] {
+export function triageItems(today: Task[], memory: Record<string, TaskMemory> = {}, now = new Date()): TriageItem[] {
   const out: TriageItem[] = [];
   for (const t of today) {
     if (!t.due) continue;
-    const days = daysOverdue(t), moves = (memory[t.id] || { moves: 0 }).moves || 0;
+    const days = daysOverdue(t, now), moves = (memory[t.id] || { moves: 0 }).moves || 0;
     if (days >= TRIAGE_DAYS || moves >= SLIP_LIMIT) out.push({ task: t, days, moves, recurring: !!t.due.is_recurring });
   }
   return out.sort((a, b) => b.days - a.days || b.moves - a.moves);
 }
 
 /** Updates slip memory from a list of tasks. Returns a new memory object if anything changed. */
-export function observeTasks(memory: Record<string, TaskMemory>, tasks: Task[], complete = false): Record<string, TaskMemory> | null {
+export function observeTasks(memory: Record<string, TaskMemory>, tasks: Task[], complete = false, now = new Date()): Record<string, TaskMemory> | null {
   const mem = { ...memory };
-  const today = ymd(new Date());
+  const today = ymd(now);
   let changed = false;
   const seen = new Set<string>();
   for (const t of tasks) {
@@ -50,7 +50,9 @@ export const TRIAGE_GROUPS = [
 ];
 
 export function ageText(x: TriageItem) {
-  if (x.days < TRIAGE_DAYS) return "due today";
+  // A task in the tray only for slipping can be 1 day overdue: it used to say "due today".
+  if (x.days <= 0) return "due today";
+  if (x.days === 1) return "1 day overdue";
   if (x.days < 14) return `${x.days} days overdue`;
   if (x.days < 60) return `${Math.round(x.days / 7)} weeks overdue`;
   if (x.days < 365) return `${Math.round(x.days / 30)} months overdue`;
@@ -58,9 +60,13 @@ export function ageText(x: TriageItem) {
   return `${y} year${y === "1" ? "" : "s"} overdue`;
 }
 
-export function nextDate(choice: "tomorrow" | "weekend" | "nextweek") {
-  const d = startOfToday(), dow = d.getDay();
+/**
+ * The date for a quick reschedule. "This weekend" is the coming Saturday on a weekday; on Saturday it is
+ * tomorrow (Sunday), and on Sunday it is today, so it never jumps to the next weekend.
+ */
+export function nextDate(choice: "tomorrow" | "weekend" | "nextweek", now = new Date()) {
+  const d = startOfToday(now), dow = d.getDay();
   if (choice === "tomorrow") return ymd(addDays(d, 1));
-  if (choice === "weekend") return ymd(addDays(d, dow === 6 ? 7 : 6 - dow));
+  if (choice === "weekend") return ymd(addDays(d, dow === 0 ? 0 : dow === 6 ? 1 : 6 - dow));
   return ymd(addDays(d, (8 - dow) % 7 || 7));
 }

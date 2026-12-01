@@ -59,10 +59,10 @@ export function subtractBusy(from: number, to: number, busy: [number, number][])
 }
 
 /** Today's free time for planning. */
-export function freeIntervals(cfg: PlannerSettings, todayTasks: Task[], events: CalEvent[], span?: [number, number]) {
-  const start = Math.max(span ? span[0] : toMin(cfg.dayStart), ceilTo(minOfDay(new Date()) + 5, 15));
+export function freeIntervals(cfg: PlannerSettings, todayTasks: Task[], events: CalEvent[], span?: [number, number], now = new Date()) {
+  const start = Math.max(span ? span[0] : toMin(cfg.dayStart), ceilTo(minOfDay(now) + 5, 15));
   const busy: [number, number][] = [];
-  const work = workBand(cfg);
+  const work = workBand(cfg, now);
   if (work) busy.push([work[0], work[1] + cfg.afterWork]);
   for (const b of layoutBlocks(todayTasks, visibleEvents(events, todayTasks).filter((e) => !e.transparent))) {
     busy.push([b.start - cfg.gap, b.end + cfg.gap]);
@@ -131,8 +131,8 @@ export function batchByContext<T extends { task: Task }>(cands: T[], ctxOf: (t: 
   return { kept, waiting: cands.filter((c) => !allowed.includes(ctxOf(c.task))) };
 }
 
-export function candidates({ cfg, today, active, tray, resting }: PlanInput): Candidate[] {
-  const now = new Date(), t0 = startOfToday();
+export function candidates({ cfg, today, active, tray, resting, now = new Date() }: PlanInput): Candidate[] {
+  const t0 = startOfToday(now);
   const list: Candidate[] = [];
   for (const t of today) {
     const d = parseDue(t.due);
@@ -168,7 +168,8 @@ export function buildPlan(input: PlanInput): Plan {
   // Low energy: two commitments, Deep work only as its tiny version. Slammed: one tiny thing, nothing else.
   const cfg = energy === "full" ? input.cfg : { ...input.cfg, commitCount: energy === "low" ? Math.min(2, input.cfg.commitCount) : 1 };
   const tinyOf = (t: Task) => input.tiny?.[t.id] || "";
-  let cands = candidates(input);
+  const now = input.now || new Date();
+  let cands = candidates({ ...input, now });
   if (energy !== "full") cands = cands.filter((c) => willpower(c.task, cfg) < 3 || tinyOf(c.task));
   const rand = rng(input.seed || 0);
   const jitter = new Map(cands.map((c) => [c.task.id, input.seed ? rand() : 0]));
@@ -191,11 +192,11 @@ export function buildPlan(input: PlanInput): Plan {
   const ctxOf = input.contextOf;
   if (ctxOf && cfg.batch !== false && energy === "full") ({ kept: cands, waiting } = batchByContext(cands, ctxOf, cfg.maxContexts ?? 4));
   const seam = ctxOf && cfg.batch !== false ? cfg.seam ?? 10 : 0;
-  const peak = peakWindow(cfg, input.now || new Date());
+  const peak = peakWindow(cfg, now);
   let last: { end: number; ctx: string } | null = null;
 
   // 5.9: time windows. Each candidate's window today; the day opens earlier or later for windows that need it.
-  const day = input.now || new Date();
+  const day = now;
   const winOf = new Map<string, { name: string; range: [number, number]; strict: boolean }>();
   for (const c of cands) {
     const w = windowOf(c.task, input.windows, input.projectOf?.(c.task) || "");
@@ -206,14 +207,14 @@ export function buildPlan(input: PlanInput): Plan {
   const spans = [...winOf.values()].map((w) => w.range);
   const span: [number, number] = [Math.min(dayFrom, ...spans.map((r) => r[0])), Math.max(dayTo, ...spans.map((r) => r[1]))];
   // Strict ones whose window is already behind you today wait for another day.
-  const nowMin = minOfDay(new Date());
+  const nowMin = minOfDay(now);
   for (const c of [...cands]) {
     const w = winOf.get(c.task.id);
     if (w?.strict && w.range[1] <= nowMin) { cands = cands.filter((x) => x !== c); unplacedEarly.push({ ...c, window: w.name }); }
   }
 
-  const free = freeIntervals(cfg, input.today, input.events, span);
-  const freeMin = freeIntervals(cfg, input.today, input.events).reduce((s, [a, z]) => s + (z - a), 0);
+  const free = freeIntervals(cfg, input.today, input.events, span, now);
+  const freeMin = freeIntervals(cfg, input.today, input.events, undefined, now).reduce((s, [a, z]) => s + (z - a), 0);
   const budget = Math.floor(freeMin * ((input.fill ?? cfg.fill) / 100)) +
     free.reduce((s, [a, z]) => s + Math.max(0, Math.min(z, dayFrom) - a) + Math.max(0, z - Math.max(a, dayTo)), 0);   // the opened-up time is for windows only
   const learned = cfg.learn ? input.learned : null;
