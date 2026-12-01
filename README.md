@@ -138,6 +138,8 @@ What that changes:
 
 - **Mornings that know how you slept (5.5).** With Garmin connected in Arete, the morning commit opens on Full or Low and says why under "How's today?": last night's sleep against your own average, your HRV status and yesterday's training. Picking another keeps yours. Slammed is never suggested; that's about your calendar.
 
+- **Training in the weekly planner (5.14, with Arete 0.30).** Arete's file carries your last four weeks of training (time asleep, which training habits were scheduled, what you did and whether it was hard), its weekly plan and your training program. The week view shows each day's training under its header, marking a session as hard when that kind has usually been hard on that weekday, and a Training line with the program's week and up to three notes: two hard days in a row (counting a hard day just before the plan starts), a week with far more or fewer sessions than you've done lately, and, when your own history shows it clearly, how often you miss planned training after a short night. Praxis never moves a workout, since Arete owns habit tasks: change the plan in Arete. The history still counts from a file up to three days old, so the planner has it even when Arete hasn't run today.
+
 Nothing changes without Arete: Praxis works exactly as before.
 
 ## The block gate and the focus lock
@@ -273,6 +275,22 @@ Switch to **Sky** (top of the window, or press `A`) for the bigger picture: clic
   shows a progress bar, its target date (Todoist deadline), and the **next step** with a
   **Do today** button that puts it on today's list, ready to drag onto the timeline.
 - Add milestones and steps right from the card; they're created in Todoist, so they're on your phone too.
+
+## Backups (5.14)
+
+Your settings and your whole history live in two files on this computer. **Settings → Backups** copies them every night to
+a folder you choose:
+
+- **What's copied:** `praxis.config.json` (areas, calendars, planner and reminder settings) and `praxis.history.sqlite`
+  (every day's record, weekly reviews and letters). **Not** your Todoist token or Claude key: they stay on this computer.
+- **When:** the first time Praxis is running after 3 AM each day, plus **Back up now**. The copy is safe to make while
+  you're using Praxis (one consistent snapshot of the database), and a half-made copy never counts as one.
+- **Where:** a "Praxis backups" folder inside the one you choose, one dated folder per copy. A OneDrive or Dropbox folder
+  gets them off this computer too (they're then in that cloud as well). Praxis touches nothing else in that folder.
+- **How many:** the newest copy from each of the last 7 days, 4 weeks and 6 months; older ones are removed.
+- **Restore:** pick a copy and type `restore` to confirm. Praxis checks the copy is whole first (each file against its
+  checksum, and the database's own check), saves what you have now to `before-restore` in its data folder, then restarts
+  on the restored data.
 
 ## What's in it
 

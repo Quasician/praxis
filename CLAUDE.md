@@ -44,13 +44,13 @@ times with that in mind, and remember DST when a test crosses March or November.
 - `server/`: the local server the UI talks to (`app.ts`), which relays to Todoist so the token never reaches the
   window. Settings (`store.ts`, `configMerge.ts`), settings-file upgrades (`migrate.ts`), history in SQLite
   (`historyDb.ts`), calendars (`calendar.ts`, `ics.ts`), Claude for brain dump (`claude.ts`, `claudecode.ts`), the
-  Arete bridge files (`bridge.ts`) and the Obsidian vault (`vault.ts`).
+  Arete bridge files (`bridge.ts`), the Obsidian vault (`vault.ts`) and nightly backups and restore (`backup.ts`).
 - `electron/`: the desktop shell: window, tray, hotkeys, updater (`main.ts`), the block gate and focus lock
   (`focus.ts`), the wallpaper and its Windows helper (`wallpaper.ts`, `wallpaper-native.cs`), weather.
 - `scripts/`: the test runner, the Node build, the bridge check, and `app-check/` (the release checks and their fake Todoist).
 - `tests/`: one `*.test.ts` per module, plain `node:test` with `node:assert/strict`. `tests/properties.test.ts` holds
   fast-check property tests; prefer adding a property there over a formal proof.
-- `docs/adr/`: decisions worth knowing (history in SQLite, the bridge contract).
+- `docs/adr/`: decisions worth knowing (history in SQLite, the bridge contract, nightly backups).
 
 ## Rules that matter
 
@@ -62,6 +62,7 @@ times with that in mind, and remember DST when a test crosses March or November.
 - **Settings and history upgrades are one-way and tested.** To change the settings file's shape, add a step to
   `server/migrate.ts`, raise `CONFIG_VERSION` and add a test in `tests/migrate.test.ts`. The history database's
   schema in `server/historyDb.ts` is tracked by `PRAGMA user_version`: append new steps, never edit an old one.
+  `tests/upgrades.test.ts` upgrades files from every older version; keep it passing when you add a step.
 - **The Arete bridge is a contract with another app.** The format is defined once, in Arete's
   `src/shared/bridgeContract.ts`. Praxis keeps a copy that CI (`npm run bridge:check`) compares with Arete's `main`.
   A format change starts in Arete; after it merges there, run `npm run bridge:sync` here, then `npm test`, and fix

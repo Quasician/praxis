@@ -13,6 +13,8 @@ import { applyConfigPatch } from "../src/lib/configPatch";
 import { bridgePaths, readArete, writePraxis, type BridgePaths } from "./bridge";
 import { capture, checkVault, findHubs, logSession, tickTry, tries } from "./vault";
 import type { Session, VaultCfg } from "../src/domain/vault";
+import { createBackups } from "./backup";
+import { RESTORE_WORD } from "../src/domain/backup";
 
 export interface ServerOptions {
   dataDir: string;
@@ -26,7 +28,9 @@ export interface ServerOptions {
   desktop?: { nudge(action: string, key: string): void; test(): void; miniFit?(height: number): void; trayDial?(img16: string, img32: string, tip: string): void; taskbarDark?(): boolean;
     wallpaper?(action: string, arg?: string): Promise<unknown>;
     /** 4.7: the block gate's and the focus lock's buttons. */
-    gate?(action: string, body: Record<string, unknown>): void; lock?(action: string): void };
+    gate?(action: string, body: Record<string, unknown>): void; lock?(action: string): void;
+    /** 5.14: Windows' folder picker (null if cancelled), and a restart after a backup is restored. */
+    pickFolder?(title: string, current?: string): Promise<string | null>; relaunch?(): void };
 }
 
 const MIME: Record<string, string> = {
@@ -90,6 +94,13 @@ export function createPraxisServer(opts: ServerOptions) {
   const todoistBase = opts.todoistBase || process.env.TODOIST_BASE || "https://api.todoist.com/api/v1";
   const staticDir = path.resolve(opts.staticDir);
   const bridge = bridgePaths(opts.bridge);
+  // 5.14: the nightly copy of your data. Checked shortly after starting and then every half hour; it runs once it's past
+  // 3 AM and there's no copy since (so a computer that was off at 3 makes it the next time Praxis runs).
+  const backups = createBackups({ dataDir: opts.dataDir, configFile: store.configFile, historyFile: store.historyFile, hold: store.hold });
+  let restoring = false;
+  const backupTick = () => { if (!restoring) { try { backups.tick(); } catch { /* recorded in the backup state; never stops Praxis */ } } };
+  setTimeout(backupTick, 2 * 60_000).unref();
+  setInterval(backupTick, 30 * 60_000).unref();
 
   async function todoist(method: string, apiPath: string, token: string, body?: string) {
     const r = await fetch(todoistBase + apiPath, {
@@ -334,6 +345,43 @@ export function createPraxisServer(opts: ServerOptions) {
       catch (e) { return sendJSON(res, 500, { error: (e as Error).message }); }
     }
 
+    // 5.14: backups. GET is the folder, the last copy and the copies there are; POST chooses the folder or makes a copy now.
+    if (route === "GET /api/backup") return sendJSON(res, 200, { ...backups.state(), desktop: !!opts.desktop?.relaunch, canPick: !!opts.desktop?.pickFolder });
+    if (route === "POST /api/backup") {
+      let body: { action?: unknown; folder?: unknown };
+      try { body = JSON.parse((await readBody(req)) || "{}"); } catch { return sendJSON(res, 400, { error: "Invalid JSON" }); }
+      try {
+        if (body.action === "pick-folder") {
+          if (!opts.desktop?.pickFolder) return sendJSON(res, 404, { error: "Only in the desktop app." });
+          const picked = await opts.desktop.pickFolder("Where to keep Praxis's backups", backups.state().folder || undefined);
+          if (picked) { backups.setFolder(picked); backups.run(); }
+        } else if (body.action === "folder") {
+          const f = typeof body.folder === "string" ? body.folder.trim().slice(0, 500) : "";
+          backups.setFolder(f || null);
+          if (f) backups.run();
+        } else if (body.action === "now") {
+          const r = backups.run();
+          if (!r.ok) return sendJSON(res, 400, { error: r.error });
+        } else return sendJSON(res, 400, { error: "Unknown action." });
+        return sendJSON(res, 200, backups.state());
+      } catch (e) { return sendJSON(res, 400, { error: (e as Error).message }); }
+    }
+    // Restoring replaces your settings and history with a copy's, so it needs the word typed, not just a click.
+    if (route === "POST /api/backup/restore") {
+      let body: { name?: unknown; confirm?: unknown };
+      try { body = JSON.parse((await readBody(req)) || "{}"); } catch { return sendJSON(res, 400, { error: "Invalid JSON" }); }
+      if (String(body.confirm || "").trim().toLowerCase() !== RESTORE_WORD) return sendJSON(res, 400, { error: `Type ${RESTORE_WORD} to confirm.` });
+      if (restoring) return sendJSON(res, 409, { error: "Already restoring." });
+      restoring = true;
+      try {
+        const r = backups.restore(String(body.name || ""));
+        const relaunch = opts.desktop?.relaunch;
+        if (relaunch) setTimeout(relaunch, 300);   // the store stays held until Praxis restarts
+        else { store.hold(false); restoring = false; }
+        return sendJSON(res, 200, { restored: true, restarting: !!relaunch, safetyCopy: r.safetyCopy });
+      } catch (e) { restoring = false; return sendJSON(res, 400, { error: (e as Error).message }); }
+    }
+
     // 5.10: your Obsidian vault. GET finds the hobby notes (in the vault you're typing in Settings, or the saved one);
     // POST puts an answered session in a note's Practice log. Only the saved vault is ever written to.
     if (route === "GET /api/vault/hubs") {
@@ -399,6 +447,7 @@ export function createPraxisServer(opts: ServerOptions) {
         connected: Boolean(store.getToken()), claude: provider(),
         settings: { configVersion: c.configVersion ?? null, planner, ui: c.ui ?? null, reminders: c.reminders ?? null, wallpaper, lastOpen: c.lastOpen ?? null, lastSeenVersion: c.lastSeenVersion ?? null },
         settingsBytes: JSON.stringify(c).length,
+        backup: (() => { const b = backups.state(); return { folderSet: !!b.folder, lastAt: b.lastAt ? new Date(b.lastAt).toISOString() : null, failing: !!b.lastError, copies: b.backups.length }; })(),
         counts: { areas: count("areas"), calendars: count("calendars"), historyDays: count("history"), samples: count("samples"), letters: count("letters"), reviews: count("reviews"), ideas: count("ideas"), tiny: count("tiny"),
           projects: Object.values(sky?.cons || {}).filter((x) => !x.finished).length, resting: Object.values(sky?.cons || {}).filter((x) => x.rest && !x.finished).length },
         log,

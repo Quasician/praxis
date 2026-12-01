@@ -53,7 +53,13 @@ fs.writeFileSync(areteFile, JSON.stringify({ version: 1, app: "arete", appVersio
   week: { weekStart: today, keptRate: 0.75, slipped: null, habits: [{ name: "Morning row", scheduled: 4, kept: 3, minimum: 1 }], suggestions: [],
     keeping: [{ name: "Reading time", state: "lapsed", quietDays: 9 }],
     body: { partial: true, activeMinutes: 162, activeGoal: 150, workoutsDone: 3, workoutsPlanned: 4, sleep: { nights: 5, avgMinutes: 425, atGoal: 1, goal: 480 },
-      weight: { trend: 182.4, change: -0.6, units: "lb" }, food: { days: 5, kcal: 1880, proteinG: 128 } } } }));
+      weight: { trend: 182.4, change: -0.6, units: "lb" }, food: { days: 5, kcal: 1880, proteinG: 128 } } },
+  // 5.14: four weeks of training: a hard lower-body lift every Monday and a row every other day, a program in its third week.
+  training: { plan: [["lift"], ["row"], [], ["lift"], ["row"], [], []], program: { name: "Base block", kind: "row", start: ymd(new Date(+now - 15 * DAY)), weeks: 8 },
+    days: Array.from({ length: 28 }, (_, i) => {
+      const d = new Date(+now - (27 - i) * DAY), wd = (d.getDay() + 6) % 7, planned = [["lift"], ["row"], [], ["lift"], ["row"], [], []][wd];
+      return { date: ymd(d), sleepMinutes: 450, planned, sessions: planned.map((kind) => ({ kind, minutes: 45, hard: wd === 0 })) };
+    }) } }));
 
 const fake = startFakeTodoist(FAKE_PORT, now);
 const app = spawn(process.execPath, ["dist/server/standalone.cjs"], {
@@ -208,7 +214,7 @@ try {
   });
   await check("one settings page with search", async () => {
     await page.click("#menu-btn"); await page.click("#settings-btn"); await tick(500);
-    for (const k of ["status", "look", "planner", "reminders", "calendars", "wallpaper", "claude", "app"]) if (!(await page.locator(`.settings-nav [data-section="${k}"]`).count())) throw new Error(`no ${k} section`);
+    for (const k of ["status", "look", "planner", "reminders", "calendars", "wallpaper", "claude", "backups", "app"]) if (!(await page.locator(`.settings-nav [data-section="${k}"]`).count())) throw new Error(`no ${k} section`);
     // 5.6: the connections panel says Todoist is working.
     await page.click('.settings-nav [data-section="status"]'); await tick(300);
     if ((await page.locator('#connections [data-conn="todoist"]').getAttribute("data-state")) !== "ok") throw new Error("the connections panel doesn't show Todoist as working");
@@ -356,6 +362,13 @@ try {
     const accept = await page.locator("#week-accept").count(), set = await page.locator("#week-set").count();
     if (accept + set !== 1) throw new Error(`expected Accept or the already-set note, got ${accept} and ${set}`);
     if (accept && !/\(\d+ change/.test(await page.locator("#week-accept").innerText())) throw new Error("Accept without a change count");
+    // 5.14: Arete's training: the program's week, and each day's sessions with Monday's lift marked hard.
+    const program = await waitFor(async () => (await page.locator("#week-training .tr-program").count()) ? page.locator("#week-training .tr-program").innerText() : null, "the training line");
+    if (!/^Base block · week \d of 8/.test(program)) throw new Error(`the program line says: ${program}`);
+    if (!(await page.locator(".day-training .tr-chip").count())) throw new Error("no training on any day");
+    const monday = page.locator(".day-col").filter({ has: page.locator(".day-name", { hasText: "Mon" }) }).locator(".tr-chip.hard");
+    if (await page.locator(".day-name", { hasText: "Mon" }).count() && !(await monday.count())) throw new Error("Monday's lift isn't marked hard");
+    if (SHOTS) { await page.locator("#week-training").scrollIntoViewIfNeeded(); await page.screenshot({ path: path.join(SHOTS, "week-training.png") }); }
   });
   await check("the sky shows the projects as constellations", async () => {
     await page.click('[data-view="areas"]'); await tick();
@@ -456,6 +469,28 @@ try {
   await check("today's tasks carry their context to Todoist as a label, for the phone (5.6)", async () => {
     await waitFor(() => fake.sent.some((c) => c.type === "item_update" && (c.args?.labels || []).some((l) => /^ctx-[a-z]+$/.test(l))), "a @ctx- label sent to Todoist");
     if (fake.sent.some((c) => c.type === "item_update" && c.args?.labels && c.args?.due)) throw new Error("a label change also moved a task");
+  });
+  await check("backups: a folder, a copy made at once, and a restore that needs the word typed (5.14)", async () => {
+    const folder = fs.mkdtempSync(path.join(os.tmpdir(), "praxis-onedrive-"));
+    await page.click("#menu-btn"); await page.click("#settings-btn"); await tick(500);
+    await page.click('.settings-nav [data-section="backups"]'); await tick(300);
+    if ((await page.locator("#backup-status").getAttribute("data-state")) !== "off") throw new Error("backups should start off");
+    await page.fill("#backup-folder", folder); await page.click("#backup-set");
+    await page.waitForSelector('#backup-status[data-state="ok"]');
+    const copies = fs.readdirSync(path.join(folder, "Praxis backups"));
+    if (copies.length !== 1) throw new Error(`copies in the folder: ${copies.join(", ")}`);
+    const files = fs.readdirSync(path.join(folder, "Praxis backups", copies[0])).sort().join();
+    if (files !== "backup.json,praxis.config.json,praxis.history.sqlite") throw new Error(`a copy holds: ${files}`);
+    await page.click("#backup-list li button");
+    if (!(await page.locator("#backup-restore").isDisabled())) throw new Error("restore works without the word typed");
+    await page.fill("#backup-word", "restor");
+    if (!(await page.locator("#backup-restore").isDisabled())) throw new Error("restore works with the word half typed");
+    if (SHOTS) { await page.locator("#backup-settings").scrollIntoViewIfNeeded(); await page.screenshot({ path: path.join(SHOTS, "backups.png") }); }
+    await page.fill("#backup-word", "restore"); await page.click("#backup-restore");
+    await page.waitForEvent("load", { timeout: 10000 }).catch(() => undefined);
+    await tick(1500);
+    if (!fs.readdirSync(path.join(dataDir, "before-restore")).length) throw new Error("no safety copy before the restore");
+    await page.waitForSelector("#menu-btn");
   });
   await check("diagnostics gather nothing private", async () => {
     const d = await (await fetch(`${BASE}/api/diagnostics`, { headers: { "X-Planner": "1" } })).json();
