@@ -1,4 +1,4 @@
-// 5.14 when Arete's bridge file has gone quiet.
+// 5.16 when Arete's bridge file has gone quiet.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ARETE_QUIET_MS, QUIET_GRACE_MS, bridgeQuiet, quietFor, writtenAtOf } from "../src/domain/bridgeQuiet";

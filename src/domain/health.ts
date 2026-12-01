@@ -17,7 +17,7 @@ export interface HealthInput {
   calendars?: { calendars: number; errors: { name: string; error: string }[] } | null;
   wallpaper?: { enabled?: boolean; useWeather?: boolean; weather?: { at?: string } | null; error?: string | null; last?: { at?: string } | null } | null;
   claude?: boolean;
-  /** writtenAt (5.14): when Arete last wrote its file, whatever day; null when there's no file. */
+  /** writtenAt (5.16): when Arete last wrote its file, whatever day; null when there's no file. */
   arete?: { bridge: boolean; arete: AreteToday | null; writtenAt?: string | null } | null;
 }
 
@@ -55,7 +55,7 @@ export function connections(i: HealthInput): Row[] {
   const a = i.arete;
   if (a?.bridge) {
     const at = a.arete?.writtenAt ? Date.parse(a.arete.writtenAt) : NaN;
-    // 5.14: no file at all is Arete not installed here (optional), not a failure; an old one says how old.
+    // 5.16: no file at all is Arete not installed here (optional), not a failure; an old one says how old.
     const last = a.writtenAt ? Date.parse(a.writtenAt) : NaN;
     if (!a.arete && a.writtenAt === null) rows.push({ id: "arete", name: "Arete", state: "off", detail: "Not found on this PC (optional)." });
     else if (!a.arete) rows.push({ id: "arete", name: "Arete", state: "warn", detail: Number.isFinite(last) ? `Last heard from ${ago(i.now - last)}. Is it running?` : "No word from Arete today. Is it running?" });

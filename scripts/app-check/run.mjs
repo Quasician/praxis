@@ -492,7 +492,7 @@ try {
     if (!fs.readdirSync(path.join(dataDir, "before-restore")).length) throw new Error("no safety copy before the restore");
     await page.waitForSelector("#menu-btn");
   });
-  await check("Arete gone quiet: a calm chip says how long ago it last wrote, and it can be put away (5.14)", async () => {
+  await check("Arete gone quiet: a calm chip says how long ago it last wrote, and it can be put away (5.16)", async () => {
     const fresh = fs.readFileSync(areteFile, "utf8");
     if (await page.locator("#arete-quiet-chip").count()) throw new Error("a chip while Arete is writing");
     const old = new Date(+now - 3 * DAY);

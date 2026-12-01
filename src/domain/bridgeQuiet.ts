@@ -1,4 +1,4 @@
-// 5.14 When Arete's bridge file has gone quiet. Arete's file carries `writtenAt`; a file that's there but old means Arete
+// 5.16 When Arete's bridge file has gone quiet. Arete's file carries `writtenAt`; a file that's there but old means Arete
 // is installed and has stopped writing (closed for days, failing at start-up, uninstalled), which is worth a calm word,
 // because meanwhile Praxis quietly acts alone: it closes habit tasks itself and the weekly planner has no training.
 // No file at all means Arete was never installed here, which is nothing to mention. Pure.

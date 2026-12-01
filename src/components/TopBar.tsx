@@ -130,7 +130,7 @@ const OPENED = Date.now();
 const QUIET_DISMISSED = "praxis.areteQuietDismissed";
 
 /**
- * 5.14: Arete's bridge file is there but a day or more old: one calm chip, so you know Praxis is acting alone (closing habit
+ * 5.16: Arete's bridge file is there but a day or more old: one calm chip, so you know Praxis is acting alone (closing habit
  * tasks itself, no training in the weekly planner). Nothing when Arete was never installed here. Dismissed until Arete writes again.
  */
 function AreteQuietChip() {

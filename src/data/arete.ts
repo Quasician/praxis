@@ -28,7 +28,7 @@ export function useArete(enabled = true) {
       const r = await api<{ bridge: boolean; arete: unknown }>("/api/arete");
       const today = ymd(new Date());
       // 5.14: the training history still counts from a file a day or two old, for the weekly planner.
-      // 5.14: and when Arete last wrote, whatever day, so a quiet Arete is told apart from one that was never installed.
+      // 5.16: and when Arete last wrote, whatever day, so a quiet Arete is told apart from one that was never installed.
       return { bridge: r.bridge, arete: parseAreteToday(r.arete, today), training: parseAreteTraining(r.arete, today), writtenAt: writtenAtOf(r.arete) };
     },
   });
