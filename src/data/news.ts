@@ -4,6 +4,10 @@
 export interface News { v: string; title: string; lines: string[] }
 
 export const NEWS: News[] = [
+  { v: "5.12.1", title: "Fixes for dates in the tray", lines: [
+    "\"This weekend\" on a Saturday now means Sunday, and on a Sunday means today. It used to skip to the next weekend.",
+    "A task that keeps slipping and is 1 day overdue now says so, instead of \"due today\".",
+  ] },
   { v: "5.12.0", title: "The weekly review sees Arete's side", lines: [
     "Keep these first: any habit Arete says is slipping or has lapsed opens the review's habits, before anything new.",
     "A Body line: active minutes against your goal, workouts done, sleep, weight trend and food logged, for the same week.",

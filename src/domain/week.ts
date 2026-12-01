@@ -52,12 +52,12 @@ export function targetWeek(now = new Date()): Date[] {
 export const weekKey = (days: Date[]) => ymd(days.find((d) => d.getDay() === 1) || days[0]);
 /** The weekend days shown ahead of next week (none during the week). */
 export const leadDays = (days: Date[]) => { const i = days.findIndex((d) => d.getDay() === 1); return i > 0 ? i : 0; };
-export const isNextWeek = (days: Date[]) => days[0] > startOfToday();
+export const isNextWeek = (days: Date[], now = new Date()) => days[0] > startOfToday(now);
 
 /** Minutes you can plan on a day (after keeping some free). */
-export function dayCapacity(cfg: PlannerSettings, day: Date, events: CalEvent[], timedTasks: Task[]): number {
-  const isToday = ymd(day) === ymd(new Date());
-  const from = isToday ? Math.max(toMin(cfg.dayStart), ceilTo(minOfDay(new Date()) + 5, 15)) : toMin(cfg.dayStart);
+export function dayCapacity(cfg: PlannerSettings, day: Date, events: CalEvent[], timedTasks: Task[], now = new Date()): number {
+  const isToday = ymd(day) === ymd(now);
+  const from = isToday ? Math.max(toMin(cfg.dayStart), ceilTo(minOfDay(now) + 5, 15)) : toMin(cfg.dayStart);
   const busy: [number, number][] = [];
   const work = workBand(cfg, day);
   if (work) busy.push([work[0], work[1] + cfg.afterWork]);
@@ -82,12 +82,13 @@ export interface DraftInput {
   completed: Task[];
   events: CalEvent[];
   areas: Area[];
+  now?: Date;                 // for tests: when the plan is drafted
 }
 export interface Draft { days: WeekDay[]; cards: WeekCard[] }
 
-export function draftWeek({ cfg, days, active, completed, events, areas }: DraftInput): Draft {
+export function draftWeek({ cfg, days, active, completed, events, areas, now = new Date() }: DraftInput): Draft {
   const keys = new Set(days.map(ymd));
-  const today = ymd(new Date());
+  const today = ymd(now);
   const cards: WeekCard[] = [];
   const has = (id: string) => cards.some((c) => c.task.id === id);
   const card = (task: Task, source: Source, day: string | null, lane: Lane | null, origDay: string | null, note?: string): WeekCard =>
@@ -111,7 +112,7 @@ export function draftWeek({ cfg, days, active, completed, events, areas }: Draft
   const toPlace: { c: WeekCard; rank: number }[] = [];
   for (const t of overdue) {
     if (has(t.id)) continue;
-    const age = daysOverdue(t);
+    const age = daysOverdue(t, now);
     if (age >= STALE_DAYS && !(t.due && t.due.is_recurring)) {
       cards.push(card(t, "stale", null, "someday", ymd(parseDue(t.due)!.d), `${age} days overdue`));
     } else {
@@ -145,7 +146,7 @@ export function draftWeek({ cfg, days, active, completed, events, areas }: Draft
     const key = ymd(date);
     const dayEvents = events.filter((e) => !e.allDay && eventSpanOn(e, date));
     const timed = cards.filter((c) => c.day === key && parseDue(c.task.due)?.hasTime).map((c) => c.task);
-    return { date, key, capacity: dayCapacity(cfg, date, dayEvents, timed), work: workBand(cfg, date), events: dayEvents, allDay: allDayEventsOn(events, key) };
+    return { date, key, capacity: dayCapacity(cfg, date, dayEvents, timed, now), work: workBand(cfg, date), events: dayEvents, allDay: allDayEventsOn(events, key) };
   });
 
   // Place: deep tasks to the roomiest days (with a per-day limit), overdue to the earliest day with room, the rest to the lightest day.
