@@ -25,7 +25,8 @@
     "start": "npm run build && electron .",
     "dist": "npm run build && electron-builder --win --publish never",
     "release": "npm run build && electron-builder --win --publish always",
-    "check:desktop": "node scripts/app-check/desktop.mjs"
+    "check:desktop": "node scripts/app-check/desktop.mjs",
+    "verify": "node scripts/verify.mjs"
   },
   "build": {
     "appId": "com.quasician.praxis",
