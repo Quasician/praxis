@@ -1,0 +1,83 @@
+// The shape of every request body the window sends to the local server (server/app.ts), checked before the server acts
+// on it. Fields the window doesn't send are kept but ignored; text is cut to the lengths the server always used; a wrong
+// type is refused with a 400 that says which field, never what was in it.
+import * as v from "valibot";
+import { optNum, optText, optTexts, plainObject } from "./validate";
+
+const loose = v.looseObject;
+const str = (min: number, max: number) => v.pipe(v.string(), v.minLength(min), v.maxLength(max));
+
+export const AiBody = loose({ provider: v.nullish(v.picklist(["auto", "cli", "api"])) });
+
+export const NudgeBody = loose({ action: optText(20), key: optText(200) });
+export const GateBody = loose({ action: optText(20), at: optNum, reason: optText(300) });
+
+export const WALLPAPER_ACTIONS = ["state", "enable", "disable", "refresh", "folder", "pick-folder", "live-on", "live-off", "weather-on", "weather-off"] as const;
+export const WallpaperBody = loose({ action: v.picklist(WALLPAPER_ACTIONS), folder: optText(500) });
+
+const smallPng = v.pipe(v.string(), v.startsWith("data:image/png;base64,"), v.maxLength(59_999));
+export const TrayBody = loose({ img16: smallPng, img32: smallPng, tip: optText(200) });
+
+export const MiniFitBody = loose({ height: optNum });
+
+export const TokenBody = loose({ token: optText(200) });
+export const KeyBody = loose({ key: optText(400) });
+
+/** A task as the triage, backlog and tiny-version dialogs describe it to Claude. */
+const ClaudeTask = loose({
+  id: str(1, 100), content: v.pipe(v.string(), v.transform((s) => s.slice(0, 500))),
+  description: optText(2000), project: optText(200), due: optText(40),
+  overdueDays: optNum, moves: optNum, ageDays: optNum, labels: optTexts(30, 100),
+});
+export const ClaudeTasksBody = loose({
+  tasks: v.pipe(v.array(ClaudeTask), v.minLength(1, "between 1 and 80 tasks"), v.maxLength(80, "between 1 and 80 tasks")),
+  today: optText(40),
+});
+
+export const MottoTagsBody = loose({ names: optTexts(400, 300) });
+
+export const LegendBody = loose({ name: optText(200), steps: optTexts(40, 160), days: optNum });
+export const LetterBody = loose({
+  week: optText(10), done: optTexts(60, 140), kept: optNum, committedDays: optNum, busiest: optText(12), total: optNum,
+  projects: v.pipe(v.nullish(v.array(loose({ name: optText(120), lit: optNum, finished: v.nullish(v.boolean()) })), []), v.transform((xs) => (xs || []).slice(0, 12))),
+});
+
+export const ConstellationBody = loose({ goal: optText(600), notes: optText(2000), deadline: optText(10), area: optText(60), today: optText(40) });
+export const UnstickBody = loose({ task: optText(300), notes: optText(1000), project: optText(80), tried: optTexts(8, 200), minutesIn: optNum, today: optText(40) });
+
+export const CommandBody = loose({
+  text: optText(300), now: optText(20), today: optText(40),
+  tasks: v.pipe(v.nullish(v.array(loose({ id: v.union([v.string(), v.number()]), title: optText(200), when: optText(40) })), []),
+    v.transform((xs) => (xs || []).slice(0, 80).map((t) => ({ id: String(t.id).slice(0, 40), title: t.title || "", when: t.when })))),
+});
+
+/** The brain dump: the text, the Inbox tasks to file, and what Claude needs to know to sort them. */
+export const SortBody = loose({
+  text: v.pipe(v.string(), v.maxLength(20000, "at most 20,000 characters")),
+  inbox: v.nullish(v.pipe(v.array(loose({ id: str(1, 100), content: v.string(), description: v.nullish(v.string()), project: v.nullish(v.string()) })), v.maxLength(80, "at most 80 tasks"))),
+  today: str(0, 80),
+  timezone: str(0, 80),
+  projects: v.pipe(v.array(loose({ id: str(1, 100), name: v.string(), area: v.nullish(v.string()) })), v.maxLength(1000)),
+  labels: v.pipe(v.array(v.string()), v.maxLength(2000)),
+  planner: loose({ workDays: v.string(), workHours: v.string(), deepLabel: v.string(), lightLabel: v.string() }),
+});
+
+export const BackupBody = loose({ action: v.picklist(["pick-folder", "folder", "now"]), folder: optText(500) });
+export const RestoreBody = loose({ name: optText(300), confirm: optText(40) });
+
+export const VaultTextBody = loose({ file: optText(500), text: v.pipe(v.nullish(v.string(), ""), v.transform((s) => s ?? "")) });
+export const VaultLogBody = loose({
+  note: str(1, 500),
+  session: loose({
+    date: v.pipe(v.string(), v.regex(/^\d{4}-\d{2}-\d{2}$/, "a YYYY-MM-DD date")),
+    title: v.pipe(v.string(), v.transform((s) => s.slice(0, 200))),
+    outcome: v.picklist(["done", "partly"]),
+    minutes: optNum,
+    note: optText(300),
+  }),
+});
+
+export const ConfigPatchBody = loose({ set: v.nullish(plainObject), unset: v.nullish(v.array(v.string())) });
+export const ConfigBody = plainObject;
+
+export const CalendarTestBody = loose({ url: optText(2000) });

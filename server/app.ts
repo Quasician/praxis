@@ -6,7 +6,7 @@ import fs from "fs";
 import path from "path";
 import { createStore } from "./store";
 import { eventsForRange, testCalendar } from "./calendar";
-import { ClaudeError, firstSteps, looksLikeKey, reviewBacklog, sortDump, tinyVersions, drawConstellation, nextMove, tagMottos, writeLegend, writeLetter, verifyKey, readCommand, type Auth, type BacklogTask, type SortContext, type StuckTask } from "./claude";
+import { ClaudeError, firstSteps, looksLikeKey, reviewBacklog, sortDump, tinyVersions, drawConstellation, nextMove, tagMottos, writeLegend, writeLetter, verifyKey, readCommand, type Auth, type SortContext } from "./claude";
 import { cachedCliStatus, cliStatus } from "./claudecode";
 import { mergeIncomingConfig } from "./configMerge";
 import { applyConfigPatch } from "../src/lib/configPatch";
@@ -16,6 +16,9 @@ import type { Session, VaultCfg } from "../src/domain/vault";
 import { createBackups } from "./backup";
 import { RESTORE_WORD } from "../src/domain/backup";
 import { checkRelayBody, relayRoute } from "../src/domain/todoistRelay";
+import * as v from "valibot";
+import * as B from "../src/domain/requests";
+import { check } from "../src/domain/validate";
 
 export interface ServerOptions {
   dataDir: string;
@@ -132,6 +135,21 @@ export function createPraxisServer(opts: ServerOptions) {
   async function handleApi(req: http.IncomingMessage, res: http.ServerResponse, url: URL) {
     if (!isTrusted(req)) return sendJSON(res, 403, { error: "Forbidden" });
     const route = `${req.method} ${url.pathname}`;
+    /**
+     * Reads the request's JSON body and checks it against its schema (src/domain/requests.ts). On a bad body it answers
+     * 400 (413 if too large), writes one line to the log naming the field, never its value, and returns null.
+     */
+    const bodyOf = async <S extends v.GenericSchema>(schema: S, limit?: number): Promise<v.InferOutput<S> | null> => {
+      let text: string;
+      try { text = await readBody(req, limit); } catch { sendJSON(res, 413, { error: "That request is too large." }); return null; }
+      let json: unknown;
+      try { json = text ? JSON.parse(text) : {}; } catch { sendJSON(res, 400, { error: "Invalid JSON" }); return null; }
+      const c = check(schema, json);
+      if (c.ok) return c.value;
+      log(`Refused ${route}: ${c.error}`);
+      sendJSON(res, 400, { error: `Praxis couldn't read that request (${c.error}).` });
+      return null;
+    };
 
     if (route === "GET /api/status") {
       const p = provider(), key = Boolean(store.getClaudeKey()), cli = Boolean(cachedCliStatus()?.loggedIn);
@@ -143,9 +161,8 @@ export function createPraxisServer(opts: ServerOptions) {
       return sendJSON(res, 200, { provider: provider(), apiKey: Boolean(store.getClaudeKey()), cli });
     }
     if (route === "POST /api/ai") {
-      let body: { provider?: string };
-      try { body = JSON.parse(await readBody(req)); } catch { return sendJSON(res, 400, { error: "Invalid JSON" }); }
-      const p = body.provider === "cli" || body.provider === "api" ? body.provider : "auto";
+      const body = await bodyOf(B.AiBody); if (!body) return;
+      const p = body.provider || "auto";
       store.writeConfig({ ...store.readConfig(), ai: { provider: p } });
       return sendJSON(res, 200, { provider: p });
     }
@@ -153,19 +170,17 @@ export function createPraxisServer(opts: ServerOptions) {
     if (route === "POST /api/desktop/nudge" || route === "POST /api/desktop/test-nudge") {
       if (!opts.desktop) return sendJSON(res, 404, { error: "Only in the desktop app." });
       if (route.endsWith("test-nudge")) { opts.desktop.test(); return sendJSON(res, 200, { ok: true }); }
-      let body: { action?: string; key?: string };
-      try { body = JSON.parse((await readBody(req)) || "{}"); } catch { return sendJSON(res, 400, { error: "Invalid JSON" }); }
-      opts.desktop.nudge(String(body.action || "").slice(0, 20), String(body.key || "").slice(0, 200));
+      const body = await bodyOf(B.NudgeBody); if (!body) return;
+      opts.desktop.nudge(body.action || "", body.key || "");
       return sendJSON(res, 200, { ok: true });
     }
 
     if (route === "POST /api/desktop/gate" || route === "POST /api/desktop/lock") {
       const fn = route.endsWith("gate") ? opts.desktop?.gate : opts.desktop?.lock;
       if (!fn) return sendJSON(res, 404, { error: "Only in the desktop app." });
-      let body: Record<string, unknown>;
-      try { body = JSON.parse((await readBody(req)) || "{}"); } catch { return sendJSON(res, 400, { error: "Invalid JSON" }); }
-      const action = String(body.action || "").slice(0, 20);
-      if (route.endsWith("gate")) opts.desktop!.gate!(action, { at: Number(body.at) || 0, reason: String(body.reason || "").slice(0, 300) });
+      const body = await bodyOf(B.GateBody); if (!body) return;
+      const action = body.action || "";
+      if (route.endsWith("gate")) opts.desktop!.gate!(action, { at: body.at || 0, reason: body.reason || "" });
       else opts.desktop!.lock!(action);
       return sendJSON(res, 200, { ok: true });
     }
@@ -208,11 +223,9 @@ export function createPraxisServer(opts: ServerOptions) {
 
     if (route === "GET /api/desktop/wallpaper" || route === "POST /api/desktop/wallpaper") {
       if (!opts.desktop?.wallpaper) return sendJSON(res, 404, { error: "The wallpaper works in the Praxis desktop app." });
-      let body: { action?: unknown; folder?: unknown } = {};
-      if (req.method === "POST") { try { body = JSON.parse((await readBody(req)) || "{}"); } catch { return sendJSON(res, 400, { error: "Invalid JSON" }); } }
-      const action = req.method === "GET" ? "state" : String(body.action || "");
-      if (!["state", "enable", "disable", "refresh", "folder", "pick-folder", "live-on", "live-off", "weather-on", "weather-off"].includes(action)) return sendJSON(res, 400, { error: "Unknown action." });
-      try { return sendJSON(res, 200, await opts.desktop.wallpaper(action, typeof body.folder === "string" ? body.folder.slice(0, 500) : undefined)); }
+      let body: v.InferOutput<typeof B.WallpaperBody> | null = { action: "state" };
+      if (req.method === "POST") { body = await bodyOf(B.WallpaperBody); if (!body) return; }
+      try { return sendJSON(res, 200, await opts.desktop.wallpaper(body.action, body.folder)); }
       catch (e) { return sendJSON(res, 500, { error: (e as Error).message }); }
     }
     if (route === "GET /api/desktop/taskbar") {
@@ -221,26 +234,21 @@ export function createPraxisServer(opts: ServerOptions) {
     }
     if (route === "POST /api/desktop/tray") {
       if (!opts.desktop?.trayDial) return sendJSON(res, 404, { error: "Only in the desktop app." });
-      let body: { img16?: unknown; img32?: unknown; tip?: unknown };
-      try { body = JSON.parse((await readBody(req)) || "{}"); } catch { return sendJSON(res, 400, { error: "Invalid JSON" }); }
-      const ok = (v: unknown) => typeof v === "string" && v.startsWith("data:image/png;base64,") && v.length < 60_000;
-      if (!ok(body.img16) || !ok(body.img32)) return sendJSON(res, 400, { error: "Expected two small PNG images." });
-      opts.desktop.trayDial(body.img16 as string, body.img32 as string, String(body.tip || "Praxis").slice(0, 200));
+      const body = await bodyOf(B.TrayBody); if (!body) return;
+      opts.desktop.trayDial(body.img16, body.img32, body.tip || "Praxis");
       return sendJSON(res, 200, { ok: true });
     }
 
     if (route === "POST /api/desktop/mini-fit") {
       if (!opts.desktop?.miniFit) return sendJSON(res, 404, { error: "Only in the desktop app." });
-      let body: { height?: number };
-      try { body = JSON.parse((await readBody(req)) || "{}"); } catch { return sendJSON(res, 400, { error: "Invalid JSON" }); }
-      const h = Number(body.height);
-      if (Number.isFinite(h)) opts.desktop.miniFit(Math.round(h));
+      const body = await bodyOf(B.MiniFitBody); if (!body) return;
+      if (body.height !== undefined) opts.desktop.miniFit(Math.round(body.height));
       return sendJSON(res, 200, { ok: true });
     }
 
     if (route === "POST /api/token") {
-      const { token } = JSON.parse((await readBody(req)) || "{}");
-      const clean = String(token || "").trim();
+      const body = await bodyOf(B.TokenBody); if (!body) return;
+      const clean = (body.token || "").trim();
       if (!/^[A-Za-z0-9]{20,80}$/.test(clean)) return sendJSON(res, 400, { error: "That doesn't look like a Todoist API token." });
       const check = await todoist("GET", "/user", clean);
       if (check.status !== 200) return sendJSON(res, 401, { error: "Todoist didn't accept that token. Double-check you copied all of it." });
@@ -250,9 +258,8 @@ export function createPraxisServer(opts: ServerOptions) {
     if (route === "DELETE /api/token") { store.setToken(null); return sendJSON(res, 200, { connected: false }); }
 
     if (route === "POST /api/claude/key") {
-      let body: { key?: string };
-      try { body = JSON.parse(await readBody(req)); } catch { return sendJSON(res, 400, { error: "Invalid JSON" }); }
-      const key = String(body.key || "").trim();
+      const body = await bodyOf(B.KeyBody); if (!body) return;
+      const key = (body.key || "").trim();
       if (!looksLikeKey(key)) return sendJSON(res, 400, { error: "That doesn't look like an Anthropic API key (it starts with sk-ant-)." });
       try { await verifyKey(key); } catch (e) { return sendJSON(res, (e as ClaudeError).status || 400, { error: (e as Error).message }); }
       store.setClaudeKey(key);
@@ -262,21 +269,18 @@ export function createPraxisServer(opts: ServerOptions) {
     if (route === "POST /api/claude/steps" || route === "POST /api/claude/backlog" || route === "POST /api/claude/tiny") {
       const a = await auth();
       if (!a) return sendJSON(res, 401, { error: NO_AUTH });
-      let body: { tasks?: unknown[]; today?: string };
-      try { body = JSON.parse(await readBody(req)); } catch { return sendJSON(res, 400, { error: "Invalid JSON" }); }
-      if (!Array.isArray(body.tasks) || !body.tasks.length || body.tasks.length > 80) return sendJSON(res, 400, { error: "Send between 1 and 80 tasks." });
-      const today = String(body.today || new Date().toDateString()).slice(0, 40);
+      const body = await bodyOf(B.ClaudeTasksBody); if (!body) return;
+      const today = body.today || new Date().toDateString();
       try {
-        if (route.endsWith("tiny")) return sendJSON(res, 200, await tinyVersions(a, body.tasks as StuckTask[], today));
-        return sendJSON(res, 200, route.endsWith("steps") ? await firstSteps(a, body.tasks as StuckTask[], today) : await reviewBacklog(a, body.tasks as BacklogTask[], today));
+        if (route.endsWith("tiny")) return sendJSON(res, 200, await tinyVersions(a, body.tasks, today));
+        return sendJSON(res, 200, route.endsWith("steps") ? await firstSteps(a, body.tasks, today) : await reviewBacklog(a, body.tasks, today));
       } catch (e) { return sendJSON(res, e instanceof ClaudeError ? e.status : 500, { error: (e as Error).message }); }
     }
     if (route === "POST /api/claude/motto-tags") {
       const a = await auth();
       if (!a) return sendJSON(res, 401, { error: NO_AUTH });
-      let body: { names?: unknown };
-      try { body = JSON.parse(await readBody(req)); } catch { return sendJSON(res, 400, { error: "Invalid JSON" }); }
-      const names = (Array.isArray(body.names) ? body.names : []).map(String).filter((n) => safeMottoName(n)).slice(0, 400);
+      const body = await bodyOf(B.MottoTagsBody); if (!body) return;
+      const names = body.names.filter((n) => safeMottoName(n));
       if (!names.length) return sendJSON(res, 200, { tags: {} });
       try { return sendJSON(res, 200, { tags: await tagMottos(a, names) }); }
       catch (e) { const err = e as ClaudeError; return sendJSON(res, err.status || 502, { error: err.message }); }
@@ -284,57 +288,51 @@ export function createPraxisServer(opts: ServerOptions) {
     if (route === "POST /api/claude/legend" || route === "POST /api/claude/letter") {
       const a = await auth();
       if (!a) return sendJSON(res, 401, { error: NO_AUTH });
-      let body: Record<string, unknown>;
-      try { body = JSON.parse(await readBody(req)); } catch { return sendJSON(res, 400, { error: "Invalid JSON" }); }
-      const str = (v: unknown, n: number) => (typeof v === "string" ? v.slice(0, n) : "");
-      const strs = (v: unknown, k: number, n: number) => (Array.isArray(v) ? v : []).map((x) => str(x, n)).filter(Boolean).slice(0, k);
-      const num = (v: unknown) => (typeof v === "number" && isFinite(v) ? Math.max(0, Math.min(10000, Math.round(v))) : 0);
+      const num = (n: number | undefined) => (n === undefined ? 0 : Math.max(0, Math.min(10000, Math.round(n))));
       try {
         if (route === "POST /api/claude/legend") {
-          const name = str(body.name, 200); if (!name) return sendJSON(res, 400, { error: "Missing name" });
-          return sendJSON(res, 200, { legend: await writeLegend(a, { name, steps: strs(body.steps, 40, 160), days: num(body.days) }) });
+          const body = await bodyOf(B.LegendBody); if (!body) return;
+          if (!body.name) return sendJSON(res, 400, { error: "Missing name" });
+          return sendJSON(res, 200, { legend: await writeLegend(a, { name: body.name, steps: body.steps.filter(Boolean), days: num(body.days) }) });
         }
-        const projects = (Array.isArray(body.projects) ? body.projects : []).slice(0, 12).map((p: any) => ({ name: str(p?.name, 120), lit: num(p?.lit), finished: !!p?.finished })).filter((p) => p.name);
-        return sendJSON(res, 200, await writeLetter(a, { week: str(body.week, 10), done: strs(body.done, 60, 140), kept: num(body.kept), committedDays: num(body.committedDays), projects, busiest: str(body.busiest, 12) || undefined, total: num(body.total) }));
+        const body = await bodyOf(B.LetterBody); if (!body) return;
+        const projects = body.projects.map((p) => ({ name: p.name || "", lit: num(p.lit), finished: !!p.finished })).filter((p) => p.name);
+        return sendJSON(res, 200, await writeLetter(a, { week: body.week || "", done: body.done.filter(Boolean), kept: num(body.kept), committedDays: num(body.committedDays), projects, busiest: body.busiest || undefined, total: num(body.total) }));
       } catch (e) { const err = e as ClaudeError; return sendJSON(res, err.status || 502, { error: err.message }); }
     }
     if (route === "POST /api/claude/constellation" || route === "POST /api/claude/unstick") {
       const a = await auth();
       if (!a) return sendJSON(res, 401, { error: NO_AUTH });
-      let body: Record<string, unknown>;
-      try { body = JSON.parse(await readBody(req)); } catch { return sendJSON(res, 400, { error: "Invalid JSON" }); }
-      const str = (v: unknown, n: number) => (typeof v === "string" ? v.slice(0, n) : undefined);
-      const today = str(body.today, 40) || new Date().toDateString();
       try {
         if (route.endsWith("constellation")) {
-          const goal = str(body.goal, 600)?.trim();
+          const body = await bodyOf(B.ConstellationBody); if (!body) return;
+          const goal = body.goal?.trim();
           if (!goal) return sendJSON(res, 400, { error: "Describe the goal first." });
-          return sendJSON(res, 200, await drawConstellation(a, { goal, notes: str(body.notes, 2000), deadline: str(body.deadline, 10), area: str(body.area, 60), today }));
+          return sendJSON(res, 200, await drawConstellation(a, { goal, notes: body.notes, deadline: body.deadline, area: body.area, today: body.today || new Date().toDateString() }));
         }
-        const task = str(body.task, 300)?.trim();
+        const body = await bodyOf(B.UnstickBody); if (!body) return;
+        const task = body.task?.trim();
         if (!task) return sendJSON(res, 400, { error: "Which task?" });
-        const tried = Array.isArray(body.tried) ? body.tried.filter((x): x is string => typeof x === "string").slice(0, 8).map((x) => x.slice(0, 200)) : [];
-        return sendJSON(res, 200, await nextMove(a, { task, notes: str(body.notes, 1000), project: str(body.project, 80), tried, minutesIn: Number(body.minutesIn) || 0, today }));
+        return sendJSON(res, 200, await nextMove(a, { task, notes: body.notes, project: body.project, tried: body.tried, minutesIn: body.minutesIn || 0, today: body.today || new Date().toDateString() }));
       } catch (e) { return sendJSON(res, e instanceof ClaudeError ? e.status : 500, { error: (e as Error).message }); }
     }
     if (route === "POST /api/claude/command") {
       const a = await auth();
       if (!a) return sendJSON(res, 401, { error: NO_AUTH });
-      let body: Record<string, unknown>;
-      try { body = JSON.parse(await readBody(req)); } catch { return sendJSON(res, 400, { error: "Invalid JSON" }); }
-      const text = typeof body.text === "string" ? body.text.trim().slice(0, 300) : "";
+      const body = await bodyOf(B.CommandBody); if (!body) return;
+      const text = (body.text || "").trim();
       if (!text) return sendJSON(res, 400, { error: "Type what you'd like to do." });
-      const tasks = Array.isArray(body.tasks) ? body.tasks.slice(0, 80).map((t: { id?: unknown; title?: unknown; when?: unknown }) => ({ id: String(t.id || "").slice(0, 40), title: String(t.title || "").slice(0, 200), when: typeof t.when === "string" ? t.when.slice(0, 40) : undefined })) : [];
-      try { return sendJSON(res, 200, await readCommand(a, { text, tasks, now: String(body.now || "").slice(0, 20), today: String(body.today || new Date().toDateString()).slice(0, 40) })); }
+      try { return sendJSON(res, 200, await readCommand(a, { text, tasks: body.tasks, now: body.now || "", today: body.today || new Date().toDateString() })); }
       catch (e) { return sendJSON(res, e instanceof ClaudeError ? e.status : 500, { error: (e as Error).message }); }
     }
     if (route === "POST /api/claude/sort") {
       const a = await auth();
       if (!a) return sendJSON(res, 401, { error: NO_AUTH });
-      let body: SortContext;
-      try { body = JSON.parse(await readBody(req)); } catch { return sendJSON(res, 400, { error: "Invalid JSON" }); }
-      if (typeof body?.text !== "string" || body.text.length > 20000 || (body.inbox && body.inbox.length > 80)) return sendJSON(res, 400, { error: "That's too much for one go. Try splitting it up." });
-      try { return sendJSON(res, 200, await sortDump(a, body)); }
+      // Big enough for 20,000 characters of brain dump plus 80 Inbox tasks and every project.
+      const body = await bodyOf(B.SortBody, 2e6); if (!body) return;
+      const c: SortContext = { ...body, inbox: body.inbox?.map((t) => ({ ...t, description: t.description ?? undefined, project: t.project ?? undefined })),
+        projects: body.projects.map((p) => ({ ...p, area: p.area ?? undefined })) };
+      try { return sendJSON(res, 200, await sortDump(a, c)); }
       catch (e) { return sendJSON(res, e instanceof ClaudeError ? e.status : 500, { error: (e as Error).message }); }
     }
 
@@ -352,33 +350,31 @@ export function createPraxisServer(opts: ServerOptions) {
     // 5.14: backups. GET is the folder, the last copy and the copies there are; POST chooses the folder or makes a copy now.
     if (route === "GET /api/backup") return sendJSON(res, 200, { ...backups.state(), desktop: !!opts.desktop?.relaunch, canPick: !!opts.desktop?.pickFolder });
     if (route === "POST /api/backup") {
-      let body: { action?: unknown; folder?: unknown };
-      try { body = JSON.parse((await readBody(req)) || "{}"); } catch { return sendJSON(res, 400, { error: "Invalid JSON" }); }
+      const body = await bodyOf(B.BackupBody); if (!body) return;
       try {
         if (body.action === "pick-folder") {
           if (!opts.desktop?.pickFolder) return sendJSON(res, 404, { error: "Only in the desktop app." });
           const picked = await opts.desktop.pickFolder("Where to keep Praxis's backups", backups.state().folder || undefined);
           if (picked) { backups.setFolder(picked); backups.run(); }
         } else if (body.action === "folder") {
-          const f = typeof body.folder === "string" ? body.folder.trim().slice(0, 500) : "";
+          const f = (body.folder || "").trim();
           backups.setFolder(f || null);
           if (f) backups.run();
         } else if (body.action === "now") {
           const r = backups.run();
           if (!r.ok) return sendJSON(res, 400, { error: r.error });
-        } else return sendJSON(res, 400, { error: "Unknown action." });
+        }
         return sendJSON(res, 200, backups.state());
       } catch (e) { return sendJSON(res, 400, { error: (e as Error).message }); }
     }
     // Restoring replaces your settings and history with a copy's, so it needs the word typed, not just a click.
     if (route === "POST /api/backup/restore") {
-      let body: { name?: unknown; confirm?: unknown };
-      try { body = JSON.parse((await readBody(req)) || "{}"); } catch { return sendJSON(res, 400, { error: "Invalid JSON" }); }
-      if (String(body.confirm || "").trim().toLowerCase() !== RESTORE_WORD) return sendJSON(res, 400, { error: `Type ${RESTORE_WORD} to confirm.` });
+      const body = await bodyOf(B.RestoreBody); if (!body) return;
+      if ((body.confirm || "").trim().toLowerCase() !== RESTORE_WORD) return sendJSON(res, 400, { error: `Type ${RESTORE_WORD} to confirm.` });
       if (restoring) return sendJSON(res, 409, { error: "Already restoring." });
       restoring = true;
       try {
-        const r = backups.restore(String(body.name || ""));
+        const r = backups.restore(body.name || "");
         const relaunch = opts.desktop?.relaunch;
         if (relaunch) setTimeout(relaunch, 300);   // the store stays held until Praxis restarts
         else { store.hold(false); restoring = false; }
@@ -408,30 +404,27 @@ export function createPraxisServer(opts: ServerOptions) {
       const v = (store.readConfig() as { vault?: VaultCfg }).vault;
       const bad = !v?.path ? "Set your Obsidian vault in Planner settings first (Notes in Obsidian)." : checkVault(v.path);
       if (bad || !v) return sendJSON(res, 400, { error: bad });
-      let body: { file?: unknown; text?: unknown };
-      try { body = JSON.parse(await readBody(req, 50_000)); } catch { return sendJSON(res, 400, { error: "Invalid JSON" }); }
-      const text = typeof body.text === "string" ? body.text : "";
+      const body = await bodyOf(B.VaultTextBody, 50_000); if (!body) return;
+      const text = body.text;
       if (!text.trim()) return sendJSON(res, 400, { error: "Nothing to save." });
       try {
         if (route === "POST /api/vault/capture") return sendJSON(res, 200, { note: capture(v.path, text) });
-        const file = String(body.file || "");
+        const file = body.file || "";
         // Only notes in a hobby's own folder.
         if (!(v.notes || []).some((n) => n.note.split("/")[0] === file.split("/")[0])) return sendJSON(res, 400, { error: "Not one of your hobby notes." });
         return sendJSON(res, 200, { ticked: tickTry(v.path, file, text) });
       } catch (e) { return sendJSON(res, 400, { error: (e as Error).message }); }
     }
     if (route === "POST /api/vault/log") {
-      const v = (store.readConfig() as { vault?: VaultCfg }).vault;
-      if (!v?.path || checkVault(v.path)) return sendJSON(res, 200, { written: false });
-      let body: { note?: unknown; session?: Partial<Session> };
-      try { body = JSON.parse(await readBody(req, 20_000)); } catch { return sendJSON(res, 400, { error: "Invalid JSON" }); }
-      const s = body.session || {}, note = String(body.note || "");
-      if (!v.notes?.some((n) => n.note === note)) return sendJSON(res, 400, { error: "Not one of your hobby notes." });
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(s.date)) || typeof s.title !== "string" || (s.outcome !== "done" && s.outcome !== "partly")) return sendJSON(res, 400, { error: "Not a session." });
-      const minutes = Number(s.minutes);
+      const vc = (store.readConfig() as { vault?: VaultCfg }).vault;
+      if (!vc?.path || checkVault(vc.path)) return sendJSON(res, 200, { written: false });
+      const body = await bodyOf(B.VaultLogBody, 20_000); if (!body) return;
+      const s = body.session, note = body.note, minutes = s.minutes;
+      if (!vc.notes?.some((n) => n.note === note)) return sendJSON(res, 400, { error: "Not one of your hobby notes." });
       try {
-        return sendJSON(res, 200, { written: logSession(v.path, note, { date: String(s.date), title: s.title.slice(0, 200), outcome: s.outcome,
-          minutes: Number.isFinite(minutes) && minutes > 0 && minutes < 1440 ? Math.round(minutes) : null, ...(typeof s.note === "string" && s.note.trim() ? { note: s.note.slice(0, 300) } : {}) }) });
+        const session: Session = { date: s.date, title: s.title, outcome: s.outcome,
+          minutes: minutes !== undefined && minutes > 0 && minutes < 1440 ? Math.round(minutes) : null, ...(s.note?.trim() ? { note: s.note } : {}) };
+        return sendJSON(res, 200, { written: logSession(vc.path, note, session) });
       } catch (e) { return sendJSON(res, 400, { error: (e as Error).message }); }
     }
 
@@ -462,10 +455,9 @@ export function createPraxisServer(opts: ServerOptions) {
       let body: unknown, text: string;
       try { text = await readBody(req, CONFIG_LIMIT); } catch { return sendJSON(res, 413, { error: "Settings too large to save" }); }
       try { body = JSON.parse(text); } catch { return sendJSON(res, 400, { error: "Invalid JSON" }); }
-      const p = body as { set?: unknown; unset?: unknown };
-      if (!p || typeof p !== "object" || (p.set !== undefined && (typeof p.set !== "object" || Array.isArray(p.set))) || (p.unset !== undefined && !Array.isArray(p.unset)))
-        return sendJSON(res, 400, { error: "A settings patch needs set (an object) and unset (a list)" });
-      const next = applyConfigPatch(store.readConfig() as Record<string, unknown>, p as { set?: Record<string, unknown>; unset?: string[] });
+      const p = check(B.ConfigPatchBody, body);
+      if (!p.ok) { log(`Refused ${route}: ${p.error}`); return sendJSON(res, 400, { error: "A settings patch needs set (an object) and unset (a list)" }); }
+      const next = applyConfigPatch(store.readConfig() as Record<string, unknown>, { set: p.value.set ?? undefined, unset: p.value.unset ?? undefined });
       store.writeConfig(next as Parameters<typeof store.writeConfig>[0]);
       return sendJSON(res, 200, next);
     }
@@ -491,8 +483,7 @@ export function createPraxisServer(opts: ServerOptions) {
       return sendJSON(res, 200, { ...result, calendars: cals.filter((c) => c.enabled !== false).length });
     }
     if (route === "POST /api/calendar/test") {
-      let body: { url?: string };
-      try { body = JSON.parse(await readBody(req)); } catch { return sendJSON(res, 400, { error: "Invalid JSON" }); }
+      const body = await bodyOf(B.CalendarTestBody); if (!body) return;
       try { return sendJSON(res, 200, await testCalendar(body.url)); } catch (e) { return sendJSON(res, 400, { error: (e as Error).message }); }
     }
 

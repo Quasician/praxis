@@ -3,6 +3,7 @@
 // the rest of your Todoist account through it, and "Todoist is your real task list" is enforced by code, not by care.
 // Sync requests are checked too: only the kinds of command Praxis sends, each with an id and its arguments.
 import * as v from "valibot";
+import { describeIssues, plainObject } from "./validate";
 
 /** A Todoist id in a path (v1 ids are short letters and digits). */
 const ID = "[A-Za-z0-9_-]{1,64}";
@@ -38,9 +39,6 @@ export function relayRoute(method: string, pathname: string, search = ""): Relay
 /** The sync commands Praxis sends (see src/data and src/lib/api.ts). Anything else is refused before it reaches Todoist. */
 export const SYNC_COMMANDS = ["item_add", "item_update", "item_move", "item_close", "note_add"] as const;
 
-/** A JSON object (not a list or null). Valibot's record() turns a list into {}, so this checks first. */
-export const plainObject = v.custom<Record<string, unknown>>((x) => !!x && typeof x === "object" && !Array.isArray(x), "an object");
-
 const SyncCommandSchema = v.looseObject({
   type: v.picklist(SYNC_COMMANDS),
   uuid: v.pipe(v.string(), v.minLength(1), v.maxLength(100)),
@@ -48,14 +46,6 @@ const SyncCommandSchema = v.looseObject({
   args: plainObject,
 });
 const SyncBodySchema = v.looseObject({ commands: v.pipe(v.array(SyncCommandSchema), v.minLength(1), v.maxLength(500)) });
-
-/** The issues in a schema check, as one short line for an error message or a log: where and what was expected, never the value. */
-export function describeIssues(issues: readonly v.BaseIssue<unknown>[]): string {
-  return issues.slice(0, 3).map((i) => {
-    const where = (i.path || []).map((p) => String(p.key)).join(".") || "body";
-    return `${where}: expected ${i.expected ?? i.type}`;
-  }).join("; ");
-}
 
 /**
  * Checks a request body the window sends to Todoist (`pathname` as given to relayRoute). Only /sync has a fixed shape
