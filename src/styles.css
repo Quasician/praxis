@@ -668,6 +668,13 @@ li:hover > .mini.ghost, .ms-steps li:hover .mini.ghost { opacity: 1; }
 .wk-src.overdue { background: color-mix(in srgb, var(--p4) 14%, transparent); color: var(--p4); }
 .wk-src.milestone { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
 .wk-src.quiet { background: color-mix(in srgb, var(--p3) 16%, transparent); color: var(--p3); }
+/* 5.14 training from Arete in the weekly planner */
+.training-strip { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin: 10px 0 4px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); font-size: 13px; }
+.training-strip .tr-program { font-weight: 600; color: var(--ink-2); }
+.training-strip .tr-notes { flex-basis: 100%; margin: 0; padding-left: 18px; color: var(--ink-2); }
+.day-training { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.tr-chip { padding: 0 6px; border-radius: 999px; line-height: 16px; font-size: 11px; background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); }
+.tr-chip.hard { background: color-mix(in srgb, var(--p4) 14%, transparent); color: var(--p4); }
 
 .week-lanes { display: grid; grid-template-columns: repeat(3, minmax(220px, 1fr)); gap: 10px; align-items: start; }
 .lane { background: var(--panel); border: 1px dashed var(--line); border-radius: var(--radius); padding: 10px; min-height: 110px; transition: border-color .12s, background .12s; }

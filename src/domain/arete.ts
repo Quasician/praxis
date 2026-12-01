@@ -8,6 +8,7 @@ import { blockOf, type Actual } from "./actuals";
 import { parseDue, sameDay } from "../lib/dates";
 import { plain } from "../lib/text";
 import type { DayRecord, Task } from "../lib/types";
+import { parseTraining, type AreteTraining } from "./training";
 
 import { BRIDGE_VERSION } from "./bridgeContract";
 export { BRIDGE_VERSION };
@@ -32,6 +33,7 @@ export interface AreteToday {
   readiness: AreteReadiness | null;                                               // 5.5: how the morning should open, from Garmin
   sync?: Partial<Record<"hevy" | "concept2" | "todoist" | "withings" | "garmin", AreteSync>>;   // 5.6: how Arete's last syncs went
   week?: AreteWeek;                                                                  // 5.6: Arete's habit review, shown in Praxis's weekly review
+  training?: AreteTraining;                                                          // 5.14: four weeks of training, the plan and the program, for the weekly planner
 }
 /** 5.5: Arete's suggestion for the morning commit, from last night's sleep (Garmin) and yesterday's training. */
 export interface AreteReadiness { suggest: "full" | "low"; why: string; hasSleep: boolean }
@@ -113,8 +115,9 @@ export function parseAreteToday(raw: unknown, today: string): AreteToday | null 
     }
   }
   const week = parseWeek(r.week);
+  const training = parseTraining(r.training);
   return { version: num(r.version), appVersion: str(r.appVersion) ? r.appVersion : "", writtenAt: str(r.writtenAt) ? r.writtenAt : "", date: today, habits, sessions, food, program, routines, readiness,
-    ...(Object.keys(sync).length ? { sync } : {}), ...(week ? { week } : {}) };
+    ...(Object.keys(sync).length ? { sync } : {}), ...(week ? { week } : {}), ...(training ? { training } : {}) };
 }
 
 function lastOf(v: unknown): AreteHabit["last"] {

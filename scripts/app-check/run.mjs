@@ -53,7 +53,13 @@ fs.writeFileSync(areteFile, JSON.stringify({ version: 1, app: "arete", appVersio
   week: { weekStart: today, keptRate: 0.75, slipped: null, habits: [{ name: "Morning row", scheduled: 4, kept: 3, minimum: 1 }], suggestions: [],
     keeping: [{ name: "Reading time", state: "lapsed", quietDays: 9 }],
     body: { partial: true, activeMinutes: 162, activeGoal: 150, workoutsDone: 3, workoutsPlanned: 4, sleep: { nights: 5, avgMinutes: 425, atGoal: 1, goal: 480 },
-      weight: { trend: 182.4, change: -0.6, units: "lb" }, food: { days: 5, kcal: 1880, proteinG: 128 } } } }));
+      weight: { trend: 182.4, change: -0.6, units: "lb" }, food: { days: 5, kcal: 1880, proteinG: 128 } } },
+  // 5.14: four weeks of training: a hard lower-body lift every Monday and a row every other day, a program in its third week.
+  training: { plan: [["lift"], ["row"], [], ["lift"], ["row"], [], []], program: { name: "Base block", kind: "row", start: ymd(new Date(+now - 15 * DAY)), weeks: 8 },
+    days: Array.from({ length: 28 }, (_, i) => {
+      const d = new Date(+now - (27 - i) * DAY), wd = (d.getDay() + 6) % 7, planned = [["lift"], ["row"], [], ["lift"], ["row"], [], []][wd];
+      return { date: ymd(d), sleepMinutes: 450, planned, sessions: planned.map((kind) => ({ kind, minutes: 45, hard: wd === 0 })) };
+    }) } }));
 
 const fake = startFakeTodoist(FAKE_PORT, now);
 const app = spawn(process.execPath, ["dist/server/standalone.cjs"], {
@@ -356,6 +362,13 @@ try {
     const accept = await page.locator("#week-accept").count(), set = await page.locator("#week-set").count();
     if (accept + set !== 1) throw new Error(`expected Accept or the already-set note, got ${accept} and ${set}`);
     if (accept && !/\(\d+ change/.test(await page.locator("#week-accept").innerText())) throw new Error("Accept without a change count");
+    // 5.14: Arete's training: the program's week, and each day's sessions with Monday's lift marked hard.
+    const program = await waitFor(async () => (await page.locator("#week-training .tr-program").count()) ? page.locator("#week-training .tr-program").innerText() : null, "the training line");
+    if (!/^Base block · week \d of 8/.test(program)) throw new Error(`the program line says: ${program}`);
+    if (!(await page.locator(".day-training .tr-chip").count())) throw new Error("no training on any day");
+    const monday = page.locator(".day-col").filter({ has: page.locator(".day-name", { hasText: "Mon" }) }).locator(".tr-chip.hard");
+    if (await page.locator(".day-name", { hasText: "Mon" }).count() && !(await monday.count())) throw new Error("Monday's lift isn't marked hard");
+    if (SHOTS) { await page.locator("#week-training").scrollIntoViewIfNeeded(); await page.screenshot({ path: path.join(SHOTS, "week-training.png") }); }
   });
   await check("the sky shows the projects as constellations", async () => {
     await page.click('[data-view="areas"]'); await tick();

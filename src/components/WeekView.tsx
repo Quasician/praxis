@@ -12,6 +12,8 @@ import { colorOf, plain } from "../lib/text";
 import { reconcileSoon, updateConfig } from "../data/actions";
 import { useActive, useCompleted, useEvents } from "../data/queries";
 import { useData } from "../data/useData";
+import { useArete } from "../data/arete";
+import { kindLabel, trainingWeek, type TrainingDayPlan, type TrainingWeek } from "../domain/training";
 import { toast, useUi } from "../state/ui";
 
 // ---------- automatic Friday draft ----------
@@ -77,6 +79,9 @@ export function WeekView() {
   const week = useUi((s) => s.week);
   const setWeek = useUi((s) => s.setWeek);
   const ready = activeQ.isSuccess && completedQ.isSuccess && eventsQ.isSuccess && !!config;
+  // 5.14: the week's training from Arete (shown, never moved: Arete owns its habit tasks).
+  const areteQ = useArete(connected);
+  const training = useMemo(() => trainingWeek(areteQ.data?.training, days.map(ymd)), [areteQ.data?.training, days]);
 
   const redraft = () => setWeek({ key, ...draftWeek({ cfg, days, active: activeQ.data!, completed: completedQ.data!, events: eventsQ.data!.events, areas: config!.areas || [] }) });
   useEffect(() => { if (ready && (!week || week.key !== key)) redraft(); }, [ready, key, week]); // eslint-disable-line
@@ -115,10 +120,11 @@ export function WeekView() {
       </div>
 
       {next && <LookBack />}
+      {training && <TrainingStrip t={training} />}
 
       <DndContext sensors={sensors} onDragStart={onStart} onDragEnd={onEnd} onDragCancel={() => setDragging(null)}>
         <div className="week-board" style={{ gridTemplateColumns: `repeat(${week.days.length}, minmax(150px, 1fr))` }}>
-          {week.days.map((d) => <DayColumn key={d.key} day={d} cards={week.cards.filter((c) => c.day === d.key)} load={dayLoad(week.cards, d.key)} />)}
+          {week.days.map((d) => <DayColumn key={d.key} day={d} cards={week.cards.filter((c) => c.day === d.key)} load={dayLoad(week.cards, d.key)} training={training?.days.find((t) => t.key === d.key)} />)}
         </div>
         <div className="week-lanes">
           <LaneBox id="unplaced" title="Didn't fit" hint="Drag onto a day, or leave for later." cards={lane("unplaced")} />
@@ -173,7 +179,19 @@ function LookBack() {
   );
 }
 
-function DayColumn({ day, cards, load }: { day: WeekDay; cards: WeekCard[]; load: number }) {
+/** 5.14: the program's week and a few notes on recovery and load, from Arete's last four weeks. */
+function TrainingStrip({ t }: { t: TrainingWeek }) {
+  if (!t.program && !t.notes.length) return null;
+  return (
+    <div className="training-strip" id="week-training">
+      <span className="lb-title">Training</span>
+      {t.program && <span className="tr-program">{t.program}</span>}
+      {t.notes.length > 0 && <ul className="tr-notes">{t.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
+    </div>
+  );
+}
+
+function DayColumn({ day, cards, load, training }: { day: WeekDay; cards: WeekCard[]; load: number; training?: TrainingDayPlan }) {
   const { setNodeRef, isOver } = useDroppable({ id: `day:${day.key}` });
   const pct = day.capacity ? Math.min(130, Math.round((load / day.capacity) * 100)) : load ? 130 : 0;
   const sorted = [...cards].sort((a, b) => {
@@ -192,6 +210,11 @@ function DayColumn({ day, cards, load }: { day: WeekDay; cards: WeekCard[]; load
           <i style={{ width: `${Math.min(100, pct)}%` }} />
         </div>
         <div className="cap-text">{fmtSpan(load)} / {fmtSpan(day.capacity)}</div>
+        {!!training?.sessions.length && (
+          <div className="day-training" title="From Arete's plan and habits">
+            {training.sessions.map((s, i) => <span key={i} className={`tr-chip ${s.hard ? "hard" : ""}`} title={s.hard ? "Usually a hard session on this day" : ""}>{kindLabel(s.kind)}{s.hard ? " · hard" : ""}</span>)}
+          </div>
+        )}
       </header>
       {day.allDay.map((e, i) => <div key={`a${i}`} className="day-allday" style={{ ["--c" as string]: e.color || "var(--ink-3)" }}>{e.title}</div>)}
       {day.events.filter((e) => !e.transparent).map((e, i) => (
