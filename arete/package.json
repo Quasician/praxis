@@ -17,7 +17,8 @@
     "lint": "eslint . --pass-on-unpruned-suppressions",
     "test": "node --test --experimental-transform-types --no-warnings tests/*.test.ts",
     "dist:win": "npm run build && electron-builder --win --publish never",
-    "release:win": "npm run build && electron-builder --win --publish always"
+    "release:win": "npm run build && electron-builder --win --publish always",
+    "check:app": "node --experimental-transform-types --no-warnings scripts/app-check/run.mjs"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",
@@ -39,6 +40,7 @@
     "eslint": "^9.39.5",
     "eslint-plugin-react-hooks": "^7.1.1",
     "fast-check": "^3.23.2",
+    "playwright-core": "^1.63.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "typescript": "~5.9.3",

@@ -45,7 +45,8 @@ jobs:
             echo "release=true" >> "$GITHUB_OUTPUT"
           fi
 
-  # Nothing is published until the tests pass and the app type-checks and builds.
+  # Nothing is published until the tests pass, the app type-checks and builds, and the built app has been clicked
+  # through in a real window: the main screens, the recovery card and Settings → Backups (scripts/app-check/run.mjs).
   check:
     needs: version
     if: needs.version.outputs.release == 'true'
@@ -57,10 +58,16 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-        env:
-          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
       - run: npm test
       - run: npm run build
+      - run: xvfb-run -a -s "-screen 0 1920x1080x24" npm run check:app
+        env:
+          ARETE_CHECK_SHOTS: app-check-shots
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: app-check-shots
+          path: app-check-shots
 
   windows:
     needs: [version, check]

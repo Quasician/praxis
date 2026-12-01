@@ -24,6 +24,27 @@ jobs:
       - run: node scripts/bridge-copy.mjs
       - run: npm run build
 
+  # The release checks: the built app in a real window (on a virtual screen), against stand-ins for Hevy and Garmin,
+  # clicked through the main screens, the recovery card and Settings → Backups. See scripts/app-check/run.mjs.
+  app-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: xvfb-run -a -s "-screen 0 1920x1080x24" npm run check:app
+        env:
+          ARETE_CHECK_SHOTS: app-check-shots
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: app-check-shots
+          path: app-check-shots
+
   # The Lean proofs in lean/: every proof must check, and tests/lean-vectors.json must be what the models print now.
   proofs:
     runs-on: ubuntu-latest

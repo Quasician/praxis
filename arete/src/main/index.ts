@@ -21,6 +21,9 @@ let mainWindow: BrowserWindow | null = null
 const CHECK_FOR_UPDATES_ARG = '--check-for-updates'
 let store: Store | null = null
 
+// The release checks (scripts/app-check) run Arete on a data folder of their own, never yours.
+if (process.env['ARETE_USER_DATA']) app.setPath('userData', process.env['ARETE_USER_DATA'])
+
 // One Arete at a time: launching it again focuses the open window.
 if (!app.requestSingleInstanceLock()) {
   app.quit()

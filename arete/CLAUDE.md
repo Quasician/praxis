@@ -15,6 +15,14 @@ npm run lint       # eslint: src/shared imports no I/O, no unawaited promises, n
 npm run build      # typecheck + electron-vite build; CI runs `npm test` then this
 ```
 
+Release checks (`scripts/app-check/`): the built app in a real Electron window on its own data folder, against
+stand-ins for Hevy and Garmin, clicked through the main screens, the recovery card and Settings → Backups. CI runs them
+on every PR and before every release; run them after a UI change. They need Electron itself (plain `npm ci`):
+
+```bash
+npm run build && xvfb-run -a -s "-screen 0 1920x1080x24" npm run check:app   # ARETE_CHECK_SHOTS=dir keeps screenshots
+```
+
 Run one test file: `node --test --experimental-transform-types --no-warnings tests/habits.test.ts`.
 `npm run dev` and `dist:win` need a desktop and Windows; you usually can't run them here.
 

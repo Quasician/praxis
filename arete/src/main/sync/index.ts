@@ -9,6 +9,8 @@ import { WithingsError } from '../importers/withingsApi.ts'
 import { garminConnected, syncGarmin } from '../garmin.ts'
 import { GarminError } from '../importers/garminApi.ts'
 
+// The release checks point this at a stand-in Hevy (the routines in hevyRoutines.ts read the same variable).
+const HEVY_BASE = process.env['ARETE_HEVY_BASE'] || 'https://api.hevyapp.com'
 const MAX_PAGES = 200
 const TIMEOUT_MS = 20_000
 
@@ -49,7 +51,7 @@ export async function syncHevy(apiKey: string, repo: Repo): Promise<string> {
   const incremental = repo.latestActivityDate('hevy') !== null && !repo.hevyNeedsBackfill()
   let added = 0
   for (let page = 1; page <= MAX_PAGES; page++) {
-    const data = await getJson<HevyPage>(`https://api.hevyapp.com/v1/workouts?page=${page}&pageSize=10`, {
+    const data = await getJson<HevyPage>(`${HEVY_BASE}/v1/workouts?page=${page}&pageSize=10`, {
       'api-key': apiKey,
       accept: 'application/json'
     })
