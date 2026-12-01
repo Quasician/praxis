@@ -20,6 +20,7 @@ import { api, errorText, keys, useClaudeStatus, useSettings, useUpdateSettings, 
 import { timeAgo } from '../format'
 import { guessLocation, sunTimes } from '@shared/sun'
 import { useTheme, type ThemeName } from '../theme'
+import { BackupCard } from '../components/BackupCard'
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 
@@ -55,12 +56,13 @@ export function SettingsPage() {
       <header className="page-header">
         <div>
           <h1>Settings</h1>
-          <p className="subtle">Everything here stays on this PC. Keys are encrypted with Windows’ own protection.</p>
+          <p className="subtle">Everything here stays on this PC (unless you choose a backup folder that syncs). Keys are encrypted with Windows’ own protection.</p>
         </div>
       </header>
       <div className="two-col">
         <div className="col">
           <KeysCard settings={settings.data} />
+          <BackupCard />
         </div>
         <div className="col">
           <FitnessCard settings={settings.data} />

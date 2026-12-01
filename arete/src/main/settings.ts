@@ -231,7 +231,15 @@ export class Settings {
     }
   }
 
+  /** 0.30: while a backup is restored, nothing is saved (Arete restarts on the restored file). */
+  private held = false
+  hold(on: boolean): void {
+    this.held = on
+    if (!on) this.save()
+  }
+
   private save(): void {
+    if (this.held) return
     fs.mkdirSync(path.dirname(this.file), { recursive: true })
     const tmp = `${this.file}.tmp`
     fs.writeFileSync(tmp, JSON.stringify(this.data, null, 2))

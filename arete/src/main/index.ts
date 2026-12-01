@@ -10,6 +10,8 @@ import { applyOpenAtLogin } from './startup.ts'
 import { guessLocation, phaseAt, type Phase } from '../shared/sun.ts'
 import { initLog, log } from './log.ts'
 import { startBridge } from './bridge.ts'
+import { createBackups } from './backup.ts'
+import { registerBackupIpc, startBackups } from './backupIpc.ts'
 
 const SYNC_EVERY_MS = 60 * 60 * 1000
 
@@ -137,6 +139,23 @@ async function start(): Promise<void> {
   const settings = new Settings(path.join(dataDir, 'settings.json'))
 
   registerIpc(repo, settings, () => mainWindow)
+
+  // 0.30: the nightly copy of your data to the folder you choose in Settings → Backups.
+  const db = store
+  const backups = createBackups({
+    dataDir,
+    dbFile: path.join(dataDir, 'arete.sqlite'),
+    settingsFile: path.join(dataDir, 'settings.json'),
+    flush: () => db.saveNow(),
+    hold: (on) => {
+      db.hold(on)
+      settings.hold(on)
+    },
+    checkDb: (data) => db.check(data),
+    log
+  })
+  registerBackupIpc(backups, () => mainWindow)
+  startBackups(backups)
   mainWindow = createWindow(settings)
 
   // Sync shortly after opening, then hourly while Arete is running.
