@@ -27,11 +27,8 @@ import { addDays } from '../src/shared/logic.ts'
 
 const TODAY = '2026-11-28'
 
-/**
- * Fields of Praxis's file Arete reads but deliberately doesn't keep. Empty means Arete keeps all of them.
- * habitTicks: read by the "one owner per habit" change; until that lands, Arete ignores it.
- */
-const ARETE_IGNORES: string[] = ['habitTicks']
+/** Fields of Praxis's file Arete reads but deliberately doesn't keep. Empty means Arete keeps all of them. */
+const ARETE_IGNORES: string[] = []
 
 test('contract: the names and version match the ones Arete uses', () => {
   assert.equal(CONTRACT_VERSION, BRIDGE_VERSION)
