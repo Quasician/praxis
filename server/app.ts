@@ -15,6 +15,7 @@ import { capture, checkVault, findHubs, logSession, tickTry, tries } from "./vau
 import type { Session, VaultCfg } from "../src/domain/vault";
 import { createBackups } from "./backup";
 import { RESTORE_WORD } from "../src/domain/backup";
+import { checkRelayBody, relayRoute } from "../src/domain/todoistRelay";
 
 export interface ServerOptions {
   dataDir: string;
@@ -31,6 +32,8 @@ export interface ServerOptions {
     gate?(action: string, body: Record<string, unknown>): void; lock?(action: string): void;
     /** 5.14: Windows' folder picker (null if cancelled), and a restart after a backup is restored. */
     pickFolder?(title: string, current?: string): Promise<string | null>; relaunch?(): void };
+  /** Where the server writes a line when it refuses something (the desktop app passes its praxis.log writer). */
+  log?: (msg: string) => void;
 }
 
 const MIME: Record<string, string> = {
@@ -91,6 +94,7 @@ function isTrusted(req: http.IncomingMessage) {
 
 export function createPraxisServer(opts: ServerOptions) {
   const store = createStore(opts.dataDir);
+  const log = opts.log || ((m: string) => console.warn(m));
   const todoistBase = opts.todoistBase || process.env.TODOIST_BASE || "https://api.todoist.com/api/v1";
   const staticDir = path.resolve(opts.staticDir);
   const bridge = bridgePaths(opts.bridge);
@@ -495,9 +499,14 @@ export function createPraxisServer(opts: ServerOptions) {
     if (url.pathname.startsWith("/api/todoist/")) {
       const token = store.getToken();
       if (!token) return sendJSON(res, 401, { error: "Not connected to Todoist yet." });
-      if (!["GET", "POST", "DELETE"].includes(req.method || "")) return sendJSON(res, 405, { error: "Method not allowed" });
+      // Only the Todoist endpoints and sync commands Praxis uses (src/domain/todoistRelay.ts); the rest never leaves this machine.
+      const sub = url.pathname.slice("/api/todoist".length);
+      const route = relayRoute(req.method || "", sub, url.search);
+      if (!route.ok) { log(`Todoist relay refused ${req.method} ${sub}: ${route.error}`); return sendJSON(res, route.status, { error: route.error }); }
       const body = req.method === "POST" ? await readBody(req) : undefined;
-      const r = await todoist(req.method!, url.pathname.replace("/api/todoist", "") + url.search, token, body || undefined);
+      const checked = checkRelayBody(sub, body || "");
+      if (!checked.ok) { log(`Todoist relay refused ${req.method} ${sub}: ${checked.error}`); return sendJSON(res, 400, { error: checked.error }); }
+      const r = await todoist(req.method!, route.path, token, body || undefined);
       res.writeHead(r.status, { "Content-Type": r.type, "Cache-Control": "no-store" });
       return res.end(r.text);
     }
