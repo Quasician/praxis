@@ -8,6 +8,7 @@ import { FORMED_STRENGTH, habitStatus, isScheduled, repetitionsBetween, type Hab
 import { DEFAULT_STEP_KG, progressExercise, type Performed, type RoutineExercise } from '../src/shared/progression.ts'
 import { sameSession } from '../src/main/sync/map.ts'
 import type { Activity } from '../src/shared/types.ts'
+import { bridgeTraining, TRAINING_DAYS } from '../src/shared/bridge.ts'
 
 const RUNS = { numRuns: 300 }
 
@@ -183,6 +184,29 @@ test('holds add exactly five seconds to the best hold', () => {
       const out = progressExercise(ex, { date: 'd', sets: [{ kg: null, reps: null, sec: best }] }, [8, 12], 2.5)
       if (best + 5 === planned) assert.equal(out, null)
       else assert.equal(out!.sets[0].duration_seconds, best + 5)
+    }),
+    RUNS
+  )
+})
+
+// ---- 0.30 Training history in the bridge ----
+
+test('training history: 28 days in a row ending today, each training session in the window once, no practices', () => {
+  const kinds = ['lift', 'row', 'walk', 'hike', 'piano', 'meditate'] as const
+  const actArb = fc.record({ offset: fc.integer({ min: -40, max: 3 }), kind: fc.constantFrom(...kinds), minutes: fc.option(fc.integer({ min: 1, max: 200 })) })
+  fc.assert(
+    fc.property(fc.array(actArb, { maxLength: 40 }), (raw) => {
+      const today = '2026-11-28'
+      const acts: Activity[] = raw.map((r, i) => ({
+        id: i, kind: r.kind, source: 'manual', externalId: null, date: addDays(today, r.offset), startedAt: null, title: null,
+        durationSec: r.minutes == null ? null : r.minutes * 60, distanceM: null, detail: {}
+      }))
+      const t = bridgeTraining([], acts, null, [], null, today)
+      assert.equal(t.days.length, TRAINING_DAYS)
+      t.days.forEach((d, i) => assert.equal(d.date, addDays(today, i - TRAINING_DAYS + 1)))
+      const inWindow = raw.filter((r) => r.offset <= 0 && r.offset > -TRAINING_DAYS && r.kind !== 'piano' && r.kind !== 'meditate')
+      assert.equal(t.days.reduce((s, d) => s + d.sessions.length, 0), inWindow.length)
+      assert.equal(t.plan.length, 7)
     }),
     RUNS
   )

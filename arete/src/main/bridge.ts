@@ -84,6 +84,7 @@ function writeNow(): void {
       program: settings.program,
       routines,
       goals,
+      plan: settings.plan,
       ...(garminConnected(settings) ? { nights: repo.listNights(addDays(today, -29), today) } : {})
     })
     // 0.15: each service's last sync, for Praxis's connections panel (just whether it worked, when, and its short message).

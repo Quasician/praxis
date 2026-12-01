@@ -6,14 +6,14 @@
 // Pure functions here, so the format can be tested. The format itself (both files' fields) is defined once in
 // bridgeContract.ts, which Praxis keeps a copy of; the types below are Arete's narrower view of it.
 import { addDays, programWeek, KG_PER_LB } from './logic.ts'
-import { habitStatus, restarting, type DoneLevel, type Habit, type HabitStatus, type Stage } from './habits.ts'
+import { habitStatus, isScheduled, restarting, type DoneLevel, type Habit, type HabitStatus, type Stage } from './habits.ts'
 import { keepingLines, type BodyWeek, type KeepingLine } from './weekSummary.ts'
 import { latestPerformance, type Performed, type Routine, type RoutineSet } from './progression.ts'
 import type { GoalProgress } from './goals.ts'
-import { readiness, type Night, type Readiness } from './readiness.ts'
+import { isHardSession, readiness, type Night, type Readiness } from './readiness.ts'
 import { weeklyReview } from './review.ts'
 import { weekStartOf } from './logic.ts'
-import type { Activity, ActivityKind, ActivitySource, Meal, TrainingProgram, Units } from './types.ts'
+import { isTraining, type Activity, type ActivityKind, type ActivitySource, type Meal, type TrainingProgram, type Units, type WeeklyPlan } from './types.ts'
 
 export { BRIDGE_VERSION, ARETE_FILE, PRAXIS_FILE } from './bridgeContract.ts'
 import { BRIDGE_VERSION } from './bridgeContract.ts'
@@ -105,6 +105,24 @@ export interface AreteToday {
   sync?: Partial<Record<'hevy' | 'concept2' | 'todoist' | 'withings' | 'garmin', { ok: boolean; at: string; message: string }>>
   /** 0.15: the habit review for the last full week, shown in Praxis's weekly review (one review, not two). */
   week?: BridgeWeek
+  /** 0.30: the last four weeks of training and sleep, the weekly plan and the program, for Praxis's weekly planner. */
+  training?: BridgeTraining
+}
+
+export interface BridgeTraining {
+  /** Seven lists of activity kinds, Monday first. */
+  plan: ActivityKind[][]
+  program: TrainingProgram | null
+  /** The last `TRAINING_DAYS` days up to today, oldest first, every day present. */
+  days: BridgeTrainingDay[]
+}
+
+export interface BridgeTrainingDay {
+  date: string
+  sleepMinutes: number | null
+  /** Kinds of the training habits scheduled that day, one per habit. */
+  planned: ActivityKind[]
+  sessions: { kind: ActivityKind; minutes: number | null; hard: boolean }[]
 }
 
 export interface BridgeWeek {
@@ -127,6 +145,48 @@ export interface BridgeExtras {
   goals?: GoalProgress[]
   /** Your nights from Garmin, when it's connected (undefined: not connected, so no readiness). */
   nights?: Night[]
+  /** 0.30: the weekly plan, for the training history. Without it there's no `training` in the file. */
+  plan?: WeeklyPlan
+}
+
+/** How many days of training history the file carries. */
+export const TRAINING_DAYS = 28
+
+/**
+ * 0.30: the training history Praxis plans the week with: for each of the last 28 days, hours asleep, which training
+ * habits were scheduled, and what was done (kind, minutes and whether it was hard). Only training kinds (no practices
+ * such as meditation or piano), and no titles, weights, heart rates or notes.
+ */
+export function bridgeTraining(
+  habits: Habit[],
+  activities: Activity[],
+  nights: Night[] | null,
+  plan: WeeklyPlan,
+  program: TrainingProgram | null,
+  today: string
+): BridgeTraining {
+  const from = addDays(today, -(TRAINING_DAYS - 1))
+  const sleep = new Map((nights ?? []).filter((n) => n.minutes != null).map((n) => [n.date, Math.round(n.minutes!)]))
+  const body = habits.filter((h) => isTraining(h.kind))
+  const byDay = new Map<string, Activity[]>()
+  for (const a of activities) if (a.date >= from && a.date <= today && isTraining(a.kind)) byDay.set(a.date, [...(byDay.get(a.date) ?? []), a])
+  const days: BridgeTrainingDay[] = []
+  for (let i = 0; i < TRAINING_DAYS; i++) {
+    const date = addDays(from, i)
+    days.push({
+      date,
+      sleepMinutes: sleep.get(date) ?? null,
+      planned: body.filter((h) => isScheduled(h, date)).map((h) => h.kind),
+      sessions: (byDay.get(date) ?? [])
+        .sort((x, y) => (x.startedAt ?? '').localeCompare(y.startedAt ?? ''))
+        .map((a) => ({ kind: a.kind, minutes: a.durationSec == null ? null : Math.round(a.durationSec / 60), hard: isHardSession(a) }))
+    })
+  }
+  return {
+    plan: Array.from({ length: 7 }, (_, i) => (plan[i] ?? []).filter(isTraining)),
+    program: program ? { name: program.name, kind: program.kind, start: program.start, weeks: program.weeks } : null,
+    days
+  }
 }
 
 export interface PraxisBlock {
@@ -307,7 +367,8 @@ export function areteToday(
     program: week != null && extras.program ? { name: extras.program.name, kind: extras.program.kind, week, weeks: extras.program.weeks } : null,
     // Last performance looks at every lift you've logged, not just the last 60 days.
     routines: bridgeRoutines(extras.routines ?? [], activities, extras.goals ?? [], units),
-    readiness: extras.nights ? readiness(extras.nights, recent, today) : null
+    readiness: extras.nights ? readiness(extras.nights, recent, today) : null,
+    ...(extras.plan ? { training: bridgeTraining(habits, recent, extras.nights ?? null, extras.plan, extras.program ?? null, today) } : {})
   }
 }
 

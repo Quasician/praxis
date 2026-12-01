@@ -164,6 +164,17 @@ const bodyWeek = object({
   food: nullable(object({ days: num, kcal: nullable(num), proteinG: nullable(num) }))
 })
 
+/** One day of training history. Kinds, minutes and hours asleep only: no titles, weights, heart rates or notes. */
+const trainingDay = object({
+  date: str,
+  /** Time asleep the night that ended that morning, from Garmin; null without it. */
+  sleepMinutes: nullable(num),
+  /** The training kinds Arete's body habits had scheduled that day (row, lift...), one per habit. */
+  planned: list(str),
+  /** What was done that day, from any source. `hard`: a lower-body lift, intervals, a hike, or two hours or more. */
+  sessions: list(object({ kind: str, minutes: nullable(num), hard: bool }))
+})
+
 /** arete-today.json: what Arete knows about today. No keys, tokens, weights of meals or meal descriptions. */
 export const areteTodaySchema = object({
   version: num,
@@ -249,6 +260,20 @@ export const areteTodaySchema = object({
       /** Habits to keep first, as of today. */
       keeping: optional(list(object({ name: str, state: oneOf('slipping', 'lapsed'), quietDays: num }))),
       body: optional(bodyWeek)
+    })
+  ),
+  /**
+   * Training history and plan, for Praxis's weekly planner. Unlike the rest of the file it stays useful on later days,
+   * so a reader may use it from a file a day or two old.
+   */
+  training: optional(
+    object({
+      /** The weekly plan: seven lists of activity kinds, Monday first. */
+      plan: list(list(str)),
+      /** The training program with its first day (YYYY-MM-DD), so its week can be worked out for any date. */
+      program: nullable(object({ name: str, kind: str, start: str, weeks: num })),
+      /** The last 28 days up to and including `date`, oldest first, one entry for every day. */
+      days: list(trainingDay)
     })
   )
 })
@@ -353,6 +378,14 @@ export function exampleAreteToday(date = '2026-11-28'): AreteTodayFile {
         weight: { trend: 181.4, change: -0.6, units: 'lb' },
         food: { days: 5, kcal: 2310, proteinG: 142 }
       }
+    },
+    training: {
+      plan: [['row'], ['lift'], [], ['lift', 'row'], [], ['lift'], []],
+      program: { name: 'Base block', kind: 'row', start: '2026-11-09', weeks: 8 },
+      days: [
+        { date: '2026-11-27', sleepMinutes: 402, planned: ['row'], sessions: [{ kind: 'row', minutes: 30, hard: false }] },
+        { date, sleepMinutes: 371, planned: ['lift'], sessions: [{ kind: 'lift', minutes: 52, hard: true }] }
+      ]
     }
   }
 }

@@ -1,12 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { addDays } from '../src/shared/logic.ts'
-import { areteToday, bridgeRoutines, contextOfKind, lastText, minimumText, minutesForTick, parsePraxisToday, skippedInPraxis, targetText, ticksToApply } from '../src/shared/bridge.ts'
+import { areteToday, bridgeRoutines, bridgeTraining, TRAINING_DAYS, contextOfKind, lastText, minimumText, minutesForTick, parsePraxisToday, skippedInPraxis, targetText, ticksToApply } from '../src/shared/bridge.ts'
 import { KG_PER_LB } from '../src/shared/logic.ts'
 import type { Routine } from '../src/shared/progression.ts'
 import type { GoalProgress } from '../src/shared/goals.ts'
 import type { Habit } from '../src/shared/habits.ts'
 import type { Activity, Meal } from '../src/shared/types.ts'
+import { isHardSession } from '../src/shared/readiness.ts'
 
 let id = 1
 function act(date: string, kind: Activity['kind'], minutes: number | null, extra: Partial<Activity> = {}): Activity {
@@ -213,4 +214,50 @@ test('0.29: each habit acts on one Praxis tick a day, only for its own active ta
   assert.deepEqual(out.map((t) => [t.habit.id, t.taskId, t.how]), [['walk', 't-walk', 'skip'], [row.id, 't-row', 'done']])
   assert.deepEqual(ticksToApply(habits, ticks, (id) => id === 'walk').map((t) => t.habit.id), [row.id], 'already handled today')
   assert.deepEqual(ticksToApply(habits, [], () => false), [])
+})
+
+// ---------- 0.30 training history for Praxis's weekly planner ----------
+
+test('training history: every one of the last 28 days, with sleep, scheduled training habits and sessions', () => {
+  const lifts: Habit = { ...row, id: 'h4', name: 'Lift', kind: 'lift', days: [1, 3], todoistTaskIds: ['t-lift'] }
+  const acts = [
+    act('2026-10-31', 'row', 30),                                            // 28 days ago and one: left out
+    act('2026-11-01', 'row', 30, { title: 'Steady' }),
+    act('2026-11-24', 'lift', 55, { title: 'Lower A', startedAt: '2026-11-24T17:00:00Z' }),
+    act('2026-11-24', 'row', 20, { startedAt: '2026-11-24T14:00:00Z' }),
+    act('2026-11-26', 'piano', 30),                                          // a practice, not training
+    act(TODAY, 'row', null, { source: 'habit' })
+  ]
+  const nights = [{ date: '2026-11-24', minutes: 351.6, score: 70, hrvAvg: 40, hrvWeekly: 45, hrvStatus: 'BALANCED' }]
+  const plan = [['row'], ['lift'], [], ['lift', 'meditate'], [], [], []] as Activity['kind'][][]
+  const t = bridgeTraining([row, art, lifts], acts, nights, plan, { name: 'Base', kind: 'row', start: '2026-11-16', weeks: 6 }, TODAY)
+  assert.equal(t.days.length, TRAINING_DAYS)
+  assert.equal(t.days[0].date, '2026-11-01')
+  assert.equal(t.days.at(-1)!.date, TODAY)
+  const tue = t.days.find((d) => d.date === '2026-11-24')!
+  assert.deepEqual(tue, {
+    date: '2026-11-24', sleepMinutes: 352, planned: ['row', 'lift'],
+    sessions: [{ kind: 'row', minutes: 20, hard: false }, { kind: 'lift', minutes: 55, hard: true }]
+  })
+  assert.deepEqual(t.days.find((d) => d.date === '2026-11-26')!.sessions, [])
+  assert.deepEqual(t.days.at(-1)!.sessions, [{ kind: 'row', minutes: null, hard: false }])
+  assert.deepEqual(t.plan, [['row'], ['lift'], [], ['lift'], [], [], []])
+  assert.deepEqual(t.program, { name: 'Base', kind: 'row', start: '2026-11-16', weeks: 6 })
+  // No titles, ever.
+  assert.ok(!JSON.stringify(t).includes('Lower') && !JSON.stringify(t).includes('Steady'))
+})
+
+test('training history only goes in the file when the weekly plan is passed', () => {
+  assert.equal(areteToday([row], [], [], TODAY, '0.30.0').training, undefined)
+  const t = areteToday([row], [], [], TODAY, '0.30.0', new Date(), { plan: [[], [], [], [], [], [], []] }).training
+  assert.ok(t && t.days.length === TRAINING_DAYS && t.days.every((d) => d.sleepMinutes === null) && t.program === null)
+})
+
+test('hard sessions: a lower-body lift, intervals, a hike, or two hours', () => {
+  assert.equal(isHardSession(act(TODAY, 'lift', 50, { title: 'Legs' })), true)
+  assert.equal(isHardSession(act(TODAY, 'lift', 50, { title: 'Push A' })), false)
+  assert.equal(isHardSession(act(TODAY, 'row', 30, { detail: { workoutType: 'Interval' } } as Partial<Activity>)), true)
+  assert.equal(isHardSession(act(TODAY, 'hike', 60)), true)
+  assert.equal(isHardSession(act(TODAY, 'walk', 125)), true)
+  assert.equal(isHardSession(act(TODAY, 'walk', null)), false)
 })

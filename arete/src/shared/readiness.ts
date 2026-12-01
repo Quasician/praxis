@@ -40,13 +40,22 @@ export interface Readiness {
 export const BASELINE_NIGHTS = 28
 export const MIN_BASELINE = 7
 
+const isLower = (a: Activity) => a.kind === 'lift' && /lower|leg/i.test(a.title ?? '')
+const isIntervals = (a: Activity) => a.kind === 'row' && /hiit|interval|sprint/i.test(`${a.title ?? ''} ${a.detail.workoutType ?? ''}`)
+
+/**
+ * 0.30: one session that counts as hard on its own: a lower-body lift, rowing intervals, a hike, or two hours or more.
+ * The same rules as `hardDay`, session by session, for the training history Praxis plans the week with.
+ */
+export function isHardSession(a: Activity): boolean {
+  return isLower(a) || isIntervals(a) || a.kind === 'hike' || (a.durationSec ?? 0) >= 120 * 60
+}
+
 /** Yesterday's session that counts as hard, in a few words, or null. */
 export function hardDay(activities: Activity[], day: string): string | null {
   const mine = activities.filter((a) => a.date === day)
-  const lower = mine.find((a) => a.kind === 'lift' && /lower|leg/i.test(a.title ?? ''))
-  if (lower) return 'a lower-body day yesterday'
-  const intervals = mine.find((a) => a.kind === 'row' && /hiit|interval|sprint/i.test(`${a.title ?? ''} ${a.detail.workoutType ?? ''}`))
-  if (intervals) return 'intervals yesterday'
+  if (mine.some(isLower)) return 'a lower-body day yesterday'
+  if (mine.some(isIntervals)) return 'intervals yesterday'
   if (mine.some((a) => a.kind === 'hike')) return 'a hike yesterday'
   const minutes = mine.reduce((s, a) => s + (a.durationSec ?? 0), 0) / 60
   if (minutes >= 120) return `${Math.round(minutes / 60 * 10) / 10} hours of training yesterday`
