@@ -21,3 +21,7 @@ native-build/
 release/
 .praxis-data/
 dist-tests/
+
+# Mutation testing (npm run mutate): reports and Stryker's sandbox
+reports/
+.stryker-tmp/
