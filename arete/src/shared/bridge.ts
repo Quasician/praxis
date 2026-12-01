@@ -155,6 +155,19 @@ export interface PraxisToday {
   wantSync: string | null
   /** 5.11: the Obsidian vault Praxis uses, so book notes go to the same place. */
   vault: string | null
+  /**
+   * 0.29 One owner per habit: today's ticks of habit tasks made in Praxis. Praxis no longer closes a habit's Todoist
+   * task itself while Arete is running; it lists the tick here and Arete logs it and closes the task. Missing = none.
+   */
+  habitTicks: PraxisTick[]
+}
+
+/** A habit task ticked in Praxis: done (a tiny version is a done tick whose task is also in tinyDone) or skipped. */
+export interface PraxisTick {
+  taskId: string
+  how: 'done' | 'skip'
+  /** ISO time it was ticked. */
+  at: string
 }
 
 /** "Just 5 minutes: Morning row": the same shape Praxis uses for its own tiny versions. */
@@ -328,8 +341,49 @@ export function parsePraxisToday(text: string | null, today: string): PraxisToda
     blocks: blocks as unknown as PraxisBlock[],
     tinyDone: Array.isArray(r['tinyDone']) ? (r['tinyDone'] as unknown[]).filter(isStr) : [],
     wantSync: isStr(r['wantSync']) ? r['wantSync'] : null,
-    vault: isStr(r['vault']) && r['vault'].length <= 500 ? r['vault'] : null
+    vault: isStr(r['vault']) && r['vault'].length <= 500 ? r['vault'] : null,
+    habitTicks: parseTicks(r['habitTicks'])
   }
+}
+
+function parseTicks(v: unknown): PraxisTick[] {
+  if (!Array.isArray(v)) return []
+  return v.slice(0, 100).flatMap((x): PraxisTick[] => {
+    const t = x as Record<string, unknown> | null
+    if (!t || !isStr(t['taskId']) || !t['taskId'] || (t['how'] !== 'done' && t['how'] !== 'skip')) return []
+    return [{ taskId: t['taskId'], how: t['how'], at: isStr(t['at']) ? t['at'] : '' }]
+  })
+}
+
+/** What one of Praxis's ticks asks Arete to do for a habit today. */
+export interface TickToApply {
+  habit: Habit
+  taskId: string
+  how: 'done' | 'skip'
+}
+
+/**
+ * 0.29 One owner per habit: Praxis's ticks that Arete still has to act on. A tick counts only for an active habit whose
+ * tasks include it, once per habit per day (the first tick wins, so a done then a skip can't log and skip the same day),
+ * and not when today is already handled for that habit (`handled`: Arete already logged or closed it).
+ */
+export function ticksToApply(habits: Habit[], ticks: PraxisTick[], handled: (habitId: string) => boolean): TickToApply[] {
+  const byTask = new Map<string, Habit>()
+  for (const h of habits) if (h.active && !h.queued) for (const id of h.todoistTaskIds ?? []) byTask.set(id, h)
+  const seen = new Set<string>()
+  const out: TickToApply[] = []
+  for (const t of [...ticks].sort((a, b) => a.at.localeCompare(b.at))) {
+    const h = byTask.get(t.taskId)
+    if (!h || seen.has(h.id)) continue
+    seen.add(h.id)
+    if (!handled(h.id)) out.push({ habit: h, taskId: t.taskId, how: t.how })
+  }
+  return out
+}
+
+/** A Todoist tick of a task Praxis says was skipped: a skip, not a check-in. */
+export function skippedInPraxis(taskId: string, praxis: PraxisToday | null): boolean {
+  return !!praxis?.habitTicks.some((t) => t.taskId === taskId && t.how === 'skip')
 }
 
 /**

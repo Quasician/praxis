@@ -1,7 +1,10 @@
 // Keeps habits, Todoist and Arete in step. Todoist is where habits live:
 // - every task labelled @habit becomes a habit (recurring ones are active,
 //   undated ones wait in the queue); Arete never makes daily copies;
-// - ticking a habit's task in Todoist or Praxis logs it in Arete;
+// - ticking a habit's task in Todoist logs it in Arete;
+// - 0.29 one owner per habit: Arete is the only app that closes a habit's task. Praxis
+//   lists its ticks in the bridge file (done or skip) and Arete logs and closes them
+//   (Praxis still closes the task itself when Arete isn't running; step 3 logs that);
 // - doing the habit (synced from Hevy, Concept2 or Garmin, or ticked in Arete) closes
 //   the task, which moves it to its next date;
 // - a habit made in Arete gets one recurring @habit task in the Inbox;
@@ -12,9 +15,10 @@ import { HABIT_LABEL, dueStringFor, mergeTodoistHabits, ruleStarting, taskDueOn 
 import { reviewText, weeklyReview } from '../shared/review.ts'
 import type { Repo } from './repo.ts'
 import type { Settings } from './settings.ts'
+import type { PraxisToday } from '../shared/bridge.ts'
 import { Todoist } from './todoist.ts'
 import { readPraxisToday } from './bridge.ts'
-import { minutesForTick } from '../shared/bridge.ts'
+import { minutesForTick, skippedInPraxis, ticksToApply } from '../shared/bridge.ts'
 import { log } from './log.ts'
 
 export function inRecovery(settings: Settings, today: string): boolean {
@@ -28,7 +32,12 @@ function linked(h: Habit): boolean {
 let running: Promise<string | null> | null = null
 
 /** Runs one pass. Returns an error message for the UI, or null. Safe to call often. */
-export function syncHabitTasks(settings: Settings, repo: Repo, now = new Date()): Promise<string | null> {
+export function syncHabitTasks(
+  settings: Settings,
+  repo: Repo,
+  now = new Date(),
+  readPraxis: (now: Date) => PraxisToday | null = readPraxisToday
+): Promise<string | null> {
   if (running) return running
   running = (async () => {
     const token = settings.getSecret('todoist')
@@ -50,17 +59,21 @@ export function syncHabitTasks(settings: Settings, repo: Repo, now = new Date())
         repo.saveHabitTask(row.habitId, row.date, row.taskId, 'removed')
       }
 
-      // 3. Ticked in Todoist or Praxis: log it here.
+      // 3. Ticked in Todoist (or by Praxis while Arete wasn't running): log it here.
+      const praxis = readPraxis(now)
       const byTask = new Map<string, Habit>()
       for (const h of settings.habits) for (const id of h.todoistTaskIds ?? []) byTask.set(id, h)
       if (byTask.size) {
         const done = await td.completions(new Date(now.getTime() - 3 * 86_400_000))
-        const praxis = readPraxisToday(now)
         for (const c of done.sort((a, b) => a.at.localeCompare(b.at))) {
           const h = byTask.get(c.taskId)
           if (!h) continue
           const date = toLocalDate(new Date(c.at))
           if (date < h.startDate || date > today || repo.habitTask(h.id, date)) continue
+          if (date === today && skippedInPraxis(c.taskId, praxis)) {
+            repo.saveHabitTask(h.id, date, c.taskId, 'skipped')
+            continue
+          }
           if (doneLevel(h, date, repo.listActivities(date, date)) === 'none') {
             // Its tiny version done in Praxis counts as the minimum, not the full length.
             const minutes = minutesForTick(h, c.taskId, date === today ? praxis : null, inRecovery(settings, date) || restarting(h, date))
@@ -69,6 +82,22 @@ export function syncHabitTasks(settings: Settings, repo: Repo, now = new Date())
           repo.saveHabitTask(h.id, date, c.taskId, 'closed')
           log('todoist tick logged', h.id, date)
         }
+      }
+
+      // 3b. 0.29: ticked in Praxis, which hands its habit ticks to Arete instead of closing the task itself.
+      //     Done: log it (its tiny version counts as the minimum) and close the task. Skip: close it, log nothing.
+      for (const t of ticksToApply(settings.habits, praxis?.habitTicks ?? [], (id) => !!repo.habitTask(id, today))) {
+        const h = t.habit
+        if (t.how === 'done' && doneLevel(h, today, repo.listActivities(today, today)) === 'none') {
+          const minutes = minutesForTick(h, t.taskId, praxis, inRecovery(settings, today) || restarting(h, today))
+          repo.addHabitCheckIn(h.kind, today, h.name, minutes)
+        }
+        // Close today's occurrence (or the latest one left overdue). One that has already moved on (Praxis closed it
+        // itself while Arete was away) is left alone, so a repeating task never jumps two dates.
+        const task = taskDueOn(tasks, h.todoistTaskIds!, today)
+        if (task) await td.closeTask(task.id)
+        repo.saveHabitTask(h.id, today, task?.id ?? t.taskId, t.how === 'skip' ? 'skipped' : 'closed')
+        log('praxis tick applied', h.id, today, t.how)
       }
 
       // 4. Done here (or synced from Hevy, Concept2 or Garmin): tick its task, which moves it on.
@@ -98,7 +127,7 @@ export function syncHabitTasks(settings: Settings, repo: Repo, now = new Date())
       const habits = settings.habits.filter((h) => h.active)
       const thisWeek = weekStartOf(today)
       // 0.15: when Praxis is running it shows the habit review inside its own weekly review, so no second task.
-      if (addDays(thisWeek, 6) === today && habits.length && settings.lastReviewWeek !== thisWeek && readPraxisToday(now)) {
+      if (addDays(thisWeek, 6) === today && habits.length && settings.lastReviewWeek !== thisWeek && praxis) {
         settings.setLastReviewWeek(thisWeek)
       } else if (addDays(thisWeek, 6) === today && habits.length && settings.lastReviewWeek !== thisWeek) {
         const review = weeklyReview(habits, repo.allActivities(), thisWeek, today)

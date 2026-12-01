@@ -3,7 +3,7 @@ import { app, BrowserWindow, Menu, shell } from 'electron'
 import { Store } from './db.ts'
 import { Repo } from './repo.ts'
 import { Settings } from './settings.ts'
-import { registerIpc, runSync } from './ipc.ts'
+import { registerIpc, runHabitSync, runSync } from './ipc.ts'
 import { loadWindowState, trackWindowState } from './windowState.ts'
 import { checkForUpdatesAndAnnounce, startUpdater } from './updater.ts'
 import { applyOpenAtLogin } from './startup.ts'
@@ -151,7 +151,8 @@ async function start(): Promise<void> {
     appVersion: app.getVersion(),
     dataDir,
     appDataDir: app.getPath('appData'),
-    sync: () => runSync(repo, settings, () => mainWindow)
+    sync: () => runSync(repo, settings, () => mainWindow),
+    habitSync: () => runHabitSync(repo, settings, () => mainWindow)
   })
 
   startUpdater(() => mainWindow)

@@ -179,6 +179,28 @@ test('habits follow @habit tasks: ticks flow both ways, no daily copies', async 
     await syncHabitTasks(settings as never, repo, new Date(2026, 11, 6, 9, 0))
     assert.ok(tasks.some((t) => t.content === 'Arete weekly review'))
     assert.equal(settings.lastReviewWeek, '2026-11-30')
+
+    // 0.29 One owner per habit: Praxis hands its ticks to Arete instead of closing the tasks itself.
+    // Monday Dec 7: lifting done as its tiny version in Praxis, the walk skipped.
+    const praxis = {
+      version: 1, app: 'praxis' as const, appVersion: '5.13.0', writtenAt: '', date: '2026-12-07', energy: null, blocks: [],
+      tinyDone: ['l1'], wantSync: null, vault: null,
+      habitTicks: [{ taskId: 'l1', how: 'done' as const, at: '2026-12-07T17:00:00Z' }, { taskId: 'w', how: 'skip' as const, at: '2026-12-07T17:01:00Z' }]
+    }
+    const before = calls.length
+    const dec7 = new Date(2026, 11, 7, 18, 0)
+    await syncHabitTasks(settings as never, repo, dec7, () => praxis)
+    const closes = calls.slice(before).filter((c) => c.endsWith('/close'))
+    assert.deepEqual(closes.sort(), ['POST /tasks/l1/close', 'POST /tasks/w/close'], 'Arete closed both tasks')
+    const lifting = settings.habits.find((h) => h.name === 'Lifting')!
+    const dec7Acts = repo.listActivities('2026-12-07', '2026-12-07')
+    assert.deepEqual(dec7Acts.map((a) => [a.kind, a.durationSec]), [['lift', lifting.minimumMinutes * 60]], 'the tiny version logs the minimum; the skip logs nothing')
+    assert.equal(repo.habitTask(settings.habits.find((h) => h.name === 'Daily walk')!.id, '2026-12-07')!.state, 'skipped')
+    // The next pass (and the completions Arete's own closes made) changes nothing: one log, one close each.
+    const again = calls.length
+    await syncHabitTasks(settings as never, repo, new Date(2026, 11, 7, 18, 5), () => praxis)
+    assert.equal(calls.slice(again).filter((c) => c.endsWith('/close')).length, 0)
+    assert.equal(repo.listActivities('2026-12-07', '2026-12-07').length, 1)
   } finally {
     store.close()
     server.close()

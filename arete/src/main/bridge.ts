@@ -33,6 +33,8 @@ interface BridgeOptions {
   appDataDir: string
   /** Runs a full sync (Hevy, Concept2, Withings, Todoist habits). */
   sync: () => Promise<unknown>
+  /** 0.29: runs just the Todoist habit pass, when Praxis hands over a tick. */
+  habitSync?: () => Promise<unknown>
 }
 
 let opts: BridgeOptions | null = null
@@ -44,6 +46,7 @@ let lastWrite = 0
 let timer: ReturnType<typeof setTimeout> | null = null
 let lastPraxisMtime = 0
 let lastWant: string | null = null
+let lastTicks = ''
 let lastBridgeSync = 0
 let syncing = false
 /** Hevy routines as of the last sync, for the start card's targets (kept in memory; refreshed after each sync). */
@@ -157,6 +160,12 @@ function poll(): void {
   if (mtime === lastPraxisMtime) return
   lastPraxisMtime = mtime
   const praxis = readPraxisToday()
+  // 0.29: Praxis ticked a habit and left it to Arete: log it and close its task now, not at the next hourly sync.
+  const ticks = JSON.stringify(praxis?.habitTicks ?? [])
+  if (ticks !== lastTicks) {
+    lastTicks = ticks
+    if (praxis?.habitTicks.length && opts.habitSync) void opts.habitSync().catch(() => undefined)
+  }
   if (!praxis?.wantSync || praxis.wantSync === lastWant) return
   lastWant = praxis.wantSync
   if (syncing || Date.now() - lastBridgeSync < SYNC_GAP_MS) return

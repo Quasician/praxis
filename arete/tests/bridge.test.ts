@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { addDays } from '../src/shared/logic.ts'
-import { areteToday, bridgeRoutines, contextOfKind, lastText, minimumText, minutesForTick, parsePraxisToday, targetText } from '../src/shared/bridge.ts'
+import { areteToday, bridgeRoutines, contextOfKind, lastText, minimumText, minutesForTick, parsePraxisToday, skippedInPraxis, targetText, ticksToApply } from '../src/shared/bridge.ts'
 import { KG_PER_LB } from '../src/shared/logic.ts'
 import type { Routine } from '../src/shared/progression.ts'
 import type { GoalProgress } from '../src/shared/goals.ts'
@@ -179,4 +179,38 @@ test("the start card's data: each routine's targets and last time, its goal, the
   assert.equal(f.units, 'lb')
   const outside = areteToday([row], [], [], '2027-02-01', '0.13.0', new Date(), { program: { name: 'Rowing program', start: '2026-10-26', weeks: 12, kind: 'row' } })
   assert.equal(outside.program, null, 'no program week once the program is over')
+})
+
+test("0.29: Praxis's habit ticks are read tolerantly", () => {
+  assert.deepEqual(parsePraxisToday(praxisText({}), TODAY)!.habitTicks, [], 'an older Praxis sends none')
+  const p = parsePraxisToday(praxisText({ habitTicks: [
+    { taskId: 't-row', how: 'done', at: '2026-11-28T15:01:00Z' },
+    { taskId: 't-walk', how: 'skip' },
+    { taskId: 't-x', how: 'maybe', at: '' }, { how: 'done' }, { taskId: '', how: 'done' }, null, 'x'
+  ] }), TODAY)!
+  assert.deepEqual(p.habitTicks, [
+    { taskId: 't-row', how: 'done', at: '2026-11-28T15:01:00Z' },
+    { taskId: 't-walk', how: 'skip', at: '' }
+  ])
+  assert.equal(parsePraxisToday(praxisText({ habitTicks: 'nope' }), TODAY)!.habitTicks.length, 0)
+  assert.equal(skippedInPraxis('t-walk', p), true)
+  assert.equal(skippedInPraxis('t-row', p), false)
+  assert.equal(skippedInPraxis('t-walk', null), false)
+})
+
+test('0.29: each habit acts on one Praxis tick a day, only for its own active tasks, and not twice', () => {
+  const walk = { ...row, id: 'walk', name: 'Walk', todoistTaskIds: ['t-walk'] }
+  const old = { ...row, id: 'old', active: false, todoistTaskIds: ['t-old'] }
+  const habits = [{ ...row, todoistTaskIds: ['t-row', 't-row2'] }, walk, old]
+  const ticks = [
+    { taskId: 't-row2', how: 'skip' as const, at: '2026-11-28T16:00:00Z' },
+    { taskId: 't-row', how: 'done' as const, at: '2026-11-28T15:00:00Z' },
+    { taskId: 't-walk', how: 'skip' as const, at: '2026-11-28T09:00:00Z' },
+    { taskId: 't-old', how: 'done' as const, at: '2026-11-28T09:00:00Z' },
+    { taskId: 't-unknown', how: 'done' as const, at: '2026-11-28T09:00:00Z' }
+  ]
+  const out = ticksToApply(habits, ticks, () => false)
+  assert.deepEqual(out.map((t) => [t.habit.id, t.taskId, t.how]), [['walk', 't-walk', 'skip'], [row.id, 't-row', 'done']])
+  assert.deepEqual(ticksToApply(habits, ticks, (id) => id === 'walk').map((t) => t.habit.id), [row.id], 'already handled today')
+  assert.deepEqual(ticksToApply(habits, [], () => false), [])
 })

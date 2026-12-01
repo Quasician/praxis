@@ -356,7 +356,7 @@ export class Repo {
     return this.db.select().from(habitTasks).where(eq(habitTasks.state, 'open')).all()
   }
 
-  saveHabitTask(habitId: string, date: string, taskId: string, state: 'open' | 'closed' | 'removed'): void {
+  saveHabitTask(habitId: string, date: string, taskId: string, state: 'open' | 'closed' | 'removed' | 'skipped'): void {
     if (this.habitTask(habitId, date)) {
       this.db
         .update(habitTasks)

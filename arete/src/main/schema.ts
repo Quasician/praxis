@@ -38,7 +38,7 @@ export const habitTasks = sqliteTable(
     habitId: text('habit_id').notNull(),
     date: text('date').notNull(),
     taskId: text('task_id').notNull(),
-    /** open, closed (done), or removed (left undone and tidied away). */
+    /** open, closed (done), removed (left undone and tidied away) or skipped (0.29: skipped in Praxis, closed, not logged). */
     state: text('state').notNull()
   },
   (t) => [uniqueIndex('habit_tasks_habit_date').on(t.habitId, t.date)]
