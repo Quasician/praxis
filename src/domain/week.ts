@@ -30,7 +30,7 @@ export interface WeekCard {
   locked: boolean;           // repeating tasks keep their schedule
   dur: number;
   wp: number;
-  note?: string;
+  note?: string | undefined;
 }
 export interface WeekDay { date: Date; key: string; capacity: number; work: [number, number] | null; events: CalEvent[]; allDay: CalEvent[] }
 
@@ -49,10 +49,10 @@ export function targetWeek(now = new Date()): Date[] {
   return days;
 }
 /** The week a plan belongs to, named by its Monday (so planning on Friday or Saturday is the same week's plan). */
-export const weekKey = (days: Date[]) => ymd(days.find((d) => d.getDay() === 1) || days[0]);
+export const weekKey = (days: Date[]) => { const monday = days.find((d) => d.getDay() === 1) || days[0]; return monday ? ymd(monday) : ""; };
 /** The weekend days shown ahead of next week (none during the week). */
 export const leadDays = (days: Date[]) => { const i = days.findIndex((d) => d.getDay() === 1); return i > 0 ? i : 0; };
-export const isNextWeek = (days: Date[], now = new Date()) => days[0] > startOfToday(now);
+export const isNextWeek = (days: Date[], now = new Date()) => days[0] !== undefined && days[0] > startOfToday(now);
 
 /** Minutes you can plan on a day (after keeping some free). */
 export function dayCapacity(cfg: PlannerSettings, day: Date, events: CalEvent[], timedTasks: Task[], now = new Date()): number {
@@ -121,10 +121,10 @@ export function draftWeek({ cfg, days, active, completed, events, areas, now = n
   }
 
   // 3. Next step of each milestone (nearest target first).
-  const milestones = active.filter(isMilestone).map((m) => ({
-    m, target: (m.deadline && m.deadline.date) || (m.due && m.due.date) || "9999",
-    next: active.filter((t) => t.parent_id === m.id).sort((a, b) => (a.child_order ?? 0) - (b.child_order ?? 0))[0],
-  })).filter((x) => x.next && !x.next.due && !has(x.next.id) && !toPlace.some((p) => p.c.task.id === x.next.id)) // undated steps only
+  const milestones = active.filter(isMilestone).flatMap((m) => {
+    const next = active.filter((t) => t.parent_id === m.id).sort((a, b) => (a.child_order ?? 0) - (b.child_order ?? 0))[0];
+    return next ? [{ m, target: (m.deadline && m.deadline.date) || (m.due && m.due.date) || "9999", next }] : [];
+  }).filter((x) => !x.next.due && !has(x.next.id) && !toPlace.some((p) => p.c.task.id === x.next.id)) // undated steps only
     .sort((a, b) => a.target.localeCompare(b.target)).slice(0, 5);
   milestones.forEach((x, i) => toPlace.push({ c: card(x.next, "milestone", null, null, null, `◆ ${x.m.content}`), rank: 2000 - i }));
 
@@ -178,7 +178,7 @@ export function dueOnDay(task: Task, key: string) {
   const d = parseDue(task.due);
   const date = d && d.hasTime ? `${key}T${floatingDate(d.d).slice(11)}` : key; // keep the local time of day
   const due: { date: string; string?: string; is_recurring?: boolean; lang?: string } = { date };
-  if (task.due && task.due.is_recurring) { due.string = task.due.string; due.is_recurring = true; if (task.due.lang) due.lang = task.due.lang; }
+  if (task.due && task.due.is_recurring) { if (task.due.string !== undefined) due.string = task.due.string; due.is_recurring = true; if (task.due.lang) due.lang = task.due.lang; }
   return due;
 }
 
@@ -205,7 +205,7 @@ export function spreadTasks(cfg: PlannerSettings, tasks: Task[], days: Date[], a
  */
 export function fitTasks(cfg: PlannerSettings, tasks: Task[], days: Date[], active: Task[], events: CalEvent[], force = false): { placed: [Task, string][]; homeless: Task[] } {
   const moving = new Set(tasks.map((t) => t.id));
-  const info = days.map((date) => {
+  const info = days.map((date): SpreadDay => {
     const key = ymd(date);
     const onDay = active.filter((t) => !moving.has(t.id) && parseDue(t.due) && ymd(parseDue(t.due)!.d) === key);
     const evs = events.filter((e) => !e.allDay && eventSpanOn(e, date));
@@ -213,15 +213,28 @@ export function fitTasks(cfg: PlannerSettings, tasks: Task[], days: Date[], acti
     return { key, cap, load: onDay.filter((t) => !parseDue(t.due)!.hasTime).reduce((s, t) => s + blockMinutes(t), 0),
       deep: onDay.filter((t) => willpower(t, cfg) === 3).length, deepMax: workBand(cfg, date) ? 1 : 2 };
   });
-  const placed: [Task, string][] = [], homeless: Task[] = [];
-  for (const t of [...tasks].sort((a, b) => willpower(b, cfg) - willpower(a, cfg))) {
-    const dur = blockMinutes(t), deep = willpower(t, cfg) === 3;
+  return spreadOver(info, tasks.map((task) => ({ task, dur: blockMinutes(task), wp: willpower(task, cfg) })), force);
+}
+
+/** A day to spread onto: minutes you can plan, minutes already on it, deep tasks on it and how many it takes. */
+export interface SpreadDay { key: string; cap: number; load: number; deep: number; deepMax: number }
+
+/**
+ * The placing part of fitTasks, on plain numbers. Proved in lean/Praxis/Spread.lean (every task placed or homeless
+ * exactly once; without `force` no day goes over its room or deep limit, and a task is homeless only when no day has
+ * room for it; with `force` nothing is homeless), and checked against that model by tests/lean-vectors.test.ts.
+ */
+export function spreadOver<T>(days: SpreadDay[], tasks: { task: T; dur: number; wp: number }[], force = false): { placed: [T, string][]; homeless: T[] } {
+  const info = days.map((d) => ({ ...d }));
+  const placed: [T, string][] = [], homeless: T[] = [];
+  for (const { task, dur, wp } of [...tasks].sort((a, b) => b.wp - a.wp)) {
+    const deep = wp === 3;
     const ok = info.filter((d) => !deep || d.deep < d.deepMax);
     let pick = ok.find((d) => d.load + dur <= d.cap * 0.8) || ok.find((d) => d.load + dur <= d.cap);
     if (!pick && force && info.length) pick = [...(ok.length ? ok : info)].sort((a, b) => a.load / Math.max(1, a.cap) - b.load / Math.max(1, b.cap))[0];
-    if (!pick) { homeless.push(t); continue; }
+    if (!pick) { homeless.push(task); continue; }
     pick.load += dur; if (deep) pick.deep++;
-    placed.push([t, pick.key]);
+    placed.push([task, pick.key]);
   }
   return { placed, homeless };
 }
@@ -233,6 +246,8 @@ export function fitTasks(cfg: PlannerSettings, tasks: Task[], days: Date[], acti
 export const restOfWeek = (now = new Date()) => targetWeek(now).filter((d) => ymd(d) > ymd(now));
 export function weekAfter(now = new Date()): Date[] {
   const week = targetWeek(now);
-  const start = addDays(week[week.length - 1], 1);   // the Monday after this week's Sunday
+  const sunday = week[week.length - 1];
+  if (!sunday) return [];   // never: a week has seven days
+  const start = addDays(sunday, 1);   // the Monday after this week's Sunday
   return Array.from({ length: 7 }, (_, i) => addDays(start, i));
 }

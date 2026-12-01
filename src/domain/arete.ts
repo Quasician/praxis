@@ -210,7 +210,7 @@ export function matchWorkouts(blocks: BlockLike[], arete: AreteToday | null | un
     const same = arete.sessions.map((s, i) => ({ s, i })).filter(({ s, i }) => s.kind === h.kind && !used.has(i));
     const timed = same.filter(({ s }) => s.startedAt && Math.abs(Date.parse(s.startedAt) - b.start) <= NEAR + (b.end - b.start));
     const pick = timed.sort((x, y) => Math.abs(Date.parse(x.s.startedAt!) - b.start) - Math.abs(Date.parse(y.s.startedAt!) - b.start))[0]
-      || (same.length === 1 && !same[0].s.startedAt ? same[0] : undefined);
+      || (same.length === 1 && same[0] && !same[0].s.startedAt ? same[0] : undefined);
     if (!pick) continue;
     const mine = answered[b.id];
     // Your answer already has a length and the workout has none to give: nothing to put right.
@@ -363,9 +363,9 @@ export function cleanCard(v: unknown): AreteCard | undefined {
     const name = cut(o?.name, 60), target = cut(o?.target, 40);
     return name && target ? [{ name, target, last: cut(o.last, 40) || null }] : [];
   }) : undefined;
-  const label = t && cut(t.label, 40);
-  const today = label ? { label, ...(cut(t!.head, 80) ? { head: cut(t!.head, 80) } : {}), ...(cut(t!.sub, 120) ? { sub: cut(t!.sub, 120) } : {}),
-    ...(rows?.length ? { rows } : {}), ...(typeof t!.more === "number" && t!.more > 0 ? { more: Math.min(99, Math.round(t!.more)) } : {}) } : undefined;
+  const label = t && cut(t.label, 40), head = t && cut(t.head, 80), sub = t && cut(t.sub, 120), more = t?.more;
+  const today = label ? { label, ...(head ? { head } : {}), ...(sub ? { sub } : {}),
+    ...(rows?.length ? { rows } : {}), ...(typeof more === "number" && more > 0 ? { more: Math.min(99, Math.round(more)) } : {}) } : undefined;
   const chips = (Array.isArray(c.chips) ? c.chips : []).slice(0, 10).map((x) => cut(x, 80)).filter((x): x is string => !!x).slice(0, 3);
   const syncs = c.syncs === "Hevy" || c.syncs === "Concept2" ? c.syncs : undefined;
   return { chips, ...(today ? { today } : {}), minimum: c.minimum.trim().slice(0, 160), ...(syncs ? { syncs } : {}) };

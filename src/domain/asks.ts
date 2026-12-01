@@ -10,7 +10,7 @@ export const ASK_ORDER: AskKind[] = ["check-in", "overload", "stale", "heal-note
 export function pickAsk(due: Partial<Record<AskKind, boolean>>, hold = false): { now: AskKind | null; waiting: number } {
   const list = ASK_ORDER.filter((k) => due[k]);
   if (hold || !list.length) return { now: null, waiting: hold ? list.length : 0 };
-  return { now: list[0], waiting: list.length - 1 };
+  return { now: list[0] ?? null, waiting: list.length - 1 };
 }
 
 /** Desktop reminders: the kinds that can wait their turn (the others are tied to a moment and go first). */

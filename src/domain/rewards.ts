@@ -10,8 +10,7 @@ export interface Letter { week: string; at: string; paragraphs: string[]; sugges
 /** Days in a row (newest first) where you made commitments and kept every one. Days you committed to nothing don't count and don't break it. Today only counts once it's kept. */
 export function keptStreak(stats: DayStat[], today: string) {
   let n = 0;
-  for (let i = stats.length - 1; i >= 0; i--) {
-    const d = stats[i];
+  for (const d of [...stats].reverse()) {
     if (!d.committed) continue;
     const kept = d.committedDone >= d.committed;
     if (d.day === today) { if (kept) n++; continue; }   // today isn't over: it can add to the streak but not break it
@@ -51,7 +50,7 @@ export function noteFor(scale: ScaleName, n: number) {
   if (scale === "off") return null;
   const st = SCALES[scale].steps, span = st.length * 2;
   const k = ((n % span) + span) % span;
-  const semis = st[k % st.length] + 12 * Math.floor(k / st.length);
+  const semis = (st[k % st.length] ?? 0) + 12 * Math.floor(k / st.length);
   return 261.6256 * Math.pow(2, semis / 12);
 }
 

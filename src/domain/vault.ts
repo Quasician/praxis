@@ -76,7 +76,7 @@ export function withSession(md: string, s: Session): string {
   const same = (l: string) => l.startsWith(key) && (l.includes(`${title} · `) || l.endsWith(title));
   let h = lines.findIndex((l) => HEADING.test(l.trim()));
   if (h === -1) {
-    while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+    while (lines.length && !lines.at(-1)?.trim()) lines.pop();
     return [...lines, "", "## Practice log", line, ""].join(nl);
   }
   let end = lines.findIndex((l, i) => i > h && /^#{1,6}\s/.test(l));
@@ -85,8 +85,8 @@ export function withSession(md: string, s: Session): string {
   if (at !== -1) { lines[at] = line; return lines.join(nl); }
   // Newest first: above the first entry, after any words under the heading.
   let i = h + 1;
-  while (i < end && !lines[i].startsWith("- ")) i++;
-  if (i === end) { i = end; while (i > h + 1 && !lines[i - 1].trim()) i--; if (lines[i - 1]?.trim() && !lines[i - 1].startsWith("- ")) lines.splice(i++, 0, ""); }
+  while (i < end && !lines[i]?.startsWith("- ")) i++;
+  if (i === end) { i = end; while (i > h + 1 && !lines[i - 1]?.trim()) i--; if (lines[i - 1]?.trim() && !lines[i - 1]?.startsWith("- ")) lines.splice(i++, 0, ""); }
   lines.splice(i, 0, line);
   return lines.join(nl);
 }
@@ -118,8 +118,8 @@ export function triesIn(md: string): string[] {
   for (const l of md.split(/\r?\n/)) {
     if (/^#{1,6}\s/.test(l)) { inside = TRY_HEADING.test(l.trim()); continue; }
     if (!inside) continue;
-    const m = l.match(OPEN_BOX);
-    if (m && m[3].trim()) out.push(m[3].trim());
+    const item = l.match(OPEN_BOX)?.[3]?.trim();
+    if (item) out.push(item);
   }
   return out;
 }
@@ -129,11 +129,11 @@ export function withTick(md: string, text: string): string | null {
   const nl = md.includes("\r\n") ? "\r\n" : "\n";
   const lines = md.split(/\r?\n/);
   let inside = false;
-  for (let i = 0; i < lines.length; i++) {
-    if (/^#{1,6}\s/.test(lines[i])) { inside = TRY_HEADING.test(lines[i].trim()); continue; }
+  for (const [i, l] of lines.entries()) {
+    if (/^#{1,6}\s/.test(l)) { inside = TRY_HEADING.test(l.trim()); continue; }
     if (!inside) continue;
-    const m = lines[i].match(OPEN_BOX);
-    if (m && m[3].trim() === text.trim()) { lines[i] = `${m[1]}[x]${m[2]}${m[3]}`; return lines.join(nl); }
+    const m = l.match(OPEN_BOX);
+    if (m && m[3]?.trim() === text.trim()) { lines[i] = `${m[1]}[x]${m[2]}${m[3]}`; return lines.join(nl); }
   }
   return null;
 }
@@ -157,7 +157,7 @@ export function captureNote(text: string, now = new Date()): { name: string; bod
   if (!clean) return null;
   const pad = (n: number) => String(n).padStart(2, "0");
   const day = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`, hm = `${pad(now.getHours())}${pad(now.getMinutes())}`;
-  const first = clean.split("\n")[0].trim();
+  const first = (clean.split("\n")[0] ?? "").trim();
   const url = clean.match(URL_RE)?.[0] || null;
   let site = "";
   try { if (url) site = new URL(url).hostname.replace(/^www\./, ""); } catch { /* not a link after all */ }

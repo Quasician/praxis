@@ -62,9 +62,10 @@ export function mergeSky(prev: SkyRecord | undefined, active: Task[], completed:
     for (const c of done) if (!known.has(c.id)) steps.push({ id: c.id, title: plainTitle(c.content), min: minutesOf(c), done: c.completed_at || now.toISOString() });
     for (const a of open) if (!known.has(a.id)) steps.push({ id: a.id, title: plainTitle(a.content), min: minutesOf(a) });
     const src = m || doneById.get(id);
+    const area = (src && areaOf(src.project_id)) || was?.area;
     return {
       name: src ? plainTitle(src.content) : was?.name || "Project",
-      area: (src && areaOf(src.project_id)) || was?.area,
+      ...(area ? { area } : {}),
       since: was?.since || now.toISOString(),
       steps,
       ...(finishedAt ? { finished: finishedAt } : {}),
@@ -135,31 +136,34 @@ export function shapeOf(id: string, n: number): { pts: { x: number; y: number }[
     const cx = pts.reduce((a, p) => a + p.x, 0) / pts.length, cy = pts.reduce((a, p) => a + p.y, 0) / pts.length;
     let best: { x: number; y: number } | null = null, bestScore = Infinity, a = ang + turn;
     // Try a few directions; keep stars apart and the shape compact (close to its middle).
+    const base = pts[from];
+    if (!base) break;   // never: `from` is always an earlier star
     for (let k = 0; k < 8; k++, a += 0.8) {
-      const p = { x: pts[from].x + Math.cos(a) * len, y: pts[from].y + Math.sin(a) * len * 0.85 };
+      const p = { x: base.x + Math.cos(a) * len, y: base.y + Math.sin(a) * len * 0.85 };
       const crowd = pts.some((q) => Math.hypot(q.x - p.x, q.y - p.y) < 0.62) ? 100 : 0;
       const score = crowd + Math.hypot(p.x - cx, (p.y - cy) * 1.5) * 0.6 + k * 0.05;
       if (score < bestScore) { bestScore = score; best = p; if (!crowd && k === 0) break; }
     }
-    ang = Math.atan2(best!.y - pts[from].y, best!.x - pts[from].x);
-    pts.push(best!);
+    if (!best) break;   // never: the first direction always scores below Infinity
+    ang = Math.atan2(best.y - base.y, best.x - base.x);
+    pts.push(best);
     links.push([from, i]);
   }
   return { pts, links };
 }
 
-export interface StarView { id: string; x: number; y: number; r: number; lit: boolean; next: boolean; today: boolean; fresh: boolean; title: string; done?: string; min: number }
+export interface StarView { id: string; x: number; y: number; r: number; lit: boolean; next: boolean; today: boolean; fresh: boolean; title: string; done?: string | undefined; min: number }
 export interface ConstellationView {
   id: string; name: string; color: string; areaName: string;
   x: number; y: number; w: number; h: number;          // bounds, for the label and clicking
   stars: StarView[]; links: { a: number; b: number; lit: boolean }[];
-  lit: number; total: number; daysLeft: number | null; late: boolean; finished?: string; target: string | null; legend?: string;
+  lit: number; total: number; daysLeft: number | null; late: boolean; finished?: string | undefined; target: string | null; legend?: string | undefined;
   dim: number; standing: Standing; quiet: number;
   pace: { when: string; behind: boolean } | null;      // 4.2: when it finishes at this pace (null: not enough stars yet)      // 4.0: how faded it is (0 = bright), and how many days since a star was lit
   nextStep: StarView | null;
 }
 export interface DustView { x: number; y: number; r: number; o: number; fresh: boolean }
-export interface SkyLayout { width: number; height: number; horizon: number; constellations: ConstellationView[]; milky: ConstellationView[]; dust: DustView[]; regions: { id?: string; name: string; color: string; x: number; w: number }[] }
+export interface SkyLayout { width: number; height: number; horizon: number; constellations: ConstellationView[]; milky: ConstellationView[]; dust: DustView[]; regions: { id?: string | undefined; name: string; color: string; x: number; w: number }[] }
 
 export interface LayoutOpts {
   width: number;                  // viewBox units (height is fixed)
@@ -204,7 +208,7 @@ export function layoutSky(sky: SkyRecord, o: LayoutOpts): SkyLayout {
       const lit = !!s.done;
       return {
         id: s.id, title: s.title, done: s.done, min: s.min, lit,
-        x: (pts[i].x - minX) * scale, y: (pts[i].y - minY) * scale,
+        x: ((pts[i]?.x ?? minX) - minX) * scale, y: ((pts[i]?.y ?? minY) - minY) * scale,
         r: lit ? 3.2 + Math.min(4.2, Math.sqrt(s.min / 9)) : 2.4,
         next: !lit && s.id === nextId, today: !lit && o.todayIds.has(s.id),
         fresh: lit && !!s.done && Date.parse(s.done) > o.seenAt,
@@ -214,7 +218,7 @@ export function layoutSky(sky: SkyRecord, o: LayoutOpts): SkyLayout {
     const d = daysTo(c.target);
     return {
       id, name: c.name, color, areaName: o.areas.find((a) => a.id === c.area)?.name || "",
-      x: 0, y: 0, w, h, stars, links: links.map(([a, b]) => ({ a, b, lit: stars[a].lit && stars[b].lit })),
+      x: 0, y: 0, w, h, stars, links: links.map(([a, b]) => ({ a, b, lit: !!(stars[a]?.lit && stars[b]?.lit) })),
       lit: stars.filter((s) => s.lit).length, total: stars.length, daysLeft: d, late: d !== null && d < 0,
       pace: (() => { const f = forecast(c, now.getTime()); return f ? { when: whenText(f), behind: isBehind(f) } : null; })(),
       dim: dimOf(c, now.getTime()), standing: standing(c, now.getTime()), quiet: quietDays(c, now.getTime()),
@@ -223,7 +227,7 @@ export function layoutSky(sky: SkyRecord, o: LayoutOpts): SkyLayout {
   };
 
   const constellations: ConstellationView[] = [];
-  regionList.forEach((r, ri) => {
+  regions.forEach((r) => {
     const mine = live.filter(([, c]) => (r.id ? c.area === r.id : !c.area || !o.areas.some((a) => a.id === c.area)));
     const scale = Math.min(96, regionW / 4.6, (HORIZON - TOP) / 3.2);
     const views = mine.map(([id, c]) => ({ v: build(id, c, scale, r.color), want: heightFor(daysTo(c.target)) })).sort((a, b) => a.want - b.want);
@@ -232,7 +236,7 @@ export function layoutSky(sky: SkyRecord, o: LayoutOpts): SkyLayout {
     views.forEach(({ v, want }, i) => {
       const y = Math.max(want - v.h / 2, floor);
       const side = views.length > 1 ? (i % 2 ? 0.58 : 0.08) : 0.5 - v.w / 2 / regionW;
-      v.x = regions[ri].x + Math.max(14, Math.min(regionW - v.w - 14, side * regionW));
+      v.x = r.x + Math.max(14, Math.min(regionW - v.w - 14, side * regionW));
       v.y = Math.max(TOP, Math.min(y, HORIZON - v.h - LABEL_H));
       floor = v.y + (views.length > 3 ? v.h * 0.55 : v.h + LABEL_H + 10);
       constellations.push(v);

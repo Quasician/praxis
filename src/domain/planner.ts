@@ -94,8 +94,9 @@ export function fitsIn(free: [number, number][], dur: number, allowed: [number, 
  * Modelled in lean/Praxis/Place.lean, where it is proved that planning this way never double-books.
  */
 export function carve(free: [number, number][], slot: number, start: number, dur: number, gap: number): [number, number][] {
-  if (slot < 0 || slot >= free.length) return free;
-  const [a, z] = free[slot];
+  const piece = free[slot];
+  if (slot < 0 || !piece) return free;
+  const [a, z] = piece;
   const pieces: [number, number][] = [];
   if (start - gap - a >= 15) pieces.push([a, start - gap]);
   if (z - (start + dur + gap) >= 15) pieces.push([ceilTo(start + dur + gap, 5), z]);
@@ -162,11 +163,10 @@ export function candidates({ cfg, today, active, tray, resting, now = new Date()
     list.push({ task: t, source: "today", overdueDays: d.d < t0 ? Math.round((+t0 - +d.d) / 864e5) : 0 });
   }
   if (cfg.milestoneSteps > 0) {
-    const milestones = active.filter((m) => isMilestone(m) && !resting?.has(m.id)).map((m) => ({
-      m,
-      target: (m.deadline && m.deadline.date) || (m.due && m.due.date) || "9999",
-      next: active.filter((t) => t.parent_id === m.id).sort((a, b) => (a.child_order ?? 0) - (b.child_order ?? 0))[0],
-    })).filter((x) => x.next).sort((a, b) => a.target.localeCompare(b.target));
+    const milestones = active.filter((m) => isMilestone(m) && !resting?.has(m.id)).flatMap((m) => {
+      const next = active.filter((t) => t.parent_id === m.id).sort((a, b) => (a.child_order ?? 0) - (b.child_order ?? 0))[0];
+      return next ? [{ m, target: (m.deadline && m.deadline.date) || (m.due && m.due.date) || "9999", next }] : [];
+    }).sort((a, b) => a.target.localeCompare(b.target));
     let added = 0;
     for (const x of milestones) {
       if (added >= cfg.milestoneSteps) break;
@@ -296,6 +296,7 @@ export function buildPlan(input: PlanInput): Plan {
       if (pref === null || tr.inWindow) {
         // The earliest slot that starts before your weak hours, if there is one; otherwise the earliest slot.
         const f = (weakFrom !== null && !tr.inWindow && fits.find((x) => x.a < weakFrom!)) || fits[0];
+        if (!f) continue;   // never: `fits` isn't empty here
         slot = f.slot; start = f.a;
         // 5.2: a short seam when the context changes, so you land before the next thing starts.
         const ctx = ctxOf ? ctxOf(c.task) : "";

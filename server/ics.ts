@@ -259,7 +259,8 @@ export function eventsBetween(text: string, fromMs: number, toMs: number, fallba
     const end = resolve(ev.dtend, defaultTz);
     if (end) return Math.max(0, end.utc - start.utc);
     const d = parseDuration(ev.duration);
-    if (d !== null) return d;
+    // A negative DURATION ("-PT30M") would end the event before it starts; treat it like a DTEND before DTSTART: no length.
+    if (d !== null) return Math.max(0, d);
     return start.allDay ? DAY : 0;
   };
 

@@ -7,7 +7,12 @@ import type { Config, PlannedItem, PlannerSettings, Task } from "../lib/types";
 import { actualMinutes } from "./actuals";
 
 const key = (id: string, day: string) => `${id}@${day}`;
-const median = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b), m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+/** The middle value; NaN for no values. */
+const median = (xs: number[]) => {
+  const s = [...xs].sort((a, b) => a - b), m = Math.floor(s.length / 2), hi = s[m];
+  if (hi === undefined) return NaN;
+  return s.length % 2 ? hi : ((s[m - 1] ?? hi) + hi) / 2;
+};
 const minutesOfTask = (t?: Task) => { const d = t?.duration; if (!d) return null; const m = d.unit === "day" ? d.amount * 1440 : d.amount; return m > 0 && m < 1440 ? m : null; };
 
 export interface RecordDay { day: string; weekday: number; planned: number; done: number; plannedMin: number; doneMin: number; committed: number; committedDone: number }
@@ -67,6 +72,7 @@ export function bands(config: Config | undefined, completed: Task[], days = 56):
     for (const p of rec.planned || []) {
       if (typeof p.start !== "number") continue;
       const b = out[Math.max(0, Math.min(11, Math.floor(p.start / 120)))];
+      if (!b) continue;
       b.planned++;
       if (done.has(key(p.id, day)) || tiny.has(p.id)) b.done++;
     }
@@ -118,8 +124,8 @@ export function insights(days: RecordDay[], weak: Weak | null, config: Config | 
   const by = new Map<number, [number, number, number]>();
   for (const d of days) { const x = by.get(d.weekday) || [0, 0, 0]; by.set(d.weekday, [x[0] + d.done, x[1] + d.planned, x[2] + 1]); }
   const wd = [...by.entries()].filter(([, x]) => x[2] >= 3 && x[1] >= 6).map(([k, x]) => ({ k, r: x[0] / x[1], n: x[2] })).sort((a, b) => a.r - b.r);
-  if (wd.length >= 2 && wd[wd.length - 1].r - wd[0].r >= .25) {
-    const lo = wd[0], hi = wd[wd.length - 1];
+  const lo = wd[0], hi = wd[wd.length - 1];
+  if (lo && hi && wd.length >= 2 && hi.r - lo.r >= .25) {
     out.push({ id: "weekday", text: `${WEEKDAYS[lo.k]} are your hardest day: ${pct(lo.r)} of the plan gets done. ${WEEKDAYS[hi.k]} are your best, at ${pct(hi.r)}.`, detail: `${lo.n} ${WEEKDAYS[lo.k]} and ${hi.n} ${WEEKDAYS[hi.k]} on record.` });
   }
   const com = recent.filter((d) => d.committed > 0);

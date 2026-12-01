@@ -28,10 +28,10 @@ export function rhythmOf(phrase: string, firstDay: Date): Rhythm {
   if ((m = s.match(/^every (\d+|two|three|four|five|six|other) weeks?$/))) return { kind: "days", n: 7 * n(m[1]), relative: true };
   if (/^(every month|monthly)$/.test(s)) return { kind: "monthday", day: firstDay.getDate(), months: 1, relative: true };
   if ((m = s.match(/^every (\d+|two|three|four|five|six|other) months?$/))) return { kind: "monthday", day: firstDay.getDate(), months: n(m[1]), relative: true };
-  if ((m = s.match(/^every (?:month on the )?(\d{1,2})(?:st|nd|rd|th)$/))) return { kind: "monthday", day: +m[1], months: 1, relative: false };
-  if ((m = s.match(/^every month on the (\d{1,2})(?:st|nd|rd|th)?$/))) return { kind: "monthday", day: +m[1], months: 1, relative: false };
+  if ((m = s.match(/^every (?:month on the )?(\d{1,2})(?:st|nd|rd|th)$/)) && m[1]) return { kind: "monthday", day: +m[1], months: 1, relative: false };
+  if ((m = s.match(/^every month on the (\d{1,2})(?:st|nd|rd|th)?$/)) && m[1]) return { kind: "monthday", day: +m[1], months: 1, relative: false };
   const DAYNAME = "(?:mon(?:day)?|tue(?:s|sday)?|wed(?:nesday)?|thu(?:rs|rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)";
-  if ((m = s.match(new RegExp(`^every (${DAYNAME}(?:\\s*(?:,|and)\\s*${DAYNAME})*)$`)))) {
+  if ((m = s.match(new RegExp(`^every (${DAYNAME}(?:\\s*(?:,|and)\\s*${DAYNAME})*)$`))) && m[1]) {
     const days = m[1].split(/\s*(?:,|and)\s*/).filter(Boolean).map((w) => WD_SHORT.indexOf(w.trim().slice(0, 3))).filter((i) => i >= 0);
     if (days.length) return { kind: "weekdays", days, relative: false };
   }

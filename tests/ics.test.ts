@@ -81,6 +81,13 @@ const icsText = fc.tuple(fc.array(fc.array(line, { maxLength: 10 }), { maxLength
 const window = fc.tuple(fc.integer({ min: Date.UTC(2024, 0, 1), max: Date.UTC(2028, 0, 1) }), fc.integer({ min: 1, max: 62 }))
   .map(([f, days]) => [f, f + days * 86400000] as const);
 
+test("a negative DURATION gives an event with no length, never one that ends before it starts", () => {
+  const text = "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nDTSTART:20260801T000000Z\r\nDURATION:-PT30M\r\nEND:VEVENT\r\nEND:VCALENDAR";
+  const { events } = eventsBetween(text, Date.UTC(2026, 6, 1), Date.UTC(2026, 8, 1), "America/Los_Angeles");
+  assert.equal(events.length, 1);
+  assert.equal(events[0].start, events[0].end);
+});
+
 test("property: any calendar text gives a list of well-formed events in the window, never a crash", () => {
   fc.assert(fc.property(fc.oneof(icsText, fc.string(), fc.string({ unit: "binary" })), window, (text, [f, t]) => {
     const { events } = eventsBetween(text, f, t, "America/Los_Angeles");
