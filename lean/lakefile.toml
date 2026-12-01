@@ -1,0 +1,9 @@
+name = "praxis-proofs"
+defaultTargets = ["Praxis", "vectors"]
+
+[[lean_lib]]
+name = "Praxis"
+
+[[lean_exe]]
+name = "vectors"
+root = "Vectors"
