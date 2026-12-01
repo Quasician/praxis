@@ -18,6 +18,8 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      # The bridge format is defined once, in Arete: fail when Praxis's copy differs from Arete's main.
+      - run: npm run bridge:check
       - run: npm run build
       # The release checks: the built app against a stand-in Todoist, clicked through in a real browser.
       - run: npx playwright install --with-deps chromium

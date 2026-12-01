@@ -2,9 +2,9 @@
 // the window decides what goes in it. Only the desktop app has a bridge (or a run with PRAXIS_BRIDGE_DIR set).
 import fs from "fs";
 import path from "path";
+import { PRAXIS_FILE } from "../src/domain/bridgeContract";
 
 export interface BridgePaths { dir: string; areteFile: string }
-const PRAXIS_FILE = "praxis-today.json";
 const LIMIT = 200_000;
 
 export function bridgePaths(given?: BridgePaths): BridgePaths | null {

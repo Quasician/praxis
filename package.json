@@ -17,6 +17,8 @@
     "build": "npm run build:renderer && npm run build:node",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "node scripts/test.mjs",
+    "bridge:check": "node scripts/bridge-contract.mjs",
+    "bridge:sync": "node scripts/bridge-contract.mjs --write",
     "check:app": "node scripts/app-check/run.mjs",
     "serve": "npm run build && node dist/server/standalone.cjs",
     "start": "npm run build && electron .",
