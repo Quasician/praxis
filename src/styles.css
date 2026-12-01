@@ -1936,6 +1936,10 @@ dialog.settings-dialog { width: min(980px, calc(100vw - 40px)); max-width: none;
 .ol-q { font-weight: 600; font-size: 14px; }
 .ol-sub { margin: 0; color: var(--ink-2); }
 .ol-list { margin: 0; padding-left: 18px; color: var(--ink-2); }
+/* 5.14 Backups in Settings */
+.conn-row.backup-row { grid-template-columns: 1fr auto auto; align-items: center; }
+.conn-row.backup-row.on { outline: 1.5px solid var(--p4); }
+#backup-confirm p { margin: 0 0 8px; }
 .ol-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .ol-row button { padding: 4px 12px; font-size: 12.5px; border-radius: 999px; }
 .ol-to { color: var(--ink-2); white-space: nowrap; }

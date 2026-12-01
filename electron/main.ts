@@ -58,7 +58,13 @@ async function start() {
     bridge: { dir: path.join(app.getPath("userData"), "bridge"), areteFile: path.join(app.getPath("appData"), "Arete", "bridge", "arete-today.json") },
     desktop: { nudge: (action, key) => onNudgeAction(action, key),
       gate: (action, body) => guard?.gateAction(action, body), lock: (action) => guard?.lockAction(action), test: () => showNudge(testNudge(), true), miniFit, trayDial, taskbarDark: () => nativeTheme.shouldUseDarkColorsForSystemIntegratedUI ?? nativeTheme.shouldUseDarkColors,
-      wallpaper: (action, arg) => wallpaperAction(action, arg) },
+      wallpaper: (action, arg) => wallpaperAction(action, arg),
+      // 5.14: backups. A restore restarts Praxis so every window opens on the restored data.
+      pickFolder: async (title, current) => {
+        const r = await dialog.showOpenDialog(win!, { title, defaultPath: current, properties: ["openDirectory", "createDirectory"] });
+        return r.canceled ? null : r.filePaths[0] || null;
+      },
+      relaunch: () => { log("restarting after a restore"); app.relaunch({ args: process.argv.slice(1).filter((a) => a !== "--hidden") }); app.quit(); } },
   });
   readConfig = store.readConfig;
   guard = createFocusGuard({ readConfig: store.readConfig, baseUrl: () => baseUrl, theme: themeNow, emit: (n, d) => { emit(n, d); }, log });

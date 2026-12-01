@@ -12,6 +12,7 @@ import { Dialog } from "./common";
 import { PlannerBody } from "./PlannerSettings";
 import { RemindersBody } from "./RemindersDialog";
 import { WallpaperBody } from "./WallpaperDialog";
+import { BackupSettings } from "./BackupSettings";
 import { useConnections } from "../data/health";
 import { usageReport } from "../domain/usage";
 import { ymd } from "../lib/dates";
@@ -59,7 +60,7 @@ function UsageSection() {
   );
 }
 
-type Key = "status" | "look" | "planner" | "reminders" | "calendars" | "wallpaper" | "claude" | "app";
+type Key = "status" | "look" | "planner" | "reminders" | "calendars" | "wallpaper" | "claude" | "backups" | "app";
 interface Section { key: Key; label: string; words: string; render: () => ReactNode }
 
 export function SettingsDialog() {
@@ -82,6 +83,7 @@ function Body() {
     { key: "calendars", label: "Calendars", words: "calendar google outlook ics events links", render: () => <CalendarsBody /> },
     { key: "wallpaper", label: "Wallpaper", words: "wallpaper mottos sky stars desktop background slideshow weather", render: () => <WallpaperBody /> },
     { key: "claude", label: "Claude", words: "claude ai anthropic key brain dump command bar", render: () => <ClaudeKey onDone={() => toast("Saved")} /> },
+    { key: "backups", label: "Backups", words: "backup backups restore copy onedrive dropbox cloud folder history safe lost", render: () => <BackupSettings /> },
     { key: "app", label: "App and help", words: "version update diagnostics help shortcuts keyboard login strip tray todoist", render: () => <AppSection /> },
   ], []);
   const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
