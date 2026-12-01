@@ -6,17 +6,28 @@ on:
     branches: ["**"]
   pull_request:
 
+# Checks only read the code. Third-party actions are pinned to a commit; Dependabot keeps the pins current.
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 22
           cache: npm
       - run: npm ci
+      # What ships must have no high or critical advisory. Build tooling is only reported, as a warning.
+      - name: Audit what ships
+        run: npm audit --omit=dev --audit-level=high
+      - name: Audit build tooling (report only)
+        run: npm audit || echo "::warning::npm audit lists advisories in build tooling; see this step's log."
       - run: npm run typecheck
+      # Lint: src/domain stays pure (no I/O), no unawaited promises, no `any` (eslint.config.mjs).
+      - run: npm run lint
       - run: npm test
       # The bridge format is defined once, in Arete: fail when Praxis's copy differs from Arete's main.
       - run: npm run bridge:check
@@ -32,7 +43,7 @@ jobs:
   proofs:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - name: Install Lean (the version in lean/lean-toolchain)
         run: |
           v="$(sed 's/.*:v//' lean/lean-toolchain)"
@@ -51,8 +62,8 @@ jobs:
   windows-helper:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 22
           cache: npm

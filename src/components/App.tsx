@@ -176,8 +176,8 @@ function useBackgroundJobs() {
     if (!observeTasks(mem, tasks, complete)) return;
     updateConfig((c) => { const next = observeTasks(c.taskMemory || {}, tasks, complete); return next ? { ...c, taskMemory: next } : c; }).catch(() => undefined);
   };
-  useEffect(() => { if (todayQ.data && configQ.isSuccess) observe(todayQ.data, false); }, [todayQ.data, configQ.isSuccess]); // eslint-disable-line
-  useEffect(() => { if (activeQ.data && configQ.isSuccess) observe(activeQ.data, true); }, [activeQ.data, configQ.isSuccess]); // eslint-disable-line
+  useEffect(() => { if (todayQ.data && configQ.isSuccess) observe(todayQ.data, false); }, [todayQ.data, configQ.isSuccess]);
+  useEffect(() => { if (activeQ.data && configQ.isSuccess) observe(activeQ.data, true); }, [activeQ.data, configQ.isSuccess]);
 
   // Tell you once when a calendar can't be loaded.
   const lastErr = useRef("");

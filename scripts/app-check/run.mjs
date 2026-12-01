@@ -494,6 +494,23 @@ try {
     if (!fs.readdirSync(path.join(dataDir, "before-restore")).length) throw new Error("no safety copy before the restore");
     await page.waitForSelector("#menu-btn");
   });
+  await check("Arete gone quiet: a calm chip says how long ago it last wrote, and it can be put away (5.16)", async () => {
+    const fresh = fs.readFileSync(areteFile, "utf8");
+    if (await page.locator("#arete-quiet-chip").count()) throw new Error("a chip while Arete is writing");
+    const old = new Date(+now - 3 * DAY);
+    fs.writeFileSync(areteFile, JSON.stringify({ ...JSON.parse(fresh), writtenAt: old.toISOString(), date: ymd(old) }));
+    try {
+      await tick(2 * 60e3);   // read again, but still within the few minutes the window gives Arete after opening
+      if (await page.locator("#arete-quiet-chip").count()) throw new Error("a chip right after the window opened");
+      await tick(10 * 60e3);
+      await page.waitForSelector("#arete-quiet-chip", { timeout: 5000 });
+      const text = (await page.locator("#arete-quiet-chip").innerText()).trim();
+      if (!/^Arete last wrote 3 days ago/.test(text)) throw new Error(`the chip says "${text}"`);
+      if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "arete-quiet.png") });
+      await page.click('#arete-quiet-chip button[aria-label="Dismiss"]'); await tick(300);
+      if (await page.locator("#arete-quiet-chip").count()) throw new Error("the chip stayed after Dismiss");
+    } finally { fs.writeFileSync(areteFile, fresh); }
+  });
   await check("diagnostics gather nothing private", async () => {
     const d = await (await fetch(`${BASE}/api/diagnostics`, { headers: { "X-Planner": "1" } })).json();
     if (!d.settings || !(d.settings.configVersion >= 2)) throw new Error("no settings in the diagnostics");

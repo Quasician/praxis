@@ -16,6 +16,8 @@ import { flush, usePending } from "../data/pending";
 import { copyDiagnostics } from "../lib/diagnostics";
 import { toast } from "../state/ui";
 import { useConnections } from "../data/health";
+import { useArete } from "../data/arete";
+import { bridgeQuiet, quietFor } from "../domain/bridgeQuiet";
 
 const VIEWS: { id: View; label: string; title: string }[] = [
   { id: "day", label: "Day", title: "Plan your day (D)" },
@@ -66,6 +68,7 @@ export function TopBar() {
         <StreakChip />
         <UpdatedChip />
         <ConnectionsChip />
+        <AreteQuietChip />
         {pending.count > 0 && <button id="pending-chip" className="pending-chip" title="Todoist couldn't be reached, so these changes are kept here and sent as soon as it's back. Click to try now." onClick={() => flush()}>
           {pending.count} change{pending.count === 1 ? "" : "s"} waiting for Todoist</button>}
         <span id="sync-status" className="sync-status">{status}</span>
@@ -119,6 +122,33 @@ function ConnectionsChip() {
     <button type="button" className="conn-chip" id="conn-chip" title={bad.map((r) => `${r.name}: ${r.detail}`).join("\n")} onClick={() => openSettings("status")}>
       ⚠ {bad.length === 1 ? `${bad[0].name} isn't working` : `${bad.length} connections aren't working`}
     </button>
+  );
+}
+
+/** When this window opened: Arete gets a few minutes to write before its silence counts. */
+const OPENED = Date.now();
+const QUIET_DISMISSED = "praxis.areteQuietDismissed";
+
+/**
+ * 5.16: Arete's bridge file is there but a day or more old: one calm chip, so you know Praxis is acting alone (closing habit
+ * tasks itself, no training in the weekly planner). Nothing when Arete was never installed here. Dismissed until Arete writes again.
+ */
+function AreteQuietChip() {
+  const { connected } = useData();
+  const q = useArete(connected).data;
+  const now = useNow().getTime();
+  const [dismissed, setDismissed] = useState<string | null>(() => { try { return localStorage.getItem(QUIET_DISMISSED); } catch { return null; } });
+  if (!q?.bridge) return null;
+  const quiet = bridgeQuiet(q.writtenAt, now, OPENED);
+  if (quiet.state !== "quiet" || dismissed === q.writtenAt) return null;
+  const dismiss = () => { const w = q.writtenAt || ""; setDismissed(w); try { localStorage.setItem(QUIET_DISMISSED, w); } catch { /* this session only */ } };
+  return (
+    <span className="quiet-chip" id="arete-quiet-chip">
+      <button type="button" className="link-like" onClick={() => openSettings("status")}
+        title="Until Arete runs again, Praxis ticks habit tasks off itself and the weekly planner has no training. Arete logs what it missed when it next runs.">
+        Arete last wrote {quietFor(quiet.at, now)} ago</button>
+      <button type="button" aria-label="Dismiss" title="Dismiss" onClick={dismiss}>×</button>
+    </span>
   );
 }
 
