@@ -4,6 +4,11 @@
 export interface News { v: string; title: string; lines: string[] }
 
 export const NEWS: News[] = [
+  { v: "5.15.0", title: "Low days keep your Deep work in sight", lines: [
+    "On a Low or Slammed day, Deep work without a tiny version isn't planned. It's now listed as \"set aside for a fuller day\" instead of vanishing from the plan.",
+    "It stays on today's list and is never moved for you.",
+    "Behind the scenes, the planner's rules (free time, no double-booking, no task dropped, reschedule dates) are now proved, not just tested.",
+  ] },
   { v: "5.12.1", title: "Fixes for dates in the tray", lines: [
     "\"This weekend\" on a Saturday now means Sunday, and on a Sunday means today. It used to skip to the next weekend.",
     "A task that keeps slipping and is 1 day overdue now says so, instead of \"due today\".",

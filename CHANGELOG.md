@@ -2,6 +2,11 @@
 
 What changed in each version of Praxis, newest first. How to use Praxis today is in the [README](README.md).
 
+## 5.15: Deep work set aside, and the planner's rules proved
+
+- **Low days keep your Deep work in sight.** On a Low or Slammed day, Deep work without a tiny version isn't planned. The morning commit and the timeline now list it as "Deep work set aside for a fuller day". Before, it disappeared from the plan without a word. It stays on today and is never moved for you.
+- **The planner's rules are proved.** Free time never overlaps a busy block, the auto-planner never double-books or drops a task, and "This weekend", "Next week" and "Tomorrow" land on the right day. These are now proved in Lean (see `lean/README.md`), and the app is tested against the proofs on every change.
+
 ## 5.3: Praxis and Arete
 
 [Arete](https://github.com/Quasician/arete) measures training, food and weight; Praxis plans and runs the day. With both installed they share two small files on this PC, one written by each app, and each only reads the other's:

@@ -1,4 +1,102 @@
-# Praxis
+# Praxis: notes for Claude
+
+Praxis is a Windows desktop planner (Electron + React + TypeScript) on top of the user's Todoist, the companion to
+[Arete](https://github.com/Quasician/arete). The README says how every feature works for the user and CHANGELOG.md
+says what changed in each version; read the part for the area you're changing before you change it.
+
+## Commands
+
+Node 22.
+
+```bash
+npm ci
+npm run typecheck      # tsc over src, server, electron and tests
+npm test               # bundles tests/*.test.ts with esbuild, runs them with node --test, TZ=America/Los_Angeles
+npm run bridge:check   # Praxis's copy of the bridge contract matches Arete's main (needs network)
+npm run build          # vite (UI) + esbuild (server, Electron main) into dist/
+npm run check:app      # after build: the built app against a fake Todoist, clicked through in Playwright's Chromium
+xvfb-run -a npm run check:desktop   # after build: the real Electron app (block gate; focus lock on Windows only)
+```
+
+CI (`.github/workflows/check.yml`) runs all of these in that order on every push, plus a Windows job that builds the
+wallpaper helper and runs `check:desktop` there. Run `typecheck`, `test` and `build` before pushing; run `check:app`
+when you change a screen, a ritual or the canvas (it needs `npx playwright install chromium` once).
+
+Run some test files only with `npm test -- arete week` (files whose names contain any of the words).
+
+**Tests run in Los Angeles time.** `scripts/test.mjs` and `scripts/app-check/run.mjs` force
+`TZ=America/Los_Angeles`, so dates and times in tests are Pacific (PDT in summer, PST in winter). Write expected
+times with that in mind, and remember DST when a test crosses March or November.
+
+`npm run dev`, `start`, `dist` and `release` need a desktop or Windows; you usually can't run them here.
+`npm run serve` runs the server on its own and does work in a container.
+
+## Layout
+
+- `src/domain/`: **pure logic, no I/O, no React.** The planner, triage, load and the day limit, week spreading,
+  rewards, the review, the Arete bridge (`arete.ts`), the vault, focus lock rules. Almost all tests target this folder.
+  New rules go here as pure functions so they can be tested.
+- `src/domain/bridgeContract.ts`: **a byte-identical copy of Arete's. Never edit it here** (see below).
+- `src/lib/`: small shared helpers (dates, types, the API client, diagnostics, the version).
+- `src/data/`: react-query hooks and actions that talk to the local server; `news.ts` is the in-app "What's new".
+- `src/components/`: the React UI, one file per view or dialog. `src/state/ui.ts` is zustand UI state.
+  `src/livingsky/` draws the living-sky wallpaper; `src/canvas/` the canvas backdrop. Styles are one file, `src/styles.css`.
+- `server/`: the local server the UI talks to (`app.ts`), which relays to Todoist so the token never reaches the
+  window. Settings (`store.ts`, `configMerge.ts`), settings-file upgrades (`migrate.ts`), history in SQLite
+  (`historyDb.ts`), calendars (`calendar.ts`, `ics.ts`), Claude for brain dump (`claude.ts`, `claudecode.ts`), the
+  Arete bridge files (`bridge.ts`), the Obsidian vault (`vault.ts`) and nightly backups and restore (`backup.ts`).
+- `electron/`: the desktop shell: window, tray, hotkeys, updater (`main.ts`), the block gate and focus lock
+  (`focus.ts`), the wallpaper and its Windows helper (`wallpaper.ts`, `wallpaper-native.cs`), weather.
+- `scripts/`: the test runner, the Node build, the bridge check, and `app-check/` (the release checks and their fake Todoist).
+- `tests/`: one `*.test.ts` per module, plain `node:test` with `node:assert/strict`. `tests/properties.test.ts` holds
+  fast-check property tests for the core rules (free time, the auto-planner, reschedule dates, the tray): when you
+  change one of those rules, keep its properties true or update them.
+- `lean/`: Lean proofs about models of the scheduling core: free time (`subtractBusy`), placing tasks (`fitsIn`,
+  `carve`, `buildPlan`'s loop) and quick reschedule dates (`nextDate`). See `lean/README.md` and the rule below.
+- `docs/adr/`: decisions worth knowing (history in SQLite, the bridge contract, nightly backups).
+
+## Rules that matter
+
+- **Todoist is the user's real task list.** Only send what changed, never rewrite finished tasks, and keep any bulk
+  change behind a preview or an undo, as week spreading and the planner already do.
+- **Privacy.** Nothing personal goes in the repo, logs, bridge files or diagnostics: no tokens, keys, task names,
+  notes or calendar addresses. The token lives in the data folder's `.env` and stays in the server; diagnostics
+  (`GET /api/diagnostics`) say what may be shared. Tests use made-up data.
+- **Settings and history upgrades are one-way and tested.** To change the settings file's shape, add a step to
+  `server/migrate.ts`, raise `CONFIG_VERSION` and add a test in `tests/migrate.test.ts`. The history database's
+  schema in `server/historyDb.ts` is tracked by `PRAGMA user_version`: append new steps, never edit an old one.
+  `tests/upgrades.test.ts` upgrades files from every older version; keep it passing when you add a step.
+- **The Arete bridge is a contract with another app.** The format is defined once, in Arete's
+  `src/shared/bridgeContract.ts`. Praxis keeps a copy that CI (`npm run bridge:check`) compares with Arete's `main`.
+  A format change starts in Arete; after it merges there, run `npm run bridge:sync` here, then `npm test`, and fix
+  whatever Praxis needs. `BRIDGE_REF=<branch> npm run bridge:sync` tries a change before it merges in Arete. Keep
+  reads tolerant of missing fields. See `docs/adr/0002-bridge-contract.md`.
+- **The scheduling core is proved in Lean; keep the proofs and the code in step.** `lean/` models `subtractBusy`,
+  `fitsIn`, `carve`, the placing loop of `buildPlan` and `nextDate`, and proves what they promise (free time never
+  overlaps a busy block, the planner never double-books or drops a task, reschedule dates land where they say).
+  `tests/lean-vectors.test.ts` runs the TypeScript against examples the models print. When you change one of those
+  functions' behaviour, change its Lean model in the same PR, run `cd lean && lake build`, regenerate
+  `tests/lean-vectors.json` with `lake exe vectors > ../tests/lean-vectors.json`, then `npm test`; CI's `proofs` job
+  fails otherwise. A refactor that keeps behaviour needs no Lean change: the vectors will say so. A new way for the
+  planner to choose a place must still pick a start inside a current free piece with room for the whole task (the
+  `Good` chooser in `Praxis/Place.lean`); that is what keeps the no-double-booking proof true for it. Never weaken or
+  delete a theorem to make a change pass: if a proof no longer holds, the change broke a rule, so say so in the PR.
+  Install Lean with elan (the version is pinned in `lean/lean-toolchain`); a build takes seconds.
+- **Without Arete, Praxis works exactly as before.** Every bridge feature must degrade to nothing when Arete's file
+  is missing or stale.
+
+## Releases and PRs
+
+- **Merging a version bump to `main` publishes a release** (`.github/workflows/release.yml`): it tags the commit,
+  builds the Windows installer and publishes it, and installed copies pick it up within half an hour. Only bump
+  `version` in `package.json` when the PR is a release the user asked for, and give that PR the `release` label:
+  the Release guard check fails any PR to `main` that changes the version without it.
+- A feature release bumps the minor version (5.12.0 → 5.13.0), a fix release the patch. A release adds a few plain lines
+  to `src/data/news.ts` (what you'll notice, not how it was built) and updates `CHANGELOG.md`.
+- PR title: a plain-language phrase for what the user gets, then the version for a release, e.g.
+  `The weekly review sees Arete's side (5.12.0)`.
+- PR body: short bullets in plain words about what changed for the user, then which checks you ran and passed.
+- Say in the PR when Arete needs to change too.
 
 ## Agent skills
 

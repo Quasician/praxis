@@ -49,7 +49,10 @@ export function workBand(cfg: PlannerSettings, day = new Date()): [number, numbe
   return cfg.workDays.includes(day.getDay()) ? [toMin(cfg.workStart), toMin(cfg.workEnd)] : null;
 }
 
-/** Free intervals (minutes of day) between `from` and the day's end, avoiding `busy` (already padded). */
+/**
+ * Free intervals (minutes of day) between `from` and the day's end, avoiding `busy` (already padded). Modelled in
+ * lean/Praxis/Free.lean, where it is proved never to overlap a busy block and to stay inside `from`..`to`.
+ */
 export function subtractBusy(from: number, to: number, busy: [number, number][]): [number, number][] {
   let free: [number, number][] = from < to ? [[from, to]] : [];
   for (const [bs, be] of busy) {
@@ -70,8 +73,11 @@ export function freeIntervals(cfg: PlannerSettings, todayTasks: Task[], events: 
   return subtractBusy(start, span ? span[1] : toMin(cfg.dayEnd), busy);
 }
 
-/** 5.9: where `dur` minutes fit in the free time, inside `allowed` (null: anywhere), as [slot index, start] candidates. */
-function fitsIn(free: [number, number][], dur: number, allowed: [number, number][] | null): { slot: number; a: number; z: number }[] {
+/**
+ * 5.9: where `dur` minutes fit in the free time, inside `allowed` (null: anywhere), as [slot index, start] candidates.
+ * Modelled in lean/Praxis/Place.lean; change the two together (see lean/README.md).
+ */
+export function fitsIn(free: [number, number][], dur: number, allowed: [number, number][] | null): { slot: number; a: number; z: number }[] {
   const out: { slot: number; a: number; z: number }[] = [];
   free.forEach(([fa, fz], slot) => {
     for (const [ra, rz] of allowed || [[fa, fz]]) {
@@ -82,10 +88,25 @@ function fitsIn(free: [number, number][], dur: number, allowed: [number, number]
   return out.sort((x, y) => x.a - y.a);
 }
 
+/**
+ * The free time left once `dur` minutes are placed at `start` in free piece `slot`: what's before and after it, with
+ * `gap` minutes kept clear each side, each kept only if it's 15 minutes or more. A slot that isn't there changes nothing.
+ * Modelled in lean/Praxis/Place.lean, where it is proved that planning this way never double-books.
+ */
+export function carve(free: [number, number][], slot: number, start: number, dur: number, gap: number): [number, number][] {
+  if (slot < 0 || slot >= free.length) return free;
+  const [a, z] = free[slot];
+  const pieces: [number, number][] = [];
+  if (start - gap - a >= 15) pieces.push([a, start - gap]);
+  if (z - (start + dur + gap) >= 15) pieces.push([ceilTo(start + dur + gap, 5), z]);
+  return [...free.slice(0, slot), ...pieces, ...free.slice(slot + 1)];
+}
+
 
 
 /** window (5.9): it waits for another day because its time window had no room (a strict window). */
-export interface Candidate { task: Task; source: "today" | "milestone"; overdueDays: number; milestone?: Task; target?: string; window?: string }
+/** setAside: a low-energy day leaves Deep work without a tiny version for a fuller day; it is listed, not planned. */
+export interface Candidate { task: Task; source: "today" | "milestone"; overdueDays: number; milestone?: Task; target?: string; window?: string; setAside?: boolean }
 /** late (4.0): it only fitted in the hours where your blocks rarely get done. */
 /** inWindow (5.9): the name of the time window it was planned in. */
 export interface PlanItem extends Candidate { start: number; dur: number; committed?: boolean; star?: boolean; tiny?: string; late?: boolean; inWindow?: string }
@@ -170,7 +191,11 @@ export function buildPlan(input: PlanInput): Plan {
   const tinyOf = (t: Task) => input.tiny?.[t.id] || "";
   const now = input.now || new Date();
   let cands = candidates({ ...input, now });
-  if (energy !== "full") cands = cands.filter((c) => willpower(c.task, cfg) < 3 || tinyOf(c.task));
+  const setAside: Candidate[] = [];
+  if (energy !== "full") {
+    for (const c of cands) if (willpower(c.task, cfg) === 3 && !tinyOf(c.task)) setAside.push({ ...c, setAside: true });
+    cands = cands.filter((c) => willpower(c.task, cfg) < 3 || tinyOf(c.task));
+  }
   const rand = rng(input.seed || 0);
   const jitter = new Map(cands.map((c) => [c.task.id, input.seed ? rand() : 0]));
   // Tasks that slipped before rank higher so they stop sinking.
@@ -213,7 +238,7 @@ export function buildPlan(input: PlanInput): Plan {
     if (w?.strict && w.range[1] <= nowMin) { cands = cands.filter((x) => x !== c); unplacedEarly.push({ ...c, window: w.name }); }
   }
 
-  const free = freeIntervals(cfg, input.today, input.events, span, now);
+  let free = freeIntervals(cfg, input.today, input.events, span, now);
   const freeMin = freeIntervals(cfg, input.today, input.events, undefined, now).reduce((s, [a, z]) => s + (z - a), 0);
   const budget = Math.floor(freeMin * ((input.fill ?? cfg.fill) / 100)) +
     free.reduce((s, [a, z]) => s + Math.max(0, Math.min(z, dayFrom) - a) + Math.max(0, z - Math.max(a, dayTo)), 0);   // the opened-up time is for windows only
@@ -224,7 +249,7 @@ export function buildPlan(input: PlanInput): Plan {
   if (weakAll) weakFrom = null;
   const capacity = cfg.learn && energy === "full" && input.capacityMin != null ? input.capacityMin : null;
   let used = 0, committedMin = 0;
-  const items: PlanItem[] = [], unplaced: Candidate[] = [...waiting, ...unplacedEarly];
+  const items: PlanItem[] = [], unplaced: Candidate[] = [...waiting, ...unplacedEarly, ...setAside];
   let committed = 0, deepCommitted = 0;
   for (const c of cands) {
     if (energy === "slammed" && items.length >= 1) { unplaced.push(c); continue; }
@@ -290,7 +315,6 @@ export function buildPlan(input: PlanInput): Plan {
     }
     if (slot === -1 && win?.strict) { unplaced.push({ ...c, window: win.name }); continue; }
     if (slot === -1) { unplaced.push(c); continue; }
-    const [a, z] = free[slot];
     // The first few you place are your commitments (at most one Deep); the rest are bonus.
     // 4.0: a commitment has to fit in what you usually finish, and not sit in your weak hours (the first one always counts).
     const late = weakFrom !== null && start >= weakFrom;
@@ -300,10 +324,7 @@ export function buildPlan(input: PlanInput): Plan {
     items.push({ ...c, start, dur, committed: commit, ...(tiny ? { tiny } : {}), ...(late ? { late } : {}), ...(inWindow ? { inWindow } : {}) });
     if (!last || start + dur >= last.end) last = { end: start + dur, ctx: ctxOf ? ctxOf(c.task) : "" };
     used += dur;
-    const pieces: [number, number][] = [];
-    if (start - cfg.gap - a >= 15) pieces.push([a, start - cfg.gap]);
-    if (z - (start + dur + cfg.gap) >= 15) pieces.push([ceilTo(start + dur + cfg.gap, 5), z]);
-    free.splice(slot, 1, ...pieces);
+    free = carve(free, slot, start, dur, cfg.gap);
   }
   items.sort((x, y) => x.start - y.start);
   return { items, unplaced, freeMin, ...(weakAll ? { weakAll } : {}) };
