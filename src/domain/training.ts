@@ -61,12 +61,12 @@ export const kindLabel = (k: string) => LABEL[k] || k.charAt(0).toUpperCase() + 
 const weekday = (key: string) => (fromYmd(key).getDay() + 6) % 7;   // Monday = 0, as in Arete's plan
 const dayName = (key: string) => fromYmd(key).toLocaleDateString("en-US", { weekday: "short" });
 const SHORT_NIGHT = 360;   // under six hours asleep
-const median = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : 0; };
+const median = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b); return s[Math.floor(s.length / 2)] ?? 0; };
 
 /** The kinds a day's training habits are scheduled for: the same weekday's most recent entry in the history. */
 function habitKinds(training: AreteTraining, key: string): string[] {
   const same = training.days.filter((d) => d.date < key && weekday(d.date) === weekday(key));
-  return same.length ? same[same.length - 1].planned : [];
+  return same.at(-1)?.planned ?? [];
 }
 
 /** Kinds planned on a day: Arete's weekly plan for that weekday, plus any training habit scheduled then (each kind as often as either has it). */
@@ -91,14 +91,16 @@ export function likelyHard(training: AreteTraining, key: string, kind: string): 
 
 /** The program's line for a week, or null when the week is outside it (and it doesn't start or end near it). */
 export function programLine(p: TrainingProgram | null, keys: string[]): string | null {
-  if (!p || !keys.length) return null;
-  const weekOf = (key: string) => Math.floor(Math.round((fromYmd(key).getTime() - fromYmd(p.start).getTime()) / 864e5) / 7) + 1;
   const first = keys[0], last = keys[keys.length - 1];
+  if (!p || first === undefined || last === undefined) return null;
+  const weekOf = (key: string) => Math.floor(Math.round((fromYmd(key).getTime() - fromYmd(p.start).getTime()) / 864e5) / 7) + 1;
   const end = ymd(addDays(fromYmd(p.start), p.weeks * 7 - 1));
   if (p.start > last) return p.start <= ymd(addDays(fromYmd(last), 7)) ? `${p.name} starts ${fromYmd(p.start).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}` : null;
   if (end < first) return null;
   const inside = keys.filter((k) => k >= p.start && k <= end);
-  const w = weekOf(inside.find((k) => weekday(k) === 0) || inside[0]);
+  const from = inside.find((k) => weekday(k) === 0) || inside[0];
+  if (from === undefined) return null;
+  const w = weekOf(from);
   return `${p.name} · week ${w} of ${p.weeks}${w === p.weeks ? " (the last)" : ""}`;
 }
 
@@ -115,7 +117,8 @@ export function trainingWeek(training: AreteTraining | null | undefined, keys: s
 
   // Recovery: a hard session the day after a hard one (planned, or done the day before the first planned day).
   const hardOn = new Map<string, boolean>(days.map((d) => [d.key, d.sessions.some((s) => s.hard)]));
-  const before = training.days.find((d) => d.date === ymd(addDays(fromYmd(keys[0]), -1)));
+  const firstKey = keys[0];
+  const before = firstKey === undefined ? undefined : training.days.find((d) => d.date === ymd(addDays(fromYmd(firstKey), -1)));
   if (before) hardOn.set(before.date, before.sessions.some((s) => s.hard));
   for (const d of days) {
     const prev = ymd(addDays(fromYmd(d.key), -1));

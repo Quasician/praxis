@@ -6,7 +6,7 @@ import { MILESTONE_LABEL } from "../lib/tasks";
 export type Willpower = "deep" | "medium" | "light";
 export interface Proposal {
   key: string;
-  sourceId?: string;         // an existing Inbox task being filed
+  sourceId?: string | undefined;       // an existing Inbox task being filed
   include: boolean;
   content: string;
   description: string;

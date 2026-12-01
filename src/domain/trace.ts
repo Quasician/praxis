@@ -47,8 +47,8 @@ export function noteSeen(rec: Pick<DayRecord, "seen" | "moves"> | undefined, ope
 }
 const minOf = (ms: number) => { const d = new Date(ms); return d.getHours() * 60 + d.getMinutes(); };
 
-export interface DoneBlock { id: string; c: string; s: number; m: number; p?: string; took?: number }
-export interface Ghost { id: string; c: string; s: number; m: number; p?: string; to: number | null }
+export interface DoneBlock { id: string; c: string; s: number; m: number; p?: string | undefined; took?: number }
+export interface Ghost { id: string; c: string; s: number; m: number; p?: string | undefined; to: number | null }
 export type Mark = "skipped" | "partly";
 
 /**

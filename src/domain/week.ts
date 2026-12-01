@@ -30,7 +30,7 @@ export interface WeekCard {
   locked: boolean;           // repeating tasks keep their schedule
   dur: number;
   wp: number;
-  note?: string;
+  note?: string | undefined;
 }
 export interface WeekDay { date: Date; key: string; capacity: number; work: [number, number] | null; events: CalEvent[]; allDay: CalEvent[] }
 
@@ -49,10 +49,10 @@ export function targetWeek(now = new Date()): Date[] {
   return days;
 }
 /** The week a plan belongs to, named by its Monday (so planning on Friday or Saturday is the same week's plan). */
-export const weekKey = (days: Date[]) => ymd(days.find((d) => d.getDay() === 1) || days[0]);
+export const weekKey = (days: Date[]) => { const monday = days.find((d) => d.getDay() === 1) || days[0]; return monday ? ymd(monday) : ""; };
 /** The weekend days shown ahead of next week (none during the week). */
 export const leadDays = (days: Date[]) => { const i = days.findIndex((d) => d.getDay() === 1); return i > 0 ? i : 0; };
-export const isNextWeek = (days: Date[], now = new Date()) => days[0] > startOfToday(now);
+export const isNextWeek = (days: Date[], now = new Date()) => days[0] !== undefined && days[0] > startOfToday(now);
 
 /** Minutes you can plan on a day (after keeping some free). */
 export function dayCapacity(cfg: PlannerSettings, day: Date, events: CalEvent[], timedTasks: Task[], now = new Date()): number {
@@ -121,10 +121,10 @@ export function draftWeek({ cfg, days, active, completed, events, areas, now = n
   }
 
   // 3. Next step of each milestone (nearest target first).
-  const milestones = active.filter(isMilestone).map((m) => ({
-    m, target: (m.deadline && m.deadline.date) || (m.due && m.due.date) || "9999",
-    next: active.filter((t) => t.parent_id === m.id).sort((a, b) => (a.child_order ?? 0) - (b.child_order ?? 0))[0],
-  })).filter((x) => x.next && !x.next.due && !has(x.next.id) && !toPlace.some((p) => p.c.task.id === x.next.id)) // undated steps only
+  const milestones = active.filter(isMilestone).flatMap((m) => {
+    const next = active.filter((t) => t.parent_id === m.id).sort((a, b) => (a.child_order ?? 0) - (b.child_order ?? 0))[0];
+    return next ? [{ m, target: (m.deadline && m.deadline.date) || (m.due && m.due.date) || "9999", next }] : [];
+  }).filter((x) => !x.next.due && !has(x.next.id) && !toPlace.some((p) => p.c.task.id === x.next.id)) // undated steps only
     .sort((a, b) => a.target.localeCompare(b.target)).slice(0, 5);
   milestones.forEach((x, i) => toPlace.push({ c: card(x.next, "milestone", null, null, null, `◆ ${x.m.content}`), rank: 2000 - i }));
 
@@ -178,7 +178,7 @@ export function dueOnDay(task: Task, key: string) {
   const d = parseDue(task.due);
   const date = d && d.hasTime ? `${key}T${floatingDate(d.d).slice(11)}` : key; // keep the local time of day
   const due: { date: string; string?: string; is_recurring?: boolean; lang?: string } = { date };
-  if (task.due && task.due.is_recurring) { due.string = task.due.string; due.is_recurring = true; if (task.due.lang) due.lang = task.due.lang; }
+  if (task.due && task.due.is_recurring) { if (task.due.string !== undefined) due.string = task.due.string; due.is_recurring = true; if (task.due.lang) due.lang = task.due.lang; }
   return due;
 }
 
@@ -233,6 +233,8 @@ export function fitTasks(cfg: PlannerSettings, tasks: Task[], days: Date[], acti
 export const restOfWeek = (now = new Date()) => targetWeek(now).filter((d) => ymd(d) > ymd(now));
 export function weekAfter(now = new Date()): Date[] {
   const week = targetWeek(now);
-  const start = addDays(week[week.length - 1], 1);   // the Monday after this week's Sunday
+  const sunday = week[week.length - 1];
+  if (!sunday) return [];   // never: a week has seven days
+  const start = addDays(sunday, 1);   // the Monday after this week's Sunday
   return Array.from({ length: 7 }, (_, i) => addDays(start, i));
 }

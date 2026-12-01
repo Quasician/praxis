@@ -10,7 +10,7 @@ Node 22.
 
 ```bash
 npm ci
-npm run typecheck      # tsc over src, server, electron and tests
+npm run typecheck      # tsc over src, server, electron and tests, then src/domain again with stricter flags
 npm run lint           # eslint: src/domain imports no I/O, no unawaited promises, no `any`
 npm test               # bundles tests/*.test.ts with esbuild, runs them with node --test, TZ=America/Los_Angeles
 npm run bridge:check   # Praxis's copy of the bridge contract matches Arete's main (needs network)
@@ -96,6 +96,12 @@ times with that in mind, and remember DST when a test crosses March or November.
   loosens, or when the fuses in `package.json` change. A page that needs a new source (a font, an image host) must add
   it to `CSP` on purpose. Uncaught errors go to `errors.log` through `server/errorlog.ts`, scrubbed by
   `src/domain/errorlog.ts`; `check:app` and `check:desktop` fail if any were recorded.
+- **The pure logic is type-checked more strictly.** `tsconfig.strict.json` adds `noUncheckedIndexedAccess` and
+  `exactOptionalPropertyTypes` for `src/domain` (and the `src/lib` files it imports). An index, a regex group or
+  `xs[0]` may be undefined there: handle it (`?.`, `??`, destructuring with a default, an early return) rather than
+  writing `!`. A field built from something that may be undefined is spread in only when it's there
+  (`...(x ? { x } : {})`) or typed `?: T | undefined`. `src/domain` must not import from `src/data`, `src/state` or
+  `src/components`, even for a type: put shared types in `src/lib/types.ts`. Other folders join by widening `include`.
 - **Lint is the layout rules, checked.** `eslint.config.mjs` stops `src/domain` importing Node, Electron, React, the
   server, the UI or the API client, and fails on unawaited promises, promises passed where nothing waits for them,
   non-exhaustive switches and `any` (plus unsafe `any` assignments in `server/`). Violations that predate the linter

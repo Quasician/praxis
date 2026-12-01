@@ -47,7 +47,7 @@ export function daysOverdue(t: Task, now = new Date()) {
   return Math.round((+startOfToday(now) - +new Date(d.d.getFullYear(), d.d.getMonth(), d.d.getDate())) / 864e5);
 }
 
-export const toMin = (hhmm: string) => { const [h, m] = String(hhmm).split(":").map(Number); return h * 60 + (m || 0); };
+export const toMin = (hhmm: string) => { const [h = NaN, m] = String(hhmm).split(":").map(Number); return h * 60 + (m || 0); };
 export const ceilTo = (m: number, step: number) => Math.ceil(m / step) * step;
 
 /** Floating local "YYYY-MM-DDTHH:MM:00" for a minute-of-day on a given date. */
