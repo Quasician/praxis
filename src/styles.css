@@ -1616,7 +1616,7 @@ body { background-image: linear-gradient(180deg, color-mix(in srgb, var(--sky-no
 .cv .topbar .fulldate, .cv .topbar .summary, .cv .topbar .sync-status { color: rgba(255, 255, 255, .9); }
 .cv .topbar .summary .overdue b { color: #ffd2c2; }
 .cv .topbar .version-tag { background: rgba(255, 255, 255, .18); color: #fff; text-shadow: none; }
-.cv .views, .cv .topbar .icon-btn, .cv .topbar .ghost-btn, .cv .topbar .sum-tray, .cv .topbar .streak-chip, .cv .topbar .updated-chip, .cv .topbar .shutdown-pill { background: var(--glass); backdrop-filter: blur(10px); }
+.cv .views, .cv .topbar .icon-btn, .cv .topbar .ghost-btn, .cv .topbar .sum-tray, .cv .topbar .streak-chip, .cv .topbar .updated-chip, .cv .topbar .quiet-chip, .cv .topbar .shutdown-pill { background: var(--glass); backdrop-filter: blur(10px); }
 .cv .topbar .icon-btn { border-color: color-mix(in srgb, var(--line) 70%, transparent); }
 
 .cv-mid { flex: 1; min-height: 0; display: flex; gap: 18px; padding: 0 28px 14px; }
@@ -1929,6 +1929,11 @@ dialog.settings-dialog { width: min(980px, calc(100vw - 40px)); max-width: none;
 .conn-name { font-weight: 600; }
 .conn-detail { color: var(--ink-2); font-size: 13px; }
 .conn-row.error .conn-detail { color: color-mix(in srgb, #d9534f 80%, var(--ink)); }
+/* 5.14: Arete has gone quiet: said calmly, in the bar's own grey, with a way to put it away. */
+.quiet-chip { display: inline-flex; align-items: center; gap: 2px; border-radius: 999px; border: 1px solid var(--line); white-space: nowrap; font-size: 12.5px; opacity: .85; }
+.quiet-chip .link-like { padding: 4px 4px 4px 11px; color: inherit; }
+.quiet-chip > button[aria-label] { border: 0; background: none; color: inherit; font-size: 14px; padding: 0 9px 0 4px; cursor: pointer; opacity: .6; }
+.quiet-chip > button[aria-label]:hover { opacity: 1; }
 .conn-chip { border: 1px solid color-mix(in srgb, #d9534f 50%, transparent); background: color-mix(in srgb, #d9534f 14%, var(--glass, transparent)); color: inherit; border-radius: 999px; padding: 4px 12px; font-size: 12.5px; cursor: pointer; }
 
 /* 5.6: the day's limit and stale tasks, in the ask slot. */

@@ -23,7 +23,7 @@ export function useSkyRecord() {
   const ready = !!config && activeQ.isSuccess && completedQ.isSuccess;
   const areas = config?.areas || [];
   const merged = useMemo(() => (ready ? mergeSky(config?.sky, activeQ.data!, completedQ.data!, areas) : config?.sky || EMPTY_SKY),
-    [ready, config?.sky, activeQ.data, completedQ.data, areas]); // eslint-disable-line react-hooks/exhaustive-deps
+    [ready, config?.sky, activeQ.data, completedQ.data, areas]);
   useEffect(() => {
     if (!ready || merged === (config?.sky || EMPTY_SKY)) return;
     updateConfig((c) => ({ ...c, sky: mergeSky(c.sky, activeQ.data!, completedQ.data!, c.areas || []) })).catch(() => undefined);
