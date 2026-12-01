@@ -6,9 +6,9 @@ import assert from "node:assert/strict";
 import fc from "fast-check";
 import { addDays, daysOverdue, fromYmd, startOfToday, ymd } from "../src/lib/dates";
 import { ageText, nextDate, SLIP_LIMIT, TRIAGE_DAYS, triageItems, type TriageItem } from "../src/domain/triage";
-import { batchByContext, subtractBusy } from "../src/domain/planner";
+import { batchByContext, buildPlan, candidates, PLANNER_DEFAULTS, subtractBusy } from "../src/domain/planner";
 import { datesOf } from "../src/domain/collisions";
-import type { Task } from "../src/lib/types";
+import type { CalEvent, Energy, Task, TimeWindow } from "../src/lib/types";
 
 const PROPS = { numRuns: 500 };
 /** Any moment between 2020 and 2035, at any time of day. */
@@ -72,6 +72,54 @@ test("property: free time never overlaps a busy block, stays inside the window, 
       for (const [bs, be] of busy) assert.ok(be <= a || bs >= z, `[${a}, ${z}] overlaps busy [${bs}, ${be}]`);
       if (i > 0) assert.ok(free[i - 1][1] <= a, "free intervals are in order and apart");
     });
+  }), PROPS);
+});
+
+// lean/Praxis/Place.lean proves these for a model of the planner, for any way of choosing a place that stays inside the free
+// time. This checks the real buildPlan, with all its ways of choosing (time windows, peak hours, contexts, energy).
+test("property: the auto-planner never double-books, never lands on a busy block, and keeps every task", (t) => {
+  // Saturday Nov 28 2026, 5 in the morning: the calendar's events are read for "today".
+  t.mock.timers.enable({ apis: ["Date"], now: new Date(2026, 10, 28, 5, 0) });
+  const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+  const KINDS = { plain: [[], "Plan the trip"], deep: [["deep"], "Write the essay"], light: [["light"], "Answer email"],
+    read: [[], "Read 30 pages"], chores: [[], "Clean the kitchen"] } as const;
+  const arb = fc.record({
+    tasks: fc.array(fc.record({ dur: fc.integer({ min: 5, max: 180 }), kind: fc.constantFrom(...(Object.keys(KINDS) as (keyof typeof KINDS)[])) }), { maxLength: 10 }),
+    events: fc.array(fc.record({ at: fc.integer({ min: 360, max: 1380 }), len: fc.integer({ min: 5, max: 180 }) }), { maxLength: 4 }),
+    work: fc.option(fc.record({ at: fc.integer({ min: 420, max: 720 }), len: fc.integer({ min: 60, max: 480 }) }), { nil: null }),
+    gap: fc.integer({ min: 0, max: 15 }), fill: fc.integer({ min: 30, max: 100 }),
+    read: fc.record({ at: fc.integer({ min: 360, max: 1200 }), len: fc.integer({ min: 15, max: 180 }), strict: fc.boolean() }),
+    peak: fc.boolean(), contexts: fc.boolean(), energy: fc.constantFrom<Energy>("full", "full", "low"),
+  });
+  fc.assert(fc.property(arb, (x) => {
+    const now = new Date();
+    const cfg = { ...PLANNER_DEFAULTS, dayStart: "08:00", dayEnd: "21:30", milestoneSteps: 0, learn: false, gap: x.gap, fill: x.fill,
+      workDays: x.work ? [6] : [], workStart: hhmm(x.work?.at ?? 0), workEnd: hhmm(Math.min(1380, (x.work?.at ?? 0) + (x.work?.len ?? 0))),
+      peakWeekday: x.peak ? "09:00-11:00" : "", peakWeekend: x.peak ? "09:00-11:00" : "" };
+    const today = x.tasks.map((k, i): Task => ({ id: `t${i}`, content: KINDS[k.kind][1], project_id: "p", priority: 1,
+      labels: [...KINDS[k.kind][0]], due: { date: ymd(now) }, duration: { amount: k.dur, unit: "minute" } } as unknown as Task));
+    const events = x.events.map((e, i): CalEvent => ({ title: `e${i}`, location: "", allDay: false, transparent: false,
+      start: new Date(2026, 10, 28, 0, e.at).toISOString(), end: new Date(2026, 10, 28, 0, e.at + e.len).toISOString() }));
+    const range = `${hhmm(x.read.at)}-${hhmm(x.read.at + x.read.len)}`;
+    const windows: TimeWindow[] = [
+      { id: "r", name: "Reading", match: "read", work: range, off: range, strict: x.read.strict },
+      { id: "c", name: "Chores", match: "clean", work: "17:30-20:00", off: "09:00-12:30" }];
+    const input = { cfg, today, events, active: [], tray: new Set<string>(), slips: () => 0, now, windows, energy: x.energy,
+      contextOf: x.contexts ? (task: Task) => task.content.split(" ")[0] : undefined };
+    const plan = buildPlan(input);
+    const items = plan.items.map((it) => [it.start, it.start + it.dur] as const);
+    // No two planned tasks overlap.
+    items.forEach(([a, z], i) => items.forEach(([b, y], j) => {
+      if (i < j) assert.ok(z <= b || y <= a, `[${a}, ${z}] and [${b}, ${y}] overlap`);
+    }));
+    // None lands on an event (with the gap kept clear) or in work hours.
+    const busy = [...x.events.map((e) => [e.at - x.gap, Math.min(1440, e.at + e.len) + x.gap]),
+      ...(x.work ? [[x.work.at, Math.min(1380, x.work.at + x.work.len) + cfg.afterWork]] : [])];
+    for (const [a, z] of items) for (const [bs, be] of busy) assert.ok(z <= bs || be <= a, `[${a}, ${z}] lands on busy [${bs}, ${be}]`);
+    // Every task it could plan is either planned or left unplaced, exactly once, even Deep work set aside on a low day.
+    const ids = [...plan.items, ...plan.unplaced].map((c) => c.task.id).sort();
+    assert.deepEqual(ids, candidates(input).map((c) => c.task.id).sort());
+    for (const c of plan.unplaced) assert.equal(!!c.setAside, x.energy !== "full" && (c.task.labels || []).includes("deep"));
   }), PROPS);
 });
 

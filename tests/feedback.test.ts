@@ -107,6 +107,16 @@ test("planner: commitments stop at what you usually finish; the rest is bonus", 
   assert.equal(buildPlan({ cfg: { ...cfg, learn: false }, today: [todayTask("a", 60), todayTask("b", 60), todayTask("c", 60)], events: [], active: [], tray: new Set(), slips: () => 0, capacityMin: 60 }).items.filter((i) => i.committed).length, 3);
 });
 
+test("planner: on a low-energy day, Deep work without a tiny version is listed as set aside, not lost", (t) => {
+  at8(t);
+  const deep = (id: string): Task => ({ ...todayTask(id, 60), labels: ["deep"] });
+  const p = plan({ today: [deep("essay"), todayTask("email", 30), deep("taxes")], energy: "low", tiny: { taxes: "Open the tax folder" } });
+  assert.deepEqual(p.items.map((i) => i.task.id).sort(), ["email", "taxes"]);
+  assert.equal(p.items.find((i) => i.task.id === "taxes")?.tiny, "Open the tax folder");
+  assert.deepEqual(p.unplaced.map((c) => [c.task.id, c.setAside]), [["essay", true]]);
+  assert.ok(plan({ today: [deep("essay")] }).unplaced.every((c) => !c.setAside), "a full day sets nothing aside");
+});
+
 test("planner: work goes before your weak hours when it fits; what doesn't is marked late and isn't a commitment", (t) => {
   at8(t);
   const some = plan({ weakFrom: 10 * 60 });       // blocks start at 8:15, 9:15 and 10:15: the third starts in the weak hours

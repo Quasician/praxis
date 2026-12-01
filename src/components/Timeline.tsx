@@ -187,7 +187,8 @@ export function PlanBanner() {
           <button id="plan-accept" className="primary" disabled={!plan.items.length} onClick={() => acceptPlan()}>Accept</button>
         </div>
       </div>
-      {plan.unplaced.length > 0 && <UnfitLine unfit={plan.unplaced.map((c) => c.task)} off={cfg.moveUnfit === false} />}
+      {plan.unplaced.some((c) => !c.setAside) && <UnfitLine unfit={plan.unplaced.filter((c) => !c.setAside).map((c) => c.task)} off={cfg.moveUnfit === false} />}
+      {plan.unplaced.some((c) => c.setAside) && <div className="plan-unplaced" id="plan-set-aside" title="On a low-energy day, Deep work without a tiny version isn't planned. It stays on today's list.">Deep work set aside for a fuller day: {plan.unplaced.filter((c) => c.setAside).slice(0, 6).map((c) => <span key={c.task.id}>{plain(c.task.content)}</span>)}</div>}
       {plan.unplaced.some((c) => c.window) && <div className="plan-hint" id="plan-window-wait">No room in its time window today: {plan.unplaced.filter((c) => c.window).map((c) => `${plain(c.task.content)} (${c.window})`).join(" · ")}.</div>}
       {plan.fillWhy && <div className="plan-hint" id="plan-fill-why">Lighter or fuller than usual: {plan.fillWhy}.</div>}
       <div className="plan-hint">★ = what you commit to; bonus blocks are only if you have energy left. Drag blocks to adjust, or onto the list to leave one out.</div>
