@@ -1,9 +1,10 @@
 // Todoist, calendar and settings data, cached and kept fresh by TanStack Query.
 import { QueryClient, useQuery } from "@tanstack/react-query";
 import { api, fetchAll } from "../lib/api";
-import { addDays, parseDue, startOfToday } from "../lib/dates";
+import { addDays, parseDue, startOfToday, ymd } from "../lib/dates";
 import type { CalEvent, Config, Project, Task } from "../lib/types";
 import { HISTORY_DAYS } from "../domain/areas";
+import { awaitingArete } from "../domain/arete";
 
 export const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 20_000, refetchOnWindowFocus: true, retry: 1 } },
@@ -20,7 +21,11 @@ export const qk = {
   completed: ["completed"] as const,
 };
 
-const open = (ts: Task[]) => ts.filter((t) => !t.checked && !t.is_deleted);
+// 5.13: a habit handed to Arete stays out of the lists until Arete has closed it (or Praxis does, if Arete doesn't).
+const open = (ts: Task[]) => {
+  const now = new Date(), ticks = queryClient.getQueryData<Config>(qk.config)?.history?.[ymd(now)]?.habitTicks;
+  return ts.filter((t) => !t.checked && !t.is_deleted && !awaitingArete(t, ticks, now));
+};
 // 4.6: the day keeps in step with Todoist on its own. Everything refreshes every two minutes, also while the window is
 // hidden behind others or minimised (the desktop app shows the strip and reminders from it), and a cheap look at Todoist's
 // activity log every 30 seconds catches a change made elsewhere (a tick on your phone or the web) and refreshes at once.
