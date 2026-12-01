@@ -27,7 +27,7 @@ const has = (t: Task, l: string) => (t.labels || []).some((x) => x.toLowerCase()
 export function contextOf(t: Task, projectName = ""): Ctx {
   for (const l of t.labels || []) {
     const m = l.toLowerCase().match(/^ctx-([a-z]+)$/);
-    if (m && m[1] in CONTEXTS) return m[1] as Ctx;
+    if (m?.[1] && m[1] in CONTEXTS) return m[1] as Ctx;
   }
   if (has(t, "chores")) return "home";
   if (has(t, "cook-day") || has(t, "groceries") || has(t, "grocery-autopilot")) return "kitchen";
@@ -85,6 +85,8 @@ export function musicFor(t: Pick<Task, "content">, ctx: Ctx, cfg: { contextMusic
 export function parseWindow(s: string | null | undefined): [number, number] | null {
   const m = (s || "").trim().match(/^(\d{1,2}):(\d{2})\s*[-–]\s*(\d{1,2}):(\d{2})$/);
   if (!m) return null;
-  const a = +m[1] * 60 + +m[2], z = +m[3] * 60 + +m[4];
+  const [, ah, am, zh, zm] = m.map(Number);
+  if (ah === undefined || am === undefined || zh === undefined || zm === undefined) return null;
+  const a = ah * 60 + am, z = zh * 60 + zm;
   return a < z && z <= 24 * 60 ? [a, z] : null;
 }

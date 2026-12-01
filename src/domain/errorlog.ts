@@ -57,8 +57,9 @@ export function scrubStack(stack: unknown): string[] {
     const m = (!l.startsWith("at ") && l.match(/^([^@\s]*)@(.*?):(\d+):(\d+)$/))
       || l.match(/^(?:at\s+)?(.*?)\s*\(?((?:[a-z]+:\/\/[^\s)]*|[A-Za-z]:\\[^\s)]*|\/[^\s)]*|[^\s()]+)):(\d+):(\d+)\)?$/i);
     if (!m) return scrub(l, 120);
-    const fn = scrub(m[1].replace(/^at\s+/, "").replace(/^async\s+/, ""), 60) || "<anonymous>";
-    const file = m[2].split(/[\\/]/).pop()!.replace(/[?#].*$/, "");
+    const [, where = "", path = ""] = m;
+    const fn = scrub(where.replace(/^at\s+/, "").replace(/^async\s+/, ""), 60) || "<anonymous>";
+    const file = (path.split(/[\\/]/).pop() ?? "").replace(/[?#].*$/, "");
     return `${fn} (${scrub(file, 60)}:${m[3]})`;
   });
 }

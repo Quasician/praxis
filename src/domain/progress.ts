@@ -54,8 +54,10 @@ export function rateByWillpower(config: Config | undefined, completed: Task[], d
   for (let i = 0; i < days; i++) {
     const day = ymd(addDays(startOfToday(), -i));
     for (const p of config?.history?.[day]?.planned || []) {
-      acc[p.wp][1]++;
-      if (done.has(doneKey(p.id, day))) acc[p.wp][0]++;
+      const a = acc[p.wp];
+      if (!a) continue;   // an effort level outside 1-3 (a hand-edited or future settings file) isn't counted
+      a[1]++;
+      if (done.has(doneKey(p.id, day))) a[0]++;
     }
   }
   return acc;
@@ -147,7 +149,7 @@ export interface Learned {
   deepEvents: number;
 }
 
-const median = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[Math.floor((s.length - 1) / 2)] : 1; };
+const median = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b); return s[Math.floor((s.length - 1) / 2)] ?? 1; };
 
 export function learn(cfg: PlannerSettings, samples: Sample[] = [], completed: Task[] = []): Learned {
   const factor: Record<number, number> = { 1: 1, 2: 1, 3: 1 };
@@ -183,7 +185,7 @@ export const learnedMinutes = (t: Task, cfg: PlannerSettings, l?: Learned | null
 export function timeSense(samples: Sample[] | undefined, keep = 12) {
   const g = (samples || []).filter((s) => s.guess && s.actual >= 3).slice(-keep);
   if (!g.length) return null;
-  const med = (xs: number[]) => { const a = [...xs].sort((x, y) => x - y); const m = Math.floor(a.length / 2); return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; };
+  const med = (xs: number[]) => { const a = [...xs].sort((x, y) => x - y), m = Math.floor(a.length / 2), hi = a[m]; if (hi === undefined) return NaN; return a.length % 2 ? hi : ((a[m - 1] ?? hi) + hi) / 2; };
   const err = g.map((s) => Math.abs(s.actual - s.guess!) / s.guess!);
   const lean = med(g.map((s) => (s.actual - s.guess!) / s.guess!));
   const half = Math.floor(err.length / 2);

@@ -24,9 +24,10 @@ export function parseSpan(s: string): number | null {
   if (/^half an? hour$/.test(t)) return 30;
   const m = t.match(/^(\d+(?:\.\d+)?|[a-z-]+)\s*(m|min|mins|minute|minutes|h|hr|hrs|hour|hours)?$/);
   if (!m) return null;
-  const n = /^\d/.test(m[1]) ? parseFloat(m[1]) : NUM_WORDS[m[1]];
+  const [, num = "", given] = m;
+  const n = /^\d/.test(num) ? parseFloat(num) : NUM_WORDS[num];
   if (n == null || !Number.isFinite(n)) return null;
-  const unit = m[2] || (n <= 4 && !/^\d/.test(m[1]) ? "h" : "min");
+  const unit = given || (n <= 4 && !/^\d/.test(num) ? "h" : "min");
   const mins = /^h/.test(unit) ? n * 60 : n;
   return mins > 0 && mins <= 12 * 60 ? Math.round(mins) : null;
 }
@@ -42,13 +43,14 @@ export function parseClock(s: string, nowMin: number): number | null {
   if (t === "this afternoon") return Math.max(14 * 60, Math.ceil((nowMin + 15) / 15) * 15);
   const m = t.match(/^(\d{1,2})(?::(\d{2}))?\s*(am|pm|a|p)?$/);
   if (!m) return null;
-  let h = parseInt(m[1], 10);
-  const min = m[2] ? parseInt(m[2], 10) : 0;
+  const [, hour = "", minute, half] = m;
+  let h = parseInt(hour, 10);
+  const min = minute ? parseInt(minute, 10) : 0;
   if (h > 23 || min > 59) return null;
-  const ap = m[3]?.[0];
+  const ap = half?.[0];
   if (ap === "p" && h < 12) h += 12;
   if (ap === "a" && h === 12) h = 0;
-  if (!ap && h <= 12 && !(m[1].length === 2 && m[1].startsWith("0"))) {
+  if (!ap && h <= 12 && !(hour.length === 2 && hour.startsWith("0"))) {
     // No am/pm: the next time it comes round, from now on, within waking hours.
     const am = (h % 12) * 60 + min, pm = am + 12 * 60;
     h = am >= nowMin - 30 && am >= 6 * 60 ? Math.floor(am / 60) : pm < 24 * 60 ? Math.floor(pm / 60) : Math.floor(am / 60);
@@ -72,11 +74,11 @@ export function parseDay(s: string, todayDow: number): number | null {
 export function parseWhen(s: string, nowMin: number, todayDow: number): { at?: number; by?: number; day?: number } | null {
   const t = s.trim().toLowerCase().replace(/[.!]+$/, "");
   const inM = t.match(/^in\s+(.+)$/);
-  if (inM) { const by = parseSpan(inM[1]); return by ? { by } : null; }
+  if (inM?.[1]) { const by = parseSpan(inM[1]); return by ? { by } : null; }
   const clock = parseClock(t, nowMin);
   if (clock != null) return { at: clock };
   const parts = t.match(/^(.+?)(?:\s+at\s+|\s+@\s*|\s+)(.+)$/);
-  if (parts) {
+  if (parts?.[1] && parts[2]) {
     const day = parseDay(parts[1], todayDow), at = parseClock(parts[2], day ? 0 : nowMin);
     if (day != null && at != null) return { day, at };
     const day2 = parseDay(parts[2], todayDow), at2 = parseClock(parts[1], 0);
@@ -103,32 +105,32 @@ export function parseCommand(input: string, nowMin: number, todayDow: number): C
 
   // 5.11: "note: …" (or "idea: …") goes to your notes, not your tasks.
   let m = raw.match(/^(?:note|idea|jot)\s*:\s*(.+)$/i);
-  if (m) return { kind: "note", text: m[1] };
+  if (m?.[1]) return { kind: "note", text: m[1] };
 
   m = t.match(/^(?:add|new task|todo|remind me to|capture)\s*:?\s+(.+)$/);
-  if (m) return { kind: "add", text: raw.slice(t.length - m[1].length, t.length) };   // as typed, without the full stop (5.11: it used to lose the first letter instead)
+  if (m?.[1]) return { kind: "add", text: raw.slice(t.length - m[1].length, t.length) };   // as typed, without the full stop (5.11: it used to lose the first letter instead)
 
   m = t.match(/^(?:done|finish(?:ed)?|complete(?:d)?|tick(?: off)?|check(?: off)?|mark)\s+(.+?)(?:\s+(?:as\s+)?(?:done|complete|finished))?$/) || t.match(/^(.+?)\s+(?:is\s+)?(?:done|finished)$/);
-  if (m) return { kind: "done", q: m[1] };
+  if (m?.[1]) return { kind: "done", q: m[1] };
 
   m = t.match(/^(?:skip|drop|not doing|won'?t do|cancel)\s+(.+?)(?:\s*[,;:–—-]\s*|\s+because\s+|\s+(?:cause|cuz|since)\s+)(.+)$/);
-  if (m) return { kind: "skip", q: m[1], why: raw.slice(raw.length - m[2].length).replace(/[.!]+$/, "") };
+  if (m?.[1] && m[2]) return { kind: "skip", q: m[1], why: raw.slice(raw.length - m[2].length).replace(/[.!]+$/, "") };
   m = t.match(/^(?:skip|drop|not doing|won'?t do)\s+(.+)$/);
-  if (m) return { kind: "skip", q: m[1] };
+  if (m?.[1]) return { kind: "skip", q: m[1] };
 
   m = t.match(/^(?:focus(?: on)?|start|work on|begin|let'?s do)\s+(.+?)(?:\s+for\s+(.+))?$/);
-  if (m) { const minutes = m[2] ? parseSpan(m[2]) ?? undefined : undefined; if (!m[2] || minutes) return { kind: "focus", q: m[1], ...(minutes ? { minutes } : {}) }; }
+  if (m?.[1]) { const minutes = m[2] ? parseSpan(m[2]) ?? undefined : undefined; if (!m[2] || minutes) return { kind: "focus", q: m[1], ...(minutes ? { minutes } : {}) }; }
 
   m = t.match(/^(?:unschedule|clear (?:the )?time (?:for|on)|take (.+?) off (?:the|my) day)\s*(.*)$/);
   if (m) { const q = (m[1] || m[2] || "").trim(); if (q) return { kind: "unschedule", q }; }
 
   m = t.match(/^(?:push|delay|bump|postpone|move)\s+(.+?)\s+(?:back\s+|by\s+|later\s+by\s+)?((?:\d+(?:\.\d+)?|an?|half an?|one|two|three|ten|fifteen|twenty|thirty|forty-five)\s*(?:m|min|mins|minutes?|h|hrs?|hours?))(?:\s+later)?$/);
-  if (m) { const by = parseSpan(m[2]); if (by) return { kind: "move", q: m[1], by }; }
+  if (m?.[1] && m[2]) { const by = parseSpan(m[2]); if (by) return { kind: "move", q: m[1], by }; }
 
   m = t.match(/^(?:move|put|shift|reschedule|schedule|push|do|plan|set)\s+(.+?)\s+(?:to|at|for|until|on|@)\s+(.+)$/) || t.match(/^(?:move|push|reschedule|do|put)\s+(.+?)\s+((?:to)?(?:morrow|tomorrow|tonight|today|next \w+|(?:mon|tues|wednes|thurs|fri|satur|sun)day))$/);
-  if (m) { const w = parseWhen(m[2], nowMin, todayDow); if (w) return { kind: "move", q: m[1], ...w }; }
+  if (m?.[1] && m[2]) { const w = parseWhen(m[2], nowMin, todayDow); if (w) return { kind: "move", q: m[1], ...w }; }
   m = t.match(/^(.+?)\s+(?:at|@)\s+(.+)$/);
-  if (m) { const w = parseWhen(m[2], nowMin, todayDow); if (w && w.at != null) return { kind: "move", q: m[1], ...w }; }
+  if (m?.[1] && m[2]) { const w = parseWhen(m[2], nowMin, todayDow); if (w && w.at != null) return { kind: "move", q: m[1], ...w }; }
   return null;
 }
 
@@ -165,7 +167,8 @@ export function findTask(q: string, today: Task[], others: Task[], nowMin: numbe
     }
   }
   scored.sort((a, b) => b.s - a.s);
-  if (!scored.length) return { choices: [] };
-  const close = scored.filter((x) => scored[0].s - x.s < 0.08).slice(0, 4);
-  return close.length === 1 ? { task: close[0].t, choices: [] } : { choices: close.map((x) => x.t) };
+  const best = scored[0];
+  if (!best) return { choices: [] };
+  const close = scored.filter((x) => best.s - x.s < 0.08).slice(0, 4);
+  return close.length === 1 ? { task: best.t, choices: [] } : { choices: close.map((x) => x.t) };
 }

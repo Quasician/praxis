@@ -60,7 +60,7 @@ export function dueFor(task: Task, date: string): Due {
   const old = task.due;
   const due: Due = { date };
   if (old && old.is_recurring) {
-    due.string = old.string;
+    if (old.string !== undefined) due.string = old.string;
     due.is_recurring = true;
     if (old.lang) due.lang = old.lang;
   }

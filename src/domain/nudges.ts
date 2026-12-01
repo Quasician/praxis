@@ -79,20 +79,22 @@ export function dueNudges(input: NudgeInput, sent: Set<string>): Nudge[] {
   // 4.5: blocks that start together (or overlap their starts) are one reminder naming all of them, not one card that hides
   // the rest. A reminder's key lists every block it covers, joined with "|" (the desktop app marks each as sent).
   const also = (rest: Slot[]) => rest.length ? ` Also ${rest.length === 1 ? "starting" : "starting with it"}: ${rest.map((x) => `${x.title} (until ${clockText(x.end)})`).join(", ")}.` : "";
-  const title = (g: Slot[]) => g[0].title + (g.length > 1 ? ` + ${g.length - 1} more` : "");
+  const title = (first: Slot, rest: Slot[]) => first.title + (rest.length ? ` + ${rest.length} more` : "");
   if (r.blocks) {
     const starting = slots.filter((s) => t >= s.start && t < s.start + START_GRACE && !sent.has(`start:${s.id}:${s.start}`));
-    if (starting.length) {
-      const [s, ...rest] = starting, len = Math.round((s.end - s.start) / MIN);
-      push({ key: starting.map((x) => `start:${x.id}:${x.start}`).join("|"), kind: "start", title: title(starting),
+    const [s, ...rest] = starting;
+    if (s) {
+      const len = Math.round((s.end - s.start) / MIN);
+      push({ key: starting.map((x) => `start:${x.id}:${x.start}`).join("|"), kind: "start", title: title(s, rest),
         body: `Starts now · ${mins(len)}, until ${clockText(s.end)}.${also(rest)}`, at: s.start, taskId: s.id, sticky: true, ...(s.deep ? { deep: true } : {}) });
     }
   }
   if (r.blocks && r.headsUp > 0) {
     const soon = slots.filter((s) => t >= s.start - r.headsUp * MIN && t < s.start && !sent.has(`heads-up:${s.id}:${s.start}`));
-    if (soon.length) {
-      const [s, ...rest] = soon, left = Math.max(1, Math.ceil((s.start - t) / MIN));
-      push({ key: soon.map((x) => `heads-up:${x.id}:${x.start}`).join("|"), kind: "heads-up", title: title(soon),
+    const [s, ...rest] = soon;
+    if (s) {
+      const left = Math.max(1, Math.ceil((s.start - t) / MIN));
+      push({ key: soon.map((x) => `heads-up:${x.id}:${x.start}`).join("|"), kind: "heads-up", title: title(s, rest),
         body: `Starts in ${mins(left)}, at ${clockText(s.start)}. Time to find a stopping point.${rest.length ? ` Then: ${rest.map((x) => `${x.title} at ${clockText(x.start)}`).join(", ")}.` : ""}`, at: s.start, taskId: s.id, sticky: false });
     }
   }
@@ -101,8 +103,8 @@ export function dueNudges(input: NudgeInput, sent: Set<string>): Nudge[] {
   // as another starts gives way to the start; the check-in card in Praxis still asks.
   if (r.blocks && r.blockEnd) {
     const ended = slots.filter((s) => t >= s.end && t < s.end + START_GRACE && s.id !== input.focus?.taskId && !sent.has(`end:${s.id}:${s.end}`));
-    if (ended.length) {
-      const s = ended[0];
+    const s = ended[0];
+    if (s) {
       push({ key: `end:${s.id}:${s.end}`, kind: "block-end", title: s.title,
         body: `Your block ended at ${clockText(s.end)}. How did it go?${ended.length > 1 ? ` (${ended.length - 1} more ended too: answer them in Praxis.)` : ""}`, at: s.end, taskId: s.id, sticky: true });
     }

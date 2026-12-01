@@ -1,0 +1,9 @@
+// Stricter checks for the pure logic, run by `npm run typecheck` after the main config.
+// noUncheckedIndexedAccess: `xs[i]`, `record[key]` and regex groups may be undefined, so code says what happens then.
+// exactOptionalPropertyTypes: `a?: string` means "absent or a string"; a field that may hold undefined says so.
+// Files that src/domain imports (src/lib/types, dates, tasks, text) are checked too. Widen `include` as more folders are fixed.
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "noUncheckedIndexedAccess": true, "exactOptionalPropertyTypes": true },
+  "include": ["src/domain"]
+}
