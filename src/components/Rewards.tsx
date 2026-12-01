@@ -57,7 +57,7 @@ function useLegends(config: Config | undefined) {
       }))
       .catch(() => undefined)
       .finally(() => { busy.current = false; });
-  }, [config?.sky]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [config?.sky]);
 }
 
 // ---------- the Sunday letter ----------

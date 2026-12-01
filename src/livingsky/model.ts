@@ -139,6 +139,7 @@ export function skyWeather(icon?: SkyIcon | null, kind?: Weather | null): SkyWea
     case "fog": return "fog";
     case "rain": case "storm": return "rain";
     case "snow": return "snow";
+    default: break; // no symbol: fall back to the older weather kind
   }
   switch (kind) {
     case "cloudy": return "overcast";

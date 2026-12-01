@@ -11,6 +11,7 @@ Node 22.
 ```bash
 npm ci
 npm run typecheck      # tsc over src, server, electron and tests
+npm run lint           # eslint: src/domain imports no I/O, no unawaited promises, no `any`
 npm test               # bundles tests/*.test.ts with esbuild, runs them with node --test, TZ=America/Los_Angeles
 npm run bridge:check   # Praxis's copy of the bridge contract matches Arete's main (needs network)
 npm run build          # vite (UI) + esbuild (server, Electron main) into dist/
@@ -21,7 +22,7 @@ xvfb-run -a npm run check:desktop   # after build: the real Electron app (block 
 CI (`.github/workflows/check.yml`) runs all of these in that order on every push, after `npm audit`, plus a Windows
 job that builds the wallpaper helper and runs `check:desktop` there. **Run `npm run verify` before pushing:** it runs
 the same steps in the same order (and the Lean proofs when `lake` is installed) and stops at the first failure.
-`npm run verify -- --quick` runs only typecheck, tests and the audit. `check:app` needs `npx playwright install
+`npm run verify -- --quick` runs only typecheck, lint, tests and the audit. `check:app` needs `npx playwright install
 chromium` once.
 
 CI fails when a dependency the app ships has a high or critical `npm audit` advisory; advisories in build tooling
@@ -88,6 +89,11 @@ times with that in mind, and remember DST when a test crosses March or November.
   `Good` chooser in `Praxis/Place.lean`); that is what keeps the no-double-booking proof true for it. Never weaken or
   delete a theorem to make a change pass: if a proof no longer holds, the change broke a rule, so say so in the PR.
   Install Lean with elan (the version is pinned in `lean/lean-toolchain`); a build takes seconds.
+- **Lint is the layout rules, checked.** `eslint.config.mjs` stops `src/domain` importing Node, Electron, React, the
+  server, the UI or the API client, and fails on unawaited promises, promises passed where nothing waits for them,
+  non-exhaustive switches and `any` (plus unsafe `any` assignments in `server/`). Violations that predate the linter
+  are listed in `eslint-suppressions.json`; don't add to it. When you fix some, run `npx eslint . --prune-suppressions`
+  to shrink it. Suppress a new one only with an `// eslint-disable-next-line <rule> -- why` comment.
 - **Without Arete, Praxis works exactly as before.** Every bridge feature must degrade to nothing when Arete's file
   is missing or stale.
 
