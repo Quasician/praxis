@@ -49,7 +49,10 @@ times with that in mind, and remember DST when a test crosses March or November.
   (`focus.ts`), the wallpaper and its Windows helper (`wallpaper.ts`, `wallpaper-native.cs`), weather.
 - `scripts/`: the test runner, the Node build, the bridge check, and `app-check/` (the release checks and their fake Todoist).
 - `tests/`: one `*.test.ts` per module, plain `node:test` with `node:assert/strict`. `tests/properties.test.ts` holds
-  fast-check property tests; prefer adding a property there over a formal proof.
+  fast-check property tests for the core rules (free time, the auto-planner, reschedule dates, the tray): when you
+  change one of those rules, keep its properties true or update them.
+- `lean/`: Lean proofs about models of the scheduling core: free time (`subtractBusy`), placing tasks (`fitsIn`,
+  `carve`, `buildPlan`'s loop) and quick reschedule dates (`nextDate`). See `lean/README.md` and the rule below.
 - `docs/adr/`: decisions worth knowing (history in SQLite, the bridge contract, nightly backups).
 
 ## Rules that matter
@@ -68,6 +71,17 @@ times with that in mind, and remember DST when a test crosses March or November.
   A format change starts in Arete; after it merges there, run `npm run bridge:sync` here, then `npm test`, and fix
   whatever Praxis needs. `BRIDGE_REF=<branch> npm run bridge:sync` tries a change before it merges in Arete. Keep
   reads tolerant of missing fields. See `docs/adr/0002-bridge-contract.md`.
+- **The scheduling core is proved in Lean; keep the proofs and the code in step.** `lean/` models `subtractBusy`,
+  `fitsIn`, `carve`, the placing loop of `buildPlan` and `nextDate`, and proves what they promise (free time never
+  overlaps a busy block, the planner never double-books or drops a task, reschedule dates land where they say).
+  `tests/lean-vectors.test.ts` runs the TypeScript against examples the models print. When you change one of those
+  functions' behaviour, change its Lean model in the same PR, run `cd lean && lake build`, regenerate
+  `tests/lean-vectors.json` with `lake exe vectors > ../tests/lean-vectors.json`, then `npm test`; CI's `proofs` job
+  fails otherwise. A refactor that keeps behaviour needs no Lean change: the vectors will say so. A new way for the
+  planner to choose a place must still pick a start inside a current free piece with room for the whole task (the
+  `Good` chooser in `Praxis/Place.lean`); that is what keeps the no-double-booking proof true for it. Never weaken or
+  delete a theorem to make a change pass: if a proof no longer holds, the change broke a rule, so say so in the PR.
+  Install Lean with elan (the version is pinned in `lean/lean-toolchain`); a build takes seconds.
 - **Without Arete, Praxis works exactly as before.** Every bridge feature must degrade to nothing when Arete's file
   is missing or stale.
 

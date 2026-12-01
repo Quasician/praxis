@@ -108,7 +108,7 @@ function MorningBody() {
     return (
       <div className="morning-form">
         <h2>Commit to today</h2>
-        <p className="dialog-sub">{plan.unplaced.length ? "There's no free time left in today's planning window." : "Nothing is due today. Pull something from your Inbox, or enjoy the space."}</p>
+        <p className="dialog-sub">{plan.unplaced.some((c) => !c.setAside) ? "There's no free time left in today's planning window." : plan.unplaced.length ? `Today's Deep work is set aside for a fuller day: ${plan.unplaced.map((c) => plain(c.task.content)).join(" · ")}.` : "Nothing is due today. Pull something from your Inbox, or enjoy the space."}</p>
         <div className="dialog-actions"><button type="button" className="primary" onClick={() => closeDialog("morning")}>OK</button></div>
       </div>
     );
@@ -165,8 +165,9 @@ function MorningBody() {
       <section><h3>Committed <span className="n">{committed.length}</span></h3><ul className="mc-list" id="mc-committed">{committed.map(row)}</ul></section>
       {bonus.length > 0 && <section><h3>Bonus <span className="n">{bonus.length}</span></h3><ul className="mc-list bonus" id="mc-bonus">{bonus.map(row)}</ul></section>}
       {rest.length > 0 && <label className="mc-spread"><input type="checkbox" id="mc-spread" checked={spreadRest} onChange={(e) => setSpreadRest(e.target.checked)} /> Move the other {rest.length} task{rest.length === 1 ? "" : "s"} due today to the rest of the week</label>}
-      {plan.unplaced.length > 0 && energy !== "slammed" && (() => {
-        const unfit = plan.unplaced.map((c) => c.task), moving = cfg.moveUnfit === false ? [] : unfitToMove(unfit), staying = unfit.filter((t) => !moving.includes(t));
+      {plan.unplaced.some((c) => c.setAside) && energy !== "slammed" && <p className="mc-later" id="mc-set-aside">Deep work set aside for a fuller day, still on today's list: {plan.unplaced.filter((c) => c.setAside).slice(0, 5).map((c) => plain(c.task.content)).join(" · ")}</p>}
+      {plan.unplaced.some((c) => !c.setAside) && energy !== "slammed" && (() => {
+        const unfit = plan.unplaced.filter((c) => !c.setAside).map((c) => c.task), moving = cfg.moveUnfit === false ? [] : unfitToMove(unfit), staying = unfit.filter((t) => !moving.includes(t));
         const list = (ts: typeof unfit) => ts.slice(0, 5).map((t) => plain(t.content)).join(" · ") + (ts.length > 5 ? ` · +${ts.length - 5} more` : "");
         return <>
           {moving.length > 0 && <p className="mc-later" id="mc-unfit">Didn't fit, moving to days with room: {list(moving)}</p>}
