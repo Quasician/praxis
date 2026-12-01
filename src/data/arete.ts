@@ -3,15 +3,15 @@
 // answered first, the workout's real length replaces the length you gave once it syncs.
 import { useEffect, useMemo, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { api } from "../lib/api";
+import { api, closeTask } from "../lib/api";
 import { ymd } from "../lib/dates";
-import type { Config, Project } from "../lib/types";
+import type { Config, Project, Task } from "../lib/types";
 import { VERSION } from "../lib/version";
 import { actualsOf, withActual, withWorkoutLength, type EndedBlock } from "../domain/actuals";
 import { CONTEXTS, contextOf } from "../domain/contexts";
-import { matchWorkouts, parseAreteToday, praxisToday, todaysBlocks, wantSync, type AreteToday, type PraxisBlock } from "../domain/arete";
+import { awaitingArete, matchWorkouts, parseAreteToday, praxisToday, staleTicks, todaysBlocks, wantSync, type AreteToday, type PraxisBlock } from "../domain/arete";
 import { answerBlock } from "./actuals";
-import { updateConfigFresh } from "./actions";
+import { reconcileSoon, updateConfigFresh } from "./actions";
 import { qk, queryClient } from "./queries";
 import { useData } from "./useData";
 import { useNow } from "../components/useNow";
@@ -52,7 +52,7 @@ export function useAreteBridge() {
       id: b.id, title: b.title, start: new Date(b.start).toISOString(), end: new Date(b.end).toISOString(),
       ctx: b.task ? CONTEXTS[contextOf(b.task, names.get(b.task.project_id) || "")].name : "",
     }));
-    return praxisToday({ appVersion: VERSION, date: day, energy: rec?.energy || null, blocks: out, tinyDone: rec?.tinyDone, wantSync: want, vault: config.vault?.path });
+    return praxisToday({ appVersion: VERSION, date: day, energy: rec?.energy || null, blocks: out, tinyDone: rec?.tinyDone, wantSync: want, vault: config.vault?.path, habitTicks: rec?.habitTicks });
   }, [bridge, config, blocks, projects, day, rec, want]);
   const sent = useRef("");
   useEffect(() => {
@@ -82,4 +82,22 @@ export function useAreteBridge() {
       done.catch(() => busy.current.delete(m.id));
     }
   }, [arete, blocks, answered, config, cfg, day, now]);
+
+  // 5.13: a habit tick Arete hasn't acted on within 10 minutes (it was closed, or couldn't reach Todoist) is closed here
+  // instead, once, so it's never lost. Arete logs it from Todoist's completions when it next runs, as before.
+  const fellBack = useRef(new Set<string>());
+  useEffect(() => {
+    const ticks = staleTicks(rec?.habitTicks, now.getTime()).filter((t) => !fellBack.current.has(t.taskId));
+    if (!ticks.length) return;
+    for (const t of ticks) fellBack.current.add(t.taskId);
+    void (async () => {
+      let closed = 0;
+      for (const t of ticks) {
+        const task = await api<Task & { checked?: boolean }>(`/api/todoist/tasks/${encodeURIComponent(t.taskId)}`).catch(() => null);
+        if (!task || task.checked || !awaitingArete(task, [t], new Date())) continue;
+        try { await closeTask(t.taskId); closed++; } catch { fellBack.current.delete(t.taskId); }
+      }
+      if (closed) reconcileSoon(0);
+    })();
+  }, [rec?.habitTicks, minute]); // eslint-disable-line react-hooks/exhaustive-deps
 }

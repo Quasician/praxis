@@ -59,7 +59,10 @@ export interface PraxisToday {
   vault?: string;               // 5.11: your Obsidian vault's folder
   tinyDone: string[];           // tasks whose tiny version you did today: Arete logs those as the minimum, not the full length
   wantSync: string | null;      // a block for one of Arete's habits ended with no workout to match yet: Arete syncs once per new value
+  habitTicks?: HabitTick[];     // 5.13 one owner per habit: today's ticks of Arete's habit tasks, which Arete logs and closes
 }
+/** 5.13 A habit task ticked in Praxis and handed to Arete: done (a tiny version is a done tick that's also in tinyDone) or skipped. */
+export interface HabitTick { taskId: string; how: "done" | "skip"; at: string }
 
 const str = (v: unknown): v is string => typeof v === "string";
 const num = (v: unknown, d = 0) => (typeof v === "number" && Number.isFinite(v) ? v : d);
@@ -232,12 +235,55 @@ export function wantSync(blocks: BlockLike[], arete: AreteToday | null | undefin
 }
 
 /** What Praxis writes for Arete. */
-export function praxisToday(o: { appVersion: string; date: string; energy?: PraxisToday["energy"]; blocks: PraxisBlock[]; tinyDone?: string[]; wantSync: string | null; vault?: string }, now = new Date()): PraxisToday {
+export function praxisToday(o: { appVersion: string; date: string; energy?: PraxisToday["energy"]; blocks: PraxisBlock[]; tinyDone?: string[]; wantSync: string | null; vault?: string; habitTicks?: HabitTick[] }, now = new Date()): PraxisToday {
   return {
     version: BRIDGE_VERSION, app: "praxis", appVersion: o.appVersion, writtenAt: now.toISOString(), date: o.date,
     energy: o.energy || null, blocks: o.blocks.slice(0, 60), tinyDone: [...new Set(o.tinyDone || [])].slice(0, 100), wantSync: o.wantSync,
     ...(o.vault ? { vault: o.vault.slice(0, 500) } : {}),   // 5.11: your Obsidian vault, so Arete keeps book notes in the same place
+    ...(o.habitTicks?.length ? { habitTicks: o.habitTicks.slice(0, 100).map((t) => ({ taskId: t.taskId, how: t.how, at: t.at })) } : {}),   // 5.13
   };
+}
+
+// ---------- 5.13 one owner per habit ----------
+// Arete is the only app that logs a habit and ticks off its Todoist task. Praxis used to close a habit's task too (when
+// you ticked it, did its tiny version, or a block ended), so both apps could close the same repeating task and it jumped
+// two dates, or a skip was logged as done. Now, while Arete is running, Praxis hands the tick over in its bridge file.
+
+/** The first Arete version that takes Praxis's habit ticks. */
+export const ARETE_TAKES_TICKS = "0.29.0";
+/** Arete rewrites its file at least every 5 minutes while it runs: older than this and it's taken to be closed. */
+export const ARETE_LIVE_MS = 12 * 60_000;
+/** A tick Arete hasn't acted on by now (it closed, or Todoist was down for it) is closed by Praxis instead. */
+export const HANDOVER_WAIT_MS = 10 * 60_000;
+
+const verAtLeast = (v: string, min: string) => {
+  const a = v.split(".").map((x) => parseInt(x, 10) || 0), b = min.split(".").map((x) => parseInt(x, 10) || 0);
+  for (let i = 0; i < 3; i++) if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0);
+  return true;
+};
+
+/** Arete's habit for this task when Arete owns its ticks right now (running, recent enough, and it's one of its habits); else null. */
+export function areteOwner(taskId: string, arete: AreteToday | null | undefined, now: number): AreteHabit | null {
+  if (!arete || !verAtLeast(arete.appVersion, ARETE_TAKES_TICKS)) return null;
+  const written = Date.parse(arete.writtenAt);
+  if (!Number.isFinite(written) || now - written > ARETE_LIVE_MS) return null;
+  return arete.habits.find((h) => h.taskIds.includes(taskId)) || null;
+}
+
+/** Adds a tick for today (one per task: a later tick replaces an earlier one). */
+export const withTick = (ticks: HabitTick[] | undefined, tick: HabitTick): HabitTick[] => [...(ticks || []).filter((t) => t.taskId !== tick.taskId), tick];
+
+/** A task handed to Arete today that Arete hasn't closed yet (it's still due today or earlier): kept out of Praxis's lists meanwhile. */
+export function awaitingArete(task: Task, ticks: HabitTick[] | undefined, now: Date): boolean {
+  if (!ticks?.some((t) => t.taskId === task.id)) return false;
+  const d = parseDue(task.due);
+  return !!d && sameDayOrBefore(d.d, now);
+}
+const sameDayOrBefore = (d: Date, now: Date) => { const end = new Date(now); end.setHours(23, 59, 59, 999); return +d <= +end; };
+
+/** Ticks Arete hasn't acted on in time (it closed, or couldn't reach Todoist): Praxis checks these tasks and closes any still due. */
+export function staleTicks(ticks: HabitTick[] | undefined, now: number): HabitTick[] {
+  return (ticks || []).filter((t) => { const at = Date.parse(t.at); return Number.isFinite(at) && now - at >= HANDOVER_WAIT_MS; });
 }
 
 /** Today's blocks: timed tasks still open, plus planned ones already ticked off (Arete may have ticked a workout itself). */

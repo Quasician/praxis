@@ -7,6 +7,7 @@ import os from "os";
 import path from "path";
 import { areteTiny, matchWorkouts, parseAreteToday, praxisToday, todaysBlocks, wantSync, type AreteToday } from "../src/domain/arete";
 import { cleanCard, routineFor, startCard, whenText } from "../src/domain/arete";
+import { ARETE_LIVE_MS, HANDOVER_WAIT_MS, areteOwner, awaitingArete, staleTicks, withTick } from "../src/domain/arete";
 import { bridgePaths, readArete, writePraxis } from "../server/bridge";
 import { withWorkoutLength } from "../src/domain/actuals";
 import { ymd } from "../src/lib/dates";
@@ -208,4 +209,37 @@ test("Arete's week carries habits to keep first and the body; odd ones are dropp
   const bare = parseAreteToday(file({ week: { ...week, keeping: undefined, body: { activeMinutes: 20, sleep: null, weight: null, food: null } } }), TODAY)!;
   assert.equal(bare.week!.keeping, undefined, "older Arete: no keeping list at all");
   assert.deepEqual(bodyPhrases(bare.week!.body!), ["20 of 150 active min"]);
+});
+
+// ---------- 5.13 one owner per habit ----------
+
+test("5.13: Arete owns a habit's tick only while it's running a version that takes ticks, and only for its own tasks", () => {
+  const now = Date.now();
+  const live = parseAreteToday(file({ appVersion: "0.29.0", writtenAt: new Date(now - 60_000).toISOString() }), TODAY)!;
+  assert.equal(areteOwner("t-walk", live, now)?.id, "h-walk");
+  assert.equal(areteOwner("t-other", live, now), null, "not one of Arete's habits");
+  assert.equal(areteOwner("t-walk", arete, now), null, "an older Arete doesn't take ticks: Praxis closes the task as before");
+  assert.equal(areteOwner("t-walk", parseAreteToday(file({ appVersion: "1.0.0" }), TODAY), now)?.id, "h-walk");
+  assert.equal(areteOwner("t-walk", parseAreteToday(file({ appVersion: "0.29.0", writtenAt: new Date(now - ARETE_LIVE_MS - 1000).toISOString() }), TODAY), now), null, "Arete closed: its file has gone stale");
+  assert.equal(areteOwner("t-walk", null, now), null, "no Arete");
+});
+
+test("5.13: a handed-over task stays out of the lists until Arete moves it on; ticks Arete misses are found", () => {
+  const now = at(12);
+  const walk = task("t-walk", 9, 0, 30);
+  const ticks = withTick(withTick(undefined, { taskId: "t-walk", how: "skip", at: at(11).toISOString() }), { taskId: "t-walk", how: "done", at: at(11, 30).toISOString() });
+  assert.deepEqual(ticks.map((t) => t.how), ["done"], "one tick per task: the later one wins");
+  assert.equal(awaitingArete(walk, ticks, now), true);
+  assert.equal(awaitingArete(task("t-row", 9, 0, 30), ticks, now), false, "not handed over");
+  const moved = { ...walk, due: { date: floating(new Date(+at(9) + 864e5)), is_recurring: true } };
+  assert.equal(awaitingArete(moved, ticks, now), false, "Arete closed it, so it moved to tomorrow and shows again");
+  assert.deepEqual(staleTicks(ticks, +at(11, 30) + HANDOVER_WAIT_MS - 1), []);
+  assert.deepEqual(staleTicks(ticks, +at(11, 30) + HANDOVER_WAIT_MS).map((t) => t.taskId), ["t-walk"]);
+});
+
+test("5.13: Praxis's file carries today's habit ticks only when there are some", () => {
+  const base = { appVersion: "5.13.0", date: TODAY, blocks: [], wantSync: null };
+  assert.equal("habitTicks" in praxisToday(base), false);
+  const p = praxisToday({ ...base, habitTicks: [{ taskId: "t-walk", how: "skip", at: "2026-12-01T09:00:00Z" }] });
+  assert.deepEqual(p.habitTicks, [{ taskId: "t-walk", how: "skip", at: "2026-12-01T09:00:00Z" }]);
 });

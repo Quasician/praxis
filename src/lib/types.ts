@@ -118,6 +118,7 @@ export interface DayRecord {
   shutdown?: boolean;
   energy?: Energy;
   tinyDone?: string[];                      // tasks whose tiny version you did today (counts as done for the day)
+  habitTicks?: import("../domain/arete").HabitTick[]; // 5.13: habit ticks handed to Arete today (it logs them and closes the tasks)
   star?: { id: string; prevPriority: number }; // "the one" was raised to p1 in Todoist; put back the next morning
   actual?: Record<string, import("../domain/actuals").Actual>; // 4.6: how each block went when it ended, by task id
   unlocked?: { id: string; what: string; at: string }[];       // 4.7: focus locks you lifted early
