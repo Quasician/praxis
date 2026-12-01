@@ -1,0 +1,33 @@
+# Merging a version bump to main publishes a release (release.yml). This fails a pull request to main that would change
+# the version unless it carries the `release` label, so a release only goes out when someone meant it to.
+name: Release guard
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+jobs:
+  release-label:
+    name: Release label
+    runs-on: ubuntu-latest
+    steps:
+      # The pull request's merge commit: its first parent is main as it is now, so this sees only what merging would change.
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
+      - name: A version change needs the release label
+        env:
+          LABELLED: ${{ contains(github.event.pull_request.labels.*.name, 'release') }}
+        run: |
+          version() { git show "$1:package.json" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).version))'; }
+          before="$(version HEAD^1)"
+          after="$(version HEAD)"
+          if [ "$before" = "$after" ]; then
+            echo "The version stays $before: nothing is released."
+          elif [ "$LABELLED" = "true" ]; then
+            echo "Merging releases $after (was $before), and the PR is labelled release."
+          else
+            echo "::error::This PR changes the version from $before to $after, and merging it would publish a release. Add the 'release' label if that's intended; otherwise put the version back."
+            exit 1
+          fi

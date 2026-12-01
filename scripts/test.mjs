@@ -6,7 +6,10 @@ import path from "path";
 
 const out = "dist-tests";
 fs.rmSync(out, { recursive: true, force: true });
-const entries = fs.readdirSync("tests").filter((f) => f.endsWith(".test.ts")).map((f) => path.join("tests", f));
+// `npm test -- arete week` runs only the files whose names contain one of those words.
+const only = process.argv.slice(2);
+const entries = fs.readdirSync("tests").filter((f) => f.endsWith(".test.ts") && (!only.length || only.some((w) => f.includes(w)))).map((f) => path.join("tests", f));
+if (!entries.length) { console.error(`No test file matches ${only.join(", ")}.`); process.exit(1); }
 await build({ entryPoints: entries, outdir: out, bundle: true, platform: "node", format: "esm", target: "node20", outExtension: { ".js": ".mjs" }, logLevel: "warning" });
 const r = spawnSync(process.execPath, ["--test", ...fs.readdirSync(out).map((f) => path.join(out, f))], { stdio: "inherit", env: { ...process.env, TZ: "America/Los_Angeles" } });
 fs.rmSync(out, { recursive: true, force: true });
