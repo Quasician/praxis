@@ -69,6 +69,11 @@ let cache: { at: number; status: CliStatus } | null = null;
 export const cachedCliStatus = () => cache?.status || null;
 
 /** Is Claude Code installed, and signed in? (Cached for 5 minutes.) */
+/** Claude Code's JSON output as an object; anything else (not JSON, null, a list, a string) reads as {}. */
+function objectOf(text: string): Record<string, unknown> {
+  try { const j: unknown = JSON.parse(text); return j && typeof j === "object" && !Array.isArray(j) ? j as Record<string, unknown> : {}; } catch { return {}; }
+}
+
 export async function cliStatus(fresh = false): Promise<CliStatus> {
   if (!fresh && cache && Date.now() - cache.at < 5 * 60_000) return cache.status;
   const l = launcher();
@@ -79,8 +84,8 @@ export async function cliStatus(fresh = false): Promise<CliStatus> {
       const v = await run(l, ["--version"], "", 20_000);
       status.version = (v.out.match(/\d+\.\d+\.\d+/) || [""])[0];
       const a = await run(l, ["auth", "status"], "", 20_000);
-      const j = JSON.parse(a.out.trim() || "{}");
-      status.method = String(j.authMethod || (a.code === 0 ? "unknown" : "none"));
+      const j = objectOf(a.out.trim());
+      status.method = typeof j.authMethod === "string" && j.authMethod ? j.authMethod.slice(0, 40) : a.code === 0 ? "unknown" : "none";
       status.loggedIn = a.code === 0 && status.method !== "none";
     } catch (e) { status.error = (e as Error).message; }
   }
@@ -102,9 +107,9 @@ export async function askCli(system: string, user: string, schema: object): Prom
       "--tools", "", "--disallowedTools", "mcp__*", "--strict-mcp-config", "--disable-slash-commands",
       "--no-session-persistence", "--max-turns", "4",
     ], user, 180_000);
-    let j: Record<string, unknown> = {};
-    try { j = JSON.parse(r.out.trim().split("\n").filter(Boolean).pop() || "{}"); } catch { /* not JSON */ }
-    if (j.structured_output && typeof j.structured_output === "object") return j.structured_output as Record<string, unknown>;
+    const j = objectOf(r.out.trim().split("\n").filter(Boolean).pop() || "");
+    const out = j.structured_output;
+    if (out && typeof out === "object" && !Array.isArray(out)) return out as Record<string, unknown>;
     const msg = String(j.result || r.err || r.out || "").trim();
     if (/log ?in|logged in|authenticat|\/login/i.test(msg)) { cache = null; throw new ClaudeError(401, "Claude Code isn't signed in. Open a terminal, run `claude`, and sign in with your Claude account."); }
     if (/limit|usage|credit/i.test(msg)) throw new ClaudeError(429, `Claude Code says: ${msg.slice(0, 200)}`);
