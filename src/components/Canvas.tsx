@@ -51,7 +51,7 @@ export function CanvasView() {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !document.querySelector("dialog[open], .ritual-panel")) closeDrawer(); };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }); // eslint-disable-line react-hooks/exhaustive-deps
+  });
 
   return (
     <div className="cv" id="canvas" data-theme={lit ? "light" : "dark"} data-phase={phase} data-zoom={zoom} {...(lit ? { "data-lit": "" } : {})}>
@@ -157,7 +157,7 @@ function ConstellationLayer({ lit, labels, onArea }: { lit: boolean; labels: boo
   const { nextIds, todayIds } = useMemo(() => nextAndToday(active), [active]);
   const W = SKY_H * (size.w / Math.max(1, size.h)), k = W / Math.max(1, size.w);
   const lay = useMemo(() => layoutSky(sky, { width: W, areas: config?.areas || [], colorOf, nextIds, todayIds, seenAt: Date.now(), allAreas: labels }),
-    [sky, W, config?.areas, nextIds, todayIds, labels]); // eslint-disable-line react-hooks/exhaustive-deps
+    [sky, W, config?.areas, nextIds, todayIds, labels]);
   const sel = [...lay.constellations, ...lay.milky].find((c) => c.id === picked) || null;
   const tip = (c: ConstellationView, i: number, e: React.MouseEvent) => {
     const s = c.stars[i], r = box.current!.getBoundingClientRect();
@@ -218,8 +218,8 @@ function RecordPanel() {
   const setView = useUi((s) => s.setView);
   const openDialog = useUi((s) => s.openDialog);
   const ready = !!config && !!completed;
-  const days = useMemo(() => (ready ? recordDays(config, completed!, active || []) : []), [ready, config, completed, active]); // eslint-disable-line react-hooks/exhaustive-deps
-  const weak = useMemo(() => (ready ? weakHours(bands(config, completed!)) : null), [ready, config, completed]); // eslint-disable-line react-hooks/exhaustive-deps
+  const days = useMemo(() => (ready ? recordDays(config, completed!, active || []) : []), [ready, config, completed, active]);
+  const weak = useMemo(() => (ready ? weakHours(bands(config, completed!)) : null), [ready, config, completed]);
   const says = insights(days, weak, config).filter((s) => s.id !== "slips").slice(0, 3);
   const cap = capacity(days, cfg);
   const week = ready ? dayStats(config, completed!, 7) : [];

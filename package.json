@@ -16,6 +16,7 @@
     "build:node": "node scripts/build-node.mjs",
     "build": "npm run build:renderer && npm run build:node",
     "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint . --pass-on-unpruned-suppressions",
     "test": "node scripts/test.mjs",
     "bridge:check": "node scripts/bridge-contract.mjs",
     "bridge:sync": "node scripts/bridge-contract.mjs --write",
@@ -89,11 +90,14 @@
     "electron": "^45.4.1",
     "electron-builder": "^26.18.0",
     "esbuild": "^0.28.2",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "fast-check": "^4.11.0",
     "playwright": "^1.63.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "typescript": "^5.9.3",
+    "typescript-eslint": "^8.74.0",
     "vite": "^7.3.8",
     "zustand": "^5.1.0"
   }
