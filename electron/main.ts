@@ -85,6 +85,7 @@ async function start() {
         return r.canceled ? null : r.filePaths[0] || null;
       },
       relaunch: () => { log("restarting after a restore"); app.relaunch({ args: process.argv.slice(1).filter((a) => a !== "--hidden") }); app.quit(); } },
+    log,
   });
   readConfig = store.readConfig;
   guard = createFocusGuard({ readConfig: store.readConfig, baseUrl: () => baseUrl, theme: themeNow, emit: (n, d) => { emit(n, d); }, log });

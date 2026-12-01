@@ -130,6 +130,9 @@ export function parseDuration(s: string | undefined): number | null {
 interface ByDay { n: number | null; wd: number }
 interface Rule { freq: string; interval: number; count: number | null; until: string | null; byday: ByDay[] | null; bymonthday: number[] | null; bymonth: number[] | null; supported: boolean }
 
+/** A whole number of 1 or more written in a rule (INTERVAL, COUNT), else null: "0", "-4" or "abc" mean the rule's default. */
+const posInt = (s: string | undefined) => { const n = Number(s); return s && Number.isInteger(n) && n >= 1 ? n : null; };
+
 export function parseRRule(s: string): Rule {
   const r: Record<string, string> = {};
   for (const part of s.split(";")) {
@@ -138,12 +141,12 @@ export function parseRRule(s: string): Rule {
   }
   return {
     freq: r.FREQ,
-    interval: Math.max(1, +(r.INTERVAL || 1)),
-    count: r.COUNT ? +r.COUNT : null,
+    interval: posInt(r.INTERVAL) ?? 1,
+    count: posInt(r.COUNT),
     until: r.UNTIL || null,
     byday: r.BYDAY ? r.BYDAY.split(",").map((x) => { const m = /^([+-]?\d+)?(SU|MO|TU|WE|TH|FR|SA)$/.exec(x.trim()); return m ? { n: m[1] ? +m[1] : null, wd: WEEKDAYS[m[2]] } : null; }).filter((x): x is ByDay => !!x) : null,
-    bymonthday: r.BYMONTHDAY ? r.BYMONTHDAY.split(",").map(Number) : null,
-    bymonth: r.BYMONTH ? r.BYMONTH.split(",").map((x) => +x - 1) : null,
+    bymonthday: r.BYMONTHDAY ? r.BYMONTHDAY.split(",").map(Number).filter(Number.isInteger) : null,
+    bymonth: r.BYMONTH ? r.BYMONTH.split(",").map((x) => +x - 1).filter(Number.isInteger) : null,
     supported: ["DAILY", "WEEKLY", "MONTHLY", "YEARLY"].includes(r.FREQ),
   };
 }
@@ -219,8 +222,11 @@ function occurrences(ev: RawEvent, start: Resolved, windowEnd: number): number[]
 }
 
 // ---------- public ----------
+/** Whether a Date can hold this time (±100 million days from 1970). */
+const representable = (ms: number) => Number.isFinite(ms) && Math.abs(ms) <= 8.64e15;
+
 /** Events overlapping [fromMs, toMs). */
-export function eventsBetween(text: string, fromMs: number, toMs: number, fallbackTz?: string): { name: string | null; events: CalEvent[] } {
+export function eventsBetween(text: string, fromMs: number, toMs: number, fallbackTz?: string): { name: string | null; events: CalEvent[]; skipped: number } {
   const cal = parseICS(text);
   const defaultTz = validTz(cal.tz) ? cal.tz : validTz(fallbackTz) ? fallbackTz : "UTC";
   const masters: RawEvent[] = [];
@@ -234,10 +240,13 @@ export function eventsBetween(text: string, fromMs: number, toMs: number, fallba
   }
 
   const out: CalEvent[] = [];
+  let skipped = 0;
   const iso = (ms: number) => new Date(ms).toISOString();
   const push = (ev: RawEvent, startUtc: number, allDay: boolean, lengthMs: number) => {
     if (ev.status === "CANCELLED") return;
     const endUtc = startUtc + lengthMs;
+    // A time no date can hold (a 99999999999-week DURATION, say) means a broken event: skip it, not the calendar.
+    if (!representable(startUtc) || !representable(endUtc)) { skipped++; return; }
     if (endUtc <= fromMs || startUtc >= toMs) return;
     out.push({
       uid: ev.uid, title: ev.summary || "(No title)", location: ev.location || "",
@@ -254,11 +263,13 @@ export function eventsBetween(text: string, fromMs: number, toMs: number, fallba
     return start.allDay ? DAY : 0;
   };
 
-  for (const ev of masters) {
+  // Each event on its own: anything unexpected in one is counted and skipped, and the rest of the calendar still shows.
+  const each = (f: () => void) => { try { f(); } catch { skipped++; } };
+  for (const ev of masters) each(() => {
     const start = resolve(ev.dtstart, defaultTz);
-    if (!start) continue;
+    if (!start) { skipped++; return; }
     const len = lengthOf(ev, start);
-    if (!ev.rrule) { push(ev, start.utc, start.allDay, len); continue; }
+    if (!ev.rrule) { push(ev, start.utc, start.allDay, len); return; }
     const ex = new Set(ev.exdates.map((x) => { const r = resolve(x, start.tz); return r && r.utc; }));
     for (const occ of occurrences(ev, start, toMs)) {
       if (ex.has(occ)) continue;
@@ -272,11 +283,11 @@ export function eventsBetween(text: string, fromMs: number, toMs: number, fallba
       }
       push(ev, occ, start.allDay, len);
     }
-  }
-  for (const ov of overrides.values()) {
+  });
+  for (const ov of overrides.values()) each(() => {
     const os = resolve(ov.dtstart, defaultTz);
     if (os) push(ov, os.utc, os.allDay, lengthOf(ov, os));
-  }
+  });
   out.sort((a, b) => a.start.localeCompare(b.start));
-  return { name: cal.name, events: out };
+  return { name: cal.name, events: out, skipped };
 }
