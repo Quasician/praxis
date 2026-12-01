@@ -17,6 +17,8 @@ jobs:
       - run: npm ci
         env:
           ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      # Lint: src/shared stays pure (no I/O), no unawaited promises, no `any` (eslint.config.mjs).
+      - run: npm run lint
       - run: npm test
       # The bridge contract is canonical here; this warns when Praxis's copy needs syncing.
       - run: node scripts/bridge-copy.mjs

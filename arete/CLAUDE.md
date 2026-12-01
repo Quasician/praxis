@@ -11,6 +11,7 @@ Node 22. In a Linux container, install with `ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm
 ```bash
 npm test           # node --test on tests/*.test.ts (no framework, node:assert/strict), ~4s
 npm run typecheck  # tsc for main/preload (tsconfig.node.json) and renderer (tsconfig.web.json)
+npm run lint       # eslint: src/shared imports no I/O, no unawaited promises, no `any`
 npm run build      # typecheck + electron-vite build; CI runs `npm test` then this
 ```
 
@@ -49,6 +50,12 @@ Run one test file: `node --test --experimental-transform-types --no-warnings tes
   doesn't, or when the reader drops a field of Praxis's file. Add fields rather than renaming or removing them, keep
   reads tolerant of missing fields, and never edit Praxis's copy by hand: after merging, run `npm run bridge:sync`
   in Praxis (its CI fails until its copy matches Arete's main). Say in the PR when Praxis needs to change too.
+- **Lint is the layout rules, checked.** `eslint.config.mjs` stops `src/shared` importing Node, Electron, React,
+  the database or `src/main`/`src/renderer`, and fails on unawaited promises, promises passed where nothing waits for
+  them, non-exhaustive switches and `any` (plus unsafe `any` assignments in `src/main/`). Violations that predate the
+  linter are listed in `eslint-suppressions.json`; don't add to it. When you fix some, run
+  `npx eslint . --prune-suppressions` to shrink it. Suppress a new one only with
+  `// eslint-disable-next-line <rule> -- why`.
 - **Todoist is the user's real task list.** Only send what changed, never rewrite finished tasks, and keep any
   bulk change behind a preview or confirmation, as the reading plan and Hevy progression already do.
 - **External syncs fail quietly.** A failing sync (Hevy, Concept2, Garmin, Withings, Todoist) is logged and shown
@@ -64,4 +71,4 @@ Run one test file: `node --test --experimental-transform-types --no-warnings tes
   `Keeping habits: slips caught early, restart small or retire on purpose (0.27.0)`.
 - PR body: short bullets in plain words about what changed for the user, then
   `Typecheck, build and all N tests pass.` with the real count.
-- Add tests in `tests/` for every new rule in `src/shared/`, and run `npm test` and `npm run build` before pushing.
+- Add tests in `tests/` for every new rule in `src/shared/`, and run `npm test`, `npm run lint` and `npm run build` before pushing.

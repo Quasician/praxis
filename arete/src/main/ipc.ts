@@ -394,8 +394,9 @@ export function registerIpc(repo: Repo, settings: Settings, getWindow: () => Bro
 
   handle('syncNow', () => runSync(repo, settings, getWindow))
 
-  handle('copyDiagnostics', () => {
-    clipboard.writeText(diagnostics(settings, repo))
+  handle('copyDiagnostics', async () => {
+    // Electron's clipboard.writeText is async: say it was copied only once it was.
+    await clipboard.writeText(diagnostics(settings, repo))
     log('diagnostics copied')
     return true
   })
