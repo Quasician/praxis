@@ -105,7 +105,8 @@ export function carve(free: [number, number][], slot: number, start: number, dur
 
 
 /** window (5.9): it waits for another day because its time window had no room (a strict window). */
-export interface Candidate { task: Task; source: "today" | "milestone"; overdueDays: number; milestone?: Task; target?: string; window?: string }
+/** setAside: a low-energy day leaves Deep work without a tiny version for a fuller day; it is listed, not planned. */
+export interface Candidate { task: Task; source: "today" | "milestone"; overdueDays: number; milestone?: Task; target?: string; window?: string; setAside?: boolean }
 /** late (4.0): it only fitted in the hours where your blocks rarely get done. */
 /** inWindow (5.9): the name of the time window it was planned in. */
 export interface PlanItem extends Candidate { start: number; dur: number; committed?: boolean; star?: boolean; tiny?: string; late?: boolean; inWindow?: string }
@@ -190,7 +191,11 @@ export function buildPlan(input: PlanInput): Plan {
   const tinyOf = (t: Task) => input.tiny?.[t.id] || "";
   const now = input.now || new Date();
   let cands = candidates({ ...input, now });
-  if (energy !== "full") cands = cands.filter((c) => willpower(c.task, cfg) < 3 || tinyOf(c.task));
+  const setAside: Candidate[] = [];
+  if (energy !== "full") {
+    for (const c of cands) if (willpower(c.task, cfg) === 3 && !tinyOf(c.task)) setAside.push({ ...c, setAside: true });
+    cands = cands.filter((c) => willpower(c.task, cfg) < 3 || tinyOf(c.task));
+  }
   const rand = rng(input.seed || 0);
   const jitter = new Map(cands.map((c) => [c.task.id, input.seed ? rand() : 0]));
   // Tasks that slipped before rank higher so they stop sinking.
@@ -244,7 +249,7 @@ export function buildPlan(input: PlanInput): Plan {
   if (weakAll) weakFrom = null;
   const capacity = cfg.learn && energy === "full" && input.capacityMin != null ? input.capacityMin : null;
   let used = 0, committedMin = 0;
-  const items: PlanItem[] = [], unplaced: Candidate[] = [...waiting, ...unplacedEarly];
+  const items: PlanItem[] = [], unplaced: Candidate[] = [...waiting, ...unplacedEarly, ...setAside];
   let committed = 0, deepCommitted = 0;
   for (const c of cands) {
     if (energy === "slammed" && items.length >= 1) { unplaced.push(c); continue; }

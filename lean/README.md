@@ -23,8 +23,9 @@ What the models leave out, and what covers it instead:
   seam between contexts). The proofs hold for any choice that starts inside a current free piece with room for the
   task, which each of those ways does; the vectors check the plain case (earliest place) exactly, and a fast-check
   property in `tests/properties.test.ts` checks the real `buildPlan`, every way included, on random days.
-- Which tasks are candidates, their ranking, and the energy rules (on a low-energy day Deep work without a tiny
-  version is set aside before placing) are outside the model.
+- Which tasks are candidates, their ranking, and the energy rules are outside the model. (On a low-energy day, Deep
+  work without a tiny version is set aside before placing and listed with the unplaced tasks; the fast-check property
+  checks that no candidate goes missing.)
 - Minutes are whole numbers from 0. Calendar dates, time zones and clock changes are `addDays`'s job, covered by
   fast-check properties and by the vectors running on clock-change weeks in Los Angeles time.
 

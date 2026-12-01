@@ -141,7 +141,7 @@ export async function acceptPlan(opts: { committed?: boolean } = {}): Promise<Pl
       id: it.task.id, content: it.task.content, wp: willpower(it.task, cfg), project: it.task.project_id, committed: !!it.committed, ...(it.star ? { star: true } : {}), ...(it.tiny ? { tiny: it.tiny } : {}), min: it.dur, start: it.start,
     })), opts.committed),
   })).catch(() => undefined);
-  const unfit = useUi.getState().plan.unplaced.map((c) => c.task).filter((t) => !items.some((it) => it.task.id === t.id));
+  const unfit = useUi.getState().plan.unplaced.filter((c) => !c.setAside).map((c) => c.task).filter((t) => !items.some((it) => it.task.id === t.id));
   const commands = items.map((it) => itemUpdate({ id: it.task.id, due: timedDue(it.task, new Date(), it.start), duration: { amount: it.dur, unit: "minute" } }));
   let lead = "";
   try {

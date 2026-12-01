@@ -116,11 +116,10 @@ test("property: the auto-planner never double-books, never lands on a busy block
     const busy = [...x.events.map((e) => [e.at - x.gap, Math.min(1440, e.at + e.len) + x.gap]),
       ...(x.work ? [[x.work.at, Math.min(1380, x.work.at + x.work.len) + cfg.afterWork]] : [])];
     for (const [a, z] of items) for (const [bs, be] of busy) assert.ok(z <= bs || be <= a, `[${a}, ${z}] lands on busy [${bs}, ${be}]`);
-    // Every task it could plan is either planned or left unplaced, exactly once. (On a low-energy day, Deep work without
-    // a tiny version is set aside before planning, on purpose, and shows in neither list.)
+    // Every task it could plan is either planned or left unplaced, exactly once, even Deep work set aside on a low day.
     const ids = [...plan.items, ...plan.unplaced].map((c) => c.task.id).sort();
-    const setAside = (c: { task: Task }) => x.energy !== "full" && (c.task.labels || []).includes("deep");
-    assert.deepEqual(ids, candidates(input).filter((c) => !setAside(c)).map((c) => c.task.id).sort());
+    assert.deepEqual(ids, candidates(input).map((c) => c.task.id).sort());
+    for (const c of plan.unplaced) assert.equal(!!c.setAside, x.energy !== "full" && (c.task.labels || []).includes("deep"));
   }), PROPS);
 });
 
