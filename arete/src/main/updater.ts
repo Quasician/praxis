@@ -116,7 +116,8 @@ export function installUpdate(): void {
 
 export function startUpdater(windowGetter: () => BrowserWindow | null): void {
   getWindow = windowGetter
-  if (!app.isPackaged) return
+  // The packaged-app check (scripts/app-check/packaged.mjs) runs the installed build without updating it.
+  if (!app.isPackaged || process.env['ARETE_NO_UPDATES']) return
   autoUpdater.autoDownload = true
   // If Arete is closed before the user restarts, install on quit anyway.
   autoUpdater.autoInstallOnAppQuit = true

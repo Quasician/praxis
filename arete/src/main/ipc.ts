@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { app, clipboard, dialog, ipcMain, shell, type BrowserWindow } from 'electron'
 import { log } from './log.ts'
+import { assertAppSender } from './ipcGuard.ts'
 import { checkArgs, type IpcChannel } from '../shared/ipcArgs.ts'
 import { diagnostics } from './diagnostics.ts'
 import type { Repo } from './repo.ts'
@@ -57,7 +58,8 @@ export function registerIpc(repo: Repo, settings: Settings, getWindow: () => Bro
   // Every failure the window sees also goes in the log, with which action it was.
   // Every call's arguments are checked against its schema (src/shared/ipcArgs.ts) before the handler runs.
   const handle = <A extends unknown[], R>(channel: IpcChannel, fn: (...args: A) => R) =>
-    ipcMain.handle(`arete:${channel}`, async (_event, ...args) => {
+    ipcMain.handle(`arete:${channel}`, async (event, ...args) => {
+      assertAppSender(event, channel)
       try {
         return await fn(...(argsFor(channel, args) as A))
       } catch (err) {

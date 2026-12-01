@@ -84,6 +84,11 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
+      # Nothing is tagged or published unless the packaged app (fuses set) starts, loads its page and answers its IPC.
+      - run: npm run build
+      - run: npx electron-builder --win --dir --publish never
+      - run: npm run check:packaged
+        timeout-minutes: 5
       - name: Tag the version
         if: github.ref_type != 'tag'
         shell: bash

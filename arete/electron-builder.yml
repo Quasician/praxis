@@ -8,6 +8,15 @@ files:
   - out/**
   - package.json
   - '!**/*.map'
+# The installed app can't be reused as a plain Node runtime (ELECTRON_RUN_AS_NODE, NODE_OPTIONS, --inspect are ignored)
+# and only runs its own app.asar, checked against the hash built into Arete.exe. tests/electronSecurity.test.ts keeps
+# these as they are. The file:// privileges fuse stays on: the window loads its page from a file.
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
 win:
   target: nsis
   icon: build/icon.ico

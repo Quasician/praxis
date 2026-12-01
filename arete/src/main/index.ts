@@ -117,6 +117,7 @@ function createWindow(settings: Settings): BrowserWindow {
   }
   win.webContents.on('render-process-gone', (_e, details) => log('window process gone', details.reason, details.exitCode))
   win.webContents.on('did-fail-load', (_e, code, desc) => log('window failed to load', code, desc))
+  win.webContents.on('did-finish-load', () => log('window loaded'))
   win.webContents.on('unresponsive', () => log('window unresponsive'))
   win.on('closed', () => {
     mainWindow = null

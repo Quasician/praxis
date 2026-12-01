@@ -19,7 +19,8 @@
     "verify": "node scripts/verify.mjs",
     "dist:win": "npm run build && electron-builder --win --publish never",
     "release:win": "npm run build && electron-builder --win --publish always",
-    "check:app": "node --experimental-transform-types --no-warnings scripts/app-check/run.mjs"
+    "check:app": "node --experimental-transform-types --no-warnings scripts/app-check/run.mjs",
+    "check:packaged": "node scripts/app-check/packaged.mjs"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",

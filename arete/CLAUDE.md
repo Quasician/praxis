@@ -28,6 +28,7 @@ on every PR and before every release; run them after a UI change. They need Elec
 
 ```bash
 npm run build && xvfb-run -a -s "-screen 0 1920x1080x24" npm run check:app   # ARETE_CHECK_SHOTS=dir keeps screenshots
+npx electron-builder --linux dir --publish never && xvfb-run -a npm run check:packaged   # the packaged app: fuses, starts, IPC answered (CI runs it on Windows)
 ```
 
 Run one test file: `node --test --experimental-transform-types --no-warnings tests/habits.test.ts`.
@@ -42,7 +43,10 @@ Run one test file: `node --test --experimental-transform-types --no-warnings tes
   (`settings.ts`), syncs (`sync/`, `importers/`, `todoist.ts`, `garmin.ts`, `withings.ts`, `habitSync.ts`), the
   Praxis bridge (`bridge.ts`), the Obsidian vault (`vault.ts`), updater, logging, and all IPC handlers (`ipc.ts`).
 - `src/preload/index.ts` — the `window.arete` API exposed to the renderer; `index.d.ts` attaches it to `Window`. A new IPC call
-  needs a handler in `ipc.ts`, an entry here, and its type in `AreteApi` (`src/shared/types.ts`).
+  needs a handler in `ipc.ts`, an entry here, and its type in `AreteApi` (`src/shared/types.ts`). Register handlers only
+  through the `handle` wrappers in `ipc.ts` and `backupIpc.ts`: they call `assertAppSender` first, which refuses any call
+  that isn't from Arete's own page (`src/shared/ipcSender.ts`). `tests/electronSecurity.test.ts` fails when a handler
+  skips it, a window drops `sandbox`/`contextIsolation`, the CSP loosens, or the fuses in `electron-builder.yml` change.
 - `src/renderer/src/` — React UI: one page per tab in `pages/`, shared pieces in `components/`, state in `store.ts`
   (zustand) and data via `@tanstack/react-query` in `api.ts`. Styles are one file, `styles.css`.
 - `tests/` — one `*.test.ts` per shared module, importing source with `.ts` extensions.
