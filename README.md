@@ -138,6 +138,8 @@ What that changes:
 
 - **Mornings that know how you slept (5.5).** With Garmin connected in Arete, the morning commit opens on Full or Low and says why under "How's today?": last night's sleep against your own average, your HRV status and yesterday's training. Picking another keeps yours. Slammed is never suggested; that's about your calendar.
 
+- **Training in the weekly planner (5.14, with Arete 0.30).** Arete's file carries your last four weeks of training (time asleep, which training habits were scheduled, what you did and whether it was hard), its weekly plan and your training program. The week view shows each day's training under its header, marking a session as hard when that kind has usually been hard on that weekday, and a Training line with the program's week and up to three notes: two hard days in a row (counting a hard day just before the plan starts), a week with far more or fewer sessions than you've done lately, and, when your own history shows it clearly, how often you miss planned training after a short night. Praxis never moves a workout, since Arete owns habit tasks: change the plan in Arete. The history still counts from a file up to three days old, so the planner has it even when Arete hasn't run today.
+
 Nothing changes without Arete: Praxis works exactly as before.
 
 ## The block gate and the focus lock

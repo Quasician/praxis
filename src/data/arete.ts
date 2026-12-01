@@ -14,6 +14,7 @@ import { answerBlock } from "./actuals";
 import { reconcileSoon, updateConfigFresh } from "./actions";
 import { qk, queryClient } from "./queries";
 import { useData } from "./useData";
+import { parseAreteTraining } from "../domain/training";
 import { useNow } from "../components/useNow";
 
 const AK = ["arete"] as const;
@@ -24,7 +25,9 @@ export function useArete(enabled = true) {
     queryKey: AK, enabled, refetchInterval: 60_000, refetchIntervalInBackground: true, staleTime: 30_000,
     queryFn: async () => {
       const r = await api<{ bridge: boolean; arete: unknown }>("/api/arete");
-      return { bridge: r.bridge, arete: parseAreteToday(r.arete, ymd(new Date())) };
+      const today = ymd(new Date());
+      // 5.14: the training history still counts from a file a day or two old, for the weekly planner.
+      return { bridge: r.bridge, arete: parseAreteToday(r.arete, today), training: parseAreteTraining(r.arete, today) };
     },
   });
 }
