@@ -127,14 +127,14 @@ test("nextDate: from a Wednesday, tomorrow is Thursday, the weekend is Saturday,
   });
 });
 
-test("nextDate: on a Saturday the weekend means next Saturday; on a Monday next week means the following Monday", () => {
-  on(new Date(2026, 11, 5, 9), () => assert.equal(nextDate("weekend"), "2026-12-12"));
+test("nextDate: on a Saturday the weekend is tomorrow (5.12.1); on a Monday next week means the following Monday", () => {
+  on(new Date(2026, 11, 5, 9), () => assert.equal(nextDate("weekend"), "2026-12-06"));
   on(new Date(2026, 10, 30, 9), () => assert.equal(nextDate("nextweek"), "2026-12-07"));
 });
 
-test("nextDate: on a Sunday, the weekend is the coming Saturday and next week is tomorrow", () => {
+test("nextDate: on a Sunday, the weekend is today (5.12.1) and next week is tomorrow", () => {
   on(new Date(2026, 11, 6, 9), () => {
-    assert.equal(nextDate("weekend"), "2026-12-12");
+    assert.equal(nextDate("weekend"), "2026-12-06");
     assert.equal(nextDate("nextweek"), "2026-12-07");
   });
 });

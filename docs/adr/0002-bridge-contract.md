@@ -1,4 +1,4 @@
-# 1. The Arete bridge format is defined once, in Arete
+# 2. The Arete bridge format is defined once, in Arete
 
 Date: 2026-12-01
 
