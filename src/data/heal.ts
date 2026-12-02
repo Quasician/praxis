@@ -9,6 +9,7 @@ import { plain } from "../lib/text";
 import type { Config, Due, Task } from "../lib/types";
 import { plannerCfg } from "../domain/planner";
 import { spreadTasks } from "../domain/week";
+import { willSlide } from "../domain/routines";
 import { reconcileSoon, updateConfig } from "./actions";
 import { AWAY_DAYS, daysAway, overdueNow } from "./habits";
 import { queryClient, qk, type EventsResult } from "./queries";
@@ -27,7 +28,8 @@ export function healDue(config: Config | undefined, today: Task[], now = new Dat
   // Only for someone who shuts down their days (at least once before), and only the morning after a missed one.
   if (!cfg.lastShutdown || h.healedOn === day || cfg.lastShutdown === yesterday || cfg.lastShutdown === day) return [];
   if (daysAway(config) >= AWAY_DAYS) return [];
-  return overdueNow(today);
+  const active = queryClient.getQueryData<Task[]>(qk.active) || [];
+  return overdueNow(today).filter((t) => !willSlide(t, active, now));   // 5.17: a missed routine slides instead
 }
 
 /** Moves the leftovers, saves the morning note, and returns how many moved. */

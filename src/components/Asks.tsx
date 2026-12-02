@@ -18,6 +18,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { DayRecord, Task } from "../lib/types";
 import { autoSpread, decideLeftovers, nextWeekFor, seeSpread, undoSpread } from "../data/spread";
 import { StaleCard, useStale } from "./Stale";
+import { makeUp, seeSlides, slideKey, slideMissed, slideText, undoSlide } from "../data/slides";
 
 export function AskSlot() {
   const { config, today, cfg } = useData();
@@ -25,6 +26,7 @@ export function AskSlot() {
   const rec = config?.history?.[day];
   const over = !config || rec?.overload ? null : overload(today, cfg.dayLimit ?? 300);
   useAutoSpread(over);
+  useAutoSlide();
   const stale = useStale();
   const ended = useEndedBlocks();
   const asking = useAsking((s) => Object.keys(s.asking).length);
@@ -32,6 +34,7 @@ export function AskSlot() {
   const due: Partial<Record<AskKind, boolean>> = {
     "check-in": ended.length > 0 || asking > 0,
     overload: !!(rec?.spread && !rec.spread.seen && !rec.spread.undone && rec.spread.moved.length) || pendingLeftovers(rec, today).length > 0,
+    "slide-note": !!rec?.slides && !rec.slides.seen && rec.slides.moved.length > 0,
     stale: stale.length > 0,
     "heal-note": healNoteDue(config),
     "whats-new": newsSince(config?.lastSeenVersion, VERSION).length > 0,
@@ -39,6 +42,7 @@ export function AskSlot() {
   const { now, waiting } = pickAsk(due, ritualOpen);
   if (now === "check-in") return <CheckInCard more={waiting} />;
   if (now === "overload") return <SpreadCard more={waiting} />;
+  if (now === "slide-note") return <SlideCard more={waiting} />;
   if (now === "stale") return <StaleCard more={waiting} />;
   if (now === "heal-note") return <HealNoteCard />;
   if (now === "whats-new") return <WhatsNewCard />;
@@ -112,6 +116,51 @@ function useAutoSpread(over: ReturnType<typeof overload>) {
     fired.current = day;
     autoSpread(over.move, active.data || [], eventsQ.data?.events || []).catch(() => { fired.current = ""; });
   }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+/**
+ * 5.17 A missed routine took the next day of its kind (data/slides.ts): this says what moved, offers a free day to make it
+ * up instead, and a way back.
+ */
+function SlideCard({ more }: { more: number }) {
+  const { config } = useData();
+  const [busy, setBusy] = useState(false);
+  const note = config?.history?.[ymd(new Date())]?.slides;
+  if (!note) return null;
+  const run = async (f: () => Promise<unknown>) => { setBusy(true); try { await f(); } finally { setBusy(false); } };
+  const open = note.moved.filter((s) => !s.state);
+  return (
+    <div className="overload" id="slide-note" role="status">
+      <div className="ol-q">{open.length ? `Missed ${open.length === 1 ? `${open[0]?.missed.name} on ${dayLabel(open[0]?.day ?? "")}` : `${open.length} routines`}. The rest of the week stays put.` : "Put back."}</div>
+      <ul className="ol-list" id="slide-list">
+        {note.moved.map((s) => (
+          <li key={slideKey(s)} data-id={s.missed.id}>
+            {s.state === "undone" ? `${s.missed.name} and ${s.next.name} are back on their days.`
+              : s.state === "madeUp" ? `${s.missed.name} is on ${dayLabel(s.makeup ?? s.day)}; ${s.next.name} keeps its day.`
+              : slideText(s)}
+            {!s.state && s.makeup && <button type="button" className="ghost-btn slide-makeup" disabled={busy} onClick={() => run(() => makeUp(slideKey(s)))}>Make it up {dayLabel(s.makeup)} instead</button>}
+          </li>
+        ))}
+      </ul>
+      <div className="ol-row">
+        <button type="button" className="primary" id="slide-ok" disabled={busy} onClick={() => run(seeSlides)}>OK</button>
+        {open.length > 0 && <button type="button" className="ghost-btn" id="slide-undo" disabled={busy} onClick={() => run(() => undoSlide())}>Undo</button>}
+      </div>
+      {more > 0 && <span className="ci-more">{more} more thing{more === 1 ? "" : "s"} after this</span>}
+    </div>
+  );
+}
+
+/** 5.17: a routine left on a past day slides by itself, once all open tasks have loaded (each one once a day). */
+function useAutoSlide() {
+  const { connected } = useData();
+  const active = useActive(connected);
+  const busy = useRef(false);
+  useEffect(() => {
+    if (!active.isSuccess || active.isFetching || busy.current) return;
+    busy.current = true;
+    slideMissed(active.data || []).catch(() => undefined).finally(() => { busy.current = false; });
+  }, [active.isSuccess, active.isFetching, active.dataUpdatedAt]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 /** After an update: a few lines on what changed, once. */

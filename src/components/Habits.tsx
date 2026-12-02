@@ -14,6 +14,7 @@ import { captureToVault, nextTry } from "../data/vault";
 import { startCard } from "../domain/arete";
 import { areteNow } from "../data/arete";
 import { answerBlock } from "../data/actuals";
+import { skipBySliding } from "../data/slides";
 import { completeTask, reconcileSoon, scheduleTask, updateConfigFresh } from "../data/actions";
 import { fetchAll, sync, uuid } from "../lib/api";
 import { pendingCount } from "../data/pending";
@@ -362,6 +363,7 @@ export function useDesktopBridge() {
       if (!t) return;
       updateConfigFresh((c) => withGate(c, today(), t.id, "skip"));
       answerBlock(blockOf(t), "skipped", undefined, undefined, false, g.reason).catch(() => undefined);
+      skipBySliding(t).catch(() => undefined);   // 5.17: a skipped routine takes the next day of its kind
     };
     const onUnlock = (e: Event) => {
       const g = gateOf(e) as { taskId?: string; what?: string };
