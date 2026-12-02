@@ -23,7 +23,7 @@ export function forecast(c: SkyConstellation, now = Date.now()): Forecast | null
   const left = c.steps.length - lit.length;
   if (left <= 0 || lit.length < FORECAST_MIN_STARS) return null;
   const recent = lit.slice(-6);
-  const perDay = recent.length / Math.max(7, (now - recent[0]) / DAY);
+  const perDay = recent.length / Math.max(7, (now - (recent[0] ?? now)) / DAY);
   const days = Math.ceil(left / perDay);
   if (days > 365) return { date: null, days, perWeek: perDay * 7, late: c.target ? Math.round((now + days * DAY - targetTime(c.target)) / DAY) : null };
   const date = new Date(now + days * DAY);

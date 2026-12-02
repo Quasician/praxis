@@ -6,6 +6,8 @@ import assert from "node:assert/strict";
 import fs from "fs";
 import { buildPlan, carve, fitsIn, PLANNER_DEFAULTS, subtractBusy } from "../src/domain/planner";
 import { nextDate } from "../src/domain/triage";
+import { spreadOver } from "../src/domain/week";
+import { overload } from "../src/domain/load";
 import { addDays, fromYmd, ymd } from "../src/lib/dates";
 import type { Task } from "../src/lib/types";
 
@@ -16,6 +18,8 @@ const vectors = JSON.parse(fs.readFileSync("tests/lean-vectors.json", "utf8")) a
   carve: [Iv[], number, number, number, number, Iv[]][];
   plan: [number, number, Iv | null, number, number, number[], [number, number, number][], number[]][];
   nextDate: ["tomorrow" | "weekend" | "nextweek", number, number][];
+  spread: [[number, number, number, number][], [number, number][], boolean, [number, number][], number[]][];
+  overload: [number, [number, number, boolean][], [number, number[]] | null][];
 };
 
 test("free time matches the proved Lean model", () => {
@@ -74,6 +78,46 @@ test("quick reschedule dates match the proved Lean model, on every weekday, acro
         assert.equal(got, ymd(addDays(now, days)), `${choice} from ${ymd(now)} ${hour}:30`);
         assert.equal(Math.round((+fromYmd(got) - +fromYmd(ymd(now))) / 864e5), days);
       }
+    }
+  }
+});
+
+test("spreading tasks over the week matches the proved Lean model", () => {
+  assert.ok(vectors.spread.length > 2000);
+  for (const row of vectors.spread) {
+    const [days, tasks, force, placed, homeless] = row;
+    const info = days.map(([cap, load, deep, deepMax], i) => ({ key: `d${i}`, cap, load, deep, deepMax }));
+    const before = JSON.stringify(info);
+    const got = spreadOver(info, tasks.map(([dur, wp], i) => ({ task: i, dur, wp })), force);
+    const label = JSON.stringify(row);
+    assert.deepEqual(got.placed.map(([t, key]) => [t, +key.slice(1)]), placed, label);
+    assert.deepEqual(got.homeless, homeless, label);
+    assert.equal(JSON.stringify(info), before, "the days passed in are left as they were");
+  }
+});
+
+test("the day limit matches the proved Lean model, for each reason a task stays", (t) => {
+  assert.ok(vectors.overload.length > 1000);
+  t.mock.timers.enable({ apis: ["Date"], now: new Date(2026, 10, 28, 10, 0) });
+  const today = ymd(new Date());
+  // A task that stays is repeating, due by a deadline today, or timed earlier today: each reason in turn.
+  const stays: Partial<Task>[] = [
+    { due: { date: today, is_recurring: true, string: "every day" } as Task["due"] },
+    { deadline: { date: today } as Task["deadline"] },
+    { due: { date: `${today}T08:00:00` } as Task["due"] },
+  ];
+  for (const shift of [0, 1, 2]) {
+    for (const row of vectors.overload) {
+      const [limit, shapes, want] = row;
+      const tasks = shapes.map(([dur, pri, keep], i): Task => ({ id: `t${i}`, content: `t${i}`, project_id: "p", priority: pri,
+        labels: [], due: { date: today }, duration: { amount: dur, unit: "minute" }, ...(keep ? stays[(i + shift) % 3] : {}) } as Task));
+      const got = overload(tasks, limit, new Date());
+      const label = JSON.stringify(row);
+      if (!want) { assert.equal(got, null, label); continue; }
+      assert.ok(got, label);
+      assert.equal(got.load, want[0], label);
+      assert.equal(got.limit, limit, label);
+      assert.deepEqual(got.move.map((x) => +x.id.slice(1)), want[1], label);
     }
   }
 });

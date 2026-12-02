@@ -62,7 +62,7 @@ export function withActual(c: Config, day: string, block: { id: string; min: num
   return {
     ...c,
     history: { ...(c.history || {}), [day]: { ...rec, actual: { ...(rec.actual || {}), [block.id]: actual } } },
-    samples: sample ? [...(c.samples || []), sample].slice(-SAMPLES_KEEP) : c.samples,
+    ...(sample ? { samples: [...(c.samples || []), sample].slice(-SAMPLES_KEEP) } : {}),
   };
 }
 
@@ -81,7 +81,7 @@ export function withWorkoutLength(c: Config, day: string, id: string, minutes: n
   return {
     ...c,
     history: { ...(c.history || {}), [day]: { ...rec, actual: { ...(rec.actual || {}), [id]: next } } },
-    samples: c.samples ? samples : c.samples,
+    ...(c.samples ? { samples } : {}),
   };
 }
 
@@ -96,7 +96,7 @@ export function withUnlock(c: Config, day: string, id: string, what: string, at 
   const rec: DayRecord = (c.history?.[day] as DayRecord | undefined) || { planned: [] };
   return {
     ...c,
-    focus: c.focus ? { ...c.focus, unlockedAt: at.toISOString() } : c.focus,
+    ...(c.focus ? { focus: { ...c.focus, unlockedAt: at.toISOString() } } : {}),
     history: { ...(c.history || {}), [day]: { ...rec, unlocked: [...(rec.unlocked || []), { id, what, at: at.toISOString() }].slice(-50) } },
   };
 }

@@ -96,7 +96,7 @@ export function repeatDays(str: string): number[] | null {
   if (/every\s+(day|night|morning|evening)\b|\bdaily\b/.test(s)) return [0, 1, 2, 3, 4, 5, 6];
   if (/every\s+weekday/.test(s)) return [1, 2, 3, 4, 5];
   if (/every\s+weekend/.test(s)) return [0, 6];
-  const found = [...s.matchAll(/\b(sun|mon|tue|wed|thu|fri|sat)(day|days|s|sday|nesday|rs|rsday|urday)?\b/g)].map((m) => DAYS[m[1]]);
+  const found = [...s.matchAll(/\b(sun|mon|tue|wed|thu|fri|sat)(day|days|s|sday|nesday|rs|rsday|urday)?\b/g)].flatMap((m) => { const d = DAYS[m[1] ?? ""]; return d === undefined ? [] : [d]; });
   return found.length ? [...new Set(found)].sort() : null;
 }
 

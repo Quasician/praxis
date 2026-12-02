@@ -10,7 +10,7 @@ Node 22.
 
 ```bash
 npm ci
-npm run typecheck      # tsc over src, server, electron and tests
+npm run typecheck      # tsc over src, server, electron and tests, then src/domain again with stricter flags
 npm run lint           # eslint: src/domain imports no I/O, no unawaited promises, no `any`
 npm test               # bundles tests/*.test.ts with esbuild, runs them with node --test, TZ=America/Los_Angeles
 npm run bridge:check   # Praxis's copy of the bridge contract matches Arete's main (needs network)
@@ -18,6 +18,7 @@ npm run build          # vite (UI) + esbuild (server, Electron main) into dist/
 npm run check:app      # after build: the built app against a fake Todoist, clicked through in Playwright's Chromium
 xvfb-run -a npm run check:desktop   # after build: the real Electron app (block gate; focus lock on Windows only)
 npm run check:packaged # after `npx electron-builder --linux dir` (or `--win --dir`): the packaged app's fuses, and it starts
+npm run mutate         # Stryker mutation testing on src/domain (~15 min); `-- --mutate src/domain/week.ts` for one file
 ```
 
 CI (`.github/workflows/check.yml`) runs all of these in that order on every push, after `npm audit`, plus a Windows
@@ -29,6 +30,10 @@ chromium` once.
 CI fails when a dependency the app ships has a high or critical `npm audit` advisory; advisories in build tooling
 only warn. Dependabot (`.github/dependabot.yml`) opens grouped update PRs weekly. Workflows default to read-only
 permissions and pin third-party actions to commit SHAs: keep both when you add a workflow or step.
+
+Mutation testing is not part of `verify` or the push checks: it runs weekly in CI (`.github/workflows/mutation.yml`) and
+by hand. When you add or change a rule in `src/domain`, run it on that file and look at the survivors; a surviving mutant
+is a change to the rule no test notices. `docs/mutation-testing.md` has the baseline and how to read the report.
 
 Run some test files only with `npm test -- arete week` (files whose names contain any of the words).
 
@@ -60,7 +65,8 @@ times with that in mind, and remember DST when a test crosses March or November.
   fast-check property tests for the core rules (free time, the auto-planner, reschedule dates, the tray): when you
   change one of those rules, keep its properties true or update them.
 - `lean/`: Lean proofs about models of the scheduling core: free time (`subtractBusy`), placing tasks (`fitsIn`,
-  `carve`, `buildPlan`'s loop) and quick reschedule dates (`nextDate`). See `lean/README.md` and the rule below.
+  `carve`, `buildPlan`'s loop), quick reschedule dates (`nextDate`), spreading tasks over the week (`spreadOver`, the
+  placing part of `fitTasks`/`spreadTasks`) and the day limit (`overload`). See `lean/README.md` and the rule below.
 - `docs/adr/`: decisions worth knowing (history in SQLite, the bridge contract, nightly backups).
 
 ## Rules that matter
@@ -80,8 +86,10 @@ times with that in mind, and remember DST when a test crosses March or November.
   whatever Praxis needs. `BRIDGE_REF=<branch> npm run bridge:sync` tries a change before it merges in Arete. Keep
   reads tolerant of missing fields. See `docs/adr/0002-bridge-contract.md`.
 - **The scheduling core is proved in Lean; keep the proofs and the code in step.** `lean/` models `subtractBusy`,
-  `fitsIn`, `carve`, the placing loop of `buildPlan` and `nextDate`, and proves what they promise (free time never
-  overlaps a busy block, the planner never double-books or drops a task, reschedule dates land where they say).
+  `fitsIn`, `carve`, the placing loop of `buildPlan`, `nextDate`, `spreadOver` and `overload`, and proves what they
+  promise (free time never overlaps a busy block, the planner never double-books or drops a task, reschedule dates
+  land where they say, spreading never loses a task or overfills a day, the day limit moves only one-offs, lowest
+  priority first, and no more than it needs).
   `tests/lean-vectors.test.ts` runs the TypeScript against examples the models print. When you change one of those
   functions' behaviour, change its Lean model in the same PR, run `cd lean && lake build`, regenerate
   `tests/lean-vectors.json` with `lake exe vectors > ../tests/lean-vectors.json`, then `npm test`; CI's `proofs` job
@@ -96,6 +104,12 @@ times with that in mind, and remember DST when a test crosses March or November.
   loosens, or when the fuses in `package.json` change. A page that needs a new source (a font, an image host) must add
   it to `CSP` on purpose. Uncaught errors go to `errors.log` through `server/errorlog.ts`, scrubbed by
   `src/domain/errorlog.ts`; `check:app` and `check:desktop` fail if any were recorded.
+- **The pure logic is type-checked more strictly.** `tsconfig.strict.json` adds `noUncheckedIndexedAccess` and
+  `exactOptionalPropertyTypes` for `src/domain` (and the `src/lib` files it imports). An index, a regex group or
+  `xs[0]` may be undefined there: handle it (`?.`, `??`, destructuring with a default, an early return) rather than
+  writing `!`. A field built from something that may be undefined is spread in only when it's there
+  (`...(x ? { x } : {})`) or typed `?: T | undefined`. `src/domain` must not import from `src/data`, `src/state` or
+  `src/components`, even for a type: put shared types in `src/lib/types.ts`. Other folders join by widening `include`.
 - **Lint is the layout rules, checked.** `eslint.config.mjs` stops `src/domain` importing Node, Electron, React, the
   server, the UI or the API client, and fails on unawaited promises, promises passed where nothing waits for them,
   non-exhaustive switches and `any` (plus unsafe `any` assignments in `server/`). Violations that predate the linter

@@ -5,7 +5,7 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 import fc from "fast-check";
-import { appendCapped, errorLine, errorSummary, pageOf, readReport, scrub, scrubStack } from "../src/domain/errorlog";
+import { appendCapped, errorLine, errorSummary, pageOf, readReport, safeText, scrub, scrubStack } from "../src/domain/errorlog";
 import { createErrorLog } from "../server/errorlog";
 
 test("addresses keep only their host; keys, emails and names in paths are removed", () => {
@@ -89,12 +89,22 @@ test("errors.log on disk: written scrubbed, capped, and a flood is held back", (
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
+test("a thrown value with no usable toString is still recorded", () => {
+  const odd = { toString: null } as unknown;
+  assert.equal(safeText(odd), `{"toString":null}`);
+  assert.equal(scrub(odd), `{"toString":null}`);
+  assert.equal(safeText(Object.create(null)), "{}");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "praxis-errors-"));
+  assert.equal(createErrorLog(dir).recordError("rejection", odd), true);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
 test("property: scrubbing never throws, stays on one line and within its length", () => {
   fc.assert(fc.property(fc.string({ maxLength: 2000 }), (s) => {
     const r = scrub(s);
     return r.length <= 300 && !/[\r\n]/.test(r);
   }), { numRuns: 2000 });
-  fc.assert(fc.property(fc.jsonValue(), (v) => { readReport(v); errorLine({ kind: "window", message: String(v), stack: String(v) }, new Date(0)); return true; }));
+  fc.assert(fc.property(fc.jsonValue(), (v) => { readReport(v); errorLine({ kind: "window", message: safeText(v), stack: safeText(v) }, new Date(0)); scrub(v); return true; }));
 });
 
 test("property: an email or a long key inside any text never survives", () => {

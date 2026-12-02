@@ -167,9 +167,12 @@ export interface Config {
   lastSeenVersion?: string;
   rewards?: import("../domain/rewards").Rewards;
   letters?: Record<string, import("../domain/rewards").Letter>;
-  ideas?: import("../data/ideas").Idea[];
+  ideas?: Idea[];
   reviews?: Record<string, import("../domain/review").Review>;   // 4.0: the weekly review's decisions, by the week's Sunday
   [key: string]: unknown;
 }
 
 export interface SyncCommand { type: string; uuid: string; temp_id?: string; args: Record<string, unknown> }
+
+/** 3.8: a brain-dump line that isn't a task yet, drifting across today's sky. */
+export interface Idea { id: string; text: string; at: string }
