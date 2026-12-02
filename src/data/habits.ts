@@ -6,7 +6,7 @@ import { plain } from "../lib/text";
 import type { Config, Energy, Task } from "../lib/types";
 import { plannerCfg } from "../domain/planner";
 import { spreadTasks } from "../domain/week";
-import { willSlide } from "../domain/routines";
+import { willMove } from "../domain/routines";
 import { areteTiny } from "../domain/arete";
 import { areteNow } from "./arete";
 import { completeTask, reconcileSoon, updateConfig } from "./actions";
@@ -126,9 +126,8 @@ export function daysAway(config: Config | undefined) {
 /** Clear the pile: one-off tasks spread over the week (or parked), missed repeats start again today. */
 export async function freshStart(tasks: Task[], mode: "spread" | "someday") {
   const cfg = plannerCfg(cfgNow());
-  const all = queryClient.getQueryData<Task[]>(qk.active) || [];
-  // 5.17: a missed routine with a later sibling slides to that day instead of coming back on today.
-  const oneOff = tasks.filter((t) => !t.due?.is_recurring), repeats = tasks.filter((t) => t.due?.is_recurring && !willSlide(t, all));
+  // 5.17: a missed routine goes to the weekend instead of coming back on today.
+  const oneOff = tasks.filter((t) => !t.due?.is_recurring), repeats = tasks.filter((t) => t.due?.is_recurring && !willMove(t));
   const cmds = repeats.map((t) => itemUpdate({ id: t.id, due: dueFor(t, today()) }));
   if (mode === "someday") cmds.push(...oneOff.map((t) => itemUpdate({ id: t.id, due: null, labels: [...new Set([...(t.labels || []), SOMEDAY_LABEL])] })));
   else {

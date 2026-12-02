@@ -2,11 +2,11 @@
 
 What changed in each version of Praxis, newest first. How to use Praxis today is in the [README](README.md).
 
-## 5.17: Missed routines slide, the week doesn't
+## 5.17: Missed lifts go to the weekend
 
-- **A missed lift no longer pushes the week back a day.** In a split like Upper A (Mon), Lower A (Tue), Upper B (Thu), Lower B (Fri), a routine you miss or skip takes the next day of its kind (Upper A moves to Thursday, in Upper B's place) and that routine takes the missed one's next day (Upper B next Monday). The A/B order holds and every other day stays put. Before, the missed one came back the next day on top of that day's session.
-- **A note says what moved.** At the top of Today, with a free day to make it up instead when there is one before then (the other routine then keeps its day), and an undo.
-- **The planner, the leftovers re-homing and the fresh start leave a missed routine to its slide** instead of putting it on today. A repeat with no later sibling still comes back on today.
+- **A missed lift no longer pushes the week back a day.** In a split like Upper A (Mon), Lower A (Tue), Upper B (Thu), Lower B (Fri), a routine you miss or skip moves to the coming weekend at its usual time: Saturday, or Sunday when Saturday already has one. Every other day and the order stay put. Before, the missed one came back the next day on top of that day's session.
+- **A note says what moved,** at the top of Today, with an undo.
+- **The planner, the leftovers re-homing and the fresh start leave a missed routine for the weekend** instead of putting it on today. Any other missed repeat still comes back on today.
 
 ## 5.16.1: Steadier edge cases
 

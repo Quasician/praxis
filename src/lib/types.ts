@@ -129,7 +129,7 @@ export interface DayRecord {
   spread?: SpreadNote;                      // 5.9: what Praxis moved off a too-busy day by itself, for the note and its undo
   leftovers?: string[];                     // 5.9: tasks with no room left this week, waiting for you: today or next week
   decided?: Record<string, "today" | "next">; // 5.9: what you chose for each of them
-  slides?: import("../domain/routines").SlideNote; // 5.17: missed routines that took the next day of their kind, for the note and its undo
+  routines?: import("../domain/routines").RoutineNote; // 5.17: missed routines moved to the weekend, for the note and its undo
 }
 /** 5.9: tasks Praxis moved off a too-busy day, with where they were (for the undo). */
 export interface SpreadNote { moved: { id: string; content: string; to: string; due: Due | null }[]; seen?: boolean; undone?: boolean }

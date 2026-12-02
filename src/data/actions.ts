@@ -296,8 +296,8 @@ export async function bulkSomeday(tasks: Task[]) {
 
 /** Done, Skip (repeating: close this occurrence) or Drop (complete tagged @dropped, recoverable). */
 export async function finishTask(task: Task, how: "done" | "skip" | "drop") {
-  // 5.17: skipping a routine of a split (Upper A) gives it the next day of its kind instead of closing it.
-  if (how === "skip" && (await import("./slides").then((m) => m.skipBySliding(task)).catch(() => false))) return;
+  // 5.17: skipping a routine of a split (Upper A) moves it to the weekend instead of closing it.
+  if (how === "skip" && (await import("./routineMoves").then((m) => m.skipToWeekend(task)).catch(() => false))) return;
   if (how !== "drop" && areteTakes(task)) { await handToArete(task, how); return; }   // 5.13
   const undo = removeTask(task.id);
   try {
