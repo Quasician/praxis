@@ -56,7 +56,10 @@ jobs:
       - run: npm run check:app
       - run: npm run check:desktop
         timeout-minutes: 15
+      # electron-builder skips signing on pull requests; the ad-hoc signature uses no secrets, and the app needs it to start.
       - run: npx electron-builder --mac --dir --publish never
+        env:
+          CSC_FOR_PULL_REQUEST: 'true'
       - run: npm run check:packaged
         timeout-minutes: 5
 
