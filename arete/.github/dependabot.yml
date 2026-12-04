@@ -8,6 +8,11 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 5
+    ignore:
+      # TypeScript 7 (the Go compiler) isn't supported by typescript-eslint yet, so lint can't run on it. Remove this
+      # once typescript-eslint lists 7.x in its supported TypeScript range.
+      - dependency-name: typescript
+        versions: [">=7"]
     groups:
       # Minor and patch updates in one PR; a major version gets a PR of its own so it can be read on its own.
       minor-and-patch:
