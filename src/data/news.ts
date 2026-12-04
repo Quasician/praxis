@@ -4,6 +4,12 @@
 export interface News { v: string; title: string; lines: string[] }
 
 export const NEWS: News[] = [
+  { v: "5.19.0", title: "Praxis on your Mac", lines: [
+    "Praxis now has a Mac version for Apple Silicon, with a menu bar, Dock menu and Mac shortcuts (⌃⌥⇧⌘D for done, since ⌘⌥D hides the Dock).",
+    "On a Mac, a new version shows a notice with a Download button instead of updating itself. Windows still updates on its own.",
+    "Backups say which computer made them. When your other computer has a newer copy, Praxis offers it and pauses its own copies so nothing buries it.",
+    "Restoring a copy from a newer Praxis asks you to update first, and a notes folder that isn't on this computer is cleared instead of left broken.",
+  ] },
   { v: "5.18.0", title: "Sick days", lines: [
     "Feeling ill? Pick Sick in the morning commit (or ⋯ → Take a sick day). The plan clears and today's tasks move to the coming days, with an undo.",
     "No reminders or block gate today, and your streaks wait for you.",

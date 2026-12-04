@@ -2,6 +2,12 @@
 
 What changed in each version of Praxis, newest first. How to use Praxis today is in the [README](README.md).
 
+## 5.19: Praxis on your Mac, and moving between computers
+
+- **A Mac version.** An Apple Silicon `.dmg` comes with each release. It isn't signed by Apple, so the first time you open it, go to System Settings → Privacy & Security → Open Anyway. It has the usual Mac menus (copy, paste, quit, full screen, Check for Updates…), a Dock menu with the tray's shortcuts, and Mac keys: ⌃⌥⇧⌘D marks the current block done (⌘⌥D toggles the Dock on a Mac). The wallpaper and the focus lock stay Windows-only.
+- **Updates on a Mac.** Praxis checks GitHub for a newer version and shows a notice with a Download link; it can't replace itself. Windows still updates automatically.
+- **Backups say which computer made them.** When your other computer made a newer copy in the shared backup folder, a chip in the top bar and a box in Settings → Backups offer to restore it, and Praxis pauses its own nightly copies until you restore it or choose **Keep what's on this computer**. A copy made by a newer Praxis is refused until you update, and the notes folder setting is cleared when that folder doesn't exist on this computer.
+
 ## 5.18: Sick days
 
 - **Take a sick day.** Pick **Sick** next to *How's today?* in the morning commit, or **⋯ → Take a sick day**. Today's plan is cleared, today's one-off tasks move to the coming days where there's room (**Put them back** undoes it), and "the one" goes back to its usual priority. Repeating tasks and Arete's habits aren't moved.
