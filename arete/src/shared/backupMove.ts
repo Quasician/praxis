@@ -1,4 +1,4 @@
-// 0.34: moving your data between computers (a Windows PC and a Mac) with the backups you already make. Pure rules; the
+// 0.33: moving your data between computers (a Windows PC and a Mac) with the backups you already make. Pure rules; the
 // copying is in src/main/backup.ts.
 //
 // Each copy now says which computer made it (a random id kept in that computer's own backup.json, never its name), what
@@ -31,7 +31,7 @@ const MadeBy = v.object({
 })
 export type MadeBy = { machine?: string; kind?: MachineKind; version?: string }
 
-/** Which computer and version made a copy, from its backup.json. Copies from before 0.34 say nothing: all missing. */
+/** Which computer and version made a copy, from its backup.json. Copies from before 0.33 say nothing: all missing. */
 export function readMadeBy(manifest: unknown): MadeBy {
   const r = v.safeParse(MadeBy, manifest)
   if (!r.success) return {}

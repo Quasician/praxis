@@ -31,7 +31,7 @@ interface Manifest extends MadeBy {
   files: Record<string, { bytes: number; sha256: string }>
 }
 
-/** 0.34: settings that hold a folder on this computer; cleared after a restore when the folder isn't here. */
+/** 0.33: settings that hold a folder on this computer; cleared after a restore when the folder isn't here. */
 const PATH_SETTINGS = ['vaultPath'] as const
 
 const sha256 = (data: Uint8Array) => crypto.createHash('sha256').update(data).digest('hex')
@@ -178,7 +178,7 @@ export interface BackupDeps {
   hold(on: boolean): void
   /** Opens a database file's bytes: null if it's whole and this Arete can read it, else the problem. */
   checkDb(data: Uint8Array): string | null
-  /** 0.34: this Arete's version and the computer's platform, written into each copy. */
+  /** 0.33: this Arete's version and the computer's platform, written into each copy. */
   appVersion?: string
   platform?: string
   /** Whether a folder exists here (a restore clears settings that name one that doesn't). */
@@ -198,7 +198,7 @@ export function createBackups(deps: BackupDeps) {
   const exists = deps.exists ?? ((p: string) => fs.existsSync(p))
 
   // Kept in its own file, not settings.json: a restore brings back old settings, and it mustn't bring back an old folder,
-  // nor this computer's id (0.34), nor when it last restored.
+  // nor this computer's id (0.33), nor when it last restored.
   interface Saved extends Pick<BackupState, 'folder' | 'lastAt' | 'lastError'> {
     /** This computer's random id, so a copy can say it came from here. */
     machine?: string
@@ -297,7 +297,7 @@ export function createBackups(deps: BackupDeps) {
     },
     run,
     /**
-     * Makes the nightly copy if one is due. Called every so often; does nothing without a folder. 0.34: nor while your
+     * Makes the nightly copy if one is due. Called every so often; does nothing without a folder. 0.33: nor while your
      * other computer's newer copy waits to be restored or set aside: a copy of this computer's older data, made after it,
      * would bury it (a Mac just set up would otherwise copy its empty data over your PC's).
      */
@@ -308,7 +308,7 @@ export function createBackups(deps: BackupDeps) {
     },
     /** Whether your other computer's newer copy is waiting (so choosing the folder doesn't make a copy straight away). */
     pending: () => pending(),
-    /** 0.34: keep this computer's data: the newer copy stops being offered, and nightly copies start again. */
+    /** 0.33: keep this computer's data: the newer copy stops being offered, and nightly copies start again. */
     keepThisData(): void {
       const s = read()
       const copy = pending(s)
@@ -353,7 +353,7 @@ export function createBackups(deps: BackupDeps) {
       }
       if (m.files[SETTINGS]) {
         const fromCopy = JSON.parse(fs.readFileSync(path.join(dir, SETTINGS), 'utf8')) as Record<string, unknown>
-        // 0.34: a folder the other computer had (a G:\ vault on a Mac) is cleared, to be asked for again.
+        // 0.33: a folder the other computer had (a G:\ vault on a Mac) is cleared, to be asked for again.
         const { settings: restored, cleared } = clearMissingPaths(fromCopy, PATH_SETTINGS, exists)
         if (cleared.length) log('restore: folders not on this computer cleared', cleared.join(', '))
         const tmp = `${deps.settingsFile}.restoring`

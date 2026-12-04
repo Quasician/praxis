@@ -301,6 +301,28 @@ try {
     await see('Daily walk')
   })
 
+  // 0.33: coming home from a trip. A copy your other computer made later is offered, and this one stops copying over it.
+  await check('Settings → Backups: a newer copy from your other computer is offered, and can be set aside', async () => {
+    const dir = path.join(backupParent, 'Arete backups')
+    const newest = fs.readdirSync(dir).filter((n) => /^\d{4}-/.test(n)).sort().at(-1)
+    if (!newest) throw new Error('no copy to start from')
+    const later = new Date(Date.now() + 60_000)
+    const p2 = (n) => String(n).padStart(2, '0')
+    const name = `${later.getFullYear()}-${p2(later.getMonth() + 1)}-${p2(later.getDate())} ${p2(later.getHours())}.${p2(later.getMinutes())}.${p2(later.getSeconds())}`
+    fs.cpSync(path.join(dir, newest), path.join(dir, name), { recursive: true })
+    const mf = path.join(dir, name, 'backup.json')
+    fs.writeFileSync(mf, JSON.stringify({ ...JSON.parse(fs.readFileSync(mf, 'utf8')), made: later.toISOString(), machine: 'feedfacefeedface', kind: 'windows', version: PKG.version }))
+    await open('Week')
+    await open('Settings')
+    const box = win.locator('#backup-newer')
+    await see('your Windows PC made a newer copy', box)
+    await win.locator('#newer-copy-notice').waitFor()
+    if (await win.locator('#backups').getByRole('button', { name: 'Back up now' }).count()) throw new Error('“Back up now” is offered over the newer copy')
+    await box.getByRole('button', { name: /Keep what’s on this/ }).click()
+    await box.waitFor({ state: 'detached' })
+    await win.locator('#newer-copy-notice').waitFor({ state: 'detached' })
+  })
+
   await check('No screen showed an error, and Arete’s log has no failures', async () => {
     if (pageErrors.length) throw new Error(`page errors: ${pageErrors.slice(0, 3).join(' | ')}`)
     const log = fs.readFileSync(path.join(dataDir, 'arete.log'), 'utf8')

@@ -41,7 +41,7 @@ export function registerBackupIpc(backups: Backups, getWindow: () => BrowserWind
   handle('setBackupFolder', (folder: string | null): BackupState => {
     const f = typeof folder === 'string' ? folder.trim().slice(0, 500) : ''
     backups.setFolder(f || null)
-    // 0.34: a folder holding a newer copy from your other computer: offer it before copying this one's data over it.
+    // 0.33: a folder holding a newer copy from your other computer: offer it before copying this one's data over it.
     if (f && !backups.pending()) failed(backups.run())
     return backups.state()
   })

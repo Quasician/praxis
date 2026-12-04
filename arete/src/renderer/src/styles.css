@@ -1905,7 +1905,7 @@ select.goal-select {
 .button.danger-text:not(:disabled) {
   color: var(--danger);
 }
-/* 0.34: your other computer's newer copy, offered in Settings → Backups. */
+/* 0.33: your other computer's newer copy, offered in Settings → Backups. */
 .backup-newer {
   padding: 10px;
   margin: 8px 0;

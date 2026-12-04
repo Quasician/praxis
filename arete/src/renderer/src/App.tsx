@@ -162,7 +162,7 @@ function PraxisQuiet() {
   )
 }
 
-/** 0.34: your other computer made a newer copy of your data (coming back from a trip): say so, and go to Backups. */
+/** 0.33: your other computer made a newer copy of your data (coming back from a trip): say so, and go to Backups. */
 function NewerCopyNotice() {
   const setPage = useUi((s) => s.setPage)
   const backups = useQuery({ queryKey: BACKUPS_KEY, queryFn: () => api.getBackups(), refetchInterval: 10 * 60_000 })
