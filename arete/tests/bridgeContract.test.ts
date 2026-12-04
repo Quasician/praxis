@@ -94,7 +94,8 @@ function fullAreteFile() {
     routines: [routine],
     goals: [],
     nights,
-    plan
+    plan,
+    sick: { date: TODAY, on: true, at: `${TODAY}T13:00:00.000Z` }
   })
   // What src/main/bridge.ts adds before writing.
   data.sync = { hevy: { ok: true, at: `${TODAY}T14:58:00.000Z`, message: '1 workout' } }
@@ -111,6 +112,7 @@ test("Arete's file fits the contract exactly, with every part filled in", () => 
   assert.ok(data.habits[0].last && data.sessions.length && data.program && data.routines[0].exercises.length && data.readiness, 'the fixture should fill every part')
   assert.ok(data.week?.keeping && data.week.body?.sleep && data.week.body.weight && data.week.body.food, 'and the week with its body')
   assert.ok(data.training?.program && data.training.days.some((d) => d.sessions.length && d.planned.length && d.sleepMinutes), 'and the training history')
+  assert.ok(data.sick, 'and a sick day')
   // Through JSON, as Praxis sees it.
   const sent: unknown = JSON.parse(JSON.stringify(data))
   assert.deepEqual(checkAreteToday(sent), [])

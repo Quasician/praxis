@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { addDays, morningTrend, toLocalDate, weekStartOf } from '@shared/logic'
 import {
   MILESTONES,
@@ -17,6 +17,7 @@ import {
   type HabitStatus
 } from '@shared/habits'
 import { defaultMinimum } from '@shared/todoistHabits'
+import { isSickDay } from '@shared/sickDay'
 import { goalProgress } from '@shared/goals'
 import { liftHistories } from '@shared/progress'
 import { weeklyReview, type WeeklyReview } from '@shared/review'
@@ -49,6 +50,7 @@ export function HabitsPage() {
 
   if (!settings) return <div className="page" />
   const recovery = !!settings.recoveryUntil && today <= settings.recoveryUntil
+  const sick = isSickDay(settings.sick, today)
   const habits = settings.habits
   const live = statuses.filter((s) => s.habit.active)
   const forming = live.filter((s) => s.stage !== 'formed')
@@ -67,11 +69,13 @@ export function HabitsPage() {
           </p>
         </div>
         <div className="row">
+          {habits.length > 0 && !sick && <SickDayButton />}
           <button className="button ghost" onClick={() => setEditing('new')}>
             + New habit
           </button>
         </div>
       </header>
+      {sick && <SickDayBanner />}
 
       {activities.error && <p className="error">{errorText(activities.error)}</p>}
 
@@ -82,10 +86,10 @@ export function HabitsPage() {
           {fresh.map((s) => (
             <Celebration key={s.habit.id} status={s} />
           ))}
-          {!recovery && <KeepingCard statuses={live} today={today} />}
-          <RecoveryBanner statuses={live} settings={settings} today={today} recovery={recovery} />
+          {!recovery && !sick && <KeepingCard statuses={live} today={today} />}
+          {!sick && <RecoveryBanner statuses={live} settings={settings} today={today} recovery={recovery} />}
           <div className="habit-today">
-            {live
+            {!sick && live
               .filter((s) => s.habit.startDate <= today)
               .map((s) => (
                 <TodayCard key={s.habit.id} status={s} recovery={recovery} />
@@ -466,6 +470,48 @@ function RecoveryBanner({
       <button className="button small" onClick={() => update.mutate({ recoveryUntil: addDays(today, 6) })}>
         Start a recovery week
       </button>
+    </div>
+  )
+}
+
+// ---------- sick day (0.32) ----------
+
+function useSickDay() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (on: boolean) => api.setSickDay(on),
+    onSuccess: (settings) => {
+      qc.setQueryData(keys.settings, settings)
+      void qc.invalidateQueries()
+    }
+  })
+}
+
+function SickDayButton() {
+  const sick = useSickDay()
+  return (
+    <button
+      className="button ghost"
+      id="sick-day"
+      title="Today's habits are set aside: nothing counts as missed and strength doesn't dip. Praxis clears the day too."
+      disabled={sick.isPending}
+      onClick={() => sick.mutate(true)}
+    >
+      Sick today
+    </button>
+  )
+}
+
+function SickDayBanner() {
+  const sick = useSickDay()
+  return (
+    <div className="banner" id="sick-day-banner">
+      <strong>Sick day.</strong> Today's habits are set aside: nothing counts as missed, strength doesn't dip, and their
+      Todoist tasks move on to their next day. Praxis clears the day too. Rest.{' '}
+      <button className="link" id="sick-day-undo" disabled={sick.isPending} onClick={() => sick.mutate(false)}>
+        Not sick after all
+      </button>
+      {sick.error && <span className="error"> {errorText(sick.error)}</span>}
     </div>
   )
 }

@@ -51,6 +51,7 @@ const api: AreteApi = {
   logHabit: call('logHabit'),
   startHabit: call('startHabit'),
   keepHabit: call('keepHabit'),
+  setSickDay: call('setSickDay'),
   previewProgression: call('previewProgression'),
   routineExercises: call('routineExercises'),
   copyDiagnostics: call('copyDiagnostics'),

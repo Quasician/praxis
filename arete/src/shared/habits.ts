@@ -549,3 +549,25 @@ export function setActive(habit: Habit, active: boolean, today: string): Habit {
   }
   return { ...habit, active, pauses: pauses.filter((p) => p.to === null || p.to > p.from) }
 }
+
+/**
+ * 0.32: a sick day. Every running habit gets a one-day pause on `date`, so the day isn't scheduled: no miss, no dip
+ * in strength, and the miss streak and "don't miss twice" carry on as if the day weren't there. Habits already paused
+ * that day, retired or still queued are left as they are.
+ */
+export function markSickDay(habits: Habit[], date: string): Habit[] {
+  const day = { from: date, to: addDays(date, 1) }
+  return habits.map((h) =>
+    !h.active || h.queued || pausedOn(h, date) ? h : { ...h, pauses: [...(h.pauses ?? []), day] }
+  )
+}
+
+/** Takes a sick day back: removes the one-day pauses `markSickDay` added for `date` and nothing else. */
+export function unmarkSickDay(habits: Habit[], date: string): Habit[] {
+  const to = addDays(date, 1)
+  return habits.map((h) =>
+    (h.pauses ?? []).some((p) => p.from === date && p.to === to)
+      ? { ...h, pauses: (h.pauses ?? []).filter((p) => !(p.from === date && p.to === to)) }
+      : h
+  )
+}

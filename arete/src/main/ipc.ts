@@ -17,6 +17,7 @@ import { claudeCodeStatus } from './claudeCode.ts'
 import { inRecovery, keepHabit, startQueuedHabit, syncHabitTasks } from './habitSync.ts'
 import { restarting } from '../shared/habits.ts'
 import { announceWins } from './announce.ts'
+import { applySickDay } from './sickDay.ts'
 import { readPraxisToday, readPraxisWrittenAt, refreshBridgeRoutines, scheduleBridgeWrite } from './bridge.ts'
 import { checkVault, ensureBookNote, keepPassage, markFinished } from './vault.ts'
 import { syncWeekSummary } from './weekSummary.ts'
@@ -378,6 +379,14 @@ export function registerIpc(repo: Repo, settings: Settings, getWindow: () => Bro
   handle('keepHabit', async (habitId: string, action: 'restart' | 'retire', from?: string) => {
     if (action !== 'restart' && action !== 'retire') throw new Error('Invalid action')
     await keepHabit(settings, repo, String(habitId), action, typeof from === 'string' ? from : undefined)
+    void runHabitSync(repo, settings, getWindow)
+    return settings.public()
+  })
+
+  // 0.32: a sick day, taken or taken back here. Praxis follows through the bridge file.
+  handle('setSickDay', (on: boolean) => {
+    applySickDay(settings, on === true, toLocalDate(new Date()), new Date().toISOString(), 'arete')
+    scheduleBridgeWrite()
     void runHabitSync(repo, settings, getWindow)
     return settings.public()
   })

@@ -16,7 +16,8 @@ import { weekStartOf } from './logic.ts'
 import { isTraining, type Activity, type ActivityKind, type ActivitySource, type Meal, type TrainingProgram, type Units, type WeeklyPlan } from './types.ts'
 
 export { BRIDGE_VERSION, ARETE_FILE, PRAXIS_FILE } from './bridgeContract.ts'
-import { BRIDGE_VERSION } from './bridgeContract.ts'
+import { BRIDGE_VERSION, type SickMark } from './bridgeContract.ts'
+import { sickMark, type SickDay } from './sickDay.ts'
 
 /** The Praxis contexts Arete's activities belong to (Praxis has eight; Arete only ever fills these two). */
 export type BridgeContext = 'body' | 'creative'
@@ -107,6 +108,8 @@ export interface AreteToday {
   week?: BridgeWeek
   /** 0.30: the last four weeks of training and sleep, the weekly plan and the program, for Praxis's weekly planner. */
   training?: BridgeTraining
+  /** 0.32: today is a sick day (or was, and was taken back), with when that last changed. */
+  sick?: SickMark
 }
 
 export interface BridgeTraining {
@@ -147,6 +150,8 @@ export interface BridgeExtras {
   nights?: Night[]
   /** 0.30: the weekly plan, for the training history. Without it there's no `training` in the file. */
   plan?: WeeklyPlan
+  /** 0.32: the last sick-day change; only today's goes in the file. */
+  sick?: SickDay | null
 }
 
 /** How many days of training history the file carries. */
@@ -220,6 +225,8 @@ export interface PraxisToday {
    * task itself while Arete is running; it lists the tick here and Arete logs it and closes the task. Missing = none.
    */
   habitTicks: PraxisTick[]
+  /** 0.32: Praxis's sick-day mark for today, or null. */
+  sick: SickMark | null
 }
 
 /** A habit task ticked in Praxis: done (a tiny version is a done tick whose task is also in tinyDone) or skipped. */
@@ -343,6 +350,7 @@ export function areteToday(
   const statuses = habits.filter((h) => h.active || h.queued).map((h) => habitStatus(h, recent, today))
   const units = extras.units ?? 'lb'
   const week = programWeek(extras.program ?? null, today)
+  const sick = sickMark(extras.sick, today)
   const sessions: BridgeSession[] = recent
     .filter((a) => a.date === today && a.source !== 'habit')
     .sort((x, y) => (x.startedAt ?? '').localeCompare(y.startedAt ?? ''))
@@ -368,7 +376,8 @@ export function areteToday(
     // Last performance looks at every lift you've logged, not just the last 60 days.
     routines: bridgeRoutines(extras.routines ?? [], activities, extras.goals ?? [], units),
     readiness: extras.nights ? readiness(extras.nights, recent, today) : null,
-    ...(extras.plan ? { training: bridgeTraining(habits, recent, extras.nights ?? null, extras.plan, extras.program ?? null, today) } : {})
+    ...(extras.plan ? { training: bridgeTraining(habits, recent, extras.nights ?? null, extras.plan, extras.program ?? null, today) } : {}),
+    ...(sick ? { sick } : {})
   }
 }
 
@@ -403,8 +412,15 @@ export function parsePraxisToday(text: string | null, today: string): PraxisToda
     tinyDone: Array.isArray(r['tinyDone']) ? (r['tinyDone'] as unknown[]).filter(isStr) : [],
     wantSync: isStr(r['wantSync']) ? r['wantSync'] : null,
     vault: isStr(r['vault']) && r['vault'].length <= 500 ? r['vault'] : null,
-    habitTicks: parseTicks(r['habitTicks'])
+    habitTicks: parseTicks(r['habitTicks']),
+    sick: parseSick(r['sick'])
   }
+}
+
+function parseSick(v: unknown): SickMark | null {
+  const s = v as Record<string, unknown> | null
+  if (!s || typeof s !== 'object' || typeof s['on'] !== 'boolean' || !isStr(s['at']) || Number.isNaN(Date.parse(s['at']))) return null
+  return { on: s['on'], at: s['at'] }
 }
 
 function parseTicks(v: unknown): PraxisTick[] {

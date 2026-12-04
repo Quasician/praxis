@@ -87,6 +87,7 @@ function fakeSettings(habits: Habit[]) {
     habits,
     habitTasks: true,
     recoveryUntil: null as string | null,
+    sick: null as { date: string; on: boolean; at: string } | null,
     lastReviewWeek: null as string | null,
     getSecret: (name: string) => (name === 'todoist' ? 'test-token' : null),
     update(patch: { habits?: Habit[] }) {
@@ -184,7 +185,7 @@ test('habits follow @habit tasks: ticks flow both ways, no daily copies', async 
     // Monday Dec 7: lifting done as its tiny version in Praxis, the walk skipped.
     const praxis = {
       version: 1, app: 'praxis' as const, appVersion: '5.13.0', writtenAt: '', date: '2026-12-07', energy: null, blocks: [],
-      tinyDone: ['l1'], wantSync: null, vault: null,
+      tinyDone: ['l1'], wantSync: null, vault: null, sick: null,
       habitTicks: [{ taskId: 'l1', how: 'done' as const, at: '2026-12-07T17:00:00Z' }, { taskId: 'w', how: 'skip' as const, at: '2026-12-07T17:01:00Z' }]
     }
     const before = calls.length
@@ -201,6 +202,21 @@ test('habits follow @habit tasks: ticks flow both ways, no daily copies', async 
     await syncHabitTasks(settings as never, repo, new Date(2026, 11, 7, 18, 5), () => praxis)
     assert.equal(calls.slice(again).filter((c) => c.endsWith('/close')).length, 0)
     assert.equal(repo.listActivities('2026-12-07', '2026-12-07').length, 1)
+
+    // 0.32: Tuesday Dec 8 is a sick day. Today's habit tasks are skipped (closed, nothing logged), once; a task due
+    // another day is left alone.
+    tasks.find((t) => t.id === 'w')!.due!.date = '2026-12-08'
+    tasks.find((t) => t.id === 'l2')!.due!.date = '2026-12-08T16:30:00'
+    tasks.find((t) => t.id === 'l1')!.due!.date = '2026-12-14T16:30:00'
+    settings.sick = { date: '2026-12-08', on: true, at: '2026-12-08T15:00:00.000Z' }
+    const sickStart = calls.length
+    await syncHabitTasks(settings as never, repo, new Date(2026, 11, 8, 8, 0), () => null)
+    assert.deepEqual(calls.slice(sickStart).filter((c) => c.endsWith('/close')).sort(), ['POST /tasks/l2/close', 'POST /tasks/w/close'])
+    assert.equal(repo.habitTask(settings.habits.find((h) => h.name === 'Daily walk')!.id, '2026-12-08')!.state, 'skipped')
+    const sickAgain = calls.length
+    await syncHabitTasks(settings as never, repo, new Date(2026, 11, 8, 8, 5), () => null)
+    assert.equal(calls.slice(sickAgain).filter((c) => c.endsWith('/close')).length, 0)
+    assert.equal(repo.listActivities('2026-12-08', '2026-12-08').length, 0, 'a sick day logs nothing')
   } finally {
     store.close()
     server.close()

@@ -6,6 +6,7 @@ import path from 'node:path'
 import { safeStorage } from 'electron'
 import { emptyPlan } from '../shared/logic.ts'
 import { validHabit, type Habit } from '../shared/habits.ts'
+import { validSickDay, type SickDay } from '../shared/sickDay.ts'
 import { validGoal, type LiftGoal } from '../shared/goals.ts'
 import { DEFAULT_ACTIVE_GOAL, DEFAULT_BEDTIME_GOAL, DEFAULT_SLEEP_GOAL, DEFAULT_WAKE_GOAL, validActiveGoal, validClock, validSleepGoal, validWeightGoal, type WeightGoal } from '../shared/targets.ts'
 import { DEFAULT_STEP_KG, type Change, type ProgressionSettings } from '../shared/progression.ts'
@@ -36,6 +37,8 @@ interface StoredSettings {
   sunLocation: SunLocation | null
   habits: Habit[]
   recoveryUntil: string | null
+  /** 0.32: the last sick-day change (taken or taken back), from Arete or Praxis. */
+  sick: SickDay | null
   habitTasks: boolean
   liftGoals: LiftGoal[]
   progression: ProgressionSettings
@@ -74,6 +77,7 @@ const DEFAULTS: StoredSettings = {
   sunLocation: null,
   habits: [],
   recoveryUntil: null,
+  sick: null,
   habitTasks: true,
   liftGoals: [],
   progression: { enabled: false, stepKg: DEFAULT_STEP_KG, ranges: {} },
@@ -206,6 +210,7 @@ export class Settings {
         sunLocation: validLocation(parsed.sunLocation) ? (parsed.sunLocation ?? null) : null,
         habits: validHabits(parsed.habits) ? parsed.habits : [],
         recoveryUntil: validDateOrNull(parsed.recoveryUntil) ? (parsed.recoveryUntil ?? null) : null,
+        sick: validSickDay(parsed.sick) ? parsed.sick : null,
         habitTasks: parsed.habitTasks !== false,
         liftGoals: validGoals(parsed.liftGoals) ? parsed.liftGoals : [],
         progression: validProgression(parsed.progression) ? parsed.progression : structuredClone(DEFAULTS.progression),
@@ -281,6 +286,7 @@ export class Settings {
       sunLocation: this.data.sunLocation,
       habits: this.data.habits,
       recoveryUntil: this.data.recoveryUntil,
+      sick: this.data.sick,
       habitTasks: this.data.habitTasks,
       liftGoals: this.data.liftGoals,
       progression: this.data.progression,
@@ -416,6 +422,16 @@ export class Settings {
   }
   get recoveryUntil() {
     return this.data.recoveryUntil
+  }
+  get sick() {
+    return this.data.sick
+  }
+  /** 0.32: a sick day taken or taken back, with the habits' pauses that go with it, in one save. */
+  setSick(sick: SickDay, habits: Habit[]): void {
+    if (!validSickDay(sick) || !validHabits(habits)) throw new Error('Invalid sick day')
+    this.data.sick = sick
+    this.data.habits = habits
+    this.save()
   }
   get habitTasks() {
     return this.data.habitTasks

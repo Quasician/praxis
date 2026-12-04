@@ -225,6 +225,24 @@ try {
     }
   })
 
+  await check('Habits: a sick day sets today’s habits aside, tells Praxis through the bridge file, and can be taken back', async () => {
+    await open('Habits')
+    await win.locator('#sick-day').click()
+    const banner = win.locator('#sick-day-banner')
+    await see('Sick day.', banner)
+    if (await win.locator('.today-card').count()) throw new Error('today’s habit cards still show on a sick day')
+    const file = await waitFor(() => {
+      const f = JSON.parse(fs.readFileSync(bridgeFile, 'utf8'))
+      return f.date === today && f.sick?.on === true ? f : null
+    }, 'the sick day in the bridge file', 30_000)
+    const problems = checkAreteToday(file)
+    if (problems.length) throw new Error(`the file is off the contract: ${problems.slice(0, 3).join('; ')}`)
+    await win.locator('#sick-day-undo').click()
+    await win.locator('#sick-day').waitFor()
+    await win.locator('.today-card').first().waitFor()
+    await waitFor(() => JSON.parse(fs.readFileSync(bridgeFile, 'utf8')).sick?.on === false, 'the sick day taken back in the bridge file', 30_000)
+  })
+
   await check('Settings → Backups: choosing a folder makes a copy there, and “Back up now” makes another', async () => {
     await open('Settings')
     const backups = win.locator('#backups')

@@ -2,6 +2,7 @@
 import type { Night } from './readiness.ts'
 import type { WeightGoal } from './targets.ts'
 import type { Habit } from './habits.ts'
+import type { SickDay } from './sickDay.ts'
 import type { LiftGoal } from './goals.ts'
 import type { Change, ProgressionSettings } from './progression.ts'
 import type { Recovery } from './recovery.ts'
@@ -226,6 +227,8 @@ export interface PublicSettings {
   habits: Habit[]
   /** While today is on or before this date, habits ask only for their minimum version. */
   recoveryUntil: string | null
+  /** 0.32: the last sick-day change; today is a sick day when its date is today and it's on. */
+  sick: SickDay | null
   /** Take habits from @habit tasks in Todoist and keep them in step. Needs a Todoist token. */
   habitTasks: boolean
   /** Strength goals, read from Hevy. */
@@ -387,6 +390,8 @@ export interface AreteApi {
   logHabit(habitId: string, version: 'full' | 'minimum'): Promise<Activity>
   /** 0.27: restart a lapsed habit (today, or from a later day such as next Monday), or retire it on purpose. */
   keepHabit(habitId: string, action: 'restart' | 'retire', from?: string): Promise<PublicSettings>
+  /** 0.32: take today as a sick day (habits set aside, Praxis clears the day), or take it back. */
+  setSickDay(on: boolean): Promise<PublicSettings>
   /** Starts a habit from the "Up next" queue, giving its Todoist task these days and time. */
   startHabit(
     habitId: string,

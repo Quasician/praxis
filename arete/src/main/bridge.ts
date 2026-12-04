@@ -16,6 +16,8 @@ import type { Settings } from './settings.ts'
 import { log } from './log.ts'
 import { checkAreteToday } from '../shared/bridgeContract.ts'
 import { writtenAtOf } from '../shared/bridgeQuiet.ts'
+import { sickFromPraxis } from '../shared/sickDay.ts'
+import { applySickDay } from './sickDay.ts'
 
 const WRITE_DELAY_MS = 2_000
 /** Rewrite at least this often, so the date and "don't miss twice" stay current. */
@@ -36,6 +38,8 @@ interface BridgeOptions {
   sync: () => Promise<unknown>
   /** 0.29: runs just the Todoist habit pass, when Praxis hands over a tick. */
   habitSync?: () => Promise<unknown>
+  /** 0.32: settings changed from the bridge (a sick day from Praxis): tell the window. */
+  onSettingsChanged?: () => void
 }
 
 let opts: BridgeOptions | null = null
@@ -96,6 +100,7 @@ function writeNow(): void {
       routines,
       goals,
       plan: settings.plan,
+      sick: settings.sick,
       ...(garminConnected(settings) ? { nights: repo.listNights(addDays(today, -29), today) } : {})
     })
     // 0.15: each service's last sync, for Praxis's connections panel (just whether it worked, when, and its short message).
@@ -172,6 +177,18 @@ function poll(): void {
   if (mtime === lastPraxisMtime) return
   lastPraxisMtime = mtime
   const praxis = readPraxisToday()
+  // 0.32: a sick day taken (or taken back) in Praxis since Arete last changed it: follow it, and skip today's habit tasks.
+  const sick = sickFromPraxis(opts.settings.sick, praxis?.sick, praxis?.date ?? '')
+  if (sick && praxis) {
+    try {
+      applySickDay(opts.settings, sick.on, praxis.date, sick.at, 'praxis')
+      opts.onSettingsChanged?.()
+      scheduleBridgeWrite()
+      if (opts.habitSync) void opts.habitSync().catch(() => undefined)
+    } catch (err) {
+      log('bridge: sick day FAILED', err)
+    }
+  }
   // 0.29: Praxis ticked a habit and left it to Arete: log it and close its task now, not at the next hourly sync.
   const ticks = JSON.stringify(praxis?.habitTicks ?? [])
   if (ticks !== lastTicks) {

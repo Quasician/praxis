@@ -121,6 +121,7 @@ export const IPC_ARGS = {
   trackReading: v.tuple([taskId]),
   logHabit: v.tuple([taskId, v.picklist(['full', 'minimum'])]),
   keepHabit: v.tuple([taskId, v.picklist(['restart', 'retire']), v.optional(ymd)]),
+  setSickDay: v.tuple([v.boolean()]),
   startHabit: v.tuple([
     taskId,
     v.object({
