@@ -114,7 +114,7 @@ export function useBlockNotifications() {
   }, [today]);
 }
 
-/** Ctrl+Alt+D from anywhere (desktop app): mark the Now task done. */
+/** Ctrl+Alt+D (⌥⇧⌘D on a Mac) from anywhere (desktop app): mark the Now task done. */
 export function useDoneHotkey() {
   const { cfg } = useData();
   useEffect(() => {

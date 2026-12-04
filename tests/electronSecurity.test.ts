@@ -72,3 +72,12 @@ test("the installed app's Electron fuses stay locked down", () => {
   });
   assert.notEqual(JSON.parse(read("package.json")).build.asar, false, "the fuses need the app packed in app.asar");
 });
+
+test("the Mac app (5.19) gets the same fuses and a signature it can start with", () => {
+  const build = JSON.parse(read("package.json")).build;
+  // The fuses are set once, at the top of the build, so the Mac and Windows apps share them.
+  assert.equal(build.mac?.electronFuses, undefined);
+  // Apple Silicon only runs signed code: unsigned (null) would not open at all. Ad hoc ("-") until there is a Developer ID.
+  assert.equal(build.mac?.identity, "-");
+  assert.deepEqual(build.mac?.target, [{ target: "dmg", arch: ["arm64"] }]);
+});

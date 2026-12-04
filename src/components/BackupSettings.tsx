@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { RESTORE_WORD } from "../domain/backup";
 import { toast } from "../state/ui";
+import { isMac } from "../lib/platform";
 
 interface Backup { name: string; at: number; bytes: number; files: string[] }
 interface State { folder: string | null; lastAt: number | null; lastError: string | null; backupDir: string | null; backups: Backup[]; desktop: boolean; canPick: boolean }
@@ -52,7 +53,7 @@ export function BackupSettings() {
       <p className="dialog-sub">Kept: the newest copy from each of the last 7 days, 4 weeks and 6 months; older ones are removed. Praxis only touches its own "Praxis backups" folder inside the one you choose.</p>
 
       <div className="ol-row">
-        <input type="text" id="backup-folder" aria-label="Backup folder" placeholder="C:\Users\you\OneDrive\Backups" value={path} onChange={(e) => setPath(e.target.value)} style={{ flex: "1 1 240px" }} />
+        <input type="text" id="backup-folder" aria-label="Backup folder" placeholder={isMac ? "~/Library/CloudStorage/OneDrive/Backups" : "C:\\Users\\you\\OneDrive\\Backups"} value={path} onChange={(e) => setPath(e.target.value)} style={{ flex: "1 1 240px" }} />
         <button type="button" className="ghost-btn" id="backup-set" disabled={busy || !path.trim() || path.trim() === st.folder} onClick={() => post({ action: "folder", folder: path })}>Use this folder</button>
         {st.canPick && <button type="button" className="ghost-btn" id="backup-pick" disabled={busy} onClick={() => post({ action: "pick-folder" })}>Choose…</button>}
         {st.folder && <button type="button" className="ghost-btn" id="backup-off" disabled={busy} onClick={() => post({ action: "folder", folder: "" })}>Turn off</button>}
