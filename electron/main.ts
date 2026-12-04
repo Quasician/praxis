@@ -10,6 +10,7 @@ import fs from "fs";
 import path from "path";
 import { createPraxisServer } from "../server/app";
 import { dueNudges, reminderCfg, testNudge, type Nudge, type Slot } from "../src/domain/nudges";
+import { sickOn } from "../src/domain/sick";
 import { pickNudge } from "../src/domain/asks";
 import { createWallpaper } from "./wallpaper";
 import { createFocusGuard } from "./focus";
@@ -439,6 +440,8 @@ function startNudger() {
       const cfg = readConfig();
       const r = reminderCfg(cfg.reminders as never);
       const planner = (cfg.planner || {}) as { shutdownAt?: string; dayEnd?: string; lastShutdown?: string | null };
+      // 5.18: a sick day: no reminders, no block gate.
+      if (sickOn(cfg as never, ymdOf(now))) return;
       const slots = await todaySlots();
       const list = dueNudges({
         now, slots, r,

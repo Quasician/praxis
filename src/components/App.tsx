@@ -52,6 +52,7 @@ import { ReviewDialog } from "./ReviewDialog";
 import { CanvasView, usePhase } from "./Canvas";
 import { isLit } from "../canvas/backdrop";
 import { morningHeal } from "../data/heal";
+import { sickOn } from "../domain/sick";
 
 export function App() {
   const { status, connected, todayQ } = useData();
@@ -158,7 +159,7 @@ function useBackgroundJobs() {
       // Skipped yesterday's shutdown? Re-home the leftovers (asks once, the first time).
       const healed = await morningHeal(config, todayQ.data || []).catch(() => "none" as const);
       if (healed === "ask") { useUi.getState().openDialog("heal"); return; }
-      if (!cfg.auto || cfg.lastAuto === today || weeklyStarted) return;
+      if (!cfg.auto || cfg.lastAuto === today || weeklyStarted || sickOn(config, today)) return;   // 5.18: no plan on a sick day
       if (minOfDay(new Date()) > toMin(cfg.dayEnd) - 30) return;
       const plan = await computePlan();
       await updateConfig((c) => ({ ...c, planner: { ...(c.planner || {}), lastAuto: today } }));

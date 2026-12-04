@@ -16,6 +16,7 @@ import { areteNow, useArete } from "../data/arete";
 import { toast, useUi } from "../state/ui";
 import { Dialog } from "./common";
 import { RitualSky } from "./Rituals";
+import { takeSickDay } from "../data/sick";
 
 export function MorningDialog() {
   return <Dialog name="morning" id="morning-dialog" className="morning-dialog"><MorningBody /></Dialog>;
@@ -144,6 +145,7 @@ function MorningBody() {
         {ENERGY.map((e) => (
           <button type="button" key={e.id} role="radio" aria-checked={energy === e.id} data-energy={e.id} className={energy === e.id ? "on" : ""} title={e.hint} onClick={() => pickEnergy(e.id)}>{e.label}</button>
         ))}
+        <button type="button" id="mc-sick" className="mc-sick" title="Take today off: the plan is cleared, today's tasks move to the coming days, and your streaks wait for you. Arete sets today's habits aside too." onClick={() => void takeSickDay(today)}>Sick</button>
         <span className="mc-energy-hint">{ENERGY.find((e) => e.id === energy)!.hint}</span>
         {ready && <p className="mc-energy-why" id="mc-energy-why"><b>Arete suggests {ready.why.split(":")[0]}:</b>{ready.why.slice(ready.why.indexOf(":") + 1)}{energy !== ready.suggest ? "" : " Pick another if it's wrong."}</p>}
       </div>

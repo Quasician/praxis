@@ -2,6 +2,7 @@
 import { addDays, startOfToday, ymd } from "../lib/dates";
 import { blockMinutes, willpower } from "../lib/tasks";
 import type { Area, Config, DayRecord, PlannedItem, PlannerSettings, Sample, Task } from "../lib/types";
+import { sickDays } from "./sick";
 
 export const HISTORY_KEEP = 70;   // days of plan history kept in settings
 export const SAMPLES_KEEP = 200;
@@ -105,6 +106,7 @@ export function effectiveFill(cfg: PlannerSettings, config: Config | undefined, 
 export function habitStreak(config: Config | undefined, completed: Task[]) {
   const h = config?.history || {};
   const done = completionSet(completed);
+  const sick = sickDays(config);   // 5.18: a sick day is stepped over: it neither counts nor is a miss
   const counts = (day: string) => {
     const r = h[day];
     if (!r) return false;
@@ -118,11 +120,14 @@ export function habitStreak(config: Config | undefined, completed: Task[]) {
     const key = ymd(d);
     if (!h[key] && !Object.keys(h).some((k) => k < key)) break; // before Praxis kept history
     if (counts(key)) { n++; misses = 0; }
+    else if (sick.has(key)) continue;
     else if (++misses >= 2) break;
   }
   const todayDone = counts(today);
-  const yesterdayMissed = !counts(ymd(addDays(startOfToday(), -1)));
-  return { days: n, todayDone, atRisk: n > 0 && !todayDone && yesterdayMissed };
+  let last = addDays(startOfToday(), -1);
+  for (let i = 0; i < 60 && sick.has(ymd(last)); i++) last = addDays(last, -1);
+  const yesterdayMissed = !counts(ymd(last));
+  return { days: n, todayDone, atRisk: n > 0 && !todayDone && yesterdayMissed && !sick.has(today) };
 }
 
 /**
@@ -131,11 +136,13 @@ export function habitStreak(config: Config | undefined, completed: Task[]) {
  */
 export function streak(config: Config | undefined, key: "shutdown" | "committedAt") {
   const h = config?.history || {};
+  const sick = sickDays(config);   // 5.18: stepped over, like a day that didn't happen
   let n = 0, misses = 0;
   let d = startOfToday();
   if (!h[ymd(d)]?.[key]) d = addDays(d, -1);
   for (let i = 0; i < 400; i++, d = addDays(d, -1)) {
     if (h[ymd(d)]?.[key]) { n++; misses = 0; }
+    else if (sick.has(ymd(d)) && Object.keys(h).some((k) => k < ymd(d))) continue;
     else if (++misses >= 2 || !Object.keys(h).some((k) => k < ymd(d))) break;
   }
   return n;

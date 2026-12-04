@@ -23,6 +23,7 @@ test("Praxis's file fits the contract exactly, with every field filled in", () =
     appVersion: "5.12.1", date: TODAY, energy: "low",
     blocks: [{ id: "t-row", title: "Morning row", start: `${TODAY}T14:30:00.000Z`, end: `${TODAY}T14:55:00.000Z`, ctx: "body" }],
     tinyDone: ["t-row"], wantSync: "t-row", vault: "C:\\Notes",
+    habitTicks: [{ taskId: "t-row", how: "done", at: `${TODAY}T15:00:00.000Z` }], sick: { on: true, at: `${TODAY}T13:00:00.000Z` },
   }, new Date(`${TODAY}T15:00:00Z`));
   assert.deepEqual(checkPraxisToday(JSON.parse(JSON.stringify(data))), []);
   // The bare file, with nothing optional, fits too.

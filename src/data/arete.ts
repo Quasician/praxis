@@ -17,6 +17,8 @@ import { useData } from "./useData";
 import { parseAreteTraining } from "../domain/training";
 import { writtenAtOf } from "../domain/bridgeQuiet";
 import { useNow } from "../components/useNow";
+import { sickFromArete, sickMark } from "../domain/sick";
+import { followAreteSick } from "./sick";
 
 const AK = ["arete"] as const;
 
@@ -57,7 +59,7 @@ export function useAreteBridge() {
       id: b.id, title: b.title, start: new Date(b.start).toISOString(), end: new Date(b.end).toISOString(),
       ctx: b.task ? CONTEXTS[contextOf(b.task, names.get(b.task.project_id) || "")].name : "",
     }));
-    return praxisToday({ appVersion: VERSION, date: day, energy: rec?.energy || null, blocks: out, tinyDone: rec?.tinyDone, wantSync: want, vault: config.vault?.path, habitTicks: rec?.habitTicks });
+    return praxisToday({ appVersion: VERSION, date: day, energy: rec?.energy || null, blocks: out, tinyDone: rec?.tinyDone, wantSync: want, vault: config.vault?.path, habitTicks: rec?.habitTicks, sick: sickMark(rec) });
   }, [bridge, config, blocks, projects, day, rec, want]);
   const sent = useRef("");
   useEffect(() => {
@@ -87,6 +89,17 @@ export function useAreteBridge() {
       done.catch(() => busy.current.delete(m.id));
     }
   }, [arete, blocks, answered, config, cfg, day, now]);
+
+  // 5.18: a sick day taken (or taken back) in Arete after Praxis last changed it: follow it. Once per change.
+  const followed = useRef("");
+  useEffect(() => {
+    const change = sickFromArete(rec, arete?.sick);
+    if (!change) return;
+    const key = `${change.on} ${change.at}`;
+    if (followed.current === key) return;
+    followed.current = key;
+    followAreteSick(change.on, change.at).catch(() => { followed.current = ""; });
+  }, [arete, rec]);
 
   // 5.13: a habit tick Arete hasn't acted on within 10 minutes (it was closed, or couldn't reach Todoist) is closed here
   // instead, once, so it's never lost. Arete logs it from Todoist's completions when it next runs, as before.
