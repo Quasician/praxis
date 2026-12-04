@@ -15,6 +15,7 @@ import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { backupDue, backupName, backupsToKeep, parseBackupName, type BackupInfo, type BackupState } from '../shared/backup.ts'
+import { clearMissingPaths, machineKind, newerCopyElsewhere, readMadeBy, versionProblem, type MadeBy } from '../shared/backupMove.ts'
 
 export const BACKUP_DIR = 'Arete backups'
 const MANIFEST = 'backup.json'
@@ -24,11 +25,14 @@ const SETTINGS = 'settings.json'
 export const BEFORE_RESTORE = 'before-restore'
 const KEEP_BEFORE_RESTORE = 3
 
-interface Manifest {
+interface Manifest extends MadeBy {
   app: 'arete'
   made: string
   files: Record<string, { bytes: number; sha256: string }>
 }
+
+/** 0.34: settings that hold a folder on this computer; cleared after a restore when the folder isn't here. */
+const PATH_SETTINGS = ['vaultPath'] as const
 
 const sha256 = (data: Uint8Array) => crypto.createHash('sha256').update(data).digest('hex')
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e)).slice(0, 300)
@@ -63,7 +67,7 @@ export function settingsForBackup(text: string): string | null {
 }
 
 /** Writes one copy of the database and settings files into `root` (made if needed). */
-export function writeBackup(root: string, files: { dbFile: string; settingsFile: string }, at: Date): BackupInfo {
+export function writeBackup(root: string, files: { dbFile: string; settingsFile: string }, at: Date, madeBy: MadeBy = {}): BackupInfo {
   fs.mkdirSync(root, { recursive: true })
   const name = backupName(at)
   const final = path.join(root, name)
@@ -79,14 +83,14 @@ export function writeBackup(root: string, files: { dbFile: string; settingsFile:
       if (s !== null) out[SETTINGS] = Buffer.from(s, 'utf8')
     }
     if (!Object.keys(out).length) throw new Error('There’s nothing to copy yet.')
-    const manifest: Manifest = { app: 'arete', made: at.toISOString(), files: {} }
+    const manifest: Manifest = { app: 'arete', made: at.toISOString(), ...madeBy, files: {} }
     for (const [f, data] of Object.entries(out)) {
       fs.writeFileSync(path.join(tmp, f), data)
       manifest.files[f] = { bytes: data.byteLength, sha256: sha256(data) }
     }
     fs.writeFileSync(path.join(tmp, MANIFEST), JSON.stringify(manifest, null, 2) + '\n')
     fs.renameSync(tmp, final)
-    return { name, at: +at, bytes: Object.values(manifest.files).reduce((s, f) => s + f.bytes, 0), files: Object.keys(manifest.files) }
+    return { name, at: +at, bytes: Object.values(manifest.files).reduce((s, f) => s + f.bytes, 0), files: Object.keys(manifest.files), ...madeBy }
   } catch (e) {
     fs.rmSync(tmp, { recursive: true, force: true })
     throw e
@@ -98,7 +102,7 @@ function readManifest(dir: string): Manifest | null {
     const m = JSON.parse(fs.readFileSync(path.join(dir, MANIFEST), 'utf8')) as Manifest
     if (m?.app !== 'arete' || !isObject(m.files)) return null
     if (Object.keys(m.files).some((f) => f !== DB && f !== SETTINGS)) return null
-    return m
+    return { app: m.app, made: m.made, files: m.files, ...readMadeBy(m) }
   } catch {
     return null
   }
@@ -118,7 +122,7 @@ export function listBackups(root: string): BackupInfo[] {
     if (!at) continue
     const m = readManifest(path.join(root, name))
     if (!m) continue
-    out.push({ name, at: +at, bytes: Object.values(m.files).reduce((s, f) => s + (Number(f.bytes) || 0), 0), files: Object.keys(m.files) })
+    out.push({ name, at: +at, bytes: Object.values(m.files).reduce((s, f) => s + (Number(f.bytes) || 0), 0), files: Object.keys(m.files), ...readMadeBy(m) })
   }
   return out.sort((a, b) => b.at - a.at)
 }
@@ -174,6 +178,11 @@ export interface BackupDeps {
   hold(on: boolean): void
   /** Opens a database file's bytes: null if it's whole and this Arete can read it, else the problem. */
   checkDb(data: Uint8Array): string | null
+  /** 0.34: this Arete's version and the computer's platform, written into each copy. */
+  appVersion?: string
+  platform?: string
+  /** Whether a folder exists here (a restore clears settings that name one that doesn't). */
+  exists?: (p: string) => boolean
   now?: () => Date
   log?: (...parts: unknown[]) => void
 }
@@ -184,24 +193,56 @@ export function createBackups(deps: BackupDeps) {
   const stateFile = path.join(deps.dataDir, 'backup.json')
   const files = { dbFile: deps.dbFile, settingsFile: deps.settingsFile }
 
-  // Kept in its own file, not settings.json: a restore brings back old settings, and it mustn't bring back an old folder.
-  function read(): Pick<BackupState, 'folder' | 'lastAt' | 'lastError'> {
+  const appVersion = deps.appVersion ?? ''
+  const here = machineKind(deps.platform ?? process.platform)
+  const exists = deps.exists ?? ((p: string) => fs.existsSync(p))
+
+  // Kept in its own file, not settings.json: a restore brings back old settings, and it mustn't bring back an old folder,
+  // nor this computer's id (0.34), nor when it last restored.
+  interface Saved extends Pick<BackupState, 'folder' | 'lastAt' | 'lastError'> {
+    /** This computer's random id, so a copy can say it came from here. */
+    machine?: string
+    /** When the copy last restored here was made (ms): what this computer's data is as new as. */
+    restoredAt?: number | null
+    /** A newer copy from the other computer you chose not to restore (when it was made, ms). */
+    keptOver?: number | null
+  }
+  function read(): Saved {
     try {
       const s = JSON.parse(fs.readFileSync(stateFile, 'utf8')) as Record<string, unknown>
       return {
         folder: typeof s.folder === 'string' && s.folder ? s.folder : null,
         lastAt: typeof s.lastAt === 'number' && Number.isFinite(s.lastAt) ? s.lastAt : null,
-        lastError: typeof s.lastError === 'string' ? s.lastError : null
+        lastError: typeof s.lastError === 'string' ? s.lastError : null,
+        ...(typeof s.machine === 'string' && /^[a-f0-9]{8,64}$/.test(s.machine) ? { machine: s.machine } : {}),
+        restoredAt: typeof s.restoredAt === 'number' && Number.isFinite(s.restoredAt) ? s.restoredAt : null,
+        keptOver: typeof s.keptOver === 'number' && Number.isFinite(s.keptOver) ? s.keptOver : null
       }
     } catch {
       return { folder: null, lastAt: null, lastError: null }
     }
   }
-  function write(s: Pick<BackupState, 'folder' | 'lastAt' | 'lastError'>): void {
+  function write(s: Saved): void {
     const tmp = `${stateFile}.tmp`
-    fs.writeFileSync(tmp, JSON.stringify(s, null, 2) + '\n')
+    fs.writeFileSync(tmp, JSON.stringify({ ...s, machine: s.machine ?? read().machine }, null, 2) + '\n')
     fs.renameSync(tmp, stateFile)
   }
+  /** This computer's id, made the first time it's needed. */
+  function machine(): string {
+    const s = read()
+    if (s.machine) return s.machine
+    const id = crypto.randomBytes(8).toString('hex')
+    write({ ...s, machine: id })
+    return id
+  }
+  /** The copy your other computer made after anything this one has done: restore it, or keep what's here. */
+  function pending(s: Saved = read()): BackupInfo | null {
+    const r = root(s.folder)
+    if (!r) return null
+    const since = Math.max(s.lastAt ?? -Infinity, s.restoredAt ?? -Infinity, s.keptOver ?? -Infinity)
+    return newerCopyElsewhere(listBackups(r), machine(), Number.isFinite(since) ? since : null)
+  }
+  const madeBy = (): MadeBy => ({ machine: machine(), kind: here, ...(appVersion ? { version: appVersion } : {}) })
   const root = (folder: string | null) => (folder ? path.join(folder, BACKUP_DIR) : null)
 
   let held = false
@@ -215,7 +256,7 @@ export function createBackups(deps: BackupDeps) {
       const bad = checkBackupFolder(s.folder, deps.dataDir)
       if (bad) throw new Error(bad)
       deps.flush()
-      const backup = writeBackup(r, files, now())
+      const backup = writeBackup(r, files, now(), madeBy())
       const removed = pruneBackups(r, backupsToKeep, +now())
       write({ ...read(), lastAt: backup.at, lastError: null })
       log('backup made', `${backup.bytes} bytes`, `${removed.length} old removed`)
@@ -236,21 +277,42 @@ export function createBackups(deps: BackupDeps) {
     state(): BackupState {
       const s = read()
       const r = root(s.folder)
-      return { ...s, backupDir: r, backups: r ? listBackups(r) : [] }
+      const backups = r ? listBackups(r) : []
+      return {
+        folder: s.folder,
+        lastAt: s.lastAt,
+        lastError: s.lastError,
+        backupDir: r,
+        backups,
+        here,
+        newerCopy: pending(s)
+      }
     },
     setFolder(folder: string | null): void {
       if (folder !== null) {
         const bad = checkBackupFolder(folder, deps.dataDir)
         if (bad) throw new Error(bad)
       }
-      write({ folder: folder === null ? null : path.resolve(folder), lastAt: null, lastError: null })
+      write({ ...read(), folder: folder === null ? null : path.resolve(folder), lastAt: null, lastError: null })
     },
     run,
-    /** Makes the nightly copy if one is due. Called every so often; does nothing without a folder. */
+    /**
+     * Makes the nightly copy if one is due. Called every so often; does nothing without a folder. 0.34: nor while your
+     * other computer's newer copy waits to be restored or set aside: a copy of this computer's older data, made after it,
+     * would bury it (a Mac just set up would otherwise copy its empty data over your PC's).
+     */
     tick() {
       const s = read()
-      if (!s.folder || held || !backupDue(s.lastAt, now())) return null
+      if (!s.folder || held || !backupDue(s.lastAt, now()) || pending(s)) return null
       return run()
+    },
+    /** Whether your other computer's newer copy is waiting (so choosing the folder doesn't make a copy straight away). */
+    pending: () => pending(),
+    /** 0.34: keep this computer's data: the newer copy stops being offered, and nightly copies start again. */
+    keepThisData(): void {
+      const s = read()
+      const copy = pending(s)
+      if (copy) write({ ...s, keptOver: copy.at })
     },
     /**
      * Replaces the database and settings with a copy's, keeping the keys you have now. Checks the copy first, saves what's
@@ -261,9 +323,11 @@ export function createBackups(deps: BackupDeps) {
       if (!r) throw new Error('Choose a backup folder first.')
       if (!parseBackupName(name) || path.basename(name) !== name) throw new Error('No such backup.')
       const dir = path.join(r, name)
+      const m = readManifest(dir)
+      const tooNew = appVersion ? versionProblem(m?.version, appVersion) : null
+      if (tooNew) throw new Error(tooNew)
       const bad = verifyBackup(dir, deps.checkDb)
-      if (bad) throw new Error(bad)
-      const m = readManifest(dir)!
+      if (bad || !m) throw new Error(bad ?? 'That isn’t an Arete backup.')
 
       deps.flush()
       deps.hold(true)
@@ -280,7 +344,7 @@ export function createBackups(deps: BackupDeps) {
         throw new Error(`Couldn’t save a copy of your data as it is now, so nothing was restored (${errText(e)}).`)
       }
 
-      // The keys stay as they are on this PC.
+      // The keys stay as they are on this computer.
       let keys: unknown
       try {
         keys = (JSON.parse(fs.readFileSync(deps.settingsFile, 'utf8')) as Record<string, unknown>).secrets
@@ -288,14 +352,18 @@ export function createBackups(deps: BackupDeps) {
         keys = undefined
       }
       if (m.files[SETTINGS]) {
-        const restored = JSON.parse(fs.readFileSync(path.join(dir, SETTINGS), 'utf8')) as Record<string, unknown>
+        const fromCopy = JSON.parse(fs.readFileSync(path.join(dir, SETTINGS), 'utf8')) as Record<string, unknown>
+        // 0.34: a folder the other computer had (a G:\ vault on a Mac) is cleared, to be asked for again.
+        const { settings: restored, cleared } = clearMissingPaths(fromCopy, PATH_SETTINGS, exists)
+        if (cleared.length) log('restore: folders not on this computer cleared', cleared.join(', '))
         const tmp = `${deps.settingsFile}.restoring`
         fs.writeFileSync(tmp, JSON.stringify(keys === undefined ? restored : { ...restored, secrets: keys }, null, 2))
         fs.renameSync(tmp, deps.settingsFile)
       }
       fs.copyFileSync(path.join(dir, DB), `${deps.dbFile}.restoring`)
       fs.renameSync(`${deps.dbFile}.restoring`, deps.dbFile)
-      log('backup restored', new Date(m.made).toISOString())
+      write({ ...read(), restoredAt: Date.parse(m.made) || parseBackupName(name)?.getTime() || null })
+      log('backup restored', new Date(m.made).toISOString(), m.kind ? `made on ${m.kind}` : '')
       return { safetyCopy: path.join(safetyRoot, safety.name) }
     }
   }

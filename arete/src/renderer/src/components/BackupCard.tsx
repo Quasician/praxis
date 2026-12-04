@@ -3,10 +3,12 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { RESTORE_WORD, type BackupState } from '@shared/backup'
+import { machineName } from '@shared/backupMove'
 import { api, errorText } from '../api'
 import { isMac, thisComputer } from '../platform'
 
-const KEY = ['backups'] as const
+export const BACKUPS_KEY = ['backups'] as const
+const KEY = BACKUPS_KEY
 const size = (b: number) => (b >= 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1e3))} KB`)
 const when = (t: number) => new Date(t).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 
@@ -74,7 +76,19 @@ export function BackupCard() {
               ? `Last copy ${when(s.lastAt)}, in ${s.backupDir}.`
               : 'No copy yet.'}
       </p>
-      {s.folder && (
+      {s.newerCopy && (
+        <div className="backup-newer" id="backup-newer">
+          <p className="small">
+            <b>{machineName(s.newerCopy.kind)}</b> made a newer copy on <b>{when(s.newerCopy.at)}</b>, after anything here. Restore it
+            to carry on where you left off there. Until you choose, {thisComputer} doesn’t make its own copies, so it can’t bury that one.
+          </p>
+          <div className="row">
+            <button className="button small" disabled={busy} onClick={() => { setPick(s.newerCopy?.name ?? null); setWord('') }}>Restore that copy…</button>
+            <button className="link" disabled={busy} onClick={() => run(() => api.keepThisData())}>Keep what’s on {thisComputer}</button>
+          </div>
+        </div>
+      )}
+      {s.folder && !s.newerCopy && (
         <div className="update-row">
           <button className="button small" disabled={busy} onClick={() => run(() => api.backUpNow())}>{busy ? 'Working…' : 'Back up now'}</button>
           <button className="link danger" disabled={busy} onClick={() => run(() => api.setBackupFolder(null))}>Turn off backups</button>
@@ -89,7 +103,7 @@ export function BackupCard() {
           <ul className="backup-list">
             {s.backups.map((b) => (
               <li key={b.name} className={pick === b.name ? 'picked' : ''}>
-                <span>{when(b.at)}</span>
+                <span>{when(b.at)}{b.kind && b.kind !== s.here ? <span className="subtle small"> · from {machineName(b.kind)}</span> : null}</span>
                 <span className="subtle small">{size(b.bytes)}</span>
                 <button className="button ghost small" disabled={busy} onClick={() => { setPick(pick === b.name ? null : b.name); setWord('') }}>
                   {pick === b.name ? 'Cancel' : 'Restore…'}

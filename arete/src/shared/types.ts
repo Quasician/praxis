@@ -417,6 +417,8 @@ export interface AreteApi {
   /** Picks the backup folder in Windows' folder picker (and makes a copy at once). */
   chooseBackupFolder(): Promise<import('./backup.ts').BackupState>
   backUpNow(): Promise<import('./backup.ts').BackupState>
+  /** 0.34: keep this computer's data over the newer copy your other computer made (it stops being offered). */
+  keepThisData(): Promise<import('./backup.ts').BackupState>
   /** Replaces the database and settings with a copy's (confirm must be "restore"), then restarts Arete. */
   restoreBackup(name: string, confirm: string): Promise<{ restarting: true }>
   /** Records an error from the window in Arete's log. */

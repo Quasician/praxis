@@ -15,6 +15,8 @@ import { HabitsPage } from './pages/HabitsPage'
 import { ReadingPage } from './pages/ReadingPage'
 import icon from './assets/icon.png'
 import { useThemeController } from './theme'
+import { BACKUPS_KEY } from './components/BackupCard'
+import { machineName } from '@shared/backupMove'
 
 // 0.22: one tab per area. (0.24: Reading.) Each holds that area's latest numbers, trend, goal and history.
 const NAV: { page: Page; label: string }[] = [
@@ -112,6 +114,7 @@ function SyncPanel() {
       {error && <div className="sync-line bad">{error}</div>}
       <PraxisQuiet />
       <UpdateNotice />
+      <NewerCopyNotice />
       {version && <div className="version">v{version}</div>}
     </div>
   )
@@ -154,6 +157,22 @@ function PraxisQuiet() {
       Praxis last wrote {quietFor(q.at, now)} ago.
       <button className="link" aria-label="Dismiss" onClick={dismiss}>
         Dismiss
+      </button>
+    </div>
+  )
+}
+
+/** 0.34: your other computer made a newer copy of your data (coming back from a trip): say so, and go to Backups. */
+function NewerCopyNotice() {
+  const setPage = useUi((s) => s.setPage)
+  const backups = useQuery({ queryKey: BACKUPS_KEY, queryFn: () => api.getBackups(), refetchInterval: 10 * 60_000 })
+  const copy = backups.data?.newerCopy
+  if (!copy) return null
+  return (
+    <div className="update-ready" id="newer-copy-notice">
+      <div>{machineName(copy.kind).replace(/^your/, 'Your')} has newer data.</div>
+      <button className="button small" onClick={() => setPage('settings')}>
+        See Backups
       </button>
     </div>
   )

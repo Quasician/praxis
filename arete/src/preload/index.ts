@@ -59,6 +59,7 @@ const api: AreteApi = {
   setBackupFolder: call('setBackupFolder'),
   chooseBackupFolder: call('chooseBackupFolder'),
   backUpNow: call('backUpNow'),
+  keepThisData: call('keepThisData'),
   restoreBackup: call('restoreBackup'),
   logWindowError: call('logWindowError'),
   applyProgression: call('applyProgression'),

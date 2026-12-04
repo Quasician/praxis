@@ -207,6 +207,7 @@ async function start(): Promise<void> {
       settings.hold(on)
     },
     checkDb: (data) => db.check(data),
+    appVersion: app.getVersion(),
     log
   })
   registerBackupIpc(backups, () => mainWindow)

@@ -41,7 +41,8 @@ export function registerBackupIpc(backups: Backups, getWindow: () => BrowserWind
   handle('setBackupFolder', (folder: string | null): BackupState => {
     const f = typeof folder === 'string' ? folder.trim().slice(0, 500) : ''
     backups.setFolder(f || null)
-    if (f) failed(backups.run())
+    // 0.34: a folder holding a newer copy from your other computer: offer it before copying this one's data over it.
+    if (f && !backups.pending()) failed(backups.run())
     return backups.state()
   })
   handle('chooseBackupFolder', async (): Promise<BackupState> => {
@@ -50,11 +51,16 @@ export function registerBackupIpc(backups: Backups, getWindow: () => BrowserWind
     const r = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts)
     if (!r.canceled && r.filePaths[0]) {
       backups.setFolder(r.filePaths[0])
-      failed(backups.run())
+      if (!backups.pending()) failed(backups.run())
     }
     return backups.state()
   })
   handle('backUpNow', (): BackupState => {
+    failed(backups.run())
+    return backups.state()
+  })
+  handle('keepThisData', (): BackupState => {
+    backups.keepThisData()
     failed(backups.run())
     return backups.state()
   })

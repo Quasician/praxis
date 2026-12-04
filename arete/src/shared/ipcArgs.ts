@@ -142,6 +142,7 @@ export const IPC_ARGS = {
   setBackupFolder: v.tuple([v.nullable(text(1000))]),
   chooseBackupFolder: none,
   backUpNow: none,
+  keepThisData: none,
   restoreBackup: v.tuple([text(300), text(40)])
 } as const satisfies Record<string, v.GenericSchema>
 

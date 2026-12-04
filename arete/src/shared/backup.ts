@@ -72,6 +72,10 @@ export interface BackupInfo {
   at: number
   bytes: number
   files: string[]
+  /** 0.34: which computer made it (a random id), what kind, and with which Arete. Missing on older copies. */
+  machine?: string
+  kind?: 'windows' | 'mac' | 'other'
+  version?: string
 }
 
 export interface BackupState {
@@ -82,4 +86,7 @@ export interface BackupState {
   backupDir: string | null
   /** Newest first. */
   backups: BackupInfo[]
+  /** 0.34: what kind of computer this is, and a copy your other computer made after this one's data last changed hands. */
+  here: 'windows' | 'mac' | 'other'
+  newerCopy: BackupInfo | null
 }
