@@ -15,6 +15,7 @@ import fs from "fs";
 import path from "path";
 import type { DatabaseSync } from "node:sqlite";
 import { backupDue, backupName, backupsToKeep, parseBackupName } from "../src/domain/backup";
+import { clearMissingPaths, machineKind, newerCopyElsewhere, readMadeBy, versionProblem, type MachineKind, type MadeBy } from "../src/domain/backupMove";
 
 export const BACKUP_DIR = "Praxis backups";
 const MANIFEST = "backup.json";
@@ -24,9 +25,17 @@ const HISTORY = "praxis.history.sqlite";
 const BEFORE_RESTORE = "before-restore";
 const KEEP_BEFORE_RESTORE = 3;
 
-export interface BackupSettings { folder: string | null; lastAt: number | null; lastError: string | null }
-export interface BackupInfo { name: string; at: number; bytes: number; files: string[] }
-interface Manifest { app: "praxis"; made: string; files: Record<string, { bytes: number; sha256: string }> }
+export interface BackupSettings {
+  folder: string | null; lastAt: number | null; lastError: string | null;
+  /** 5.19: this computer's random id; when the copy last restored here was made; a newer copy you kept your data over. */
+  machine?: string; restoredAt?: number | null; keptOver?: number | null;
+}
+/** 5.19: `machine`, `kind` and `version` say which computer and Praxis made it; missing on older copies. */
+export interface BackupInfo extends MadeBy { name: string; at: number; bytes: number; files: string[] }
+interface Manifest extends MadeBy { app: "praxis"; made: string; files: Record<string, { bytes: number; sha256: string }> }
+/** 5.19: settings that hold a folder on this computer; emptied after a restore when the folder isn't here. (The wallpaper's
+ *  mottos folder is left alone: the wallpaper is Windows only, and clearing it on a Mac would lose it on the way home.) */
+const PATH_SETTINGS = ["vault.path"] as const;
 
 type Sqlite = typeof import("node:sqlite");
 function sqlite(): Sqlite | null {
@@ -53,7 +62,7 @@ export function checkBackupFolder(folder: string, dataDir: string): string | nul
 }
 
 /** Writes one copy of the data in `dataDir` into `root` (made if needed). Returns what was written. */
-export function writeBackup(root: string, files: { configFile: string; historyFile: string }, at: Date): BackupInfo {
+export function writeBackup(root: string, files: { configFile: string; historyFile: string }, at: Date, madeBy: MadeBy = {}): BackupInfo {
   fs.mkdirSync(root, { recursive: true });
   const name = backupName(at);
   const final = path.join(root, name);
@@ -62,7 +71,7 @@ export function writeBackup(root: string, files: { configFile: string; historyFi
   fs.rmSync(tmp, { recursive: true, force: true });
   fs.mkdirSync(tmp);
   try {
-    const manifest: Manifest = { app: "praxis", made: at.toISOString(), files: {} };
+    const manifest: Manifest = { app: "praxis", made: at.toISOString(), ...madeBy, files: {} };
     if (fs.existsSync(files.configFile)) fs.copyFileSync(files.configFile, path.join(tmp, CONFIG));
     if (fs.existsSync(files.historyFile)) {
       const sql = sqlite();
@@ -80,7 +89,7 @@ export function writeBackup(root: string, files: { configFile: string; historyFi
     if (!Object.keys(manifest.files).length) throw new Error("There's nothing to copy yet.");
     fs.writeFileSync(path.join(tmp, MANIFEST), JSON.stringify(manifest, null, 2) + "\n");
     fs.renameSync(tmp, final);
-    return { name, at: +at, bytes: Object.values(manifest.files).reduce((s, f) => s + f.bytes, 0), files: Object.keys(manifest.files) };
+    return { name, at: +at, bytes: Object.values(manifest.files).reduce((s, f) => s + f.bytes, 0), files: Object.keys(manifest.files), ...madeBy };
   } catch (e) {
     fs.rmSync(tmp, { recursive: true, force: true });
     throw e;
@@ -92,7 +101,7 @@ function readManifest(dir: string): Manifest | null {
     const m = JSON.parse(fs.readFileSync(path.join(dir, MANIFEST), "utf8")) as Manifest;
     if (m?.app !== "praxis" || !m.files || typeof m.files !== "object") return null;
     for (const f of Object.keys(m.files)) if (f !== CONFIG && f !== HISTORY) return null;
-    return m;
+    return { app: m.app, made: m.made, files: m.files, ...readMadeBy(m) };
   } catch { return null; }
 }
 
@@ -106,7 +115,7 @@ export function listBackups(root: string): BackupInfo[] {
     if (!at) continue;
     const m = readManifest(path.join(root, name));
     if (!m) continue;
-    out.push({ name, at: +at, bytes: Object.values(m.files).reduce((s, f) => s + (Number(f.bytes) || 0), 0), files: Object.keys(m.files) });
+    out.push({ name, at: +at, bytes: Object.values(m.files).reduce((s, f) => s + (Number(f.bytes) || 0), 0), files: Object.keys(m.files), ...readMadeBy(m) });
   }
   return out.sort((a, b) => b.at - a.at);
 }
@@ -164,6 +173,11 @@ export interface BackupDeps {
   historyFile: string;
   /** Stops the store writing (and closes its database) while files are swapped; `false` lets it write again. */
   hold(on: boolean): void;
+  /** 5.19: this Praxis's version (the desktop app passes it) and the computer's platform, written into each copy. */
+  appVersion?: string;
+  platform?: string;
+  /** Whether a folder exists here (a restore empties settings that name one that doesn't). */
+  exists?: (p: string) => boolean;
   now?: () => Date;
   log?: (msg: string) => void;
 }
@@ -174,19 +188,45 @@ export function createBackups(deps: BackupDeps) {
   const stateFile = path.join(deps.dataDir, "praxis.backup.json");
   const files = { configFile: deps.configFile, historyFile: deps.historyFile };
 
-  // Kept in its own file, not the settings: a restore brings back old settings, and it mustn't bring back an old folder.
+  const appVersion = deps.appVersion || "";
+  const here: MachineKind = machineKind(deps.platform || process.platform);
+  const exists = deps.exists || ((p: string) => fs.existsSync(p));
+
+  // Kept in its own file, not the settings: a restore brings back old settings, and it mustn't bring back an old folder,
+  // nor (5.19) this computer's id or when it last restored.
   function read(): BackupSettings {
     try {
       const s = JSON.parse(fs.readFileSync(stateFile, "utf8"));
-      return { folder: typeof s.folder === "string" && s.folder ? s.folder : null, lastAt: Number.isFinite(s.lastAt) ? s.lastAt : null, lastError: typeof s.lastError === "string" ? s.lastError : null };
+      const num = (x: unknown) => (typeof x === "number" && Number.isFinite(x) ? x : null);
+      return {
+        folder: typeof s.folder === "string" && s.folder ? s.folder : null, lastAt: num(s.lastAt), lastError: typeof s.lastError === "string" ? s.lastError : null,
+        ...(typeof s.machine === "string" && /^[a-f0-9]{8,64}$/.test(s.machine) ? { machine: s.machine } : {}),
+        restoredAt: num(s.restoredAt), keptOver: num(s.keptOver),
+      };
     } catch { return { folder: null, lastAt: null, lastError: null }; }
   }
   function write(s: BackupSettings) {
     const tmp = stateFile + ".tmp";
-    fs.writeFileSync(tmp, JSON.stringify(s, null, 2) + "\n");
+    fs.writeFileSync(tmp, JSON.stringify({ ...s, machine: s.machine ?? read().machine }, null, 2) + "\n");
     fs.renameSync(tmp, stateFile);
   }
+  /** This computer's id, made the first time it's needed. */
+  function machine(): string {
+    const s = read();
+    if (s.machine) return s.machine;
+    const id = crypto.randomBytes(8).toString("hex");
+    write({ ...s, machine: id });
+    return id;
+  }
+  const madeBy = (): MadeBy => ({ machine: machine(), kind: here, ...(appVersion ? { version: appVersion } : {}) });
   const root = (s = read()) => (s.folder ? path.join(s.folder, BACKUP_DIR) : null);
+  /** 5.19: the copy your other computer made after anything this one has done: restore it, or keep what's here. */
+  function pending(s = read()): BackupInfo | null {
+    const r = root(s);
+    if (!r) return null;
+    const since = Math.max(s.lastAt ?? -Infinity, s.restoredAt ?? -Infinity, s.keptOver ?? -Infinity);
+    return newerCopyElsewhere(listBackups(r), machine(), Number.isFinite(since) ? since : null);
+  }
 
   let busy = false;
   /** Makes a copy now and tidies old ones. Failures are recorded (shown in Settings) and returned, never thrown. */
@@ -199,7 +239,7 @@ export function createBackups(deps: BackupDeps) {
     try {
       const bad = checkBackupFolder(s.folder, deps.dataDir);
       if (bad) throw new Error(bad);
-      const backup = writeBackup(r, files, now());
+      const backup = writeBackup(r, files, now(), madeBy());
       const removed = pruneBackups(r, backupsToKeep, +now());
       write({ ...read(), lastAt: backup.at, lastError: null });
       log(`backup made (${backup.bytes} bytes, ${removed.length} old ${removed.length === 1 ? "copy" : "copies"} removed)`);
@@ -212,10 +252,12 @@ export function createBackups(deps: BackupDeps) {
     } finally { busy = false; }
   }
 
-  /** Makes the nightly copy if one is due. Called every so often; does nothing without a folder. */
+  /** Makes the nightly copy if one is due. Called every so often; does nothing without a folder. 5.19: nor while your
+   *  other computer's newer copy waits to be restored or set aside: a copy of this computer's older data, made after it,
+   *  would bury it (a Mac just set up would otherwise copy its empty settings over your PC's). */
   function tick() {
     const s = read();
-    if (!s.folder || !backupDue(s.lastAt, now())) return null;
+    if (!s.folder || !backupDue(s.lastAt, now()) || pending(s)) return null;
     return run();
   }
 
@@ -224,14 +266,21 @@ export function createBackups(deps: BackupDeps) {
     state() {
       const s = read();
       const r = root(s);
-      return { ...s, backupDir: r, backups: r ? listBackups(r) : [] };
+      return { folder: s.folder, lastAt: s.lastAt, lastError: s.lastError, backupDir: r, backups: r ? listBackups(r) : [], here, newerCopy: pending(s) };
+    },
+    pending: () => pending(),
+    /** 5.19: keep this computer's data: the newer copy stops being offered, and nightly copies start again. */
+    keepThisData() {
+      const s = read();
+      const copy = pending(s);
+      if (copy) write({ ...s, keptOver: copy.at });
     },
     setFolder(folder: string | null) {
       if (folder !== null) {
         const bad = checkBackupFolder(folder, deps.dataDir);
         if (bad) throw new Error(bad);
       }
-      write({ folder: folder === null ? null : path.resolve(folder), lastAt: null, lastError: null });
+      write({ ...read(), folder: folder === null ? null : path.resolve(folder), lastAt: null, lastError: null });
     },
     run,
     tick,
@@ -243,9 +292,11 @@ export function createBackups(deps: BackupDeps) {
       if (!r) throw new Error("Choose a backup folder first.");
       if (!parseBackupName(name) || path.basename(name) !== name) throw new Error("No such backup.");
       const dir = path.join(r, name);
+      const m = readManifest(dir);
+      const tooNew = appVersion ? versionProblem(m?.version, appVersion) : null;
+      if (tooNew) throw new Error(tooNew);
       const bad = verifyBackup(dir);
-      if (bad) throw new Error(bad);
-      const m = readManifest(dir)!;
+      if (bad || !m) throw new Error(bad || "That isn't a Praxis backup.");
       deps.hold(true);
       try { return swapIn(dir, m); }
       catch (e) { deps.hold(false); throw e; }
@@ -262,7 +313,17 @@ export function createBackups(deps: BackupDeps) {
     }
     // The settings: written whole, then swapped in.
     if (m.files[CONFIG]) {
-      fs.copyFileSync(path.join(dir, CONFIG), deps.configFile + ".restoring");
+      // 5.19: a folder the other computer had (a G:\ vault on a Mac) is emptied, to be asked for again.
+      const text = fs.readFileSync(path.join(dir, CONFIG), "utf8");
+      let out = text;
+      try {
+        const parsed: unknown = JSON.parse(text);
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+          const { settings, cleared } = clearMissingPaths(parsed as Record<string, unknown>, PATH_SETTINGS, exists);
+          if (cleared.length) { out = JSON.stringify(settings, null, 2); log(`restore: folders not on this computer cleared (${cleared.join(", ")})`); }
+        }
+      } catch { /* verifyBackup has read it; leave it exactly as it was */ }
+      fs.writeFileSync(deps.configFile + ".restoring", out);
       fs.renameSync(deps.configFile + ".restoring", deps.configFile);
     }
     // The database: the store has closed it; its -wal and -shm belong to the file being replaced, so they go too.
@@ -271,7 +332,8 @@ export function createBackups(deps: BackupDeps) {
       fs.copyFileSync(path.join(dir, HISTORY), deps.historyFile + ".restoring");
       fs.renameSync(deps.historyFile + ".restoring", deps.historyFile);
     } else fs.rmSync(deps.historyFile, { force: true });   // a copy made where there was no database: history is in its settings
-    log(`restored a backup from ${new Date(+parseBackupName(name)!).toISOString()}`);
+    write({ ...read(), restoredAt: Date.parse(m.made) || parseBackupName(name)?.getTime() || null });
+    log(`restored a backup from ${new Date(+parseBackupName(name)!).toISOString()}${m.kind ? ` made on ${m.kind}` : ""}`);
     return { safetyCopy: safety ? path.join(safetyRoot, safety.name) : "" };
   }
 }

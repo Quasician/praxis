@@ -79,7 +79,7 @@ if (!app.requestSingleInstanceLock()) {
 
 async function start() {
   const { listen, store } = createPraxisServer({
-    dataDir: app.getPath("userData"), staticDir: rendererDir,
+    dataDir: app.getPath("userData"), staticDir: rendererDir, appVersion: app.getVersion(),
     mottosDir: path.join(app.getPath("pictures"), "Mottos"),
     // 5.3: the bridge to Arete (it writes to its own data folder, next to Praxis's).
     bridge: { dir: path.join(app.getPath("userData"), "bridge"), areteFile: path.join(app.getPath("appData"), "Arete", "bridge", "arete-today.json") },

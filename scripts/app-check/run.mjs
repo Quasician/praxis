@@ -472,8 +472,9 @@ try {
     await waitFor(() => fake.sent.some((c) => c.type === "item_update" && (c.args?.labels || []).some((l) => /^ctx-[a-z]+$/.test(l))), "a @ctx- label sent to Todoist");
     if (fake.sent.some((c) => c.type === "item_update" && c.args?.labels && c.args?.due)) throw new Error("a label change also moved a task");
   });
+  let backupFolder = "";
   await check("backups: a folder, a copy made at once, and a restore that needs the word typed (5.14)", async () => {
-    const folder = fs.mkdtempSync(path.join(os.tmpdir(), "praxis-onedrive-"));
+    const folder = backupFolder = fs.mkdtempSync(path.join(os.tmpdir(), "praxis-onedrive-"));
     await page.click("#menu-btn"); await page.click("#settings-btn"); await tick(500);
     await page.click('.settings-nav [data-section="backups"]'); await tick(300);
     if ((await page.locator("#backup-status").getAttribute("data-state")) !== "off") throw new Error("backups should start off");
@@ -510,6 +511,30 @@ try {
       await page.click('#arete-quiet-chip button[aria-label="Dismiss"]'); await tick(300);
       if (await page.locator("#arete-quiet-chip").count()) throw new Error("the chip stayed after Dismiss");
     } finally { fs.writeFileSync(areteFile, fresh); }
+  });
+  // 5.19: home from a trip. A copy your other computer made later is offered, and this one stops copying over it.
+  await check("backups: a newer copy from your other computer is offered, and can be set aside (5.19)", async () => {
+    const dir = path.join(backupFolder, "Praxis backups");
+    const newest = fs.readdirSync(dir).filter((n) => /^\d{4}-/.test(n)).sort().at(-1);
+    if (!newest) throw new Error("no copy to start from");
+    const later = new Date(Date.now() + 60_000), p2 = (n) => String(n).padStart(2, "0");
+    const name = `${later.getFullYear()}-${p2(later.getMonth() + 1)}-${p2(later.getDate())} ${p2(later.getHours())}.${p2(later.getMinutes())}.${p2(later.getSeconds())}`;
+    fs.cpSync(path.join(dir, newest), path.join(dir, name), { recursive: true });
+    const mf = path.join(dir, name, "backup.json");
+    fs.writeFileSync(mf, JSON.stringify({ ...JSON.parse(fs.readFileSync(mf, "utf8")), made: later.toISOString(), machine: "feedfacefeedface", kind: "mac" }));
+    await tick(10 * 60e3);
+    await page.waitForSelector("#newer-copy-chip", { timeout: 5000 });
+    const text = (await page.locator("#newer-copy-chip").innerText()).trim();
+    if (text !== "Your Mac has newer data") throw new Error(`the chip says "${text}"`);
+    await page.click("#newer-copy-chip button"); await tick(500);
+    await page.waitForSelector("#backup-newer");
+    if (!/your Mac.*made a newer copy/.test(await page.locator("#backup-newer").innerText())) throw new Error("the offer doesn't say where the copy came from");
+    if (await page.locator("#backup-now").count()) throw new Error("“Back up now” is offered over the newer copy");
+    if (SHOTS) { await page.locator("#backup-settings").scrollIntoViewIfNeeded(); await page.screenshot({ path: path.join(SHOTS, "backup-newer.png") }); }
+    await page.click("#backup-keep"); await tick(500);
+    await page.waitForSelector("#backup-newer", { state: "detached" });
+    await page.waitForSelector("#newer-copy-chip", { state: "detached" });
+    await page.keyboard.press("Escape"); await tick(300);
   });
   await check("a sick day clears the day, moves today's tasks on and tells Arete; Arete can take it back, and so can you (5.18)", async () => {
     await page.click('[data-view="day"]'); await tick(500);

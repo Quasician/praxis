@@ -24,6 +24,8 @@ import { check } from "../src/domain/validate";
 
 export interface ServerOptions {
   dataDir: string;
+  /** 5.19: the desktop app's version, written into each backup (a copy from a newer Praxis isn't restored). */
+  appVersion?: string;
   staticDir: string;
   todoistBase?: string;
   /** Where your mottos live (the desktop app passes your Pictures/Mottos folder). */
@@ -118,7 +120,7 @@ export function createPraxisServer(opts: ServerOptions) {
   const errors = createErrorLog(opts.dataDir);
   // 5.14: the nightly copy of your data. Checked shortly after starting and then every half hour; it runs once it's past
   // 3 AM and there's no copy since (so a computer that was off at 3 makes it the next time Praxis runs).
-  const backups = createBackups({ dataDir: opts.dataDir, configFile: store.configFile, historyFile: store.historyFile, hold: store.hold });
+  const backups = createBackups({ dataDir: opts.dataDir, configFile: store.configFile, historyFile: store.historyFile, hold: store.hold, ...(opts.appVersion ? { appVersion: opts.appVersion } : {}) });
   let restoring = false;
   const backupTick = () => { if (!restoring) { try { backups.tick(); } catch { /* recorded in the backup state; never stops Praxis */ } } };
   setTimeout(backupTick, 2 * 60_000).unref();
@@ -370,11 +372,15 @@ export function createPraxisServer(opts: ServerOptions) {
         if (body.action === "pick-folder") {
           if (!opts.desktop?.pickFolder) return sendJSON(res, 404, { error: "Only in the desktop app." });
           const picked = await opts.desktop.pickFolder("Where to keep Praxis's backups", backups.state().folder || undefined);
-          if (picked) { backups.setFolder(picked); backups.run(); }
+          // 5.19: a folder holding a newer copy from your other computer: offer it before copying this one's data over it.
+          if (picked) { backups.setFolder(picked); if (!backups.pending()) backups.run(); }
         } else if (body.action === "folder") {
           const f = (body.folder || "").trim();
           backups.setFolder(f || null);
-          if (f) backups.run();
+          if (f && !backups.pending()) backups.run();
+        } else if (body.action === "keep") {
+          backups.keepThisData();
+          backups.run();
         } else if (body.action === "now") {
           const r = backups.run();
           if (!r.ok) return sendJSON(res, 400, { error: r.error });

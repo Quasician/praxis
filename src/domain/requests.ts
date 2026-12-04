@@ -62,7 +62,7 @@ export const SortBody = loose({
   planner: loose({ workDays: v.string(), workHours: v.string(), deepLabel: v.string(), lightLabel: v.string() }),
 });
 
-export const BackupBody = loose({ action: v.picklist(["pick-folder", "folder", "now"]), folder: optText(500) });
+export const BackupBody = loose({ action: v.picklist(["pick-folder", "folder", "now", "keep"]), folder: optText(500) });
 export const RestoreBody = loose({ name: optText(300), confirm: optText(40) });
 
 export const VaultTextBody = loose({ file: optText(500), text: v.pipe(v.nullish(v.string(), ""), v.transform((s) => s ?? "")) });
