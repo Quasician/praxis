@@ -129,6 +129,7 @@ export interface DayRecord {
   spread?: SpreadNote;                      // 5.9: what Praxis moved off a too-busy day by itself, for the note and its undo
   leftovers?: string[];                     // 5.9: tasks with no room left this week, waiting for you: today or next week
   decided?: Record<string, "today" | "next">; // 5.9: what you chose for each of them
+  routines?: import("../domain/routines").RoutineNote; // 5.17: missed routines moved to the weekend, for the note and its undo
   sick?: SickDay;                           // 5.18: a sick day taken (or taken back) here or in Arete
 }
 /** 5.18: a sick day: on or taken back, when that last changed, and the plan it cleared (so taking it back restores it). */

@@ -10,6 +10,7 @@ import { layoutBlocks, visibleEvents } from "./layout";
 import { learnedMinutes, type Learned } from "./progress";
 import { parseWindow } from "./contexts";
 import { rangeOn, windowOf } from "./windows";
+import { willMove } from "./routines";
 
 export const PLANNER_DEFAULTS: PlannerSettings = {
   auto: true,
@@ -160,6 +161,7 @@ export function candidates({ cfg, today, active, tray, resting, now = new Date()
     const d = parseDue(t.due);
     if (!d || tray.has(t.id)) continue;
     if (d.hasTime && sameDay(d.d, now)) continue; // already has a slot
+    if (d.d < t0 && willMove(t, now)) continue; // 5.17: a missed routine goes to the weekend, not today
     list.push({ task: t, source: "today", overdueDays: d.d < t0 ? Math.round((+t0 - +d.d) / 864e5) : 0 });
   }
   if (cfg.milestoneSteps > 0) {

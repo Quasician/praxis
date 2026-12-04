@@ -140,7 +140,7 @@ What that changes:
 
 - **Mornings that know how you slept (5.5).** With Garmin connected in Arete, the morning commit opens on Full or Low and says why under "How's today?": last night's sleep against your own average, your HRV status and yesterday's training. Picking another keeps yours. Slammed is never suggested; that's about your calendar.
 
-- **Training in the weekly planner (5.14, with Arete 0.30).** Arete's file carries your last four weeks of training (time asleep, which training habits were scheduled, what you did and whether it was hard), its weekly plan and your training program. The week view shows each day's training under its header, marking a session as hard when that kind has usually been hard on that weekday, and a Training line with the program's week and up to three notes: two hard days in a row (counting a hard day just before the plan starts), a week with far more or fewer sessions than you've done lately, and, when your own history shows it clearly, how often you miss planned training after a short night. Praxis never moves a workout, since Arete owns habit tasks: change the plan in Arete. The history still counts from a file up to three days old, so the planner has it even when Arete hasn't run today.
+- **Training in the weekly planner (5.14, with Arete 0.30).** Arete's file carries your last four weeks of training (time asleep, which training habits were scheduled, what you did and whether it was hard), its weekly plan and your training program. The week view shows each day's training under its header, marking a session as hard when that kind has usually been hard on that weekday, and a Training line with the program's week and up to three notes: two hard days in a row (counting a hard day just before the plan starts), a week with far more or fewer sessions than you've done lately, and, when your own history shows it clearly, how often you miss planned training after a short night. Praxis never moves a workout, since Arete owns habit tasks: change the plan in Arete. The one exception is a missed routine of a split, which moves to the weekend (5.17). The history still counts from a file up to three days old, so the planner has it even when Arete hasn't run today.
 
 - **When Arete goes quiet (5.16).** If Arete's file is there but hasn't changed in a day (Arete closed, failing to start, or removed), a small grey chip in the top bar says "Arete last wrote 3 days ago", because until it runs again Praxis ticks habit tasks off itself and the weekly planner has no training. Clicking it opens Connections; × puts it away until Arete writes again. It waits ten minutes after Praxis opens, so Arete starting a little later doesn't trip it. With no Arete file at all, nothing is said, and Connections lists Arete as optional.
 
@@ -219,7 +219,16 @@ The smallest possible day should still count.
 - **Never miss twice.** The streak in the top bar counts days where you did a committed thing (tiny counts) or
   closed the day. One missed day is allowed, and the chip turns amber to say "keep it alive today". Two in a row ends it.
 - **Fresh start.** Come back after a couple of days away to a pile of overdue tasks, and Praxis offers one button:
-  spread them over the next week (or park them in Someday). Missed repeating tasks just start again today.
+  spread them over the next week (or park them in Someday). Missed repeating tasks just start again today, except
+  routines of a split, which go to the weekend (next point).
+- **Missed routines go to the weekend (5.17).** A split keeps its days and its order: `Lifting: Upper A` on Mondays,
+  `Lifting: Lower A` on Tuesdays, `Lifting: Upper B` on Thursdays, `Lifting: Lower B` on Fridays (each a `@habit` task
+  repeating on fixed weekdays, its routine named on a `Hevy routine: …` line or after the colon, ending in a variant such
+  as A, B or 2). Miss one, or skip it, and it moves to the coming weekend at its usual time: Saturday, or Sunday when
+  Saturday already has one of the split. Nothing else moves, and once it's done it's back on its own day the next week.
+  Before, a missed repeat came back the next day on top of that day's own session, and the rest of the week ran a day
+  late. Missed on the weekend too? Sunday if there's room, else it just waits for its own next day. A note at the top
+  of Today says what moved, with an undo.
 - **Less friction.** Notifications when a planned block starts (click to open the Now pop-out). **Ctrl+Alt+D**
   marks the Now task done from anywhere. **The one that matters** becomes p1 in Todoist for the day, so your phone
   shows it first; it goes back at shutdown.
