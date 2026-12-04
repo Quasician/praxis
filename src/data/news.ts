@@ -4,6 +4,11 @@
 export interface News { v: string; title: string; lines: string[] }
 
 export const NEWS: News[] = [
+  { v: "5.18.0", title: "Sick days", lines: [
+    "Feeling ill? Pick Sick in the morning commit (or ⋯ → Take a sick day). The plan clears and today's tasks move to the coming days, with an undo.",
+    "No reminders or block gate today, and your streaks wait for you.",
+    "With Arete, it sets today's habits aside too, with no misses. Either app can start it or take it back.",
+  ] },
   { v: "5.17.0", title: "Missed lifts go to the weekend", lines: [
     "Miss or skip a lift and it moves to Saturday (or Sunday if Saturday already has one). Every other day stays put.",
     "A note at the top of Today says what moved, with an undo.",

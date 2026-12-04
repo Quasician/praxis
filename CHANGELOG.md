@@ -2,6 +2,13 @@
 
 What changed in each version of Praxis, newest first. How to use Praxis today is in the [README](README.md).
 
+## 5.18: Sick days
+
+- **Take a sick day.** Pick **Sick** next to *How's today?* in the morning commit, or **⋯ → Take a sick day**. Today's plan is cleared, today's one-off tasks move to the coming days where there's room (**Put them back** undoes it), and "the one" goes back to its usual priority. Repeating tasks and Arete's habits aren't moved.
+- **A quiet day.** No reminders, no block gate, no rituals and no auto-plan. The day neither counts toward nor breaks your habit, shutdown or morning streaks.
+- **Not sick after all** (in the top-bar chip) brings the cleared plan back.
+- **In step with Arete 0.32.** A sick day taken in either app is followed by the other within about a minute: Arete sets today's habits aside with no misses, and Praxis clears the day. Taking it back in either app sticks too.
+
 ## 5.17: Missed lifts go to the weekend
 
 - **A missed lift no longer pushes the week back a day.** In a split like Upper A (Mon), Lower A (Tue), Upper B (Thu), Lower B (Fri), a routine you miss or skip moves to the coming weekend at its usual time: Saturday, or Sunday when Saturday already has one. Every other day and the order stay put. Before, the missed one came back the next day on top of that day's session.
