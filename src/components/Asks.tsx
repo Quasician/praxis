@@ -18,6 +18,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { DayRecord, Task } from "../lib/types";
 import { autoSpread, decideLeftovers, nextWeekFor, seeSpread, undoSpread } from "../data/spread";
 import { StaleCard, useStale } from "./Stale";
+import { moveKey, moveMissed, moveText, seeMoves, undoMoves } from "../data/routineMoves";
 
 export function AskSlot() {
   const { config, today, cfg } = useData();
@@ -25,6 +26,7 @@ export function AskSlot() {
   const rec = config?.history?.[day];
   const over = !config || rec?.overload ? null : overload(today, cfg.dayLimit ?? 300);
   useAutoSpread(over);
+  useAutoMove();
   const stale = useStale();
   const ended = useEndedBlocks();
   const asking = useAsking((s) => Object.keys(s.asking).length);
@@ -32,6 +34,7 @@ export function AskSlot() {
   const due: Partial<Record<AskKind, boolean>> = {
     "check-in": ended.length > 0 || asking > 0,
     overload: !!(rec?.spread && !rec.spread.seen && !rec.spread.undone && rec.spread.moved.length) || pendingLeftovers(rec, today).length > 0,
+    "routine-note": !!rec?.routines && !rec.routines.seen && rec.routines.moved.length > 0,
     stale: stale.length > 0,
     "heal-note": healNoteDue(config),
     "whats-new": newsSince(config?.lastSeenVersion, VERSION).length > 0,
@@ -39,6 +42,7 @@ export function AskSlot() {
   const { now, waiting } = pickAsk(due, ritualOpen);
   if (now === "check-in") return <CheckInCard more={waiting} />;
   if (now === "overload") return <SpreadCard more={waiting} />;
+  if (now === "routine-note") return <RoutineCard more={waiting} />;
   if (now === "stale") return <StaleCard more={waiting} />;
   if (now === "heal-note") return <HealNoteCard />;
   if (now === "whats-new") return <WhatsNewCard />;
@@ -112,6 +116,43 @@ function useAutoSpread(over: ReturnType<typeof overload>) {
     fired.current = day;
     autoSpread(over.move, active.data || [], eventsQ.data?.events || []).catch(() => { fired.current = ""; });
   }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+/** 5.17 A missed routine went to the weekend (data/routineMoves.ts): this says where, with a way back. */
+function RoutineCard({ more }: { more: number }) {
+  const { config } = useData();
+  const [busy, setBusy] = useState(false);
+  const note = config?.history?.[ymd(new Date())]?.routines;
+  if (!note) return null;
+  const run = async (f: () => Promise<unknown>) => { setBusy(true); try { await f(); } finally { setBusy(false); } };
+  const open = note.moved.filter((m) => !m.undone);
+  return (
+    <div className="overload" id="routine-note" role="status">
+      <div className="ol-q">{open.length ? `Missed ${open.length === 1 ? "one" : open.length} of your routines, so ${open.length === 1 ? "it goes" : "they go"} to the weekend. The rest of the week stays put.` : "Put back."}</div>
+      <ul className="ol-list" id="routine-list">
+        {note.moved.map((m) => (
+          <li key={moveKey(m)} data-id={m.id}>{m.undone ? `${m.name} is back on ${dayLabel(m.day)}.` : `${moveText(m)} (missed ${dayLabel(m.day)})`}</li>
+        ))}
+      </ul>
+      <div className="ol-row">
+        <button type="button" className="primary" id="routine-ok" disabled={busy} onClick={() => run(seeMoves)}>OK</button>
+        {open.length > 0 && <button type="button" className="ghost-btn" id="routine-undo" disabled={busy} onClick={() => run(() => undoMoves())}>Undo</button>}
+      </div>
+      {more > 0 && <span className="ci-more">{more} more thing{more === 1 ? "" : "s"} after this</span>}
+    </div>
+  );
+}
+
+/** 5.17: a routine left on a past day moves to the weekend by itself, once all open tasks have loaded (each once a day). */
+function useAutoMove() {
+  const { connected } = useData();
+  const active = useActive(connected);
+  const busy = useRef(false);
+  useEffect(() => {
+    if (!active.isSuccess || active.isFetching || busy.current) return;
+    busy.current = true;
+    moveMissed(active.data || []).catch(() => undefined).finally(() => { busy.current = false; });
+  }, [active.isSuccess, active.isFetching, active.dataUpdatedAt]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 /** After an update: a few lines on what changed, once. */

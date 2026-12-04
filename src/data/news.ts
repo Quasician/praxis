@@ -4,6 +4,10 @@
 export interface News { v: string; title: string; lines: string[] }
 
 export const NEWS: News[] = [
+  { v: "5.17.0", title: "Missed lifts go to the weekend", lines: [
+    "Miss or skip a lift and it moves to Saturday (or Sunday if Saturday already has one). Every other day stays put.",
+    "A note at the top of Today says what moved, with an undo.",
+  ] },
   { v: "5.16.1", title: "Steadier edge cases", lines: [
     "A calendar event with a negative length no longer ends before it starts.",
     "A few rare crashes in planning (an empty week, an unexpected effort level) can't happen any more.",
