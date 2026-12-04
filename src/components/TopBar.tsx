@@ -18,6 +18,9 @@ import { toast } from "../state/ui";
 import { useConnections } from "../data/health";
 import { useArete } from "../data/arete";
 import { bridgeQuiet, quietFor } from "../domain/bridgeQuiet";
+import { sickOn } from "../domain/sick";
+import { endSickDay, moveForSickDay, sickToMove, takeSickDay } from "../data/sick";
+import { ymd } from "../lib/dates";
 
 const VIEWS: { id: View; label: string; title: string }[] = [
   { id: "day", label: "Day", title: "Plan your day (D)" },
@@ -65,6 +68,7 @@ export function TopBar() {
         </>}
       </div>
       <div className="actions">
+        <SickChip />
         <StreakChip />
         <UpdatedChip />
         <ConnectionsChip />
@@ -88,6 +92,7 @@ export function TopBar() {
             <button id="letter-btn" onClick={() => { setMenu(false); openDialog("letter"); }}>Sunday letter…</button>
             <button id="review-btn" onClick={() => { setMenu(false); openDialog("review"); }}>Weekly review…</button>
             <button id="backlog-btn" onClick={() => { setMenu(false); openDialog("backlog"); }}>Clean up backlog with Claude…</button>
+            {!sickOn(config, ymd(now)) && <button id="sick-btn" title="Take today off: the plan is cleared, today's tasks move to the coming days, reminders stay quiet, and your streaks wait for you" onClick={() => { setMenu(false); void takeSickDay(today); }}>Take a sick day</button>}
             <button id="shutdown-btn" onClick={() => { setMenu(false); openDialog("shutdown"); }}>Shut down the day… (S)</button>
             <button id="help-btn" onClick={() => { setMenu(false); openDialog("help"); }}>Keyboard shortcuts (?)</button>
             <button id="diagnostics-btn" title="Copies the version, settings (nothing private) and recent log, to paste into a chat with Claude when something's wrong" onClick={async () => {
@@ -122,6 +127,23 @@ function ConnectionsChip() {
     <button type="button" className="conn-chip" id="conn-chip" title={bad.map((r) => `${r.name}: ${r.detail}`).join("\n")} onClick={() => openSettings("status")}>
       ⚠ {bad.length === 1 ? `${bad[0].name} isn't working` : `${bad.length} connections aren't working`}
     </button>
+  );
+}
+
+/** 5.18: today is a sick day: say so, offer to move what's still due today, and take it back. */
+function SickChip() {
+  const { config, today } = useData();
+  const now = useNow();
+  const [busy, setBusy] = useState(false);
+  if (!sickOn(config, ymd(now))) return null;
+  const left = sickToMove(today).length;
+  const move = async () => { setBusy(true); try { await moveForSickDay(today, ""); } catch (e) { toast((e as Error).message); } finally { setBusy(false); } };
+  return (
+    <span className="sick-chip" id="sick-chip" title="No plan, no reminders, and the day doesn't count against a streak. Arete sets today's habits aside too.">
+      <b>Sick day</b>
+      {left > 0 && <button type="button" className="link-like" id="sick-move" disabled={busy} onClick={() => void move()}>Move today's {left} task{left === 1 ? "" : "s"}</button>}
+      <button type="button" className="link-like" id="sick-undo" onClick={() => void endSickDay()}>Not sick after all</button>
+    </span>
   );
 }
 

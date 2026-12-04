@@ -511,6 +511,39 @@ try {
       if (await page.locator("#arete-quiet-chip").count()) throw new Error("the chip stayed after Dismiss");
     } finally { fs.writeFileSync(areteFile, fresh); }
   });
+  await check("a sick day clears the day, moves today's tasks on and tells Arete; Arete can take it back, and so can you (5.18)", async () => {
+    await page.click('[data-view="day"]'); await tick(500);
+    const before = fake.sent.length;
+    await page.click("#menu-btn"); await page.click("#sick-btn"); await tick(3000);
+    await page.waitForSelector("#sick-chip");
+    const c = await waitFor(async () => { const x = await config(); return x.history?.[today]?.sick?.on ? x : null; }, "the sick day in the settings");
+    if (c.history[today].planned.length) throw new Error("the plan is still there on a sick day");
+    const moved = fake.sent.slice(before).filter((x) => x.type === "item_update" && x.args?.due?.date && x.args.due.date.slice(0, 10) > today);
+    if (!moved.length) throw new Error("no task moved off today");
+    if (fake.sent.slice(before).some((x) => x.type === "item_update" && x.args?.id === "w0")) throw new Error("the habit task was moved (it's Arete's)");
+    if (await page.locator("#ritual-marker").count()) throw new Error("a ritual asks something on a sick day");
+    const file = path.join(bridgeDir, "praxis-today.json");
+    await waitFor(() => { const p = JSON.parse(fs.readFileSync(file, "utf8")); return p.sick?.on === true; }, "the sick day in Praxis's bridge file");
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "sick-day.png") });
+    // Arete takes it back a minute later: Praxis follows.
+    const fresh = fs.readFileSync(areteFile, "utf8");
+    try {
+      const later = await page.evaluate(() => new Date(Date.now() + 60_000).toISOString());
+      fs.writeFileSync(areteFile, JSON.stringify({ ...JSON.parse(fresh), sick: { on: false, at: later } }));
+      await tick(61_000);
+      await waitFor(async () => (await page.locator("#sick-chip").count()) === 0, "Praxis following Arete's take-back", 20000);
+      if ((await config()).history?.[today]?.sick?.on !== false) throw new Error("the take-back wasn't saved");
+      // Taken again in Arete, then taken back here.
+      const again = await page.evaluate(() => new Date(Date.now() + 60_000).toISOString());
+      fs.writeFileSync(areteFile, JSON.stringify({ ...JSON.parse(fresh), sick: { on: true, at: again } }));
+      await tick(61_000);
+      await page.waitForSelector("#sick-chip", { timeout: 20000 });
+      await tick(61_000);
+      await page.click("#sick-undo"); await tick(2000);
+      await waitFor(async () => (await page.locator("#sick-chip").count()) === 0, "the chip gone after Not sick after all");
+      await waitFor(() => JSON.parse(fs.readFileSync(file, "utf8")).sick?.on === false, "the take-back in Praxis's bridge file");
+    } finally { fs.writeFileSync(areteFile, fresh); }
+  });
   await check("diagnostics gather nothing private", async () => {
     const d = await (await fetch(`${BASE}/api/diagnostics`, { headers: { "X-Planner": "1" } })).json();
     if (!d.settings || !(d.settings.configVersion >= 2)) throw new Error("no settings in the diagnostics");

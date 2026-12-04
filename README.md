@@ -134,6 +134,8 @@ What that changes:
 
 - **The habit week in the weekly review (5.6).** Arete adds last week's habit review to its file (each habit's kept count, what slipped, its suggestions), and Praxis's weekly review shows it, so there's one weekly review. With Praxis running, Arete no longer adds its own "Arete weekly review" task.
 
+- **Sick days, together (5.18, with Arete 0.32).** Take a sick day in either app and the other follows within about a minute: Praxis clears the day, Arete sets today's habits aside (no misses, no dip in strength) and skips their Todoist tasks. Taking it back in either app sticks too: each file says when the sick day last changed, and the later change wins.
+
 - **A start card for workouts (5.4).** When a block for one of Arete's habits starts, its card shows the habit's stage and strength, the program week (for the program's own kind, like rowing), and today's session: for lifting, the Hevy routine's next targets beside what you did last time (the routine is the one named on a `Hevy routine: Upper A` line in the task's description, else the name after the colon); for anything else, today's length and your last session. The habit's minimum replaces "First 2 minutes".
 
 - **Mornings that know how you slept (5.5).** With Garmin connected in Arete, the morning commit opens on Full or Low and says why under "How's today?": last night's sleep against your own average, your HRV status and yesterday's training. Picking another keeps yours. Slammed is never suggested; that's about your calendar.
@@ -205,6 +207,12 @@ The smallest possible day should still count.
 - **How's today?** The morning commit starts with *Full / Low / Slammed*.
   - **Low:** two commitments, light work, and Deep tasks only as a 10-minute **tiny version**.
   - **Slammed:** one small thing, and everything else due today is spread over the rest of the week.
+- **Sick days.** Ill? Pick **Sick** next to *How's today?* (or **⋯ → Take a sick day**). The plan is cleared,
+  today's one-off tasks move to the coming days where there's room (**Put them back** in the toast undoes that),
+  "the one" goes back to its usual priority, and there are no reminders, block gate or rituals today. The day neither
+  counts nor breaks a streak. A chip in the top bar says it's a sick day and offers **Not sick after all**, which
+  brings the plan back (moved tasks stay where they went). With Arete, it sets today's habits aside too, and a sick
+  day taken in Arete clears your day here (the chip then offers to move today's tasks).
 - **Tiny versions.** Claude writes a 2–5 minute version of your habits and Deep tasks ("Put on rowing shoes and
   row 5 minutes"). On low days the Now card offers **✓ Tiny**. For a repeating task it counts as done; a one-off
   stays open, but the day still counts.

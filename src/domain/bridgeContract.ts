@@ -150,6 +150,12 @@ const context = oneOf('body', 'creative')
 
 const syncResult = object({ ok: bool, at: str, message: str })
 
+/**
+ * A sick day for the file's `date`, taken in either app: `on` false means it was taken back. `at` (ISO) is when it last
+ * changed, so each app goes with whichever side changed it last (`latestSick`) and the two never fight.
+ */
+const sickDay = object({ on: bool, at: str })
+
 const bodyWeek = object({
   weekStart: str,
   /** The week isn't over (Sunday's look at the week so far). */
@@ -275,7 +281,9 @@ export const areteTodaySchema = object({
       /** The last 28 days up to and including `date`, oldest first, one entry for every day. */
       days: list(trainingDay)
     })
-  )
+  ),
+  /** Today is a sick day: habits are set aside (no misses), and Praxis clears the day. */
+  sick: optional(sickDay)
 })
 export type AreteTodayFile = Infer<typeof areteTodaySchema>
 
@@ -299,9 +307,23 @@ export const praxisTodaySchema = object({
    * Today's ticks of Arete habit tasks made in Praxis, which Arete closes in Todoist (Arete owns habit tasks).
    * "done" is logged (as the minimum when the task is also in tinyDone); "skip" closes the task without logging.
    */
-  habitTicks: optional(list(object({ taskId: str, how: oneOf('done', 'skip'), at: str })))
+  habitTicks: optional(list(object({ taskId: str, how: oneOf('done', 'skip'), at: str }))),
+  /** Today is a sick day: Praxis cleared the day, and Arete sets today's habits aside (no misses). */
+  sick: optional(sickDay)
 })
 export type PraxisTodayFile = Infer<typeof praxisTodaySchema>
+
+export type SickMark = Infer<typeof sickDay>
+
+/**
+ * Of this app's sick-day mark and the other app's, for the same day, the one that changed last (this app's on a tie);
+ * null when neither has one. Both apps take the result as today's state, so taking it back in either app sticks.
+ */
+export function latestSick(mine: SickMark | null | undefined, theirs: SickMark | null | undefined): SickMark | null {
+  if (!mine) return theirs ?? null
+  if (!theirs) return mine
+  return Date.parse(theirs.at) > Date.parse(mine.at) ? theirs : mine
+}
 
 export const checkAreteToday = (value: unknown) => problemsWith(areteTodaySchema, value)
 export const checkPraxisToday = (value: unknown) => problemsWith(praxisTodaySchema, value)
@@ -386,7 +408,8 @@ export function exampleAreteToday(date = '2026-11-28'): AreteTodayFile {
         { date: '2026-11-27', sleepMinutes: 402, planned: ['row'], sessions: [{ kind: 'row', minutes: 30, hard: false }] },
         { date, sleepMinutes: 371, planned: ['lift'], sessions: [{ kind: 'lift', minutes: 52, hard: true }] }
       ]
-    }
+    },
+    sick: { on: true, at: `${date}T13:10:00.000Z` }
   }
 }
 
@@ -402,6 +425,7 @@ export function examplePraxisToday(date = '2026-11-28'): PraxisTodayFile {
     tinyDone: ['t-row'],
     wantSync: 't-row',
     vault: 'C:\\Users\\you\\Notes',
-    habitTicks: [{ taskId: 't-row', how: 'done', at: `${date}T15:00:00.000Z` }]
+    habitTicks: [{ taskId: 't-row', how: 'done', at: `${date}T15:00:00.000Z` }],
+    sick: { on: false, at: `${date}T15:02:00.000Z` }
   }
 }

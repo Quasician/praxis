@@ -922,6 +922,7 @@ body.mini-body #root { height: 100%; }
 .mc-energy-q { font-size: 13px; color: var(--ink-2); margin-right: 4px; }
 .mc-energy button { border: 1px solid var(--line); background: var(--bg); color: var(--ink-2); border-radius: 999px; padding: 4px 13px; font: 600 13px var(--sans); cursor: pointer; }
 .mc-energy button.on { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.mc-energy button.mc-sick { border-style: dashed; margin-left: 4px; }
 .mc-energy button[data-energy=low].on { background: var(--p2); border-color: var(--p2); color: #fff; }
 .mc-energy button[data-energy=slammed].on { background: #2f2a4a; border-color: #2f2a4a; color: #f1ecff; }
 .mc-energy-hint { font-size: 12px; color: var(--ink-3); margin-left: 4px; }
@@ -1616,7 +1617,7 @@ body { background-image: linear-gradient(180deg, color-mix(in srgb, var(--sky-no
 .cv .topbar .fulldate, .cv .topbar .summary, .cv .topbar .sync-status { color: rgba(255, 255, 255, .9); }
 .cv .topbar .summary .overdue b { color: #ffd2c2; }
 .cv .topbar .version-tag { background: rgba(255, 255, 255, .18); color: #fff; text-shadow: none; }
-.cv .views, .cv .topbar .icon-btn, .cv .topbar .ghost-btn, .cv .topbar .sum-tray, .cv .topbar .streak-chip, .cv .topbar .updated-chip, .cv .topbar .quiet-chip, .cv .topbar .shutdown-pill { background: var(--glass); backdrop-filter: blur(10px); }
+.cv .views, .cv .topbar .icon-btn, .cv .topbar .ghost-btn, .cv .topbar .sum-tray, .cv .topbar .streak-chip, .cv .topbar .updated-chip, .cv .topbar .quiet-chip, .cv .topbar .sick-chip, .cv .topbar .shutdown-pill { background: var(--glass); backdrop-filter: blur(10px); }
 .cv .topbar .icon-btn { border-color: color-mix(in srgb, var(--line) 70%, transparent); }
 
 .cv-mid { flex: 1; min-height: 0; display: flex; gap: 18px; padding: 0 28px 14px; }
@@ -1930,6 +1931,10 @@ dialog.settings-dialog { width: min(980px, calc(100vw - 40px)); max-width: none;
 .conn-detail { color: var(--ink-2); font-size: 13px; }
 .conn-row.error .conn-detail { color: color-mix(in srgb, #d9534f 80%, var(--ink)); }
 /* 5.14: Arete has gone quiet: said calmly, in the bar's own grey, with a way to put it away. */
+/* 5.18 sick day */
+.sick-chip { display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; padding: 3px 11px; white-space: nowrap; font-size: 12.5px; background: color-mix(in srgb, var(--p2) 12%, var(--panel)); color: var(--ink-2); }
+.sick-chip b { color: var(--ink); }
+.sick-chip .link-like { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .quiet-chip { display: inline-flex; align-items: center; gap: 2px; border-radius: 999px; border: 1px solid var(--line); white-space: nowrap; font-size: 12.5px; opacity: .85; }
 .quiet-chip .link-like { padding: 4px 4px 4px 11px; color: inherit; }
 .quiet-chip > button[aria-label] { border: 0; background: none; color: inherit; font-size: 14px; padding: 0 9px 0 4px; cursor: pointer; opacity: .6; }

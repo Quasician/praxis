@@ -10,7 +10,7 @@ import { plain } from "../lib/text";
 import type { DayRecord, Task } from "../lib/types";
 import { parseTraining, type AreteTraining } from "./training";
 
-import { BRIDGE_VERSION } from "./bridgeContract";
+import { BRIDGE_VERSION, type SickMark } from "./bridgeContract";
 export { BRIDGE_VERSION };
 
 export interface AreteHabit {
@@ -34,6 +34,7 @@ export interface AreteToday {
   sync?: Partial<Record<"hevy" | "concept2" | "todoist" | "withings" | "garmin", AreteSync>>;   // 5.6: how Arete's last syncs went
   week?: AreteWeek;                                                                  // 5.6: Arete's habit review, shown in Praxis's weekly review
   training?: AreteTraining;                                                          // 5.14: four weeks of training, the plan and the program, for the weekly planner
+  sick?: SickMark;                                                                   // 5.18: a sick day taken (or taken back) in Arete, and when
 }
 /** 5.5: Arete's suggestion for the morning commit, from last night's sleep (Garmin) and yesterday's training. */
 export interface AreteReadiness { suggest: "full" | "low"; why: string; hasSleep: boolean }
@@ -62,6 +63,7 @@ export interface PraxisToday {
   tinyDone: string[];           // tasks whose tiny version you did today: Arete logs those as the minimum, not the full length
   wantSync: string | null;      // a block for one of Arete's habits ended with no workout to match yet: Arete syncs once per new value
   habitTicks?: HabitTick[];     // 5.13 one owner per habit: today's ticks of Arete's habit tasks, which Arete logs and closes
+  sick?: SickMark;              // 5.18: today is a sick day (or was, and was taken back), and when that last changed
 }
 /** 5.13 A habit task ticked in Praxis and handed to Arete: done (a tiny version is a done tick that's also in tinyDone) or skipped. */
 export interface HabitTick { taskId: string; how: "done" | "skip"; at: string }
@@ -116,8 +118,16 @@ export function parseAreteToday(raw: unknown, today: string): AreteToday | null 
   }
   const week = parseWeek(r.week);
   const training = parseTraining(r.training);
+  const sick = parseSick(r.sick);
   return { version: num(r.version), appVersion: str(r.appVersion) ? r.appVersion : "", writtenAt: str(r.writtenAt) ? r.writtenAt : "", date: today, habits, sessions, food, program, routines, readiness,
-    ...(Object.keys(sync).length ? { sync } : {}), ...(week ? { week } : {}), ...(training ? { training } : {}) };
+    ...(Object.keys(sync).length ? { sync } : {}), ...(week ? { week } : {}), ...(training ? { training } : {}), ...(sick ? { sick } : {}) };
+}
+
+/** 5.18: a sick-day mark from Arete's file, or null when it's missing or malformed. */
+function parseSick(v: unknown): SickMark | null {
+  const s = v as Record<string, unknown> | null | undefined;
+  if (!s || typeof s !== "object" || typeof s.on !== "boolean" || !str(s.at) || Number.isNaN(Date.parse(s.at))) return null;
+  return { on: s.on, at: s.at };
 }
 
 function lastOf(v: unknown): AreteHabit["last"] {
@@ -238,12 +248,13 @@ export function wantSync(blocks: BlockLike[], arete: AreteToday | null | undefin
 }
 
 /** What Praxis writes for Arete. */
-export function praxisToday(o: { appVersion: string; date: string; energy?: PraxisToday["energy"]; blocks: PraxisBlock[]; tinyDone?: string[]; wantSync: string | null; vault?: string; habitTicks?: HabitTick[] }, now = new Date()): PraxisToday {
+export function praxisToday(o: { appVersion: string; date: string; energy?: PraxisToday["energy"]; blocks: PraxisBlock[]; tinyDone?: string[]; wantSync: string | null; vault?: string; habitTicks?: HabitTick[]; sick?: SickMark | undefined }, now = new Date()): PraxisToday {
   return {
     version: BRIDGE_VERSION, app: "praxis", appVersion: o.appVersion, writtenAt: now.toISOString(), date: o.date,
     energy: o.energy || null, blocks: o.blocks.slice(0, 60), tinyDone: [...new Set(o.tinyDone || [])].slice(0, 100), wantSync: o.wantSync,
     ...(o.vault ? { vault: o.vault.slice(0, 500) } : {}),   // 5.11: your Obsidian vault, so Arete keeps book notes in the same place
     ...(o.habitTicks?.length ? { habitTicks: o.habitTicks.slice(0, 100).map((t) => ({ taskId: t.taskId, how: t.how, at: t.at })) } : {}),   // 5.13
+    ...(o.sick ? { sick: { on: o.sick.on, at: o.sick.at } } : {}),   // 5.18
   };
 }
 

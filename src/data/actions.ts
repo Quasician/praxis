@@ -50,7 +50,7 @@ export function reconcileSoon(ms = 3500) {
 }
 
 const short = (t: Task, n = 50) => plain(t.content).slice(0, n);
-const errMsg = (e: unknown) => (todoistDown(e) ? "Todoist is having trouble right now (not Praxis), so it wasn't saved. Try again in a few minutes." : e instanceof Error ? e.message : String(e));
+export const errMsg = (e: unknown) => (todoistDown(e) ? "Todoist is having trouble right now (not Praxis), so it wasn't saved. Try again in a few minutes." : e instanceof Error ? e.message : String(e));
 
 // ---------- settings ----------
 let saveChain: Promise<unknown> = Promise.resolve();
