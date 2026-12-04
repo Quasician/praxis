@@ -5,9 +5,10 @@ import { api } from "../lib/api";
 import { RESTORE_WORD } from "../domain/backup";
 import { toast } from "../state/ui";
 import { isMac } from "../lib/platform";
+import { machineName, type MachineKind } from "../domain/backupMove";
 
-interface Backup { name: string; at: number; bytes: number; files: string[] }
-interface State { folder: string | null; lastAt: number | null; lastError: string | null; backupDir: string | null; backups: Backup[]; desktop: boolean; canPick: boolean }
+interface Backup { name: string; at: number; bytes: number; files: string[]; kind?: MachineKind }
+interface State { folder: string | null; lastAt: number | null; lastError: string | null; backupDir: string | null; backups: Backup[]; desktop: boolean; canPick: boolean; here?: MachineKind; newerCopy?: Backup | null }
 
 const size = (b: number) => (b >= 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1e3))} KB`);
 const when = (t: number) => new Date(t).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
@@ -25,7 +26,7 @@ export function BackupSettings() {
 
   const post = async (body: Record<string, unknown>) => {
     setBusy(true); setError(null);
-    try { await api("/api/backup", { method: "POST", body }); const s = await load(); setPath(s?.folder || ""); return true; }
+    try { await api("/api/backup", { method: "POST", body }); const s = await load(); setPath(s?.folder || ""); window.dispatchEvent(new Event("praxis:backups-changed")); return true; }
     catch (e) { setError((e as Error).message); await load(); return false; }
     finally { setBusy(false); }
   };
@@ -67,7 +68,16 @@ export function BackupSettings() {
       ) : (
         <p className="dialog-note" id="backup-status" data-state="off">Backups are off. Choose a folder to start.</p>
       )}
-      {st.folder && <div className="settings-row"><button type="button" className="ghost-btn" id="backup-now" disabled={busy} onClick={async () => { if (await post({ action: "now" })) toast("Backed up"); }}>{busy ? "Working…" : "Back up now"}</button></div>}
+      {st.newerCopy && (
+        <div className="dialog-note backup-newer" id="backup-newer">
+          <p><b>{machineName(st.newerCopy.kind)}</b> made a newer copy on <b>{when(st.newerCopy.at)}</b>, after anything here. Restore it to carry on where you left off there. Until you choose, this {isMac ? "Mac" : "computer"} makes no copies of its own, so it can't bury that one.</p>
+          <div className="ol-row">
+            <button type="button" className="ghost-btn" id="backup-newer-restore" disabled={busy} onClick={() => { setPick(st.newerCopy?.name ?? null); setWord(""); }}>Restore that copy…</button>
+            <button type="button" className="ghost-btn" id="backup-keep" disabled={busy} onClick={() => { void post({ action: "keep" }); }}>Keep what's here</button>
+          </div>
+        </div>
+      )}
+      {st.folder && !st.newerCopy && <div className="settings-row"><button type="button" className="ghost-btn" id="backup-now" disabled={busy} onClick={async () => { if (await post({ action: "now" })) toast("Backed up"); }}>{busy ? "Working…" : "Back up now"}</button></div>}
       {error && <p className="dialog-sub" id="backup-error" role="alert">{error}</p>}
 
       {st.backups.length > 0 && (
@@ -77,7 +87,7 @@ export function BackupSettings() {
           <ul className="conn-list" id="backup-list">
             {st.backups.map((b) => (
               <li key={b.name} className={`conn-row backup-row${pick === b.name ? " on" : ""}`} data-backup={b.name}>
-                <span className="conn-name">{when(b.at)}</span>
+                <span className="conn-name">{when(b.at)}{b.kind && st.here && b.kind !== st.here ? <span className="conn-detail"> · from {machineName(b.kind)}</span> : null}</span>
                 <span className="conn-detail">{size(b.bytes)}{b.files.length < 2 ? " · settings only" : ""}</span>
                 <button type="button" className="ghost-btn" disabled={busy} onClick={() => { setPick(pick === b.name ? null : b.name); setWord(""); }}>{pick === b.name ? "Cancel" : "Restore…"}</button>
               </li>

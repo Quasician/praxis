@@ -18,6 +18,7 @@ import { toast } from "../state/ui";
 import { useConnections } from "../data/health";
 import { useArete } from "../data/arete";
 import { bridgeQuiet, quietFor } from "../domain/bridgeQuiet";
+import { machineName, type MachineKind } from "../domain/backupMove";
 import { sickOn } from "../domain/sick";
 import { endSickDay, moveForSickDay, sickToMove, takeSickDay } from "../data/sick";
 import { ymd } from "../lib/dates";
@@ -73,6 +74,7 @@ export function TopBar() {
         <UpdatedChip />
         <ConnectionsChip />
         <AreteQuietChip />
+        <NewerCopyChip />
         {pending.count > 0 && <button id="pending-chip" className="pending-chip" title="Todoist couldn't be reached, so these changes are kept here and sent as soon as it's back. Click to try now." onClick={() => flush()}>
           {pending.count} change{pending.count === 1 ? "" : "s"} waiting for Todoist</button>}
         <span id="sync-status" className="sync-status">{status}</span>
@@ -170,6 +172,31 @@ function AreteQuietChip() {
         title="Until Arete runs again, Praxis ticks habit tasks off itself and the weekly planner has no training. Arete logs what it missed when it next runs.">
         Arete last wrote {quietFor(quiet.at, now)} ago</button>
       <button type="button" aria-label="Dismiss" title="Dismiss" onClick={dismiss}>×</button>
+    </span>
+  );
+}
+
+/**
+ * 5.19: your other computer made a newer copy of your data than anything here (home from a trip, or a Mac just set up):
+ * one chip that opens Settings → Backups, where it's offered. Asked again every ten minutes.
+ */
+function NewerCopyChip() {
+  const [copy, setCopy] = useState<{ kind?: MachineKind } | null>(null);
+  useEffect(() => {
+    let stop = false;
+    const ask = () => api<{ newerCopy?: { kind?: MachineKind } | null }>("/api/backup").then((s) => { if (!stop) setCopy(s.newerCopy ?? null); }).catch(() => undefined);
+    void ask();
+    const t = setInterval(() => { void ask(); }, 10 * 60_000);
+    const onChange = () => { void ask(); };
+    window.addEventListener("praxis:backups-changed", onChange);
+    return () => { stop = true; clearInterval(t); window.removeEventListener("praxis:backups-changed", onChange); };
+  }, []);
+  if (!copy) return null;
+  const who = machineName(copy.kind);
+  return (
+    <span className="quiet-chip" id="newer-copy-chip">
+      <button type="button" className="link-like" onClick={() => openSettings("backups")} title="Settings → Backups: restore it, or keep what's here">
+        {who.charAt(0).toUpperCase() + who.slice(1)} has newer data</button>
     </span>
   );
 }

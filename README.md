@@ -335,6 +335,12 @@ a folder you choose:
 - **Restore:** pick a copy and type `restore` to confirm. Praxis checks the copy is whole first (each file against its
   checksum, and the database's own check), saves what you have now to `before-restore` in its data folder, then restarts
   on the restored data.
+- **Between a PC and a Mac (5.19):** each copy says which computer made it (a random id, never its name), whether it's a
+  Windows PC or a Mac, and which Praxis. Point both computers' backups at the same cloud folder. When it holds a copy your
+  other computer made after anything on this one, a chip in the top bar ("Your Windows PC has newer data") and Settings →
+  Backups offer it: restore it, or **Keep what's here**. Until you choose, this computer makes no copy of its own, so a Mac
+  just set up can't bury your PC's settings under its empty ones. A copy made by a newer Praxis asks you to update first.
+  After a restore, a vault folder the other computer had that isn't on this one is emptied and asked for again.
 
 ## Safety and errors
 
