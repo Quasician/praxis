@@ -168,6 +168,15 @@ function UpdateNotice() {
         <div className="update-bar"><span style={{ width: `${Math.max(2, status.percent)}%` }} /></div>
       </div>
     )
+  if (status?.state === 'available')
+    return (
+      <div className="update-ready">
+        <div>Version {status.version} is out.</div>
+        <button className="button small" onClick={() => api.installUpdate()}>
+          Download
+        </button>
+      </div>
+    )
   if (status?.state !== 'ready') return null
   return (
     <div className="update-ready">

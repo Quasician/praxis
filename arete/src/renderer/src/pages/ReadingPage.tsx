@@ -11,6 +11,7 @@ import { api, errorText, keys, useInvalidate, useSettings } from '../api'
 import { useUi } from '../store'
 import { monthDay, weekday } from '../format'
 import { StrengthRow, TodayCard } from './HabitsPage'
+import { isMac } from '../platform'
 
 const ALL = '1900-01-01'
 const KEY = ['reading'] as const
@@ -160,7 +161,7 @@ function KeepLine({ view }: { view: ReadingView }) {
             Arete follows, or give its folder here.
           </p>
           <div className="row">
-            <input aria-label="Vault folder" placeholder="G:\Atelier" value={folder} onChange={(e) => setFolder(e.target.value)} style={{ flex: 1 }} />
+            <input aria-label="Vault folder" placeholder={isMac ? '~/Documents/Atelier' : 'G:\\Atelier'} value={folder} onChange={(e) => setFolder(e.target.value)} style={{ flex: 1 }} />
             <button className="button ghost" disabled={busy || !folder.trim()} onClick={useVault}>Use this vault</button>
           </div>
         </>

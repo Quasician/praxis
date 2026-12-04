@@ -5,7 +5,7 @@
 // Playwright can't drive this build (the fuses turn off the debugger it uses), so it reads Arete's log instead.
 //
 //   npm run build && npx electron-builder --win --dir --publish never && npm run check:packaged
-//   (on Linux: --linux --dir, under xvfb-run)
+//   (on Linux: --linux --dir, under xvfb-run; on a Mac: --mac --dir, which checks dist/mac-arm64/Arete.app)
 import fuses from '@electron/fuses'
 import { spawn, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
@@ -16,7 +16,13 @@ const { getCurrentFuseWire, FuseV1Options } = fuses
 const FUSE = { DISABLE: 48, ENABLE: 49 } // the bytes in the fuse wire: "0" and "1"
 const PKG = JSON.parse(fs.readFileSync('package.json', 'utf8'))
 const isWin = process.platform === 'win32'
-const exe = process.argv[2] || (isWin ? path.join('dist', 'win-unpacked', 'Arete.exe') : path.join('dist', 'linux-unpacked', PKG.name))
+const isMac = process.platform === 'darwin'
+const macApp = path.join('dist', `mac-${process.arch}`, 'Arete.app')
+const exe = process.argv[2] || (isWin ? path.join('dist', 'win-unpacked', 'Arete.exe')
+  : isMac ? path.join(macApp, 'Contents', 'MacOS', 'Arete')
+  : path.join('dist', 'linux-unpacked', PKG.name))
+// On a Mac the fuses live in the Electron framework inside the .app, which @electron/fuses finds from the .app's path.
+const fuseTarget = isMac && !process.argv[2] ? macApp : exe
 
 let fail = false
 const check = async (name, fn) => {
@@ -53,7 +59,7 @@ await check('the fuses are set as electron-builder.yml asks', async () => {
   if (!Object.keys(wanted).length) throw new Error('no electronFuses in electron-builder.yml')
   const unknown = Object.keys(wanted).filter((k) => !NAMES[k])
   if (unknown.length) throw new Error(`fuses this check doesn't know: ${unknown.join(', ')}`)
-  const wire = await getCurrentFuseWire(exe)
+  const wire = await getCurrentFuseWire(fuseTarget)
   const wrong = Object.entries(wanted).filter(([k, want]) => wire[FuseV1Options[NAMES[k]]] !== (want ? FUSE.ENABLE : FUSE.DISABLE)).map(([k]) => k)
   if (wrong.length) throw new Error(`not as asked: ${wrong.join(', ')}`)
 })
@@ -61,9 +67,17 @@ await check('the fuses are set as electron-builder.yml asks', async () => {
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'arete-packaged-'))
 const env = { ...process.env, ARETE_USER_DATA: path.join(root, 'data'), ARETE_BRIDGE_FILE: path.join(root, 'bridge', 'arete-today.json'),
   ARETE_PRAXIS_BRIDGE: path.join(root, 'praxis', 'praxis-today.json'), ARETE_NO_UPDATES: '1' }
-const args = isWin ? [] : ['--no-sandbox']
+const args = process.platform === 'linux' ? ['--no-sandbox'] : []
 
 // With the fuse off, the app ignores ELECTRON_RUN_AS_NODE and starts as itself (and is stopped after a few seconds).
+// On a Mac the app must carry a valid signature (ad hoc, '-') or Apple Silicon refuses to start it at all.
+if (isMac && !process.argv[2]) {
+  await check('the Mac app is signed (ad hoc) and its signature holds', async () => {
+    const r = spawnSync('codesign', ['--verify', '--deep', '--strict', macApp], { encoding: 'utf8' })
+    if (r.status !== 0) throw new Error((r.stderr || r.stdout || 'codesign failed').trim().split('\n').slice(0, 2).join(' | '))
+  })
+}
+
 await check("it can't be run as plain Node", async () => {
   const r = spawnSync(exe, ['-e', "process.stdout.write('ran-as-node'); process.exit(0)"], { env: { ...env, ELECTRON_RUN_AS_NODE: '1' }, encoding: 'utf8', timeout: 8000 })
   kill(r.pid)

@@ -14,8 +14,11 @@ import { createBackups } from './backup.ts'
 import { registerBackupIpc, startBackups } from './backupIpc.ts'
 
 const SYNC_EVERY_MS = 60 * 60 * 1000
+const isMac = process.platform === 'darwin'
 
 let mainWindow: BrowserWindow | null = null
+/** Set once Arete is really quitting, so closing the window on a Mac hides it only until then. */
+let quitting = false
 
 /** Passed by the "Check for updates" item in the taskbar's right-click menu. */
 const CHECK_FOR_UPDATES_ARG = '--check-for-updates'
@@ -34,9 +37,7 @@ if (!app.requestSingleInstanceLock()) {
       void checkForUpdatesAndAnnounce()
       return
     }
-    if (!mainWindow) return
-    if (mainWindow.isMinimized()) mainWindow.restore()
-    mainWindow.focus()
+    showWindow()
   })
   app.whenReady().then(start).catch((err) => {
     log('startup FAILED', err)
@@ -119,15 +120,65 @@ function createWindow(settings: Settings): BrowserWindow {
   win.webContents.on('did-fail-load', (_e, code, desc) => log('window failed to load', code, desc))
   win.webContents.on('did-finish-load', () => log('window loaded'))
   win.webContents.on('unresponsive', () => log('window unresponsive'))
+  // On a Mac, closing the window hides it and Arete keeps running (syncs, the bridge, backups), as Mac apps do;
+  // the Dock icon brings it back and Cmd+Q quits. On Windows closing the window quits, as before.
+  win.on('close', (event) => {
+    if (isMac && !quitting) {
+      event.preventDefault()
+      if (win.isFullScreen()) {
+        win.once('leave-full-screen', () => win.hide())
+        win.setFullScreen(false)
+      } else win.hide()
+    }
+  })
   win.on('closed', () => {
     mainWindow = null
   })
   return win
 }
 
+/** Brings the window back: launched again, the Dock icon clicked, or the menu's "Arete" window item. */
+function showWindow(): void {
+  if (!mainWindow) return
+  if (mainWindow.isMinimized()) mainWindow.restore()
+  mainWindow.show()
+  mainWindow.focus()
+}
+
+/**
+ * The menu bar. Windows has none (the window is the whole app). A Mac always shows one at the top of the screen, and
+ * it is what makes Cmd+C, Cmd+V, Cmd+Z, Cmd+A, Cmd+W, Cmd+M and Cmd+Q work, so Arete gets the standard one.
+ */
+function applicationMenu(): Menu | null {
+  if (!isMac) return null
+  return Menu.buildFromTemplate([
+    {
+      label: app.name,
+      submenu: [
+        { role: 'about' },
+        { label: 'Check for Updates…', click: () => void checkForUpdatesAndAnnounce() },
+        { type: 'separator' },
+        { role: 'services' },
+        { type: 'separator' },
+        { role: 'hide' },
+        { role: 'hideOthers' },
+        { role: 'unhide' },
+        { type: 'separator' },
+        { role: 'quit' }
+      ]
+    },
+    { role: 'editMenu' },
+    {
+      label: 'View',
+      submenu: [{ role: 'reload' }, { type: 'separator' }, { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { type: 'separator' }, { role: 'togglefullscreen' }]
+    },
+    { role: 'windowMenu' }
+  ])
+}
+
 async function start(): Promise<void> {
   app.setAppUserModelId('com.quasician.arete')
-  Menu.setApplicationMenu(null)
+  Menu.setApplicationMenu(applicationMenu())
 
   const dataDir = app.getPath('userData')
   initLog(dataDir)
@@ -184,8 +235,10 @@ async function start(): Promise<void> {
   addTaskbarMenu()
   if (process.argv.includes(CHECK_FOR_UPDATES_ARG)) void checkForUpdatesAndAnnounce()
 
+  // The Dock icon clicked (Mac): show the hidden window, or open a new one if it was closed some other way.
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) mainWindow = createWindow(settings)
+    if (mainWindow) showWindow()
+    else mainWindow = createWindow(settings)
   })
 }
 
@@ -209,6 +262,7 @@ app.on('window-all-closed', () => {
 })
 
 app.on('before-quit', () => {
+  quitting = true
   log('quit')
   try {
     store?.close()

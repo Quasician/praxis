@@ -21,6 +21,7 @@ import { timeAgo } from '../format'
 import { guessLocation, sunTimes } from '@shared/sun'
 import { useTheme, type ThemeName } from '../theme'
 import { BackupCard } from '../components/BackupCard'
+import { isMac, thisComputer } from '../platform'
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 
@@ -38,7 +39,7 @@ const KEY_HELP: Record<KeyName, { label: string; help: string; url: string }> = 
   },
   anthropic: {
     label: 'Anthropic API key (optional)',
-    help: 'Not needed when Claude Code is signed in on this PC: meal estimates go through it, on your Claude subscription. A key is only a fallback (a fraction of a cent per meal). Create one at console.anthropic.com under API keys.',
+    help: `Not needed when Claude Code is signed in on ${thisComputer}: meal estimates go through it, on your Claude subscription. A key is only a fallback (a fraction of a cent per meal). Create one at console.anthropic.com under API keys.`,
     url: 'https://console.anthropic.com/settings/keys'
   },
   concept2: {
@@ -56,7 +57,7 @@ export function SettingsPage() {
       <header className="page-header">
         <div>
           <h1>Settings</h1>
-          <p className="subtle">Everything here stays on this PC (unless you choose a backup folder that syncs). Keys are encrypted with Windows’ own protection.</p>
+          <p className="subtle">Everything here stays on {thisComputer} (unless you choose a backup folder that syncs). Keys are encrypted with {isMac ? 'your Mac’s Keychain' : 'Windows’ own protection'}.</p>
         </div>
       </header>
       <div className="two-col">
@@ -80,7 +81,7 @@ function KeysCard({ settings }: { settings: PublicSettings }) {
     <section className="card">
       <h2>Connections</h2>
       {!settings.canEncrypt && (
-        <p className="error">Windows encryption isn’t available, so keys can’t be saved safely right now.</p>
+        <p className="error">{isMac ? 'The Keychain' : 'Windows encryption'} isn’t available, so keys can’t be saved safely right now.</p>
       )}
       {(Object.keys(KEY_HELP) as KeyName[]).map((name) => (
         <KeyRow
@@ -222,12 +223,12 @@ function ClaudeLine() {
   const text = !s
     ? 'Checking for Claude Code…'
     : s.claudeCode.loggedIn
-      ? `Meal estimates use Claude Code on this PC${s.claudeCode.version ? ` (${s.claudeCode.version})` : ''}, on your Claude subscription. No key needed.`
+      ? `Meal estimates use Claude Code on ${thisComputer}${s.claudeCode.version ? ` (${s.claudeCode.version})` : ''}, on your Claude subscription. No key needed.`
       : s.claudeCode.installed
         ? `Claude Code is installed but not signed in: open a terminal, run claude, and sign in.${s.apiKey ? ' Until then, estimates use your Anthropic key.' : ''}`
         : s.apiKey
-          ? 'Meal estimates use your Anthropic key. With Claude Code signed in on this PC (as Praxis uses it), no key is needed.'
-          : 'Meal estimates need Claude Code signed in on this PC (as Praxis uses it), or an Anthropic key.'
+          ? `Meal estimates use your Anthropic key. With Claude Code signed in on ${thisComputer} (as Praxis uses it), no key is needed.`
+          : `Meal estimates need Claude Code signed in on ${thisComputer} (as Praxis uses it), or an Anthropic key.`
   return (
     <div className="key-row" id="claude-line">
       <div className="key-info">
@@ -343,7 +344,7 @@ function GarminConnect({ settings }: { settings: PublicSettings }) {
           </button>
         )}
       </form>
-      <p className="subtle small">The key is encrypted on this PC. Arete reminds you two weeks before the date above.</p>
+      <p className="subtle small">The key is encrypted on {thisComputer}. Arete reminds you two weeks before the date above.</p>
       {error && <p className="error small">{error}</p>}
     </div>
   )
@@ -657,7 +658,7 @@ function LightingCard({ settings }: { settings: PublicSettings }) {
           Save location
         </button>
       </form>
-      <p className="subtle small">Only used to work out sunrise and sunset; it stays on this PC. Example: 37.43, -121.90.</p>
+      <p className="subtle small">Only used to work out sunrise and sunset; it stays on {thisComputer}. Example: 37.43, -121.90.</p>
       {update.error && <p className="error small">{errorText(update.error)}</p>}
     </section>
   )
@@ -704,7 +705,7 @@ function AppCard({ settings }: { settings: PublicSettings }) {
           checked={settings.openAtLogin}
           onChange={(e) => update.mutate({ openAtLogin: e.target.checked })}
         />
-        Open Arete when Windows starts
+        {isMac ? 'Open Arete when you log in to your Mac' : 'Open Arete when Windows starts'}
       </label>
       <div className="update-row">
         <span>Version {info?.version ?? ''}</span>
@@ -712,6 +713,10 @@ function AppCard({ settings }: { settings: PublicSettings }) {
         {status?.state === 'ready' ? (
           <button className="button small" onClick={() => api.installUpdate()}>
             Restart to update
+          </button>
+        ) : status?.state === 'available' ? (
+          <button className="button small" onClick={() => api.installUpdate()}>
+            Download
           </button>
         ) : (
           <button
@@ -748,6 +753,8 @@ export function describeUpdate(status: UpdateStatus | undefined): string {
       return `Downloading ${status.version} (${status.percent}%)…`
     case 'ready':
       return `Version ${status.version} is ready to install.`
+    case 'available':
+      return `Version ${status.version} is out. Download it, open the file and drag Arete into Applications.`
     case 'latest':
       return `Up to date (checked ${timeAgo(status.checkedAt)}).`
     case 'error':

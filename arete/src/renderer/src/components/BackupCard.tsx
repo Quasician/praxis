@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { RESTORE_WORD, type BackupState } from '@shared/backup'
 import { api, errorText } from '../api'
+import { isMac, thisComputer } from '../platform'
 
 const KEY = ['backups'] as const
 const size = (b: number) => (b >= 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1e3))} KB`)
@@ -55,12 +56,12 @@ export function BackupCard() {
       <p className="subtle small">
         Every night (or the first time Arete runs after 3 AM) Arete copies <b>your health data</b> (every workout, meal, weigh-in,
         night of sleep and habit log) and <b>your settings</b> (habits, goals, plan and program) to a folder you choose. A
-        OneDrive or Dropbox folder keeps them off this PC, which also puts your health data in that cloud: pick one you trust.
-        Your API keys are <b>not</b> copied; they stay on this PC.
+        OneDrive or Dropbox folder keeps them off {thisComputer}, which also puts your health data in that cloud: pick one you trust.
+        Your API keys are <b>not</b> copied; they stay on {thisComputer}.
       </p>
       <p className="subtle small">Kept: the newest copy from each of the last 7 days, 4 weeks and 6 months. Arete only touches its own “Arete backups” folder inside the one you choose.</p>
       <div className="row">
-        <input aria-label="Backup folder" placeholder="C:\Users\you\OneDrive\Backups" value={typed} onChange={(e) => setFolder(e.target.value)} style={{ flex: 1 }} />
+        <input aria-label="Backup folder" placeholder={isMac ? '~/Library/CloudStorage/OneDrive/Backups' : 'C:\\Users\\you\\OneDrive\\Backups'} value={typed} onChange={(e) => setFolder(e.target.value)} style={{ flex: 1 }} />
         <button className="button ghost small" disabled={busy || !typed.trim() || typed.trim() === s.folder} onClick={() => run(() => api.setBackupFolder(typed))}>Use this folder</button>
         <button className="button ghost small" disabled={busy} onClick={() => run(() => api.chooseBackupFolder())}>Choose…</button>
       </div>

@@ -29,6 +29,25 @@ nsis:
   shortcutName: Arete
   # Keep data (database, settings, keys) when uninstalling or updating.
   deleteAppDataOnUninstall: false
+# 0.33: the Mac app, for Apple Silicon (an M1 MacBook). It is not signed with an Apple Developer ID, only "ad hoc" (`-`),
+# which Apple Silicon needs before it will run anything; so it can't be notarized or update itself, and the first open
+# needs System Settings → Privacy & Security → Open Anyway. The same fuses as Windows apply (electronFuses above), and
+# electron-builder signs after setting them. Hardened runtime stays off: with an ad-hoc signature it would refuse to
+# load Electron's own frameworks.
+mac:
+  target:
+    - target: dmg
+      arch: [arm64]
+  icon: build/icon.icns
+  category: public.app-category.healthcare-fitness
+  artifactName: Arete-${version}-${arch}.${ext}
+  identity: '-'
+  hardenedRuntime: false
+  notarize: false
+  minimumSystemVersion: '12.0'
+dmg:
+  title: Arete ${version}
+  writeUpdateInfo: false
 publish:
   provider: github
   owner: Quasician

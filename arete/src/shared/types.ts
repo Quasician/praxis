@@ -322,6 +322,8 @@ export type UpdateStatus =
   | { state: 'checking' }
   | { state: 'downloading'; version: string; percent: number }
   | { state: 'ready'; version: string }
+  /** 0.33, Mac only: a newer version is out; the Mac copy can't install it itself, so this is where to download it. */
+  | { state: 'available'; version: string; url: string }
   | { state: 'latest'; checkedAt: string }
   | { state: 'error'; message: string }
   | { state: 'unavailable' }
@@ -366,7 +368,7 @@ export interface AreteApi {
 
   getUpdateStatus(): Promise<UpdateStatus>
   checkForUpdates(): Promise<UpdateStatus>
-  /** Quits, installs the downloaded update and reopens Arete. */
+  /** Quits, installs the downloaded update and reopens Arete. On a Mac, opens the new version's download instead. */
   installUpdate(): Promise<void>
   onUpdateStatus(callback: (status: UpdateStatus) => void): () => void
 

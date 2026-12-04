@@ -93,3 +93,14 @@ test("the installed app's Electron fuses stay locked down", () => {
   })
   assert.doesNotMatch(yml, /^asar:\s*false/m, 'the fuses need the app packed in app.asar')
 })
+
+test('the Mac app gets the same fuses and a signature it can start with', () => {
+  const yml = read('electron-builder.yml').replace(/\r\n/g, '\n')
+  // One electronFuses block, at the top level, so the Mac and Windows builds share it.
+  assert.equal(yml.match(/electronFuses:/g)?.length, 1, 'the fuses are set once, for every platform')
+  const mac = yml.match(/^mac:\n((?: {2}.+\n)+)/m)?.[1] ?? ''
+  assert.ok(mac, 'electron-builder.yml has a mac section')
+  // Apple Silicon only runs signed code: unsigned (null) would not open at all. Ad hoc ('-') until there is a Developer ID.
+  assert.match(mac, /^ {2}identity: '-'$/m)
+  assert.match(mac, /arch: \[arm64\]/)
+})
