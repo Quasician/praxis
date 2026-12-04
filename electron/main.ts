@@ -1,10 +1,10 @@
 // Praxis desktop app (Electron).
-//   • Runs the local Praxis server inside the app (data in %APPDATA%/Praxis)
-//   • One window, no browser bars; closing it keeps Praxis in the system tray
-//   • Ctrl+Shift+Space from anywhere → quick add
+//   • Runs the local Praxis server inside the app (data in %APPDATA%/Praxis, or ~/Library/Application Support/Praxis on a Mac)
+//   • One window, no browser bars; closing it keeps Praxis in the system tray (the menu bar on a Mac)
+//   • Ctrl+Shift+Space (⇧⌘Space on a Mac) from anywhere → quick add
 //   • Opens at login (toggle in the tray menu)
-//   • Updates itself from GitHub Releases in the background
-import { app, BrowserWindow, clipboard, dialog, globalShortcut, Menu, nativeImage, nativeTheme, Notification, powerMonitor, screen, Tray } from "electron";
+//   • Updates itself from GitHub Releases in the background on Windows; on a Mac (5.19, unsigned) says when one is out
+import { app, BrowserWindow, clipboard, dialog, globalShortcut, Menu, nativeImage, nativeTheme, net, Notification, powerMonitor, screen, Tray } from "electron";
 import { autoUpdater } from "electron-updater";
 import fs from "fs";
 import path from "path";
@@ -17,8 +17,12 @@ import { createFocusGuard } from "./focus";
 import { openExternal } from "./open";
 import { createErrorLog } from "../server/errorlog";
 import { pageOf } from "../src/domain/errorlog";
+import { desktopKeys, desktopOs } from "../src/domain/desktopKeys";
+import { isNewer, LATEST_RELEASE_URL, readLatestRelease } from "../src/domain/macRelease";
 
-const QUICK_ADD = "CommandOrControl+Shift+Space";
+const isMac = process.platform === "darwin";
+const KEYS = desktopKeys(desktopOs(process.platform));
+const QUICK_ADD = KEYS.quickAdd.accelerator;
 const UPDATE_EVERY = 30 * 60 * 1000; // plus a check whenever the window is brought up
 const rendererDir = path.join(__dirname, "..", "renderer");
 const asset = (name: string) => path.join(rendererDir, name);
@@ -69,6 +73,8 @@ if (!app.requestSingleInstanceLock()) {
   app.on("before-quit", () => { quitting = true; guard?.stop(); });
   app.on("will-quit", () => { globalShortcut.unregisterAll(); wallpaper?.stop(); guard?.stop(); });
   app.on("window-all-closed", () => { /* stay in the tray */ });
+  // A Mac: clicking Praxis in the Dock (or opening it from Applications again) brings the window back.
+  app.on("activate", () => { if (baseUrl) showWindow(); });
 }
 
 async function start() {
@@ -96,6 +102,7 @@ async function start() {
   baseUrl = `http://localhost:${port}`;
   log("server on", baseUrl);
   createWindow();
+  setupMacMenus();
   createTray();
   if (readPrefs().edgeStrip !== false) startStrip();
   wallpaper.start();
@@ -180,7 +187,7 @@ function createWindow() {
     e.preventDefault();
     win?.hide();
     if (!readPrefs().toldAboutTray && Notification.isSupported()) {
-      new Notification({ title: "Praxis is still running", body: "It's in the system tray. Press Ctrl+Shift+Space to quick-add from anywhere." }).show();
+      new Notification({ title: "Praxis is still running", body: `It's in the ${isMac ? "menu bar" : "system tray"}. Press ${KEYS.quickAdd.label} to quick-add from anywhere.` }).show();
       writePrefs({ toldAboutTray: true });
     }
   });
@@ -376,17 +383,17 @@ function trigger(name: string) {
   win?.webContents.executeJavaScript(`window.dispatchEvent(new Event("praxis:${name}"))`).catch(() => undefined);
 }
 const quickAdd = () => trigger("quick-add");
-/** Ctrl+Alt+D anywhere: mark the Now task done without bringing Praxis forward. */
-const NOW_DONE = "CommandOrControl+Alt+D";
+/** Ctrl+Alt+D anywhere (⌥⇧⌘D on a Mac, whose ⌥⌘D is the Dock's): mark the Now task done without bringing Praxis forward. */
+const NOW_DONE = KEYS.nowDone.accelerator;
 const nowDone = () => win?.webContents.executeJavaScript('window.dispatchEvent(new Event("praxis:now-done"))').catch(() => undefined);
 /** Ctrl+Alt+Q anywhere (3.6): whatever text is on the clipboard becomes a task in your Todoist Inbox, without switching windows. */
-const CAPTURE = "CommandOrControl+Alt+Q";
+const CAPTURE = KEYS.capture.accelerator;
 /** Ctrl+Alt+N anywhere (5.11): the clipboard (a video link, a thought) becomes a note in your Obsidian vault's Inbox, not a task. */
-const CAPTURE_NOTE = "CommandOrControl+Alt+N";
+const CAPTURE_NOTE = KEYS.captureNote.accelerator;
 async function captureNote() {
   const text = String(await clipboard.readText() || "").trim();
   const say = (title: string, body: string) => { if (Notification.isSupported()) new Notification({ title, body, silent: true }).show(); };
-  if (!text) return say("Nothing to capture", "Copy a link or some text first, then press Ctrl+Alt+N.");
+  if (!text) return say("Nothing to capture", `Copy a link or some text first, then press ${KEYS.captureNote.label}.`);
   try {
     const r = await win?.webContents.executeJavaScript(`window.__praxisNote ? window.__praxisNote(${JSON.stringify(text.slice(0, 20000))}) : { ok: false, error: "Praxis is still starting." }`) as { ok: boolean; title?: string; error?: string } | undefined;
     if (!r?.ok) return say("Couldn't save that note", r?.error || "Open Praxis and try again.");
@@ -397,7 +404,7 @@ async function captureNote() {
 async function capture() {
   const text = String(await clipboard.readText() || "").trim();
   const say = (title: string, body: string) => { if (Notification.isSupported()) new Notification({ title, body, silent: true }).show(); };
-  if (!text) return say("Nothing to capture", "Copy some text first, then press Ctrl+Alt+Q.");
+  if (!text) return say("Nothing to capture", `Copy some text first, then press ${KEYS.capture.label}.`);
   try {
     const r = await win?.webContents.executeJavaScript(`window.__praxisCapture ? window.__praxisCapture(${JSON.stringify(text.slice(0, 20000))}) : { ok: false, error: "Praxis is still starting." }`) as { ok: boolean; queued?: boolean; title?: string; error?: string } | undefined;
     if (!r?.ok) return say("Couldn't capture that", r?.error || "Open Praxis and try again.");
@@ -578,6 +585,8 @@ function runArgs(argv: string[]) {
   return !!hit;
 }
 function setupJumpList() {
+  // 5.19: on a Mac the same entries are in the Dock icon's menu (right-click Praxis in the Dock).
+  if (isMac) { app.dock?.setMenu(Menu.buildFromTemplate(JUMP.map((j) => ({ label: j.title, click: j.run })))); return; }
   if (process.platform !== "win32") return;
   try {
     app.setUserTasks(JUMP.map((j) => ({ program: process.execPath, arguments: j.arg, title: j.title, description: j.description, iconPath: process.execPath, iconIndex: 0 })));
@@ -588,6 +597,36 @@ function registerQuickAdd() {
   if (!globalShortcut.register(NOW_DONE, nowDone)) log("couldn't register", NOW_DONE, "(another app may be using it)");
   if (!globalShortcut.register(CAPTURE, () => { capture().catch(() => undefined); })) log("couldn't register", CAPTURE, "(another app may be using it)");
   if (!globalShortcut.register(CAPTURE_NOTE, () => { captureNote().catch(() => undefined); })) log("couldn't register", CAPTURE_NOTE, "(another app may be using it)");
+}
+
+// ---------- the Mac's menu bar (5.19) ----------
+// Windows has no menu (the window is the whole app). A Mac always shows one at the top of the screen, and it is what makes
+// Cmd+C, Cmd+V, Cmd+Z, Cmd+A, Cmd+W and Cmd+Q work, so Praxis gets the standard one, plus its own few entries.
+function setupMacMenus() {
+  if (!isMac) return;
+  Menu.setApplicationMenu(Menu.buildFromTemplate([
+    { label: app.name, submenu: [
+      { role: "about" },
+      { label: "Check for Updates…", click: () => checkForUpdates(true) },
+      { type: "separator" }, { role: "services" }, { type: "separator" },
+      { role: "hide" }, { role: "hideOthers" }, { role: "unhide" }, { type: "separator" },
+      { label: "Quit Praxis", accelerator: "Command+Q", click: () => { quitting = true; app.quit(); } },
+    ] },
+    { label: "File", submenu: [
+      { label: "Quick Add…", accelerator: QUICK_ADD, click: quickAdd },
+      { label: "Brain Dump…", click: () => trigger("brain-dump") },
+      { label: "Shut Down the Day…", click: () => trigger("shutdown") },
+      { type: "separator" }, { role: "close" },
+    ] },
+    { role: "editMenu" },
+    { label: "View", submenu: [
+      { label: "Actual Size", accelerator: "Command+0", click: () => zoom(0) },
+      { label: "Zoom In", accelerator: "Command+=", click: () => zoom(1) },
+      { label: "Zoom Out", accelerator: "Command+-", click: () => zoom(-1) },
+      { type: "separator" }, { label: "Toggle Full Screen", accelerator: "Control+Command+F", click: () => { showWindow(); toggleFullScreen(); } },
+    ] },
+    { role: "windowMenu" },
+  ]));
 }
 
 // ---------- open at login (on by default) ----------
@@ -606,6 +645,13 @@ function setupOpenAtLogin() {
 let manualCheck = false;
 function setupUpdates() {
   if (!app.isPackaged || process.env.PRAXIS_NO_UPDATES) return; // the release checks run the installed app without updating it
+  if (isMac) {
+    // 5.19: unsigned, so no self-updater on the Mac: the same schedule, but only to say a new version is out.
+    checkForUpdates(false);
+    setInterval(() => checkForUpdates(false), UPDATE_EVERY);
+    app.on("browser-window-focus", () => { if (Date.now() - lastCheck > 5 * 60_000) checkForUpdates(false); });
+    return;
+  }
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = true;
   autoUpdater.on("error", (e) => {
@@ -636,7 +682,40 @@ function setupUpdates() {
 }
 let lastCheck = 0;
 function checkForUpdates(manual: boolean) {
+  if (isMac) { macCheck(manual).catch((e) => log("update check failed", (e as Error)?.message || e)); return; }
   manualCheck = manual;
   lastCheck = Date.now();
   autoUpdater.checkForUpdates().catch((e) => log("update check failed", e?.message || e));
+}
+
+// ---------- the Mac's "a new version is out" (5.19) ----------
+// An unsigned Mac app can't replace itself, so Praxis reads the latest release on GitHub and, when it's newer, asks once
+// per version (or whenever you check yourself): Download opens the Mac disk image in your browser, and you drag the new
+// Praxis into Applications over this one. Your data stays in ~/Library/Application Support/Praxis.
+let macOffered = "";
+async function macCheck(manual: boolean) {
+  if (!app.isPackaged) return;
+  lastCheck = Date.now();
+  const tell = (type: "info" | "warning", message: string, detail: string) => { if (manual) void dialog.showMessageBox({ type, message, detail }); };
+  let latest: ReturnType<typeof readLatestRelease>;
+  try {
+    const res = await net.fetch(LATEST_RELEASE_URL, { headers: { Accept: "application/vnd.github+json" } });
+    if (!res.ok) throw new Error(`GitHub answered ${res.status}`);
+    latest = readLatestRelease(await res.json());
+  } catch (e) {
+    log("update check failed", (e as Error)?.message || e);
+    return tell("warning", "Couldn't check for updates", String((e as Error)?.message || e));
+  }
+  if (!latest.ok) { log("update check: unexpected answer", latest.error); return tell("warning", "Couldn't check for updates", "GitHub's answer wasn't as expected."); }
+  const { version, url } = latest.value;
+  if (!isNewer(version, app.getVersion())) return tell("info", "Praxis is up to date", `You have the latest version (${app.getVersion()}).`);
+  if (!manual && macOffered === version) return;
+  macOffered = version;
+  log("update available", version);
+  const { response } = await dialog.showMessageBox({
+    type: "info", buttons: ["Download", "Later"], defaultId: 0, cancelId: 1,
+    message: `Praxis ${version} is out`,
+    detail: `You have ${app.getVersion()}. Download it, open the file, and drag Praxis into Applications to replace this one.`,
+  });
+  if (response === 0) void openExternal(url, log);
 }

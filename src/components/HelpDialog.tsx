@@ -2,9 +2,10 @@ import { Component, type ReactNode } from "react";
 import { useUi } from "../state/ui";
 import { Dialog } from "./common";
 import { RELEASE_URL, VERSION } from "../lib/version";
+import { isMac, keys } from "../lib/platform";
 
 const KEYS: [string, string][] = [
-  ["/  or  Ctrl+K", "Command bar: say it in plain words (move groceries to 4, skip gym, focus on taxes)"],
+  [`/  or  ${keys.commandBar}`, "Command bar: say it in plain words (move groceries to 4, skip gym, focus on taxes)"],
   ["Q", "Quick add"],
   ["B", "Brain dump (Claude)"],
   ["P", "Plan my day"],
@@ -21,12 +22,12 @@ const KEYS: [string, string][] = [
   ["?", "This list"],
 ];
 const DESKTOP: [string, string][] = [
-  ["Ctrl+Shift+Space", "Quick add from anywhere"],
-  ["Ctrl+Alt+D", "Mark the Now task done, from anywhere"],
-  ["Ctrl+Alt+Q", "Send the clipboard to your Todoist Inbox, from anywhere"],
-  ["Ctrl+Alt+N", "Send the clipboard (a video link, a thought) to your notes in Obsidian, from anywhere"],
-  ["F11", "Full screen"],
-  ["Ctrl +  ·  Ctrl −  ·  Ctrl 0", "Zoom in, out, reset"],
+  [keys.quickAdd.label, "Quick add from anywhere"],
+  [keys.nowDone.label, "Mark the Now task done, from anywhere"],
+  [keys.capture.label, "Send the clipboard to your Todoist Inbox, from anywhere"],
+  [keys.captureNote.label, "Send the clipboard (a video link, a thought) to your notes in Obsidian, from anywhere"],
+  [isMac ? "⌃⌘F" : "F11", "Full screen"],
+  [isMac ? "⌘+  ·  ⌘−  ·  ⌘0" : "Ctrl +  ·  Ctrl −  ·  Ctrl 0", "Zoom in, out, reset"],
 ];
 
 export function HelpDialog() {
@@ -38,7 +39,7 @@ export function HelpDialog() {
         <dl className="keys">{KEYS.map(([k, v]) => <div key={k}><dt>{k.split("  ").map((x, i) => <kbd key={i}>{x}</kbd>)}</dt><dd>{v}</dd></div>)}</dl>
         <h3>Desktop app</h3>
         <dl className="keys">{DESKTOP.map(([k, v]) => <div key={k}><dt>{k.split("  ").map((x, i) => <kbd key={i}>{x}</kbd>)}</dt><dd>{v}</dd></div>)}</dl>
-        <p className="dialog-sub">Right-click Praxis on the taskbar for Quick add, Brain dump, Shut down and Check for updates.</p>
+        <p className="dialog-sub">{isMac ? "Right-click Praxis in the Dock" : "Right-click Praxis on the taskbar"} for Quick add, Brain dump, Shut down and Check for updates.</p>
         <div className="dialog-actions">
           <a className="help-version" id="app-version" href={RELEASE_URL} target="_blank" rel="noopener" title="What's new in this version">Praxis {VERSION}</a>
           <span className="spacer" />

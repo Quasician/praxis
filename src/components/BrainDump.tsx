@@ -9,6 +9,7 @@ import { useData } from "../data/useData";
 import { EMPTY_DUMP, toast, useUi } from "../state/ui";
 import { keepIdeas } from "../data/ideas";
 import { Dialog } from "./common";
+import { keys } from "../lib/platform";
 
 export function BrainDumpDialog() {
   return <Dialog name="dump" id="dump-dialog" className="dump-dialog"><DumpBody /></Dialog>;
@@ -62,7 +63,7 @@ function DumpBody() {
           onChange={(e) => setDump({ text: e.target.value })}
           onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && dump.text.trim() && !busy) run("sort"); }} />
         <div className="dump-row">
-          <span className="dump-hint">Ctrl+Enter to sort · nothing is added until you review it</span>
+          <span className="dump-hint">{keys.sortDump} to sort · nothing is added until you review it</span>
           {!dump.ideaIds?.length && <button type="button" id="dump-ideas" className="ghost-btn" disabled={!dump.text.trim() || !!busy} title="Not tasks yet? Each line becomes a cloud that drifts across today's sky until you're ready."
             onClick={async () => { const n = await keepIdeas(dump.text); setDump({ text: "" }); closeDialog("dump"); toast(`${n} idea${n === 1 ? "" : "s"} drifting in your sky. Click one when it's ready to be a task.`); }}>☁ Keep as ideas</button>}
           {inbox.length > 0 && <button type="button" id="dump-inbox" className="ghost-btn" disabled={!!busy} onClick={() => run("inbox")}>{busy === "inbox" ? "Sorting…" : `File my Inbox (${Math.min(inbox.length, 80)})`}</button>}

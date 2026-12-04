@@ -7,6 +7,7 @@ import { updateConfig } from "../data/actions";
 import { useData } from "../data/useData";
 import { toast, useUi } from "../state/ui";
 import { Dialog } from "./common";
+import { isMac } from "../lib/platform";
 
 const isDesktop = () => /Electron/i.test(navigator.userAgent);
 
@@ -69,10 +70,10 @@ export function RemindersBody() {
       <div className="form-row"><span className="form-label">Show them</span>
         <div className="seg rem-style" role="radiogroup">
           <button type="button" id="rem-style-overlay" className={r.style === "overlay" ? "on" : ""} onClick={() => set("style", "overlay")}>On top of everything</button>
-          <button type="button" id="rem-style-windows" className={r.style === "windows" ? "on" : ""} onClick={() => set("style", "windows")}>As Windows notifications</button>
+          <button type="button" id="rem-style-windows" className={r.style === "windows" ? "on" : ""} onClick={() => set("style", "windows")}>{isMac ? "As Mac notifications" : "As Windows notifications"}</button>
         </div>
       </div>
-      {r.style === "windows" && <p className="dialog-note" id="rem-dnd-tip">Windows hides notifications while an app is full screen. To let Praxis through, add it under <b>Settings → System → Notifications → Set priority notifications</b>. <a href="ms-settings:notifications" target="_blank" rel="noopener">Open notification settings</a></p>}
+      {r.style === "windows" && !isMac && <p className="dialog-note" id="rem-dnd-tip">Windows hides notifications while an app is full screen. To let Praxis through, add it under <b>Settings → System → Notifications → Set priority notifications</b>. <a href="ms-settings:notifications" target="_blank" rel="noopener">Open notification settings</a></p>}
       <label className="switch-row"><input type="checkbox" id="rem-sound" checked={r.sound} onChange={(e) => set("sound", e.target.checked)} /> <span>Play a soft chime</span></label>
 
       <h3 className="form-section" id="gate-settings">Block gate and focus lock</h3>
@@ -85,6 +86,7 @@ export function RemindersBody() {
       <label className={`form-row ${fl.lock ? "" : "off"}`}><span className="form-label">Sites</span>
         <input id="fl-sites" value={sites} disabled={!fl.lock} placeholder="reddit" onChange={(e) => setSites(e.target.value)} />
       </label>
+      {isMac && desktop && <p className="dialog-note" id="fl-mac">On a Mac the block gate works, but locking apps and sites is Windows only for now.</p>}
       <p className="dialog-note">Apps by program name (firefox is firefox.exe; steam covers Steam and its games). Sites by a word in the tab's title, in any browser. A locked app is minimised and covered while the timer runs; unlocking early takes a minute's wait and goes in your record.{!desktop && " Works in the Praxis desktop app."}</p>
 
       <div className="dialog-actions">

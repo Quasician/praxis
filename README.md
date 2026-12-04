@@ -35,6 +35,30 @@ Your data stays on your computer in `%APPDATA%\Praxis` (`.env` holds the Todoist
 `praxis.config.json` your settings, `praxis.history.sqlite` every day's record, your weekly reviews and your
 letters). Nothing is sent anywhere except Todoist and your calendar links.
 
+### On a Mac (5.19)
+
+Praxis runs on an Apple Silicon Mac too, from the same code.
+
+1. Download **Praxis-x.y.z-arm64.dmg** from the same [latest release](https://github.com/Quasician/praxis/releases/latest),
+   open it and drag Praxis into Applications.
+2. The Mac app isn't signed with an Apple Developer ID, so macOS won't open it the first time: open it once, then go to
+   **System Settings → Privacy & Security** and click **Open Anyway** (once per download).
+3. Paste your Todoist token; to bring your history and settings from Windows, use Backups → Restore (below).
+
+What's different on a Mac:
+
+- **No self-updating.** An unsigned Mac app can't replace itself, so Praxis checks for a new release on the same schedule
+  and asks once per version: **Download** opens the new `.dmg`; drag it into Applications over the old one. **Praxis →
+  Check for Updates…** in the menu bar checks now.
+- **The menu bar, not the tray.** Praxis's icon and menu sit in the menu bar at the top of the screen. Closing the
+  window keeps Praxis running; click it in the Dock to bring it back, **⌘Q** to quit. Right-click it in the Dock for
+  Quick add, Brain dump, Shut down the day and Check for updates.
+- **Keys use ⌘.** ⇧⌘Space quick add, ⌥⌘Q and ⌥⌘N capture, ⌘K the command bar, ⌘+/⌘−/⌘0 zoom, ⌃⌘F full screen.
+  **Mark Now done is ⌥⇧⌘D**, because ⌥⌘D shows and hides the Dock on every Mac.
+- **Windows only for now:** the living-sky wallpaper and locking apps and sites during a focus timer. The block gate
+  works.
+- Your data is in `~/Library/Application Support/Praxis`, and Arete's bridge file is found next to it, as on Windows.
+
 ## Shortcuts
 
 | Key | Action |
@@ -52,6 +76,7 @@ letters). Nothing is sent anywhere except Todoist and your calendar links.
 | `Ctrl+Shift+Space` | Quick add from anywhere (desktop app) |
 | `Ctrl+Alt+D` | Mark the Now task done from anywhere (desktop app) |
 | `Ctrl+Alt+Q` | Send the clipboard to your Todoist Inbox from anywhere (desktop app) |
+| `Ctrl+Alt+N` | Send the clipboard to your notes in Obsidian from anywhere (desktop app) |
 | `F11`, `Ctrl +/−/0` | Fullscreen, zoom (desktop app) |
 | `1` / `2` | Today / Inbox |
 | `Esc` | Leave the input, or cancel a drag |

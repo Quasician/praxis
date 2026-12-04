@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { toast, useUi } from "../state/ui";
 import { Dialog } from "./common";
+import { isMac } from "../lib/platform";
 
 const isDesktop = () => /Electron/i.test(navigator.userAgent);
 interface WState {
@@ -38,7 +39,8 @@ export function WallpaperBody() {
       <h2>Your mottos on the living sky</h2>
       <p className="dialog-sub">Your desktop becomes a living sky behind your mottos: the light follows the real sun and moon here, the real stars come out at night, the clouds follow the weather, your projects shine as gold constellations, your last year of finished things glows along the horizon, and the motto changes on the hour.</p>
       {!desktop && <p className="dialog-note">This works in the Praxis desktop app.</p>}
-      {desktop && st && (
+      {desktop && isMac && <p className="dialog-note" id="wp-mac">The living-sky wallpaper is Windows only for now. Everything else in Praxis works on your Mac.</p>}
+      {desktop && !isMac && st && (
         <>
           <label className="switch-row"><input type="checkbox" id="wp-enabled" checked={!!st.enabled} disabled={!!busy}
             onChange={(e) => act(e.target.checked ? "enable" : "disable", e.target.checked ? "Drawing your first one…" : "Putting your wallpaper back…")} />

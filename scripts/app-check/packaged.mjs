@@ -3,7 +3,7 @@
 // still starts with them (asar integrity, app.asar only) and serves its pages with the Content Security Policy, and that
 // it can't be turned into a plain Node runtime.
 // Run: npm run build && npx electron-builder --win --dir --publish never && npm run check:packaged
-//      (on Linux: --linux --dir, under xvfb-run).
+//      (on Linux: --linux --dir, under xvfb-run; on a Mac, 5.19: --mac --dir, which checks release/mac-arm64/Praxis.app).
 import fuses from "@electron/fuses";
 import { spawn, spawnSync } from "child_process";
 import fs from "fs";
@@ -14,8 +14,13 @@ const { getCurrentFuseWire, FuseV1Options } = fuses;
 const FuseState = { DISABLE: 48, ENABLE: 49 }; // the bytes in the fuse wire: "0" and "1"
 
 const PKG = JSON.parse(fs.readFileSync("package.json", "utf8"));
-const isWin = process.platform === "win32";
-const exe = process.argv[2] || (isWin ? path.join("release", "win-unpacked", `${PKG.build.productName}.exe`) : path.join("release", "linux-unpacked", PKG.name));
+const isWin = process.platform === "win32", isMac = process.platform === "darwin";
+const macApp = path.join("release", `mac-${process.arch}`, `${PKG.build.productName}.app`);
+const exe = process.argv[2] || (isWin ? path.join("release", "win-unpacked", `${PKG.build.productName}.exe`)
+  : isMac ? path.join(macApp, "Contents", "MacOS", PKG.build.productName)
+  : path.join("release", "linux-unpacked", PKG.name));
+// On a Mac the fuses live in the Electron framework inside the .app, which @electron/fuses finds from the .app's path.
+const fuseTarget = isMac && !process.argv[2] ? macApp : exe;
 const PORT = 4795, BASE = `http://localhost:${PORT}`;
 let fail = false;
 const check = async (name, fn) => {
@@ -28,13 +33,21 @@ const NAMES = { runAsNode: "RunAsNode", enableCookieEncryption: "EnableCookieEnc
   enableNodeCliInspectArguments: "EnableNodeCliInspectArguments", enableEmbeddedAsarIntegrityValidation: "EnableEmbeddedAsarIntegrityValidation",
   onlyLoadAppFromAsar: "OnlyLoadAppFromAsar", grantFileProtocolExtraPrivileges: "GrantFileProtocolExtraPrivileges" };
 await check("the fuses are set as package.json asks", async () => {
-  const wire = await getCurrentFuseWire(exe);
+  const wire = await getCurrentFuseWire(fuseTarget);
   const wrong = Object.entries(PKG.build.electronFuses).filter(([k, want]) => {
     const state = wire[FuseV1Options[NAMES[k]]];
     return state !== (want ? FuseState.ENABLE : FuseState.DISABLE);
   }).map(([k]) => k);
   if (wrong.length) throw new Error(`not as asked: ${wrong.join(", ")}`);
 });
+
+// On a Mac the app must carry a valid signature (ad hoc, "-") or Apple Silicon refuses to start it at all.
+if (isMac && !process.argv[2]) {
+  await check("the Mac app is signed (ad hoc) and its signature holds", async () => {
+    const r = spawnSync("codesign", ["--verify", "--deep", "--strict", macApp], { encoding: "utf8" });
+    if (r.status !== 0) throw new Error((r.stderr || r.stdout || "codesign failed").trim().split("\n").slice(0, 2).join(" | "));
+  });
+}
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "praxis-packaged-"));
 fs.writeFileSync(path.join(dir, "desktop.json"), JSON.stringify({ edgeStrip: false, openAtLogin: false }));
@@ -48,7 +61,7 @@ await check("it can't be run as plain Node", async () => {
   if (isWin && r.pid) spawnSync("taskkill", ["/pid", String(r.pid), "/T", "/F"]);
 });
 
-const app = spawn(exe, [...(isWin ? [] : ["--no-sandbox"]), "--hidden"], {
+const app = spawn(exe, [...(process.platform === "linux" ? ["--no-sandbox"] : []), "--hidden"], {
   env, stdio: ["ignore", "pipe", "pipe"],
 });
 let out = "";

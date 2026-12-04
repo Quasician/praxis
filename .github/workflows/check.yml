@@ -38,6 +38,28 @@ jobs:
       # 5.0: the real desktop app (Electron) on a virtual screen: the block gate opens, and a skip lands in the record.
       - run: xvfb-run -a npm run check:desktop
 
+  # 5.19: the Mac app (Apple Silicon, like the M1 MacBook it runs on): the tests, the build, the release checks, the real
+  # desktop app in a Mac window (the block gate opens on top and can't be closed), then the packaged .app as the disk
+  # image ships it (ad-hoc signed, fuses set, starts and serves its pages).
+  mac:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install chromium
+      - run: npm run check:app
+      - run: npm run check:desktop
+        timeout-minutes: 15
+      - run: npx electron-builder --mac --dir --publish never
+      - run: npm run check:packaged
+        timeout-minutes: 5
+
   # The Lean proofs in lean/ (the scheduling core): every proof must check, and tests/lean-vectors.json must be what
   # the models print now. Runs alongside the build; `npm test` in the build job checks the TypeScript against the file.
   proofs:
