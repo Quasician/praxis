@@ -59,7 +59,12 @@ await check("it can't be run as plain Node", async () => {
   const r = spawnSync(exe, ["-e", "process.stdout.write('ran-as-node'); process.exit(0)"], { env: { ...env, ELECTRON_RUN_AS_NODE: "1" }, encoding: "utf8", timeout: 8000 });
   if ((r.stdout || "").includes("ran-as-node")) throw new Error("ELECTRON_RUN_AS_NODE still turns the app into Node");
   if (isWin && r.pid) spawnSync("taskkill", ["/pid", String(r.pid), "/T", "/F"]);
+  // Elsewhere the timeout only asks it to stop; make sure it's gone, so the start below is the only Praxis.
+  else if (r.pid) try { process.kill(r.pid, "SIGKILL"); } catch { /* already gone */ }
 });
+// What that stopped copy wrote on its way out (a pipe closed under it on a Mac) isn't the real start's business.
+await new Promise((res) => setTimeout(res, 1000));
+fs.rmSync(path.join(dir, "errors.log"), { force: true });
 
 const app = spawn(exe, [...(process.platform === "linux" ? ["--no-sandbox"] : []), "--hidden"], {
   env, stdio: ["ignore", "pipe", "pipe"],
