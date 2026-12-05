@@ -195,7 +195,8 @@ test('the bridge file is the three answers together, so a separate Praxis and th
   const now = new Date()
   const file = buildAreteToday({ repo: e.repo, settings: e.settings, appVersion: '9.9.9' }, now)
   const { week, training, ...day } = file
-  const asked = (await callOp(ops, 'dayView', [])) as AreteDay
+  const { ticks, ...asked } = (await callOp(ops, 'dayView', [])) as AreteDay
+  assert.deepEqual(ticks, [])
   assert.deepEqual({ ...day, writtenAt: '' }, { ...asked, writtenAt: '' })
   assert.deepEqual(training, await callOp(ops, 'trainingHistory', []))
   assert.deepEqual(week, await callOp(ops, 'weekReview', []))
@@ -223,4 +224,68 @@ test('hosted, the vault is the host’s (Praxis’s setting), never Arete’s ow
   alone.e.settings.update({ vaultPath: own })
   assert.equal(((await callOp(alone.ops, 'readingPlan', [])) as ReadingView).vault, own)
   alone.store.close()
+})
+
+test('Praxis tells the engine of a habit tick: logged at once, waiting until the sync closes its task, and can be taken back', async () => {
+  const { ops, store, e, dir } = await engine()
+  const today = toLocalDate(new Date())
+  const walk: Habit = { ...rowing, id: 'h2', name: 'Walk', kind: 'walk', fullMinutes: 30, minimumMinutes: 5, todoistTaskIds: ['t-walk'] }
+  e.settings.update({ habits: [rowing, walk] })
+  await callOp(ops, 'tickHabitTask', ['t-row', 'tiny'])
+  let day = (await callOp(ops, 'dayView', [])) as AreteDay
+  assert.equal(day.habits.find((h) => h.id === 'h1')?.doneToday, 'minimum')
+  assert.deepEqual(day.ticks.map((t) => [t.taskId, t.how]), [['t-row', 'tiny']])
+  assert.deepEqual(e.repo.listActivities(today, today).map((a) => [a.kind, a.durationSec]), [['row', 5 * 60]], 'the tiny version logs the minimum')
+  await callOp(ops, 'tickHabitTask', ['t-row', 'skip'])
+  assert.equal(e.repo.listActivities(today, today).length, 1, 'the first tick of a habit each day counts')
+  await callOp(ops, 'tickHabitTask', ['t-walk', 'skip'])
+  day = (await callOp(ops, 'dayView', [])) as AreteDay
+  assert.equal(day.habits.find((h) => h.id === 'h2')?.doneToday, 'none', 'a skip logs nothing')
+  assert.deepEqual(day.ticks.map((t) => [t.taskId, t.how]), [['t-row', 'tiny'], ['t-walk', 'skip']])
+  assert.ok(!fs.readFileSync(path.join(dir, 'habit-ticks.json'), 'utf8').includes('Walk'), 'task ids and times only')
+  // The habit sync closed the walk's task: it no longer waits.
+  e.repo.saveHabitTask('h2', today, 't-walk', 'skipped')
+  day = (await callOp(ops, 'dayView', [])) as AreteDay
+  assert.deepEqual(day.ticks.map((t) => t.taskId), ['t-row'])
+  // Taken back: the row's check-in goes; the walk's task had already moved on.
+  assert.deepEqual(await callOp(ops, 'undoHabitTick', ['t-row']), { undone: true, movedOn: false })
+  assert.equal(e.repo.listActivities(today, today).length, 0)
+  assert.deepEqual(await callOp(ops, 'undoHabitTick', ['t-walk']), { undone: true, movedOn: true })
+  assert.deepEqual(await callOp(ops, 'undoHabitTick', ['t-walk']), { undone: false, movedOn: false })
+  assert.deepEqual(((await callOp(ops, 'dayView', [])) as AreteDay).ticks, [])
+  // A full tick logs the full length; a task that isn't a habit's is refused in words; look-only refuses them all.
+  await callOp(ops, 'tickHabitTask', ['t-row', 'done'])
+  assert.deepEqual(e.repo.listActivities(today, today).map((a) => a.durationSec), [25 * 60])
+  await assert.rejects(callOp(ops, 'tickHabitTask', ['t-other', 'done']), /isn’t one of your habits/)
+  await assert.rejects(callOp(ops, 'tickHabitTask', ['t-row', 'later']), (err: unknown) => err instanceof OpRefused && err.status === 400)
+  await assert.rejects(callOp(ops, 'undoHabitTick', ['t-row'], { lookOnly: true }), (err: unknown) => err instanceof OpRefused && err.status === 403)
+  // The bridge file to a separate Praxis never carries the engine's own ticks.
+  assert.ok(!('ticks' in buildAreteToday({ repo: e.repo, settings: e.settings, appVersion: '9.9.9' })))
+  store.close()
+})
+
+test('a tick of a habit whose task already closed today only logs it; ticks survive a restart, today’s only', async () => {
+  const { ops, store, e, dir } = await engine()
+  const today = toLocalDate(new Date())
+  e.settings.update({ habits: [rowing] })
+  e.repo.saveHabitTask('h1', today, 't-row', 'closed')
+  await callOp(ops, 'tickHabitTask', ['t-row', 'done'])
+  assert.equal(e.repo.listActivities(today, today).length, 1)
+  assert.deepEqual(((await callOp(ops, 'dayView', [])) as AreteDay).ticks, [], 'nothing left to close')
+  const { TickStore } = await import('../src/main/ticks.ts')
+  const kept = new TickStore(path.join(dir, 'habit-ticks.json'))
+  kept.save(today, [{ taskId: 't-row', how: 'skip', at: new Date().toISOString() }])
+  assert.equal(new TickStore(path.join(dir, 'habit-ticks.json')).list(today).length, 1)
+  assert.equal(kept.list('2099-01-01').length, 0, 'yesterday’s ticks are not today’s')
+  fs.writeFileSync(path.join(dir, 'habit-ticks.json'), '{"date":"' + today + '","ticks":[{"taskId":"","how":"done","at":""},{"taskId":"x","how":"maybe","at":""}]}')
+  assert.equal(kept.list(today).length, 0, 'odd entries are dropped')
+  store.close()
+})
+
+test('a sync when Praxis asks, at most every three minutes', async () => {
+  const { ops, store } = await engine()
+  assert.deepEqual(await callOp(ops, 'syncIfStale', []), { started: true })
+  assert.deepEqual(await callOp(ops, 'syncIfStale', []), { started: false })
+  await new Promise((r) => setTimeout(r, 200))
+  store.close()
 })

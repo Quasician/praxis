@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { addDays } from '../src/shared/logic.ts'
-import { areteToday, bridgeRoutines, bridgeTraining, TRAINING_DAYS, contextOfKind, lastText, minimumText, minutesForTick, parsePraxisToday, skippedInPraxis, targetText, ticksToApply } from '../src/shared/bridge.ts'
+import { areteToday, bridgeRoutines, bridgeTraining, TRAINING_DAYS, contextOfKind, lastText, minimumText, minutesForTick, parsePraxisToday, skippedInPraxis, targetText, ticksToApply, withEngineTicks } from '../src/shared/bridge.ts'
 import { KG_PER_LB } from '../src/shared/logic.ts'
 import type { Routine } from '../src/shared/progression.ts'
 import type { GoalProgress } from '../src/shared/goals.ts'
@@ -260,4 +260,18 @@ test('hard sessions: a lower-body lift, intervals, a hike, or two hours', () => 
   assert.equal(isHardSession(act(TODAY, 'hike', 60)), true)
   assert.equal(isHardSession(act(TODAY, 'walk', 125)), true)
   assert.equal(isHardSession(act(TODAY, 'walk', null)), false)
+})
+
+test('0.34: ticks told to the engine join the file’s for the habit sync: a tiny one counts as the minimum, a skip as a skip', () => {
+  const at = '2026-12-07T17:00:00Z'
+  assert.equal(withEngineTicks(null, []), null, 'nothing told, nothing from a file: no ticks')
+  const file = { habitTicks: [{ taskId: 't-a', how: 'done' as const, at }], tinyDone: ['t-a'] }
+  assert.equal(withEngineTicks(file, []), file)
+  const both = withEngineTicks(file, [{ taskId: 't-row', how: 'tiny', at }, { taskId: 't-walk', how: 'skip', at }, { taskId: 't-c', how: 'done', at }])
+  assert.deepEqual(both?.habitTicks.map((t) => [t.taskId, t.how]), [['t-a', 'done'], ['t-row', 'done'], ['t-walk', 'skip'], ['t-c', 'done']])
+  assert.deepEqual(both?.tinyDone, ['t-a', 't-row'])
+  assert.equal(minutesForTick(row, 't-row', both, false), row.minimumMinutes)
+  assert.equal(minutesForTick(row, 't-c', both, false), row.fullMinutes)
+  assert.equal(skippedInPraxis('t-walk', both), true)
+  assert.deepEqual(withEngineTicks(null, [{ taskId: 't-row', how: 'done', at }]), { habitTicks: [{ taskId: 't-row', how: 'done', at }], tinyDone: [] }, 'no file: the engine’s ticks alone')
 })

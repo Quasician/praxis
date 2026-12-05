@@ -7,12 +7,13 @@
 import { log } from './log.ts'
 import { checkArgs, OP_KINDS, type IpcChannel, type OpName } from '../shared/ipcArgs.ts'
 import type { Engine } from './host.ts'
-import { runHabitSync, runSync } from './engine.ts'
+import { habitSyncSoon, runHabitSync, runSync } from './engine.ts'
+import { tickStore } from './ticks.ts'
 import { connectWithings, disconnectWithings } from './withings.ts'
 import { estimateMeal } from './estimate.ts'
 import { claudeCodeStatus } from './claudeCode.ts'
 import { inRecovery, keepHabit, startQueuedHabit } from './habitSync.ts'
-import { restarting } from '../shared/habits.ts'
+import { doneLevel, restarting } from '../shared/habits.ts'
 import { announceWins } from './announce.ts'
 import { applySickDay } from './sickDay.ts'
 import { readPraxisToday, readPraxisWrittenAt, scheduleBridgeWrite } from './bridge.ts'
@@ -32,6 +33,9 @@ import { feedbackLine, parseFeedback, parseMenu, reasonLine, REASONS, VERDICTS, 
 
 
 export { SHELL_CHANNELS, OP_KINDS, type OpName } from '../shared/ipcArgs.ts'
+
+/** Praxis asking for a sync is honoured at most this often. */
+const SYNC_GAP_MS = 3 * 60_000
 
 /** An operation: the arguments the window passes, and its answer (now or later). */
 type Op<K extends OpName> = (...args: Parameters<AreteApi[K]>) => ReturnType<AreteApi[K]> | Awaited<ReturnType<AreteApi[K]>>
@@ -83,8 +87,21 @@ export function buildOps(e: Engine): Ops {
   op('appInfo', () => ({ version: host.version, packaged: host.packaged }))
   // When Praxis last wrote its bridge file, so the window can say when it has gone quiet.
   op('praxisSeen', () => ({ writtenAt: readPraxisWrittenAt() }))
+  // 0.34: habit ticks told directly (the combined app), kept until the habit sync closes their tasks in Todoist.
+  const ticks = tickStore(host.dataDir)
+  const habitOfTask = (taskId: string) => settings.habits.find((h) => h.active && !h.queued && (h.todoistTaskIds ?? []).includes(taskId))
+  /** Ticks whose habit the sync hasn't handled today (logged a Todoist tick, closed or skipped its task). */
+  const waiting = (today: string) =>
+    ticks
+      .list(today)
+      .filter((t) => {
+        const h = habitOfTask(t.taskId)
+        return !!h && !repo.habitTask(h.id, today)
+      })
+      .map(({ taskId, how, at }) => ({ taskId, how, at }))
+
   // What Praxis asks of Arete's side, straight from the data (the same builders as the bridge file).
-  const source = { repo, settings, appVersion: host.version }
+  const source = { repo, settings, appVersion: host.version, waiting }
   op('dayView', () => buildDayView(source))
   op('weekReview', () => buildWeekReview(source))
   op('trainingHistory', () => buildTrainingHistory(source))
@@ -407,6 +424,51 @@ export function buildOps(e: Engine): Ops {
   op('applyProgression', () => applyProgression(settings, repo, host.dataDir))
 
   op('syncNow', () => runSync(e))
+
+  // 0.34, the combined app: what Praxis tells the engine instead of writing a file.
+  // A tick: done or its tiny version is logged at once (so it shows straight away); the habit sync closes the task.
+  op('tickHabitTask', (taskId: string, how: 'done' | 'tiny' | 'skip') => {
+    const h = habitOfTask(taskId)
+    if (!h) throw new Error('That task isn’t one of your habits.')
+    const now = new Date()
+    const today = toLocalDate(now)
+    const list = ticks.list(today)
+    if (list.some((t) => habitOfTask(t.taskId)?.id === h.id)) return
+    let checkInId: number | undefined
+    if (how !== 'skip' && doneLevel(h, today, repo.listActivities(today, today)) === 'none') {
+      const small = how === 'tiny' || inRecovery(settings, today) || restarting(h, today)
+      checkInId = repo.addHabitCheckIn(h.kind, today, h.name, small ? h.minimumMinutes : h.fullMinutes).id
+    }
+    // Its task already closed today (ticked in Todoist, say): the check-in is all there is to do.
+    if (repo.habitTask(h.id, today)) return
+    ticks.save(today, [...list, { taskId, how, at: now.toISOString(), ...(checkInId != null ? { checkInId } : {}) }])
+    log('habit tick told', h.id, how)
+    scheduleBridgeWrite()
+    habitSyncSoon(e)
+  })
+  op('undoHabitTick', (taskId: string) => {
+    const today = toLocalDate(new Date())
+    const list = ticks.list(today)
+    const t = list.find((x) => x.taskId === taskId)
+    if (!t) return { undone: false, movedOn: false }
+    // Only the check-in this tick logged: a workout synced since stays.
+    const logged = t.checkInId == null ? undefined : repo.listActivities(today, today).find((a) => a.id === t.checkInId && a.source === 'habit')
+    if (logged) repo.deleteActivity(logged.id)
+    ticks.save(today, list.filter((x) => x !== t))
+    const h = habitOfTask(taskId)
+    const movedOn = !!h && !!repo.habitTask(h.id, today)
+    log('habit tick taken back', h?.id ?? '-', movedOn ? 'task had moved on' : 'before it closed')
+    scheduleBridgeWrite()
+    return { undone: true, movedOn }
+  })
+  // A sync when Praxis is waiting on a workout, at most every three minutes however often it asks.
+  let syncAsked = 0
+  op('syncIfStale', () => {
+    if (Date.now() - syncAsked < SYNC_GAP_MS) return { started: false }
+    syncAsked = Date.now()
+    void runSync(e).catch(() => undefined)
+    return { started: true }
+  })
 
   op('logWindowError', (message: string) => {
     if (typeof message === 'string') log('window error', message.slice(0, 1000))

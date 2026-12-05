@@ -15,7 +15,7 @@ import { HABIT_LABEL, dueStringFor, mergeTodoistHabits, ruleStarting, taskDueOn 
 import { reviewText, weeklyReview } from '../shared/review.ts'
 import type { Repo } from './repo.ts'
 import type { Settings } from './settings.ts'
-import type { PraxisToday } from '../shared/bridge.ts'
+import type { TickSource } from '../shared/bridge.ts'
 import { Todoist } from './todoist.ts'
 import { readPraxisToday } from './bridge.ts'
 import { minutesForTick, skippedInPraxis, ticksToApply } from '../shared/bridge.ts'
@@ -37,7 +37,7 @@ export function syncHabitTasks(
   settings: Settings,
   repo: Repo,
   now = new Date(),
-  readPraxis: (now: Date) => PraxisToday | null = readPraxisToday
+  readPraxis: (now: Date) => TickSource | null = readPraxisToday
 ): Promise<string | null> {
   if (running) return running
   running = (async () => {

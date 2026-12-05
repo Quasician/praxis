@@ -70,7 +70,8 @@ times with that in mind, and remember DST when a test crosses March or November.
   Arete bridge files (`bridge.ts`), the Obsidian vault (`vault.ts`) and nightly backups and restore (`backup.ts`).
   `arete.ts` hosts Arete's engine (its data in `<data folder>/arete/`) for the combined app: `POST /api/arete/op/<name>`
   runs one of its operations (`arete/src/main/ops.ts`), and `src/data/areteEngine.ts` is the window's typed client.
-  Calls go one way: Praxis asks (`dayView`, `weekReview`, `trainingHistory`) and tells, and hands the engine what it
+  Calls go one way: Praxis asks (`dayView`, `weekReview`, `trainingHistory`) and tells (`tickHabitTask`, `undoHabitTick`,
+  `setSickDay`, `syncIfStale`), and hands the engine what it
   needs (the Todoist token, the vault folder) through its host. `GET /api/arete/engine` gives the mode and a change
   counter that moves on every write and every change the engine reports: read Arete's side again when it moves.
 - `electron/`: the desktop shell: window, tray, hotkeys, updater (`main.ts`), the block gate and focus lock

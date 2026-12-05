@@ -112,8 +112,19 @@ export interface AreteToday {
   sick?: SickMark
 }
 
-/** Arete's side of today without the week's review and the training history, which are asked for on their own. */
-export type AreteDay = Omit<AreteToday, 'week' | 'training'>
+/**
+ * Arete's side of today, as Praxis asks for it (the combined app): the bridge file's day without the week's review and
+ * the training history, which are asked for on their own, and with the habit ticks still waiting to close in Todoist.
+ */
+export type AreteDay = Omit<AreteToday, 'week' | 'training'> & { ticks: EngineTick[] }
+
+/** A habit's task ticked by telling the engine directly (the combined app): done, its tiny version, or skipped. */
+export interface EngineTick {
+  taskId: string
+  how: 'done' | 'tiny' | 'skip'
+  /** ISO time it was ticked. */
+  at: string
+}
 
 export interface BridgeTraining {
   /** Seven lists of activity kinds, Monday first. */
@@ -230,6 +241,21 @@ export interface PraxisToday {
   habitTicks: PraxisTick[]
   /** 0.32: Praxis's sick-day mark for today, or null. */
   sick: SickMark | null
+}
+
+/** What the habit sync needs of Praxis's side: its habit ticks and the tiny versions it did. */
+export type TickSource = Pick<PraxisToday, 'habitTicks' | 'tinyDone'>
+
+/**
+ * The ticks from a separate Praxis's file and the ones told to the engine, as one source for the habit sync, so a tick
+ * told while Todoist couldn't be reached is applied on the next pass, the same way as one from the file.
+ */
+export function withEngineTicks(praxis: TickSource | null, own: EngineTick[]): TickSource | null {
+  if (!own.length) return praxis
+  return {
+    habitTicks: [...(praxis?.habitTicks ?? []), ...own.map((t): PraxisTick => ({ taskId: t.taskId, how: t.how === 'skip' ? 'skip' : 'done', at: t.at }))],
+    tinyDone: [...(praxis?.tinyDone ?? []), ...own.filter((t) => t.how === 'tiny').map((t) => t.taskId)]
+  }
 }
 
 /** A habit task ticked in Praxis: done (a tiny version is a done tick whose task is also in tinyDone) or skipped. */
@@ -462,7 +488,7 @@ export function ticksToApply(habits: Habit[], ticks: PraxisTick[], handled: (hab
 }
 
 /** A Todoist tick of a task Praxis says was skipped: a skip, not a check-in. */
-export function skippedInPraxis(taskId: string, praxis: PraxisToday | null): boolean {
+export function skippedInPraxis(taskId: string, praxis: TickSource | null): boolean {
   return !!praxis?.habitTicks.some((t) => t.taskId === taskId && t.how === 'skip')
 }
 
@@ -471,7 +497,7 @@ export function skippedInPraxis(taskId: string, praxis: PraxisToday | null): boo
  * minimum when you did its tiny version in Praxis (or Arete's in recovery),
  * otherwise the full length.
  */
-export function minutesForTick(h: Habit, taskId: string, praxis: PraxisToday | null, recovering: boolean): number {
+export function minutesForTick(h: Habit, taskId: string, praxis: TickSource | null, recovering: boolean): number {
   if (recovering) return h.minimumMinutes
   return praxis?.tinyDone.includes(taskId) ? h.minimumMinutes : h.fullMinutes
 }

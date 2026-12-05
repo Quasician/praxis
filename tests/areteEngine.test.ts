@@ -188,3 +188,24 @@ test("the engine's reading notes go to Praxis's vault, the one set in Praxis", a
     assert.equal(((await q.call("readingPlan", [])).body.value as { vault: string | null }).vault, null, "no vault set in Praxis, none used");
   } finally { q.done(); }
 });
+
+test("Praxis tells the engine of a habit tick, and can take it back; each moves the change counter", async () => {
+  const p = await praxis({ env: "on" });
+  try {
+    const habit = { id: "h1", name: "Made-up row", kind: "row", days: [0, 1, 2, 3, 4, 5, 6], cue: "After coffee", time: null,
+      fullMinutes: 20, minimumMinutes: 5, startDate: "2026-01-01", active: true, todoistTaskIds: ["t-row"] };
+    assert.equal((await p.call("updateSettings", [{ habits: [habit] }])).status, 200);
+    const before = (await p.state()).changes;
+    assert.equal((await p.call("tickHabitTask", ["t-row", "tiny"])).status, 200);
+    const day = (await p.call("dayView", [])).body.value as AreteDay;
+    assert.equal(day.habits[0]?.doneToday, "minimum");
+    assert.deepEqual(day.ticks.map((t) => [t.taskId, t.how]), [["t-row", "tiny"]]);
+    assert.equal((await p.state()).changes, before + 1);
+    assert.deepEqual((await p.call("undoHabitTick", ["t-row"])).body.value, { undone: true, movedOn: false });
+    assert.equal((await p.state()).changes, before + 2);
+    assert.equal(((await p.call("dayView", [])).body.value as AreteDay).habits[0]?.doneToday, "none");
+    const t = await p.call("tickHabitTask", ["not-a-habit", "done"]);
+    assert.equal(t.status, 422);
+    assert.match(t.body.error ?? "", /isn’t one of your habits/);
+  } finally { p.done(); }
+});
