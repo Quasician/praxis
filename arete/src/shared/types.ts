@@ -437,6 +437,10 @@ export interface AreteApi {
   keepThisData(): Promise<import('./backup.ts').BackupState>
   /** Replaces the database and settings with a copy's (confirm must be "restore"), then restarts Arete. */
   restoreBackup(name: string, confirm: string): Promise<{ restarting: true }>
+  /** 0.34: whether Arete has moved into Praxis (quiet: it changes nothing), and since when. */
+  ownerState(): Promise<{ quiet: boolean; since: string | null }>
+  /** 0.34: takes the outside writes back from Praxis ("Use Arete again"). */
+  useAreteAgain(): Promise<{ quiet: boolean; since: string | null }>
   /** Records an error from the window in Arete's log. */
   logWindowError(message: string): Promise<void>
 

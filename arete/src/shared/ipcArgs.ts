@@ -149,6 +149,8 @@ export const IPC_ARGS = {
   chooseBackupFolder: none,
   backUpNow: none,
   keepThisData: none,
+  ownerState: none,
+  useAreteAgain: none,
   restoreBackup: v.tuple([text(300), text(40)])
 } as const satisfies Record<string, v.GenericSchema>
 
@@ -157,7 +159,8 @@ export type IpcChannel = keyof typeof IPC_ARGS
 /** Channels the desktop shell answers itself (ipc.ts, backupIpc.ts), not the engine: they need Arete's own window. */
 export const SHELL_CHANNELS = [
   'getUpdateStatus', 'checkForUpdates', 'installUpdate', 'importWithings', 'copyDiagnostics',
-  'getBackups', 'setBackupFolder', 'chooseBackupFolder', 'backUpNow', 'keepThisData', 'restoreBackup'
+  'getBackups', 'setBackupFolder', 'chooseBackupFolder', 'backUpNow', 'keepThisData', 'restoreBackup',
+  'ownerState', 'useAreteAgain'
 ] as const satisfies readonly IpcChannel[]
 
 /** The engine's operations (src/main/ops.ts): every channel but the shell's. */

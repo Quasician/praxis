@@ -32,6 +32,9 @@ const shell: Partial<AreteApi> = {
   backUpNow: () => elsewhere("Backups"),
   keepThisData: () => elsewhere("Backups"),
   restoreBackup: () => elsewhere("Restoring"),
+  // Arete's "moved into Praxis" banner belongs to its own window; inside Praxis there is nothing to hand back.
+  ownerState: () => Promise.resolve({ quiet: false, since: null }),
+  useAreteAgain: () => Promise.resolve({ quiet: false, since: null }),
   // One sick day: Arete's Sick today button takes Praxis's (the plan cleared, today's tasks moved on), which tells the
   // engine when it's on, and the installed Arete through the bridge file when look-only.
   setSickDay: async (on) => {
