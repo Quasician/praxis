@@ -2,14 +2,19 @@
 // and whether it may change anything there.
 //   off:  Praxis as it always was; none of Arete's engine is even loaded.
 //   look: the engine answers, but only operations that read (Arete's OP_KINDS); every change is refused in one place.
-//   on:   the engine reads and writes. Only for development and the checks until the move-in step, which makes Praxis the
-//         one owner of Arete's writes to Todoist and Hevy; until then the Arete you have installed owns them.
+//   on:   the engine reads and writes, and Praxis makes Arete's outside writes (Todoist, Hevy, the vault): once you have
+//         moved Arete in (Settings > Arete in Praxis > Move in, server/areteOwner.ts), and while the Arete you have
+//         installed has stepped aside for it. Taken back in Arete ("Use Arete again"), Praxis only looks again.
 
 export type CombinedMode = "off" | "look" | "on";
 
-/** PRAXIS_COMBINED ("off", "look" or "on") wins; otherwise the `combined` setting, where only "look" can be chosen yet. */
-export function combinedMode(env: string | undefined, setting: unknown): CombinedMode {
+/**
+ * PRAXIS_COMBINED ("off", "look" or "on") wins; otherwise the `combined` setting. "on" there counts only while Praxis
+ * owns Arete's writes (`movedIn`); before the move-in finishes, or once you took Arete back, it is look-only.
+ */
+export function combinedMode(env: string | undefined, setting: unknown, movedIn = false): CombinedMode {
   if (env === "off" || env === "look" || env === "on") return env;
+  if (setting === "on") return movedIn ? "on" : "look";
   return setting === "look" ? "look" : "off";
 }
 

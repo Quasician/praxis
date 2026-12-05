@@ -11,10 +11,12 @@ import type { AreteDay, BridgeTraining } from "../arete/src/shared/bridge";
 
 const wasmFile = createRequire(import.meta.url).resolve("sql.js/dist/sql-wasm.wasm");
 
-test("the switch: PRAXIS_COMBINED wins, the setting can only choose look-only, anything else is off", () => {
+test("the switch: PRAXIS_COMBINED wins, the setting picks look-only, or on once moved in, anything else is off", () => {
   assert.equal(combinedMode(undefined, undefined), "off");
   assert.equal(combinedMode(undefined, "look"), "look");
-  assert.equal(combinedMode(undefined, "on"), "off", "writing from Praxis waits for the move-in step");
+  assert.equal(combinedMode(undefined, "on"), "look", "writing from Praxis waits until it owns Arete's writes");
+  assert.equal(combinedMode(undefined, "on", true), "on");
+  assert.equal(combinedMode("look", "on", true), "look", "the environment still wins");
   assert.equal(combinedMode(undefined, true), "off");
   assert.equal(combinedMode("on", undefined), "on");
   assert.equal(combinedMode("look", "off"), "look");
@@ -48,8 +50,11 @@ async function praxis(o: { dir?: string; setting?: string; env?: string; engine?
   };
   const state = async () => (await (await fetch(`http://localhost:${port}/api/arete/engine`, { headers: { "X-Planner": "1" } })).json() as { mode: string; changes: number });
   const mode = async () => (await state()).mode;
+  const postRaw = (route: string, body: unknown) => fetch(`http://localhost:${port}${route}`, { method: "POST", headers: { "X-Planner": "1" }, body: JSON.stringify(body) });
+  const post = async (route: string, body: unknown) => (await (await postRaw(route, body)).json()) as unknown;
+  const postStatus = async (route: string, body: unknown) => (await postRaw(route, body)).status;
   const done = () => { s.close(); delete process.env.PRAXIS_COMBINED; };
-  return { dir, call, mode, state, lines, done };
+  return { dir, call, mode, state, lines, done, post, postStatus };
 }
 
 test("with the switch off (as released), the engine is never loaded and its route answers 404", async () => {
@@ -263,4 +268,133 @@ test("Praxis tells the engine of a habit tick, and can take it back; each moves 
     assert.equal(t.status, 422);
     assert.match(t.body.error ?? "", /isn’t one of your habits/);
   } finally { p.done(); }
+});
+
+/** The installed Arete's data folder with a weigh-in, and its owner file as Arete 0.34 writes it while it runs. */
+async function installedArete(owner: Record<string, unknown> | null) {
+  const arete = await praxis({ env: "on" });
+  await arete.call("addWeight", [{ date: "2026-12-01", kg: 80.5 }]);
+  arete.done();
+  const source = path.join(arete.dir, "arete");
+  const settingsFile = path.join(source, "settings.json");
+  const stored = fs.existsSync(settingsFile) ? JSON.parse(fs.readFileSync(settingsFile, "utf8")) as Record<string, unknown> : {};
+  fs.writeFileSync(settingsFile, JSON.stringify({ ...stored, secrets: { hevy: "bWFkZS11cC1rZXk=" } }));
+  const say = (o: Record<string, unknown>) => {
+    fs.mkdirSync(path.join(source, "bridge"), { recursive: true });
+    fs.writeFileSync(path.join(source, "bridge", "arete-owner.json"), JSON.stringify(o));
+  };
+  if (owner) say(owner);
+  return { source, say };
+}
+
+test("moving in: Praxis asks, waits for Arete to step aside, copies its data without keys, then writes", async () => {
+  const running = { version: "0.34.0", heartbeat: new Date().toISOString(), quietAt: null, takenBackAt: null };
+  const a = await installedArete(running);
+  const before = fs.readFileSync(path.join(a.source, "arete.sqlite"));
+  process.env.PRAXIS_ARETE_DATA = a.source;
+  const p = await praxis({ setting: "look" });
+  try {
+    const step = () => p.post("/api/arete/move-in", {});
+    let r = await step();
+    assert.deepEqual(r, { state: "waiting" }, "Arete is running and hasn't stepped aside yet");
+    const claim = JSON.parse(fs.readFileSync(path.join(p.dir, "bridge", "praxis-claim.json"), "utf8")) as { claimedAt: string; version: string };
+    assert.equal(claim.version, "5.99.0");
+    assert.equal(await p.mode(), "look", "until Arete steps aside, Praxis only looks");
+    r = await step();
+    assert.deepEqual(r, { state: "waiting" });
+    assert.equal(JSON.parse(fs.readFileSync(path.join(p.dir, "bridge", "praxis-claim.json"), "utf8")).claimedAt, claim.claimedAt, "asking again keeps the first claim");
+    // Arete looks (every half minute) and steps aside.
+    a.say({ ...running, quietAt: new Date(Date.parse(claim.claimedAt) + 1000).toISOString() });
+    r = await step();
+    assert.deepEqual(r, { state: "done", copied: true });
+    assert.equal(await p.mode(), "on");
+    assert.equal((await p.state() as unknown as { movedIn: string }).movedIn, "in");
+    const kgs = () => p.call("listWeights", ["2026-11-01", "2026-12-31"]).then((x) => (x.body.value as { kg: number }[]).map((w) => w.kg));
+    assert.deepEqual(await kgs(), [80.5], "Arete's data, now Praxis's");
+    assert.equal((await p.call("addWeight", [{ date: "2026-12-02", kg: 81 }])).status, 200, "and Praxis writes");
+    assert.ok(!fs.readFileSync(path.join(p.dir, "arete", "settings.json"), "utf8").includes("bWFkZS11cC1rZXk="), "keys stay behind");
+    assert.deepEqual(fs.readFileSync(path.join(a.source, "arete.sqlite")), before, "the installed Arete's file is never changed");
+    assert.ok(p.lines.some((l) => l.startsWith("Arete: moved in")));
+
+    // "Use Arete again" in Arete: Praxis only looks, at a fresh copy of Arete's data.
+    a.say({ ...running, quietAt: null, takenBackAt: new Date(Date.parse(claim.claimedAt) + 5000).toISOString() });
+    assert.equal(await p.mode(), "look");
+    assert.equal((await p.state() as unknown as { movedIn: string }).movedIn, "taken-back");
+    assert.equal((await p.call("addWeight", [{ date: "2026-12-03", kg: 82 }])).status, 403);
+
+    // Moving in again: a new claim, and Arete's data copied anew once it steps aside, if Arete changed it since (here
+    // its file is touched, as a save in Arete would); otherwise Praxis's own, the newer, stays.
+    const t = new Date(Date.now() + 120_000);
+    fs.utimesSync(path.join(a.source, "arete.sqlite"), t, t);
+    const realNow = Date.now;
+    const later = realNow() + 60_000;
+    Date.now = () => later;
+    try {
+      assert.deepEqual(await step(), { state: "waiting" });
+      const again = JSON.parse(fs.readFileSync(path.join(p.dir, "bridge", "praxis-claim.json"), "utf8")) as { claimedAt: string };
+      assert.notEqual(again.claimedAt, claim.claimedAt);
+      a.say({ ...running, heartbeat: new Date(later).toISOString(), quietAt: new Date(later + 1000).toISOString(), takenBackAt: new Date(Date.parse(claim.claimedAt) + 5000).toISOString() });
+      assert.deepEqual(await step(), { state: "done", copied: true });
+      assert.equal(await p.mode(), "on");
+      assert.deepEqual(await kgs(), [80.5], "Arete's data again (the 81 made in Praxis is kept once in arete-before-move-in)");
+      assert.ok(fs.existsSync(path.join(p.dir, "arete-before-move-in", "arete.sqlite")));
+    } finally { Date.now = realNow; }
+
+    // Handing back from Praxis: the claim goes, and Praxis only looks.
+    assert.deepEqual(await p.post("/api/arete/move-in", { action: "back" }), { state: "back" });
+    assert.ok(!fs.existsSync(path.join(p.dir, "bridge", "praxis-claim.json")));
+    assert.equal(await p.mode(), "look");
+  } finally { p.done(); delete process.env.PRAXIS_ARETE_DATA; }
+});
+
+test("moving in waits for an Arete that knows to hand over, and with no Arete starts fresh", async () => {
+  // Arete 0.33 (no owner file) is installed: Praxis doesn't ask.
+  const old = await installedArete(null);
+  process.env.PRAXIS_ARETE_DATA = old.source;
+  const p = await praxis({ setting: "look" });
+  try {
+    const r = await p.post("/api/arete/move-in", {}) as { state: string; message: string };
+    assert.equal(r.state, "problem");
+    assert.match(r.message, /0\.34/);
+    assert.ok(!fs.existsSync(path.join(p.dir, "bridge", "praxis-claim.json")), "no claim beside an Arete that wouldn't see it");
+    // An Arete 0.34 that isn't running (its heartbeat is old): Praxis owns at once.
+    old.say({ version: "0.34.0", heartbeat: new Date(Date.now() - 10 * 60_000).toISOString(), quietAt: null, takenBackAt: null });
+    assert.deepEqual(await p.post("/api/arete/move-in", {}), { state: "done", copied: true });
+    assert.equal(await p.mode(), "on");
+  } finally { p.done(); }
+  process.env.PRAXIS_ARETE_DATA = path.join(old.source, "nowhere");
+  const q = await praxis({ setting: "look" });
+  try {
+    assert.deepEqual(await q.post("/api/arete/move-in", {}), { state: "done", copied: false });
+    assert.equal(await q.mode(), "on");
+    assert.deepEqual((await q.call("listWeights", ["2026-11-01", "2026-12-31"])).body.value, []);
+  } finally { q.done(); delete process.env.PRAXIS_ARETE_DATA; }
+  // Set from the environment (development, the checks), the switch can't be moved from here.
+  const r = await praxis({ env: "on" });
+  try { assert.equal((await r.postStatus("/api/arete/move-in", {})), 409); } finally { r.done(); }
+});
+
+test("restored from the other computer with Arete moved in: Praxis claims again here, or only looks beside an older Arete", async () => {
+  // Praxis's data from a backup: the switch on and Arete's side in arete/, but no claim (it stays with its computer).
+  const from = await praxis({ env: "on" });
+  await from.call("addWeight", [{ date: "2026-12-01", kg: 80.5 }]);
+  from.done();
+  process.env.PRAXIS_ARETE_DATA = path.join(from.dir, "no-arete-here");
+  const p = await praxis({ dir: from.dir, setting: "on" });
+  try {
+    assert.ok(fs.existsSync(path.join(p.dir, "bridge", "praxis-claim.json")), "claimed again on this computer");
+    assert.equal(await p.mode(), "on");
+    assert.deepEqual((await p.call("listWeights", ["2026-11-01", "2026-12-31"])).body.value instanceof Array, true);
+    assert.ok(p.lines.includes("Arete: claimed again on this computer"));
+  } finally { p.done(); }
+  // Beside an Arete that doesn't know to hand over (0.33), it only looks until you move in.
+  fs.rmSync(path.join(from.dir, "bridge", "praxis-claim.json"));
+  const old = await installedArete(null);
+  process.env.PRAXIS_ARETE_DATA = old.source;
+  const q = await praxis({ dir: from.dir, setting: "on" });
+  try {
+    assert.ok(!fs.existsSync(path.join(q.dir, "bridge", "praxis-claim.json")));
+    assert.equal(await q.mode(), "look");
+    assert.equal(JSON.parse(fs.readFileSync(path.join(q.dir, "praxis.config.json"), "utf8")).combined, "look");
+  } finally { q.done(); delete process.env.PRAXIS_ARETE_DATA; }
 });

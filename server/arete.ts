@@ -1,9 +1,10 @@
 // Arete's engine inside Praxis's server: the combined app (docs/adr/0004). The same engine Arete's own window runs
 // (arete/src/main: its database, settings and every operation in ops.ts), hosted here instead, with its data in
 // <data folder>/arete/, or look-only on a fresh copy of the installed Arete's data in <data folder>/arete-look/. app.ts
-// imports this file only when the combined switch is on, so a Praxis with it off runs none of it. For now it runs no
-// syncs, timers or bridge of its own: the Arete you have installed still owns those (and every write to Todoist and
-// Hevy) until the move-in step hands them over.
+// imports this file only when the combined switch is on, so a Praxis with it off runs none of it. It runs Arete's syncs
+// and timers (Hevy, Concept2, Garmin, Withings, the habit pass in Todoist) only once you have moved Arete in and the
+// Arete you have installed has stepped aside (server/areteOwner.ts); until then that Arete owns them. It writes no
+// bridge file.
 import fs from "fs";
 import path from "path";
 import { Store } from "../arete/src/main/db.ts";
@@ -12,6 +13,7 @@ import { Settings } from "../arete/src/main/settings.ts";
 import { initLog, log } from "../arete/src/main/log.ts";
 import { buildOps, callOp, OpRefused, OP_KINDS, type OpName } from "../arete/src/main/ops.ts";
 import type { Engine, Host, KeyVault } from "../arete/src/main/host.ts";
+import { morningLook, runSync } from "../arete/src/main/engine.ts";
 
 export interface AreteHostOptions {
   /** Praxis's data folder; Arete's data goes in its arete/ folder. */
@@ -36,7 +38,17 @@ export interface AreteHostOptions {
   lookOnly: boolean;
   /** The installed Arete's data folder (%APPDATA%/Arete, ~/Library/Application Support/Arete). */
   sourceDir?: string;
+  /**
+   * Whether Praxis makes Arete's outside writes now (moved in, and Arete has stepped aside). While it doesn't, the
+   * engine's host is quiet: no sync, no habit pass. Absent means it does (development and the checks).
+   */
+  owns?: () => boolean;
+  /** Runs Arete's syncs on their own: soon after opening, then hourly, and the morning look for last night's sleep. */
+  timers?: boolean;
 }
+
+/** How often the moved-in engine syncs, as Arete itself does; and how often it looks for last night's sleep. */
+const SYNC_EVERY_MS = 60 * 60_000, FIRST_SYNC_MS = 10_000, MORNING_EVERY_MS = 15 * 60_000;
 
 /** When the installed Arete last saved its database (ms), or null when there is none. */
 export function areteSavedAt(from: string | undefined): number | null {
@@ -61,6 +73,35 @@ export function copyAreteData(from: string | undefined, to: string): boolean {
     delete settings["secrets"];
     fs.writeFileSync(path.join(to, "settings.json"), JSON.stringify(settings, null, 2));
   } catch { /* no settings yet, or unreadable: the engine starts from its defaults */ }
+  return true;
+}
+
+/**
+ * Moving in: Arete's data, copied from the installed Arete (`from`) into <data folder>/arete/, which Praxis owns from
+ * then on. Keys stay behind (Arete's vault can't be opened here); the keys you already pasted into Praxis are kept.
+ * What Praxis had before is kept once in arete-before-move-in/. With no Arete on this computer, or when Praxis's own copy
+ * is the newer, what Praxis has stays.
+ * Never changes the installed Arete's files. Says whether Arete's data was copied.
+ */
+export function moveAreteData(from: string | undefined, dataDir: string): boolean {
+  if (!from || !fs.existsSync(path.join(from, "arete.sqlite"))) return false;
+  const to = path.join(dataDir, "arete"), before = path.join(dataDir, "arete-before-move-in");
+  // Praxis's own is newer (you took Arete back but changed nothing there, or restored a newer backup): it stays.
+  const mtime = (f: string) => { try { return fs.statSync(f).mtimeMs; } catch { return -Infinity; } };
+  if (mtime(path.join(to, "arete.sqlite")) >= mtime(path.join(from, "arete.sqlite"))) return false;
+  let keys: unknown = null;
+  try { keys = (JSON.parse(fs.readFileSync(path.join(to, "settings.json"), "utf8")) as Record<string, unknown>)["secrets"] ?? null; } catch { /* none yet */ }
+  if (fs.existsSync(to)) {
+    fs.rmSync(before, { recursive: true, force: true });
+    fs.renameSync(to, before);
+  }
+  copyAreteData(from, to);
+  if (keys && typeof keys === "object") {
+    const file = path.join(to, "settings.json");
+    let settings: Record<string, unknown> = {};
+    try { settings = JSON.parse(fs.readFileSync(file, "utf8")) as Record<string, unknown>; } catch { /* Arete had none */ }
+    fs.writeFileSync(file, JSON.stringify({ ...settings, secrets: keys }, null, 2));
+  }
   return true;
 }
 
@@ -116,11 +157,21 @@ export async function startArete(o: AreteHostOptions): Promise<AreteEngine> {
     changed: () => void changes++,
     updateStatus: () => null,
     vaultPath: o.vaultPath,
+    quiet: () => !(o.owns?.() ?? true),
   };
   const settings = new Settings(path.join(dir, "settings.json"), host.keys, { todoist: o.todoistToken });
   const engine: Engine = { repo: new Repo(store), settings, host };
   const ops = buildOps(engine);
   let closed = false;
+  // Moved in: Praxis syncs Arete's side itself now, as Arete did (its syncs never throw; a failure is recorded and shown).
+  const timers: NodeJS.Timeout[] = [];
+  if (o.timers && !o.lookOnly) {
+    const sync = () => { if (!closed) void runSync(engine).catch(() => undefined); };
+    timers.push(setTimeout(sync, FIRST_SYNC_MS), setInterval(sync, SYNC_EVERY_MS),
+      setInterval(() => { if (!closed) void morningLook(engine).catch(() => undefined); }, MORNING_EVERY_MS));
+    for (const t of timers) t.unref?.();
+  }
+  const stop = () => { for (const t of timers) clearTimeout(t); };
   return {
     info: { lookOnly: o.lookOnly, found, savedAt },
     // A look-only engine stays look-only, whatever a call asks.
@@ -134,8 +185,8 @@ export async function startArete(o: AreteHostOptions): Promise<AreteEngine> {
     },
     refused: (e) => (e instanceof OpRefused ? e.status : null),
     changes: () => changes,
-    close: () => { if (!closed) { closed = true; store.close(); } },
+    close: () => { stop(); if (!closed) { closed = true; store.close(); } },
     save: () => { if (!closed) store.saveNow(); },
-    drop: () => { if (!closed) { closed = true; store.hold(true); settings.hold(true); store.close(); } },
+    drop: () => { stop(); if (!closed) { closed = true; store.hold(true); settings.hold(true); store.close(); } },
   };
 }

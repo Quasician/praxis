@@ -8,6 +8,7 @@ import { announceWins } from './announce.ts'
 import { readPraxisToday, scheduleBridgeWrite } from './bridge.ts'
 import { refreshRoutines } from './routines.ts'
 import { tickStore } from './ticks.ts'
+import { garminConnected, syncGarmin } from './garmin.ts'
 import { withEngineTicks } from '../shared/bridge.ts'
 import { toLocalDate } from '../shared/logic.ts'
 import { syncWeekSummary } from './weekSummary.ts'
@@ -97,4 +98,27 @@ export function habitSyncSoon(e: Engine): void {
         habitSyncSoon(e)
       }
     })
+}
+
+let lookingForNight = false
+/**
+ * Between 5 and 11 in the morning, until last night's sleep is in: asks Garmin for it, so the morning shows it without
+ * waiting for the hourly sync. Quiet (moved into Praxis) or without Garmin, it does nothing.
+ */
+export async function morningLook(e: Engine, now = new Date()): Promise<void> {
+  const { repo, settings, host } = e
+  if (lookingForNight || host.quiet?.() || !garminConnected(settings)) return
+  const today = toLocalDate(now)
+  if (now.getHours() < 5 || now.getHours() >= 11 || repo.listNights(today, today).some((n) => n.minutes != null)) return
+  lookingForNight = true
+  try {
+    const message = await syncGarmin(settings, repo, now)
+    settings.recordSync('garmin', { at: now.toISOString(), ok: true, message })
+    host.changed({ results: {} })
+    scheduleBridgeWrite()
+  } catch (err) {
+    log('garmin morning look FAILED', err)
+  } finally {
+    lookingForNight = false
+  }
 }

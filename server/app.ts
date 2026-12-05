@@ -23,6 +23,7 @@ import * as B from "../src/domain/requests";
 import { check } from "../src/domain/validate";
 import { combinedMode, opNameOf } from "../src/domain/combined";
 import type { AreteEngine } from "./arete";
+import { claimAfterRestore, claimFile, moveInStep, ownerNow } from "./areteOwner";
 import type { KeyVault } from "../arete/src/main/host";
 
 export interface ServerOptions {
@@ -167,13 +168,31 @@ export function createPraxisServer(opts: ServerOptions) {
   cliStatus().catch(() => undefined);
 
   // Arete's engine (server/arete.ts), loaded and opened on its first call, and only while the combined switch is on.
-  const areteMode = () => opts.arete ? combinedMode(process.env.PRAXIS_COMBINED, store.readConfig().combined) : "off";
+  // "on" from the setting counts only while Praxis owns Arete's outside writes: moved in, and the installed Arete has
+  // stepped aside (server/areteOwner.ts reads two small files each time it's asked).
+  const areteSource = () => process.env.PRAXIS_ARETE_DATA || opts.arete?.sourceDir;
+  const areteOwner = () => ownerNow(opts.dataDir, areteSource());
+  // Restored from your other computer's backup with Arete moved in: claim again on this one (server/areteOwner.ts).
+  if (opts.arete && !process.env.PRAXIS_COMBINED && store.readConfig().combined === "on") {
+    try {
+      const did = claimAfterRestore(opts.dataDir, areteSource(), opts.appVersion || "0.0.0");
+      if (did === "look") store.writeConfig({ ...store.readConfig(), combined: "look" });
+      if (did) log(`Arete: ${did === "claimed" ? "claimed again on this computer" : "only looking until Arete here hands over"}`);
+    } catch { log("Arete: couldn't claim again on this computer"); }
+  }
+  const areteMode = () => {
+    if (!opts.arete) return "off" as const;
+    const setting = store.readConfig().combined;
+    return combinedMode(process.env.PRAXIS_COMBINED, setting, setting === "on" && areteOwner().owner === "praxis");
+  };
+  /** Whether this Praxis makes Arete's outside writes: moved in, or "on" from PRAXIS_COMBINED (development, the checks). */
+  const areteOwns = () => process.env.PRAXIS_COMBINED === "on" || areteOwner().owner === "praxis";
   let arete: Promise<AreteEngine> | null = null, areteOpen: AreteEngine | null = null, areteLooked = 0, areteBase = 0;
   // The mode the engine starts in decides its data: look-only opens a fresh copy of the installed Arete's, "on" the data
   // Praxis owns. Switching between them starts it again; so does a newer save by the installed Arete (looked for at most
   // once a minute), so look-only shows what Arete shows.
   const areteEngine = async (host: NonNullable<ServerOptions["arete"]>, mode: "look" | "on") => {
-    const sourceDir = process.env.PRAXIS_ARETE_DATA || host.sourceDir;
+    const sourceDir = areteSource();
     if (areteOpen && arete) {
       const was = areteOpen.info;
       let stale = was.lookOnly !== (mode === "look");
@@ -192,6 +211,9 @@ export function createPraxisServer(opts: ServerOptions) {
       ...(host.keys ? { keys: host.keys } : {}), ...(host.openLink ? { openLink: host.openLink } : {}),
       todoistToken: () => store.getToken() || null,
       vaultPath: () => (store.readConfig() as { vault?: VaultCfg }).vault?.path || null,
+      owns: areteOwns,
+      // Syncing on its own is for the Praxis you moved Arete into, not development or the checks.
+      timers: mode === "on" && process.env.PRAXIS_COMBINED !== "on",
     })).then((engine) => (areteOpen = engine)).catch((e: unknown) => { arete = null; throw e; });
     return arete;
   };
@@ -406,9 +428,45 @@ export function createPraxisServer(opts: ServerOptions) {
     // The engine's change counter comes with its mode: the window reads Arete's side again when it moves.
     if (route === "GET /api/arete/engine") {
       const mode = areteMode();
-      // An open look-only engine copies Arete's data again here when the installed Arete has saved since.
+      // An open look-only engine copies Arete's data again here when the installed Arete has saved since; a moved-in
+      // one taken back in Arete ("Use Arete again") goes back to look-only here too.
       if (mode !== "off" && opts.arete && areteOpen) await areteEngine(opts.arete, mode).catch(() => undefined);
-      return sendJSON(res, 200, { mode, changes: areteBase + (areteOpen?.changes() ?? 0), engine: areteOpen?.info ?? null });
+      const setting = store.readConfig().combined, own = setting === "on" && !process.env.PRAXIS_COMBINED ? areteOwner() : null;
+      const movedIn = own ? (own.owner === "praxis" ? "in" : own.owner === "arete" && own.why === "taken-back" ? "taken-back" : "waiting") : null;
+      return sendJSON(res, 200, { mode, changes: areteBase + (areteOpen?.changes() ?? 0), engine: areteOpen?.info ?? null, ...(movedIn ? { movedIn } : {}) });
+    }
+    // Moving in (Settings > Arete in Praxis): each call is one step, safe to repeat. It asks the installed Arete to step
+    // aside (Praxis's claim) and, once it has, copies Arete's data in (keys stay behind) and turns the switch on. "back"
+    // hands Arete its writes back from here: the claim goes, and Praxis only looks.
+    if (route === "POST /api/arete/move-in") {
+      if (!opts.arete) return sendJSON(res, 404, { error: "Arete's engine is off in this Praxis." });
+      if (process.env.PRAXIS_COMBINED) return sendJSON(res, 409, { error: "This Praxis's switch is set where it starts (PRAXIS_COMBINED)." });
+      const body = await bodyOf(B.MoveInBody); if (!body) return;
+      if (body.action === "back") {
+        fs.rmSync(claimFile(opts.dataDir), { force: true });
+        store.writeConfig({ ...store.readConfig(), combined: "look" });
+        log("Arete: handed back to Arete");
+        return sendJSON(res, 200, { state: "back" });
+      }
+      // Moving in again after "Use Arete again": Arete's data has moved on since, so it is copied in anew once Arete
+      // steps aside; until then Praxis only looks.
+      if (ownerNow(opts.dataDir, areteSource()).owner === "arete" && store.readConfig().combined === "on") {
+        store.writeConfig({ ...store.readConfig(), combined: "look" });
+      }
+      const step = moveInStep(opts.dataDir, areteSource(), opts.appVersion || "0.0.0");
+      if (step.state !== "ready" || store.readConfig().combined === "on") return sendJSON(res, 200, step);
+      try {
+        // Whatever engine is open (look-only, most likely) closes first, so nothing holds the folder being replaced.
+        if (areteOpen) { areteBase += areteOpen.changes() + 1; areteOpen.close(); areteOpen = null; arete = null; }
+        const { moveAreteData } = await import("./arete");
+        const copied = moveAreteData(areteSource(), opts.dataDir);
+        store.writeConfig({ ...store.readConfig(), combined: "on" });
+        log(`Arete: moved in (${copied ? "Arete's data copied" : "nothing to copy, starting fresh"})`);
+        return sendJSON(res, 200, { state: "done", copied });
+      } catch (e) {
+        log(`Arete: moving in failed (${(e as NodeJS.ErrnoException)?.code || (e as Error)?.name || "error"})`);
+        return sendJSON(res, 500, { error: "Arete's data couldn't be copied into Praxis. Nothing changed in Arete; try again." });
+      }
     }
     const opName = req.method === "POST" ? opNameOf(url.pathname) : null;
     if (opName) {

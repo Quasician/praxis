@@ -20,6 +20,11 @@ export interface AreteEngineState {
   changes: number;
   /** Once the engine has started: look-only (on a copy of the installed Arete's data), and whether that copy found any. */
   engine?: { lookOnly: boolean; found: boolean } | null;
+  /**
+   * With the setting on (moved in): "in" while Praxis makes Arete's outside writes, "taken-back" once you chose "Use
+   * Arete again" in Arete (Praxis only looks then), "waiting" while Arete hasn't stepped aside.
+   */
+  movedIn?: "in" | "taken-back" | "waiting";
 }
 export const areteEngineState = (): Promise<AreteEngineState> => api<AreteEngineState>("/api/arete/engine");
 
@@ -30,6 +35,11 @@ export const ENGINE_KEY = ["areteEngine"] as const;
  * and Praxis asks and tells the engine instead. Off and look-only, the files work as before.
  */
 export const engineOn = (): boolean => queryClient.getQueryData<AreteEngineState>(ENGINE_KEY)?.mode === "on";
+
+/** One step of moving Arete in (repeat while "waiting"), or "back" to hand Arete its writes back. */
+export type MoveInAnswer = { state: "waiting" | "ready" | "done" | "back"; copied?: boolean } | { state: "problem"; message: string };
+export const moveArete = (action: "step" | "back" = "step"): Promise<MoveInAnswer> =>
+  api<MoveInAnswer>("/api/arete/move-in", { method: "POST", body: { action } });
 
 /** Whether the engine is off, look-only or on in this Praxis. */
 export const areteEngineMode = async (): Promise<CombinedMode> => (await areteEngineState()).mode;
