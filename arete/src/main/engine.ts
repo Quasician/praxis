@@ -5,8 +5,11 @@ import type { Engine } from './host.ts'
 import { syncAll } from './sync/index.ts'
 import { syncHabitTasks } from './habitSync.ts'
 import { announceWins } from './announce.ts'
-import { scheduleBridgeWrite } from './bridge.ts'
+import { readPraxisToday, scheduleBridgeWrite } from './bridge.ts'
 import { refreshRoutines } from './routines.ts'
+import { tickStore } from './ticks.ts'
+import { withEngineTicks } from '../shared/bridge.ts'
+import { toLocalDate } from '../shared/logic.ts'
 import { syncWeekSummary } from './weekSummary.ts'
 import { applyProgressionPlan } from './progress.ts'
 import type { SyncReport } from '../shared/types.ts'
@@ -58,7 +61,9 @@ export async function runSync(e: Engine): Promise<SyncReport> {
 export async function runHabitSync(e: Engine, notifyWindow = true): Promise<string | null> {
   const { repo, settings, host } = e
   if (!settings.getSecret('todoist') || !settings.habitTasks) return null
-  const error = await syncHabitTasks(settings, repo)
+  // Ticks from a separate Praxis's file and the ones told to the engine directly, applied the same way.
+  const ticks = tickStore(host.dataDir)
+  const error = await syncHabitTasks(settings, repo, new Date(), (now) => withEngineTicks(readPraxisToday(now), ticks.list(toLocalDate(now))))
   log('todoist habits', error ? `FAILED ${error}` : 'ok')
   settings.recordSync('todoist', {
     at: new Date().toISOString(),
@@ -68,4 +73,26 @@ export async function runHabitSync(e: Engine, notifyWindow = true): Promise<stri
   if (notifyWindow) host.changed({ results: {} })
   scheduleBridgeWrite()
   return error
+}
+
+let habitPass: Promise<unknown> | null = null
+let habitAgain = false
+/**
+ * Runs the habit pass soon, in the background. Asked again while one runs, it runs once more after, so a tick told
+ * meanwhile isn't left for the next sync.
+ */
+export function habitSyncSoon(e: Engine): void {
+  if (habitPass) {
+    habitAgain = true
+    return
+  }
+  habitPass = runHabitSync(e)
+    .catch(() => null)
+    .finally(() => {
+      habitPass = null
+      if (habitAgain) {
+        habitAgain = false
+        habitSyncSoon(e)
+      }
+    })
 }

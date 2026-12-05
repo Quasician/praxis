@@ -2,7 +2,7 @@
 // operations in ops.ts) and what the bridge file to a separate Praxis carries (bridge.ts). One set of builders for both,
 // all from the pure ones in shared/bridge.ts.
 import { toLocalDate, addDays } from '../shared/logic.ts'
-import { areteToday, bridgeTraining, bridgeWeek, type AreteToday, type BridgeTraining, type BridgeWeek, type AreteDay } from '../shared/bridge.ts'
+import { areteToday, bridgeTraining, bridgeWeek, type AreteToday, type BridgeTraining, type BridgeWeek, type AreteDay, type EngineTick } from '../shared/bridge.ts'
 import { bodyWeek, reviewWeekStart } from '../shared/weekSummary.ts'
 import { goalProgress } from '../shared/goals.ts'
 import { liftHistories } from '../shared/progress.ts'
@@ -17,6 +17,8 @@ export interface DaySource {
   repo: Repo
   settings: Settings
   appVersion: string
+  /** Habit ticks told to the engine that the habit sync hasn't closed in Todoist yet (none for the bridge file). */
+  waiting?: (today: string) => EngineTick[]
 }
 
 /** Your nights from Garmin for the last 30 days, or null when it isn't connected (then there's no readiness). */
@@ -33,7 +35,7 @@ export function buildDayView(s: DaySource, now = new Date()): AreteDay {
   const goals = settings.liftGoals.map((g) => goalProgress(g, liftHistories(activities), today, units))
   const nights = recentNights(s, today)
   // No plan here, so no training history: trainingHistory answers that on its own.
-  const day: AreteDay = areteToday(settings.habits, activities, repo.listMeals(today), today, appVersion, now, {
+  const file = areteToday(settings.habits, activities, repo.listMeals(today), today, appVersion, now, {
     units,
     program: settings.program,
     routines: currentRoutines(),
@@ -41,6 +43,7 @@ export function buildDayView(s: DaySource, now = new Date()): AreteDay {
     sick: settings.sick,
     ...(nights ? { nights } : {})
   })
+  const day: AreteDay = { ...file, ticks: s.waiting?.(today) ?? [] }
   // 0.15: each service's last sync, for Praxis's connections panel (just whether it worked, when, and its short message).
   const ls = settings.public().lastSync ?? {}
   day.sync = Object.fromEntries(
@@ -89,7 +92,8 @@ export function buildTrainingHistory(s: DaySource, now = new Date()): BridgeTrai
 
 /** Arete's bridge file for today: the day, the training history and the week's review together. */
 export function buildAreteToday(s: DaySource, now = new Date()): AreteToday {
-  const day = buildDayView(s, now)
+  // The file never carries the engine's own ticks: a separate Praxis hands over its ticks in its own file.
+  const { ticks: _ticks, ...day } = buildDayView(s, now)
   const week = buildWeekReview(s, now)
   // Settings always have a plan; the guard keeps a file going out from a partial one, as before.
   const training = s.settings.plan ? buildTrainingHistory(s, now) : undefined

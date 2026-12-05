@@ -340,6 +340,15 @@ export interface AreteApi {
   weekReview(): Promise<BridgeWeek | null>
   /** The last four weeks of training and sleep, the weekly plan and the program, for Praxis's weekly planner. */
   trainingHistory(): Promise<BridgeTraining>
+  /**
+   * A habit's task ticked in Praxis (the combined app): done or its tiny version is logged at once; the task is closed
+   * in Todoist by the habit sync, now or on its next pass. The first tick of a habit each day counts.
+   */
+  tickHabitTask(taskId: string, how: 'done' | 'tiny' | 'skip'): Promise<void>
+  /** Takes a tick back: its check-in goes; `movedOn` says the task had already been closed in Todoist. */
+  undoHabitTick(taskId: string): Promise<{ undone: boolean; movedOn: boolean }>
+  /** Syncs now unless a sync was asked for in the last three minutes. */
+  syncIfStale(): Promise<{ started: boolean }>
   getSettings(): Promise<PublicSettings>
   updateSettings(patch: SettingsPatch): Promise<PublicSettings>
   setSecret(name: SecretName, value: string | null): Promise<PublicSettings>

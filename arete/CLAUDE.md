@@ -51,7 +51,8 @@ Run one test file: `node --test --experimental-transform-types --no-warnings tes
 - `src/main/` — the main process, in two parts. **The engine** runs without Electron: database (`db.ts`, `schema.ts`,
   `repo.ts`), settings and encrypted keys (`settings.ts`), syncs (`sync/`, `importers/`, `todoist.ts`, `garmin.ts`,
   `withings.ts`, `habitSync.ts`, `engine.ts`), the Praxis bridge (`bridge.ts`), Arete's side of the day (`today.ts`:
-  the bridge file and Praxis's `dayView`, `weekReview` and `trainingHistory` share it), the Obsidian vault (`vault.ts`),
+  the bridge file and Praxis's `dayView`, `weekReview` and `trainingHistory` share it), habit ticks Praxis tells the
+  engine directly (`ticks.ts`: kept until the habit sync closes their tasks), the Obsidian vault (`vault.ts`),
   logging, and every operation the window can ask for, in one table (`ops.ts`). What it needs from the app around it
   (the data folder, a key vault, opening a link, a notice, telling the window something changed) is the `Host` in
   `host.ts`. **The shell** is Arete's own window: `index.ts`, `hostElectron.ts` (the Host built from Electron), `ipc.ts`
