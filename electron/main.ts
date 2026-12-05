@@ -4,7 +4,7 @@
 //   • Ctrl+Shift+Space (⇧⌘Space on a Mac) from anywhere → quick add
 //   • Opens at login (toggle in the tray menu)
 //   • Updates itself from GitHub Releases in the background on Windows; on a Mac (5.19, unsigned) says when one is out
-import { app, BrowserWindow, clipboard, dialog, globalShortcut, Menu, nativeImage, nativeTheme, net, Notification, powerMonitor, screen, Tray } from "electron";
+import { app, BrowserWindow, clipboard, dialog, globalShortcut, Menu, nativeImage, nativeTheme, net, Notification, powerMonitor, safeStorage, screen, Tray } from "electron";
 import { autoUpdater } from "electron-updater";
 import fs from "fs";
 import path from "path";
@@ -78,7 +78,7 @@ if (!app.requestSingleInstanceLock()) {
 }
 
 async function start() {
-  const { listen, store } = createPraxisServer({
+  const { listen, store, close } = createPraxisServer({
     dataDir: app.getPath("userData"), staticDir: rendererDir, appVersion: app.getVersion(),
     mottosDir: path.join(app.getPath("pictures"), "Mottos"),
     // 5.3: the bridge to Arete (it writes to its own data folder, next to Praxis's).
@@ -93,7 +93,16 @@ async function start() {
       },
       relaunch: () => { log("restarting after a restore"); app.relaunch({ args: process.argv.slice(1).filter((a) => a !== "--hidden") }); app.quit(); } },
     log,
+    // The combined app (docs/adr/0004): what Arete's engine needs from the desktop, used only while its switch is on.
+    // Its keys are encrypted by this app's safeStorage; links open the one way Praxis opens links.
+    arete: {
+      wasmFile: path.join(__dirname, "..", "server", "sql-wasm.wasm"), packaged: app.isPackaged,
+      keys: { available: () => safeStorage.isEncryptionAvailable(), encrypt: (t) => safeStorage.encryptString(t), decrypt: (d) => safeStorage.decryptString(d) },
+      openLink: (url) => openExternal(url, log),
+    },
   });
+  // Arete's database is saved a moment after each change: save it now on the way out.
+  app.on("will-quit", () => { try { close(); } catch (e) { log("arete close failed", (e as Error)?.name); } });
   readConfig = store.readConfig;
   guard = createFocusGuard({ readConfig: store.readConfig, baseUrl: () => baseUrl, theme: themeNow, emit: (n, d) => { emit(n, d); }, log });
   wallpaper = createWallpaper({ readConfig: store.readConfig, writeConfig: store.writeConfig, baseUrl: () => baseUrl, log });

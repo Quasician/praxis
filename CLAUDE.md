@@ -7,8 +7,9 @@ says what changed in each version; read the part for the area you're changing be
 **Arete's code lives in this repo too, in `arete/`,** with its full history, its own `package.json`, tests, Lean proofs
 and `arete/CLAUDE.md` (read that before changing anything there, and run its commands from `arete/`). The two apps are
 being made one (`docs/adr/0004-arete-in-this-repo.md`). Until that switch, the Arete people have installed is still
-released from Quasician/arete, which is frozen: nothing changed in `arete/` reaches an installed Arete, and nothing in
-`arete/` is part of the Praxis that ships.
+released from Quasician/arete, which is frozen: nothing changed in `arete/` reaches an installed Arete. Praxis's server
+can host Arete's engine (`arete/src/main`, through `server/arete.ts`) behind the combined switch
+(`src/domain/combined.ts`), which is off in what ships: off, none of the engine is even loaded.
 
 ## Commands
 
@@ -67,6 +68,8 @@ times with that in mind, and remember DST when a test crosses March or November.
   window. Settings (`store.ts`, `configMerge.ts`), settings-file upgrades (`migrate.ts`), history in SQLite
   (`historyDb.ts`), calendars (`calendar.ts`, `ics.ts`), Claude for brain dump (`claude.ts`, `claudecode.ts`), the
   Arete bridge files (`bridge.ts`), the Obsidian vault (`vault.ts`) and nightly backups and restore (`backup.ts`).
+  `arete.ts` hosts Arete's engine (its data in `<data folder>/arete/`) for the combined app: `POST /api/arete/op/<name>`
+  runs one of its operations (`arete/src/main/ops.ts`), and `src/data/areteEngine.ts` is the window's typed client.
 - `electron/`: the desktop shell: window, tray, hotkeys, updater (`main.ts`), the block gate and focus lock
   (`focus.ts`), the wallpaper and its Windows helper (`wallpaper.ts`, `wallpaper-native.cs`), weather.
 - `scripts/`: the test runner, the Node build, the bridge check, and `app-check/` (the release checks and their fake Todoist).
@@ -78,7 +81,9 @@ times with that in mind, and remember DST when a test crosses March or November.
   placing part of `fitTasks`/`spreadTasks`) and the day limit (`overload`). See `lean/README.md` and the rule below.
 - `docs/adr/`: decisions worth knowing (history in SQLite, the bridge contract, nightly backups, Arete in this repo).
 - `arete/`: Arete, whole: `src/shared` (its pure rules), `src/main` (database, syncs, keys, the bridge), `src/renderer`
-  (its UI), `tests/`, `lean/`, `scripts/`. Root lint, type check, tests and mutation runs leave it alone; it has its own.
+  (its UI), `tests/`, `lean/`, `scripts/`. Root lint, tests and mutation runs leave it alone; it has its own. The root
+  type check and build reach the engine files `server/arete.ts` imports, with the root's packages (drizzle-orm, sql.js,
+  fflate: keep their versions in step with `arete/package.json`).
 
 ## Rules that matter
 
@@ -128,6 +133,12 @@ times with that in mind, and remember DST when a test crosses March or November.
   to shrink it. Suppress a new one only with an `// eslint-disable-next-line <rule> -- why` comment.
 - **Without Arete, Praxis works exactly as before.** Every bridge feature must degrade to nothing when Arete's file
   is missing or stale.
+- **The combined switch is off in what ships.** `combinedMode` (`src/domain/combined.ts`) is "off" unless the
+  `combined` setting is "look" or `PRAXIS_COMBINED` says otherwise. Look-only runs only the operations Arete's
+  `OP_KINDS` (`arete/src/shared/ipcArgs.ts`) calls reads, refused in one place (`callOp`). "on" (writes) is for
+  development and the checks until the move-in step makes Praxis the one owner of Arete's writes to Todoist and Hevy;
+  the engine here starts no syncs, timers or bridge of its own. It uses Praxis's Todoist token, never a key of its own.
+  `check:packaged` proves the engine is off as released and opens its data from inside the package when switched on.
 
 ## Releases and PRs
 

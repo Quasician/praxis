@@ -21,6 +21,9 @@ import { checkRelayBody, relayRoute } from "../src/domain/todoistRelay";
 import * as v from "valibot";
 import * as B from "../src/domain/requests";
 import { check } from "../src/domain/validate";
+import { combinedMode, opNameOf } from "../src/domain/combined";
+import type { AreteEngine } from "./arete";
+import type { KeyVault } from "../arete/src/main/host";
 
 export interface ServerOptions {
   dataDir: string;
@@ -41,6 +44,12 @@ export interface ServerOptions {
     pickFolder?(title: string, current?: string): Promise<string | null>; relaunch?(): void };
   /** Where the server writes a line when it refuses something (the desktop app passes its praxis.log writer). */
   log?: (msg: string) => void;
+  /**
+   * What Arete's engine needs from the app around it, for when the combined switch is on (src/domain/combined.ts):
+   * sql.js's wasm file, and in the desktop app a key vault (safeStorage) and Praxis's way of opening links. Without this
+   * the engine never starts, whatever the switch says.
+   */
+  arete?: { wasmFile: string; packaged?: boolean; keys?: KeyVault; openLink?: (url: string) => Promise<void> };
 }
 
 /**
@@ -148,6 +157,18 @@ export function createPraxisServer(opts: ServerOptions) {
   const NO_AUTH = "Connect Claude first: ⋯ → Claude… (use your Claude subscription through Claude Code, or an API key).";
   // Find out about Claude Code in the background so the first status check is instant.
   cliStatus().catch(() => undefined);
+
+  // Arete's engine (server/arete.ts), loaded and opened on its first call, and only while the combined switch is on.
+  const areteMode = () => opts.arete ? combinedMode(process.env.PRAXIS_COMBINED, store.readConfig().combined) : "off";
+  let arete: Promise<AreteEngine> | null = null, areteOpen: AreteEngine | null = null;
+  const areteEngine = (host: NonNullable<ServerOptions["arete"]>) => {
+    arete ??= import("./arete").then((m) => m.startArete({
+      dataDir: opts.dataDir, appVersion: opts.appVersion || "0.0.0", packaged: !!host.packaged, wasmFile: host.wasmFile,
+      ...(host.keys ? { keys: host.keys } : {}), ...(host.openLink ? { openLink: host.openLink } : {}),
+      todoistToken: () => store.getToken() || null,
+    })).then((engine) => (areteOpen = engine)).catch((e: unknown) => { arete = null; throw e; });
+    return arete;
+  };
 
   async function handleApi(req: http.IncomingMessage, res: http.ServerResponse, url: URL) {
     if (!isTrusted(req)) return sendJSON(res, 403, { error: "Forbidden" });
@@ -351,6 +372,30 @@ export function createPraxisServer(opts: ServerOptions) {
         projects: body.projects.map((p) => ({ ...p, area: p.area ?? undefined })) };
       try { return sendJSON(res, 200, await sortDump(a, c)); }
       catch (e) { return sendJSON(res, e instanceof ClaudeError ? e.status : 500, { error: (e as Error).message }); }
+    }
+
+    // The combined app: one route for every operation of Arete's engine (arete/src/main/ops.ts), named in the path,
+    // with { args } as the body. Answers 404 while the switch is off; look-only refuses every change with 403.
+    if (route === "GET /api/arete/engine") return sendJSON(res, 200, { mode: areteMode() });
+    const opName = req.method === "POST" ? opNameOf(url.pathname) : null;
+    if (opName) {
+      const mode = areteMode();
+      if (mode === "off" || !opts.arete) return sendJSON(res, 404, { error: "Arete's engine is off in this Praxis." });
+      const body = await bodyOf(B.AreteOpBody); if (!body) return;
+      let engine: AreteEngine;
+      try { engine = await areteEngine(opts.arete); }
+      catch (e) {
+        // Only the kind of failure: the message can hold a path with your name in it.
+        log(`Arete's engine didn't start (${(e as NodeJS.ErrnoException)?.code || (e as Error)?.name || "error"})`);
+        return sendJSON(res, 503, { error: "Arete's data couldn't be opened." });
+      }
+      try { return sendJSON(res, 200, { value: await engine.call(opName, body.args, mode === "look") }); }
+      catch (e) {
+        const refused = engine.refused(e);
+        // Arete's operations explain a failure in plain words, for the page; the log gets only which one failed.
+        log(`Arete's ${opName} ${refused ? `refused (${refused})` : "failed"}`);
+        return sendJSON(res, refused ?? 422, { error: (e as Error)?.message || "That didn't work." });
+      }
     }
 
     // 5.3: the bridge to Arete. GET reads Arete's file (the window checks it); POST writes Praxis's.
@@ -573,5 +618,11 @@ export function createPraxisServer(opts: ServerOptions) {
     });
   }
 
-  return { server, listen, store, errors };
+  /** Stops the server and saves Arete's engine now, if it ran (the desktop app calls this on quit). */
+  function close(): void {
+    server.close();
+    areteOpen?.close();
+  }
+
+  return { server, listen, store, errors, close };
 }

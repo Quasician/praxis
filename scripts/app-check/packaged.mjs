@@ -92,6 +92,29 @@ await check("nothing went wrong while it started", async () => {
   if (d.errors?.count) throw new Error(d.errors.last.join("\n      "));
 });
 
+// The combined app: Arete's engine is off as released (not even loaded), and with the look-only setting it opens Arete's
+// database from inside the package (sql.js and its wasm file in app.asar) and answers reads, refusing changes.
+await check("Arete's engine is off as released, and look-only opens its data from inside the package", async () => {
+  const H = { "X-Planner": "1", "Content-Type": "application/json" };
+  const op = async (name, args) => {
+    const r = await fetch(`${BASE}/api/arete/op/${name}`, { method: "POST", headers: H, body: JSON.stringify({ args }) });
+    return { status: r.status, body: await r.json() };
+  };
+  const mode = async () => (await (await fetch(`${BASE}/api/arete/engine`, { headers: H })).json()).mode;
+  if (await mode() !== "off") throw new Error("the engine isn't off by default");
+  if ((await op("appInfo", [])).status !== 404) throw new Error("the engine answered while off");
+  if (fs.existsSync(path.join(dir, "arete"))) throw new Error("an Arete data folder appeared while the engine was off");
+  const set = await fetch(`${BASE}/api/config/patch`, { method: "POST", headers: H, body: JSON.stringify({ set: { combined: "look" }, unset: [] }) });
+  if (!set.ok) throw new Error(`couldn't turn on look-only (${set.status})`);
+  if (await mode() !== "look") throw new Error("the look-only setting didn't take");
+  const info = await op("appInfo", []);
+  if (info.status !== 200 || info.body.value?.version !== PKG.version || info.body.value?.packaged !== true) throw new Error(`appInfo answered ${info.status} ${JSON.stringify(info.body)}`);
+  const list = await op("listWeights", ["2026-11-01", "2026-12-31"]);
+  if (list.status !== 200 || !Array.isArray(list.body.value)) throw new Error(`listWeights answered ${list.status} ${JSON.stringify(list.body)}`);
+  if ((await op("addWeight", [{ date: "2026-12-01", kg: 80.5 }])).status !== 403) throw new Error("look-only let a change through");
+  if (!fs.existsSync(path.join(dir, "arete", "arete.sqlite"))) throw new Error("no arete/arete.sqlite in the data folder");
+});
+
 if (isWin) spawnSync("taskkill", ["/pid", String(app.pid), "/T", "/F"]); else app.kill("SIGKILL");
 await new Promise((r) => setTimeout(r, 1000));
 try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* Windows may still hold a file */ }

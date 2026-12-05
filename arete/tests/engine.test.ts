@@ -9,7 +9,7 @@ import { createRequire } from 'node:module'
 import { Store } from '../src/main/db.ts'
 import { Repo } from '../src/main/repo.ts'
 import { Settings } from '../src/main/settings.ts'
-import { buildOps, callOp, SHELL_CHANNELS } from '../src/main/ops.ts'
+import { buildOps, callOp, OpRefused, OP_KINDS, SHELL_CHANNELS } from '../src/main/ops.ts'
 import type { Engine, Host } from '../src/main/host.ts'
 import { IPC_ARGS } from '../src/shared/ipcArgs.ts'
 
@@ -100,4 +100,43 @@ test('a call that does not fit is refused by name, and an unknown operation is r
   await assert.rejects(callOp(ops, 'toString', []), /no operation called toString/)
   await assert.rejects(callOp(ops, 'copyDiagnostics', []), /no operation called/, 'a shell channel is not an engine operation')
   store.close()
+})
+
+test('every operation is a read or a write, and look-only runs the reads and refuses every write before it runs', async () => {
+  const { ops, store, e } = await engine()
+  assert.deepEqual(Object.keys(OP_KINDS).sort(), Object.keys(ops).sort())
+  assert.equal(((await callOp(ops, 'listWeights', ['2026-11-01', '2026-12-31'], { lookOnly: true })) as unknown[]).length, 0)
+  assert.deepEqual(await callOp(ops, 'appInfo', [], { lookOnly: true }), { version: '9.9.9', packaged: false })
+  await assert.rejects(callOp(ops, 'addWeight', [{ date: '2026-12-01', kg: 80.5 }], { lookOnly: true }), (err: unknown) => {
+    assert.ok(err instanceof OpRefused)
+    assert.equal(err.status, 403)
+    assert.match(err.message, /look-only/)
+    return true
+  })
+  await assert.rejects(callOp(ops, 'updateSettings', [{ units: 'kg' }], { lookOnly: true }), /look-only/)
+  assert.equal(e.repo.listWeights('2026-11-01', '2026-12-31').length, 0, 'the refused write changed nothing')
+  assert.notEqual(e.settings.public().units, 'kg')
+  store.close()
+})
+
+test('refusals carry the status Praxis answers with: 404 unknown, 400 bad arguments', async () => {
+  const { ops, store } = await engine()
+  await assert.rejects(callOp(ops, 'nope', []), (err: unknown) => err instanceof OpRefused && err.status === 404)
+  await assert.rejects(callOp(ops, 'getWeek', ['soon']), (err: unknown) => err instanceof OpRefused && err.status === 400)
+  store.close()
+})
+
+test('a key the host lends (Praxis’s Todoist token) is read from the host, never stored, and can’t be set here', async () => {
+  const { dir } = await engine()
+  let token: string | null = 'made-up-token-456'
+  const vault = { available: () => true, encrypt: (t: string) => Buffer.from(t), decrypt: (d: Buffer) => d.toString() }
+  const s = new Settings(path.join(dir, 'lent.json'), vault, { todoist: () => token })
+  assert.equal(s.getSecret('todoist'), 'made-up-token-456')
+  assert.equal(s.public().secrets.todoist, true)
+  assert.throws(() => s.setSecret('todoist', 'another'), /comes from Praxis/)
+  s.setSecret('hevy', 'made-up-hevy')
+  assert.ok(!fs.readFileSync(path.join(dir, 'lent.json'), 'utf8').includes('made-up-token-456'))
+  token = null
+  assert.equal(s.getSecret('todoist'), null)
+  assert.equal(s.public().secrets.todoist, false)
 })

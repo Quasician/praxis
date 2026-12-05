@@ -62,6 +62,9 @@ export const SortBody = loose({
   planner: loose({ workDays: v.string(), workHours: v.string(), deepLabel: v.string(), lightLabel: v.string() }),
 });
 
+/** A call to one of Arete's operations (POST /api/arete/op/<name>): its arguments, which the engine checks against the operation's own schema. */
+export const AreteOpBody = loose({ args: v.optional(v.array(v.unknown()), []) });
+
 export const BackupBody = loose({ action: v.picklist(["pick-folder", "folder", "now", "keep"]), folder: optText(500) });
 export const RestoreBody = loose({ name: optText(300), confirm: optText(40) });
 

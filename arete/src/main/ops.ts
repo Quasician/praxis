@@ -5,7 +5,7 @@
 // Operations that need the desktop itself (a file picker, the clipboard, the updater, backups) stay in ipc.ts and
 // backupIpc.ts: SHELL_CHANNELS names them.
 import { log } from './log.ts'
-import { checkArgs, type IpcChannel } from '../shared/ipcArgs.ts'
+import { checkArgs, OP_KINDS, type IpcChannel, type OpName } from '../shared/ipcArgs.ts'
 import type { Engine } from './host.ts'
 import { runHabitSync, runSync } from './engine.ts'
 import { connectWithings, disconnectWithings } from './withings.ts'
@@ -30,13 +30,8 @@ import { findDuplicate, planChanges, PlanEditError, type EditOptions, type PlanE
 import { feedbackLine, parseFeedback, parseMenu, reasonLine, REASONS, VERDICTS, type PlannedMeal, type Reason, type Verdict } from '../shared/menu.ts'
 
 
-/** Channels the desktop shell answers itself (ipc.ts, backupIpc.ts), not the engine. */
-export const SHELL_CHANNELS = [
-  'getUpdateStatus', 'checkForUpdates', 'installUpdate', 'importWithings', 'copyDiagnostics',
-  'getBackups', 'setBackupFolder', 'chooseBackupFolder', 'backUpNow', 'keepThisData', 'restoreBackup'
-] as const satisfies readonly IpcChannel[]
+export { SHELL_CHANNELS, OP_KINDS, type OpName } from '../shared/ipcArgs.ts'
 
-export type OpName = Exclude<IpcChannel, (typeof SHELL_CHANNELS)[number]>
 /** An operation: the arguments the window passes, and its answer (now or later). */
 type Op<K extends OpName> = (...args: Parameters<AreteApi[K]>) => ReturnType<AreteApi[K]> | Awaited<ReturnType<AreteApi[K]>>
 export type Ops = { [K in OpName]: Op<K> }
@@ -48,11 +43,30 @@ export function argsFor(channel: IpcChannel, args: unknown[]): unknown[] {
   return c.args
 }
 
-/** Runs one operation by name with unchecked arguments, as a window or a web page sends them. */
-export async function callOp(ops: Ops, name: string, args: unknown[]): Promise<unknown> {
-  if (!Object.hasOwn(ops, name)) throw new Error(`Arete has no operation called ${name.slice(0, 40)}.`)
-  const fn = ops[name as OpName] as (...a: unknown[]) => unknown
-  return await fn(...argsFor(name as OpName, args))
+/**
+ * Why a call was refused before it ran, with the HTTP status Praxis's server answers it with: no such operation (404),
+ * arguments that don't fit (400), or a change asked of a look-only engine (403).
+ */
+export class OpRefused extends Error {
+  readonly status: 400 | 403 | 404
+  constructor(message: string, status: 400 | 403 | 404) {
+    super(message)
+    this.status = status
+  }
+}
+
+/**
+ * Runs one operation by name with unchecked arguments, as a window or a web page sends them. Look-only runs only the
+ * operations OP_KINDS calls reads: the one place a change is refused, whichever operation asks for it.
+ */
+export async function callOp(ops: Ops, name: string, args: unknown[], opts: { lookOnly?: boolean } = {}): Promise<unknown> {
+  if (!Object.hasOwn(ops, name)) throw new OpRefused(`Arete has no operation called ${name.slice(0, 40)}.`, 404)
+  const op = name as OpName
+  if (opts.lookOnly && OP_KINDS[op] !== 'read') throw new OpRefused('Arete is look-only here, so nothing was changed.', 403)
+  const c = checkArgs(op, args)
+  if (!c.ok) throw new OpRefused(`Arete couldn't read that request (${c.error}).`, 400)
+  const fn = ops[op] as (...a: unknown[]) => unknown
+  return await fn(...c.args)
 }
 
 export function buildOps(e: Engine): Ops {

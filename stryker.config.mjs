@@ -20,7 +20,8 @@ export default {
   tap: { testFiles: ["dist-tests/*.test.mjs"] },
   // Run only the test files that reach a mutant, not every file for every mutant.
   coverageAnalysis: "perTest",
-  ignorePatterns: ["arete", "dist", "dist-tests", "release", "native-build", "reports", "lean/.lake", ".praxis-data"],
+  // Of arete/, only its source comes along: Praxis's server imports Arete's engine (server/arete.ts).
+  ignorePatterns: ["/arete/*", "!/arete/src", "dist", "dist-tests", "release", "native-build", "reports", "lean/.lake", ".praxis-data"],
   reporters: ["html", "json", "clear-text", "progress"],
   htmlReporter: { fileName: "reports/mutation/index.html" },
   jsonReporter: { fileName: "reports/mutation/mutation.json" },

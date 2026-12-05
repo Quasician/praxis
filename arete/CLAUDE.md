@@ -60,7 +60,8 @@ Run one test file: `node --test --experimental-transform-types --no-warnings tes
 - `src/preload/index.ts` — the `window.arete` API exposed to the renderer; `index.d.ts` attaches it to `Window`. A new call
   needs its type in `AreteApi` (`src/shared/types.ts`), its argument schema in `src/shared/ipcArgs.ts`, an `op('name', …)`
   in `ops.ts` (type-checked against `AreteApi`; in `ipc.ts` instead only when it needs the desktop itself, and then also
-  in `SHELL_CHANNELS`), and an entry here. Register IPC handlers only through the `handle` wrappers in `ipc.ts` and
+  in `SHELL_CHANNELS`), its kind in `OP_KINDS` (`'read'` only if it changes nothing anywhere, here or outside: Praxis's
+  look-only mode runs only those), and an entry here. Register IPC handlers only through the `handle` wrappers in `ipc.ts` and
   `backupIpc.ts`: they call `assertAppSender` first, which refuses any call that isn't from Arete's own page
   (`src/shared/ipcSender.ts`). `tests/electronSecurity.test.ts` fails when a handler
   skips it, a window drops `sandbox`/`contextIsolation`, the CSP loosens, or the fuses in `electron-builder.yml` change.

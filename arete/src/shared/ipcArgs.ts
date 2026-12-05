@@ -148,6 +148,64 @@ export const IPC_ARGS = {
 
 export type IpcChannel = keyof typeof IPC_ARGS
 
+/** Channels the desktop shell answers itself (ipc.ts, backupIpc.ts), not the engine: they need Arete's own window. */
+export const SHELL_CHANNELS = [
+  'getUpdateStatus', 'checkForUpdates', 'installUpdate', 'importWithings', 'copyDiagnostics',
+  'getBackups', 'setBackupFolder', 'chooseBackupFolder', 'backUpNow', 'keepThisData', 'restoreBackup'
+] as const satisfies readonly IpcChannel[]
+
+/** The engine's operations (src/main/ops.ts): every channel but the shell's. */
+export type OpName = Exclude<IpcChannel, (typeof SHELL_CHANNELS)[number]>
+
+/**
+ * What each operation does: 'read' only looks (at Arete's data, or at Todoist and Hevy), 'write' changes something,
+ * here or outside (your data, Todoist, Hevy, your vault, a Claude estimate, a sync). Praxis's look-only mode runs only
+ * the reads. A new operation must be given one here, or the type check fails.
+ */
+export const OP_KINDS = {
+  appInfo: 'read',
+  praxisSeen: 'read',
+  getSettings: 'read',
+  updateSettings: 'write',
+  setSecret: 'write',
+  connectWithings: 'write',
+  disconnectWithings: 'write',
+  getWeek: 'read',
+  listActivities: 'read',
+  addActivity: 'write',
+  deleteActivity: 'write',
+  listWeights: 'read',
+  addWeight: 'write',
+  deleteWeight: 'write',
+  listMeals: 'read',
+  listMealsRange: 'read',
+  estimateMeal: 'write',
+  claudeStatus: 'read',
+  listNights: 'read',
+  addMeal: 'write',
+  plannedMeals: 'read',
+  mealFeedback: 'write',
+  mealReason: 'write',
+  deleteMeal: 'write',
+  readingPlan: 'read',
+  keepLine: 'write',
+  // It makes the book's note in your vault when there isn't one yet.
+  openBookNote: 'write',
+  editReading: 'write',
+  finishBook: 'write',
+  trackReading: 'write',
+  logHabit: 'write',
+  keepHabit: 'write',
+  setSickDay: 'write',
+  startHabit: 'write',
+  routineExercises: 'read',
+  previewProgression: 'read',
+  applyProgression: 'write',
+  syncNow: 'write',
+  // Only a line in the log.
+  logWindowError: 'read'
+} as const satisfies Record<OpName, 'read' | 'write'>
+
 /** Checks a call's arguments: the arguments to use, or a one-line reason naming the field (never its value). */
 export function checkArgs(channel: string, args: unknown[]): { ok: true; args: unknown[] } | { ok: false; error: string } {
   const schema = (IPC_ARGS as Record<string, v.GenericSchema>)[channel]

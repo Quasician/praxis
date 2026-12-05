@@ -12,7 +12,11 @@ export async function bundleTests(out, only = []) {
   if (!entries.length) return [];
   await build({ entryPoints: entries, outdir: out, bundle: true, platform: "node", format: "esm", target: "node20", outExtension: { ".js": ".mjs" }, logLevel: "warning",
     // The version the app build bakes in (vite.config.ts), so tests can import modules that show it.
-    define: { __APP_VERSION__: JSON.stringify(JSON.parse(fs.readFileSync("package.json", "utf8")).version) } });
+    define: { __APP_VERSION__: JSON.stringify(JSON.parse(fs.readFileSync("package.json", "utf8")).version) },
+    // Bundled CommonJS packages (sql.js, under Arete's engine) still use require() and __dirname: give them both.
+    banner: { js: ['import { createRequire as __praxisRequire } from "module";', 'import { fileURLToPath as __praxisPath } from "url";',
+      "const require = __praxisRequire(import.meta.url);", "const __filename = __praxisPath(import.meta.url);",
+      'const __dirname = __praxisPath(new URL(".", import.meta.url));'].join(" ") } });
   return fs.readdirSync(out).map((f) => path.join(out, f));
 }
 
