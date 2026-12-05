@@ -4,6 +4,11 @@
 export interface News { v: string; title: string; lines: string[] }
 
 export const NEWS: News[] = [
+  { v: "5.20.0", title: "A first look at Arete inside Praxis", lines: [
+    "Settings › Arete in Praxis has a look-only switch, off unless you turn it on.",
+    "On, Progress shows Arete's habits, training, sleep, body, food and reading, every chart, beside Praxis's numbers.",
+    "It reads a fresh copy of this computer's Arete and changes nothing: keep logging in Arete for now.",
+  ] },
   { v: "5.19.1", title: "A sky that never clashes", lines: [
     "In Sky, constellations and their labels no longer sit on top of each other, however many projects you have.",
     "Behind Day and Week, the sky shows the projects that fit at a readable size, each with its name, the late ones first.",

@@ -169,6 +169,8 @@ What that changes:
 
 - **When Arete goes quiet (5.16).** If Arete's file is there but hasn't changed in a day (Arete closed, failing to start, or removed), a small grey chip in the top bar says "Arete last wrote 3 days ago", because until it runs again Praxis ticks habit tasks off itself and the weekly planner has no training. Clicking it opens Connections; × puts it away until Arete writes again. It waits ten minutes after Praxis opens, so Arete starting a little later doesn't trip it. With no Arete file at all, nothing is said, and Connections lists Arete as optional.
 
+- **A first look at Arete inside Praxis (5.20).** The two apps are becoming one. Settings › **Arete in Praxis** turns on a look-only Progress: a list of sections on the left (Planning, Habits, Training, Sleep, Body, Food, Reading, Connections), each with a line on where it stands, and the section on the right. Planning is Praxis's numbers; the rest are Arete's own screens, every chart and tool, in Praxis's look and lit like its sky. It reads a fresh copy of the Arete on this computer (database and settings, never keys) when Praxis starts and whenever Arete saves, and changes nothing: buttons that would change something say so. Off (the default), Progress is the Numbers panel.
+
 Nothing changes without Arete: Praxis works exactly as before.
 
 ## The block gate and the focus lock
