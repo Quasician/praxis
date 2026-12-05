@@ -289,3 +289,23 @@ test('a sync when Praxis asks, at most every three minutes', async () => {
   await new Promise((r) => setTimeout(r, 200))
   store.close()
 })
+
+test('a quiet engine (moved into Praxis) syncs nothing and runs no habit pass', async () => {
+  const { e, store } = await engine({ quiet: () => true })
+  e.settings.setSecret('hevy', 'made-up-hevy')
+  const calls: string[] = []
+  const real = globalThis.fetch
+  globalThis.fetch = ((url: string) => {
+    calls.push(String(url))
+    return Promise.reject(new Error('no network in tests'))
+  }) as typeof fetch
+  try {
+    const { runSync, runHabitSync } = await import('../src/main/engine.ts')
+    assert.deepEqual(await runSync(e), { results: {} })
+    assert.equal(await runHabitSync(e), null)
+    assert.deepEqual(calls, [], 'a quiet Arete must not reach any outside service')
+  } finally {
+    globalThis.fetch = real
+    store.close()
+  }
+})

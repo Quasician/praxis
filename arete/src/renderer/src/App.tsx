@@ -58,6 +58,7 @@ export function App() {
         <SyncPanel />
       </aside>
       <main className="content">
+        <MovedIn />
         {page === 'week' && <WeekPage />}
         {page === 'habits' && <HabitsPage />}
         {page === 'training' && <TrainingPage />}
@@ -206,3 +207,38 @@ function UpdateNotice() {
     </div>
   )
 }
+
+/**
+ * 0.34: once Arete has moved into Praxis, a banner says so on every page: Praxis syncs and looks after your habit tasks
+ * now, and nothing changes here. "Use Arete again" takes it all back (Praxis stops its own until you move in again).
+ */
+function MovedIn() {
+  const qc = useQueryClient()
+  const state = useQuery({ queryKey: ['owner'], queryFn: () => api.ownerState(), refetchInterval: 30_000 })
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  if (!state.data?.quiet) return null
+  const back = async () => {
+    setBusy(true)
+    setError('')
+    try {
+      qc.setQueryData(['owner'], await api.useAreteAgain())
+      void qc.invalidateQueries()
+    } catch (err) {
+      setError(errorText(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <div className="banner moved-in" id="moved-in">
+      <strong>Arete has moved into Praxis.</strong> Your habits, training, sleep, body, food and reading are in Praxis's
+      Progress now, and Praxis syncs and looks after your habit tasks. This window shows what's here but changes nothing.{' '}
+      <button className="link" id="use-arete-again" disabled={busy} onClick={() => void back()}>
+        Use Arete again
+      </button>
+      {error && <span className="error"> {error}</span>}
+    </div>
+  )
+}
+

@@ -35,6 +35,8 @@ const dataDir = path.join(root, 'data')
 const backupParent = path.join(root, 'OneDrive')
 const bridgeFile = path.join(root, 'bridge', 'arete-today.json')
 const praxisFile = path.join(root, 'praxis', 'praxis-today.json')
+// 0.34: where Praxis says it has moved Arete in (absent until the handover check writes it).
+const claimFile = path.join(root, 'praxis', 'praxis-claim.json')
 for (const d of [dataDir, backupParent, path.dirname(bridgeFile), path.dirname(praxisFile)]) fs.mkdirSync(d, { recursive: true })
 // Praxis's side of the bridge, as Praxis writes it today (the contract's own example).
 fs.writeFileSync(praxisFile, JSON.stringify(examplePraxisToday(today)))
@@ -42,7 +44,8 @@ fs.writeFileSync(praxisFile, JSON.stringify(examplePraxisToday(today)))
 const fake = startFakeServices(FAKE_PORT, now)
 const base = `http://127.0.0.1:${FAKE_PORT}`
 const env = { ...process.env, ARETE_USER_DATA: dataDir, ARETE_HEVY_BASE: base, ARETE_GARMIN_BASE: base, ARETE_TODOIST_BASE: base,
-  ARETE_BRIDGE_FILE: bridgeFile, ARETE_PRAXIS_BRIDGE: praxisFile, ARETE_CLAUDE_BIN: path.join(root, 'no-claude') }
+  ARETE_BRIDGE_FILE: bridgeFile, ARETE_PRAXIS_BRIDGE: praxisFile, ARETE_CLAUDE_BIN: path.join(root, 'no-claude'),
+  ARETE_PRAXIS_CLAIM: claimFile }
 delete env.NODE_OPTIONS   // Electron refuses some Node options; the app doesn't need any
 delete env.ELECTRON_RUN_AS_NODE
 
@@ -321,6 +324,28 @@ try {
     await box.getByRole('button', { name: /Keep what’s on this/ }).click()
     await box.waitFor({ state: 'detached' })
     await win.locator('#newer-copy-notice').waitFor({ state: 'detached' })
+  })
+
+  // 0.34: Praxis has moved Arete in. Arete restarts quiet (no sync reaches Hevy, Garmin or Todoist), says so, and
+  // "Use Arete again" takes its writes back.
+  await check('Moved into Praxis: Arete starts quiet, says so, and “Use Arete again” takes it back', async () => {
+    await app.close()
+    fs.writeFileSync(claimFile, JSON.stringify({ claimedAt: new Date().toISOString(), version: '6.0.0' }))
+    const before = fake.seen.length
+    await launch()
+    await win.locator('#moved-in').waitFor()
+    const owner = path.join(dataDir, 'bridge', 'arete-owner.json')
+    const said = JSON.parse(fs.readFileSync(owner, 'utf8'))
+    if (said.version !== PKG.version || !said.quietAt || said.takenBackAt) throw new Error(`the owner file says ${JSON.stringify(said)}`)
+    await open('Habits')
+    await win.locator('#moved-in').waitFor()
+    await new Promise((r) => setTimeout(r, 3000))
+    const reached = fake.seen.slice(before)
+    if (reached.length) throw new Error(`a quiet Arete reached ${reached.slice(0, 3).join(', ')}`)
+    await win.locator('#use-arete-again').click()
+    await win.locator('#moved-in').waitFor({ state: 'detached' })
+    const back = JSON.parse(fs.readFileSync(owner, 'utf8'))
+    if (!back.takenBackAt || back.quietAt) throw new Error(`after Use Arete again the owner file says ${JSON.stringify(back)}`)
   })
 
   await check('No screen showed an error, and Arete’s log has no failures', async () => {

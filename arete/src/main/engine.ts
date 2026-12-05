@@ -16,6 +16,8 @@ import type { SyncReport } from '../shared/types.ts'
 
 export async function runSync(e: Engine): Promise<SyncReport> {
   const { repo, settings, host } = e
+  // 0.34: moved into Praxis, which syncs now; this copy stays quiet so nothing is written twice.
+  if (host.quiet?.()) return { results: {} }
   const report = await syncAll(settings, repo)
   for (const [source, st] of Object.entries(report.results)) log('sync', source, st.ok ? 'ok' : 'FAILED', st.message)
   // After new workouts arrive, move the Hevy routines on to their next targets.
@@ -60,7 +62,7 @@ export async function runSync(e: Engine): Promise<SyncReport> {
 /** Syncs habit tasks with Todoist, records the outcome and refreshes the window. */
 export async function runHabitSync(e: Engine, notifyWindow = true): Promise<string | null> {
   const { repo, settings, host } = e
-  if (!settings.getSecret('todoist') || !settings.habitTasks) return null
+  if (host.quiet?.() || !settings.getSecret('todoist') || !settings.habitTasks) return null
   // Ticks from a separate Praxis's file and the ones told to the engine directly, applied the same way.
   const ticks = tickStore(host.dataDir)
   const error = await syncHabitTasks(settings, repo, new Date(), (now) => withEngineTicks(readPraxisToday(now), ticks.list(toLocalDate(now))))

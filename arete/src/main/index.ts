@@ -13,6 +13,7 @@ import { applyOpenAtLogin } from './startup.ts'
 import { guessLocation, phaseAt, type Phase } from '../shared/sun.ts'
 import { initLog, log } from './log.ts'
 import { startBridge } from './bridge.ts'
+import { startOwner } from './owner.ts'
 import { createBackups } from './backup.ts'
 import { registerBackupIpc, startBackups } from './backupIpc.ts'
 
@@ -195,11 +196,19 @@ async function start(): Promise<void> {
   }
   const repo = new Repo(store)
   const host = electronHost(() => mainWindow)
+  // 0.34: who writes to Todoist, Hevy and the vault: Arete, or Praxis once Arete has moved into it (owner.ts).
+  const owner = startOwner({
+    dataDir,
+    appDataDir: app.getPath('appData'),
+    version: app.getVersion(),
+    onChange: () => host.changed({ results: {} })
+  })
+  host.quiet = () => owner.quiet()
   const settings = new Settings(path.join(dataDir, 'settings.json'), host.keys)
   // The engine: the data, the settings and this app around them. The window reaches it through ipc.ts.
   const engine: Engine = { repo, settings, host }
 
-  registerIpc(engine, () => mainWindow)
+  registerIpc(engine, () => mainWindow, owner)
 
   // 0.30: the nightly copy of your data to the folder you choose in Settings → Backups.
   const db = store

@@ -5,8 +5,9 @@ import path from 'node:path'
 import { clipboard, dialog, ipcMain, type BrowserWindow } from 'electron'
 import { log } from './log.ts'
 import { assertAppSender } from './ipcGuard.ts'
-import type { IpcChannel } from '../shared/ipcArgs.ts'
+import { OP_KINDS, type IpcChannel, type OpName } from '../shared/ipcArgs.ts'
 import type { Engine } from './host.ts'
+import type { OwnerWatch } from './owner.ts'
 import { argsFor, buildOps } from './ops.ts'
 import { diagnostics } from './diagnostics.ts'
 import { readWithingsExport } from './importers/withings.ts'
@@ -14,7 +15,10 @@ import { checkForUpdates, getUpdateStatus, installUpdate } from './updater.ts'
 import { scheduleBridgeWrite } from './bridge.ts'
 import type { ImportResult } from '../shared/types.ts'
 
-export function registerIpc(e: Engine, getWindow: () => BrowserWindow | null): void {
+/** 0.34: what a change asked of a quiet Arete (moved into Praxis) answers. */
+export const MOVED_IN = 'Arete has moved into Praxis, so nothing was changed here. Change it in Praxis, or choose Use Arete again.'
+
+export function registerIpc(e: Engine, getWindow: () => BrowserWindow | null, owner?: OwnerWatch): void {
   const { repo } = e
   // Every failure the window sees also goes in the log, with which action it was.
   // Every call's arguments are checked against its schema (src/shared/ipcArgs.ts) before the handler runs.
@@ -33,7 +37,16 @@ export function registerIpc(e: Engine, getWindow: () => BrowserWindow | null): v
     })
 
   // The engine's operations, one channel each.
-  for (const [name, fn] of Object.entries(buildOps(e))) handle(name as IpcChannel, fn as (...args: unknown[]) => unknown)
+  // 0.34: once Arete has moved into Praxis, only the operations that read run here.
+  for (const [name, fn] of Object.entries(buildOps(e))) {
+    const run = fn as (...args: unknown[]) => unknown
+    handle(name as IpcChannel, (...args: unknown[]) => {
+      if (e.host.quiet?.() && OP_KINDS[name as OpName] !== 'read') throw new Error(MOVED_IN)
+      return run(...args)
+    })
+  }
+  handle('ownerState', () => owner?.state() ?? { quiet: false, since: null })
+  handle('useAreteAgain', () => owner?.useAreteAgain() ?? { quiet: false, since: null })
 
   handle('getUpdateStatus', () => getUpdateStatus())
   handle('checkForUpdates', () => checkForUpdates())
