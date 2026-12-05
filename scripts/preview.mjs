@@ -122,7 +122,9 @@ try {
   await tick(3000);
   await shot("day");
   await page.click("#log-btn"); await tick(600); await shot("log"); await page.click("#log-btn"); await tick(400);
-  await page.click('[data-view="week"]'); await tick(2500); await shot("week");
+  const rects = (n) => page.evaluate(() => Object.fromEntries([".cv-mid", ".cv-sky", ".cv-sky-svg", ".cv-land", ".cv-bottom", ".cv-left", ".cv-right"].map((s) => { const r = document.querySelector(s)?.getBoundingClientRect(); return [s, r ? [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)] : null]; }))).then((r) => process.env.RECTS && console.log(n, JSON.stringify(r)));
+  await rects("day");
+  await page.click('[data-view="week"]'); await tick(2500); await shot("week"); await rects("week");
   await page.click('[data-view="areas"]'); await tick(2500); await shot("sky");
   await page.click('[data-view="progress"]'); await tick(2500); await shot("progress-planning");
   // Whole sections, top to bottom: the panel grows to fit instead of scrolling, and the window grows with it.

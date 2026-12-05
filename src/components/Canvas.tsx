@@ -3,7 +3,7 @@
 // Day, Week and Sky are zoom levels of the same screen; the numbers pull in from the right.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CLOUDS, LAND, LAND_H, LAND_W, PALETTES, STARS, isLit, moonPos, phaseAt, sunPos, type Phase } from "../canvas/backdrop";
-import { layoutSky, SKY_H, type ConstellationView } from "../domain/sky";
+import { COMPACT, layoutSky, SKY_H, type ConstellationView } from "../domain/sky";
 import { sunTimes } from "../domain/sun";
 import { dayStats } from "../domain/progress";
 import { bands, capacity, CAPACITY_DAYS, insights, recordDays, span, weakHours } from "../domain/record";
@@ -146,19 +146,27 @@ function ConstellationLayer({ lit, labels, onArea }: { lit: boolean; labels: boo
   const { config } = useData();
   const { sky, active } = useSkyRecord();
   const box = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState({ w: 1200, h: 500 });
+  const [size, setSize] = useState({ w: 1200, h: 500, land: 0.88 });
   const [picked, setPicked] = useState<string | null>(null);
   const [hover, setHover] = useState<{ x: number; y: number; text: string; sub: string } | null>(null);
   useLayoutEffect(() => {
     const el = box.current; if (!el) return;
-    const ro = new ResizeObserver(() => setSize({ w: el.clientWidth || 1200, h: el.clientHeight || 500 }));
-    ro.observe(el);
+    // Where the mountains start, as a share of this layer's height: Day and Week only use the open sky above them.
+    const measure = () => {
+      const r = el.getBoundingClientRect(), l = el.closest(".cv")?.querySelector(".cv-land")?.getBoundingClientRect();
+      const land = l && r.height > 0 ? (l.top + l.height * 0.1 - r.top) / r.height : 0.88;
+      setSize({ w: el.clientWidth || 1200, h: el.clientHeight || 500, land: Math.max(0.3, Math.min(0.92, land)) });
+    };
+    const ro = new ResizeObserver(measure);
+    ro.observe(el); measure();
     return () => ro.disconnect();
-  }, []);
+  }, [labels]);
   const { nextIds, todayIds } = useMemo(() => nextAndToday(active), [active]);
   const W = SKY_H * (size.w / Math.max(1, size.h)), k = W / Math.max(1, size.w);
-  const lay = useMemo(() => layoutSky(sky, { width: W, areas: config?.areas || [], colorOf, nextIds, todayIds, seenAt: Date.now(), allAreas: labels, labelScale: k }),
-    [sky, W, k, config?.areas, nextIds, todayIds, labels]);
+  // Day and Week: a compact sky in the open band above the mountains (below the Milky Way when there is one).
+  const compact = useMemo(() => (labels ? undefined : { top: Object.values(sky.cons).some((c) => c.finished) ? 86 : 12 * k, floor: SKY_H * size.land }), [labels, sky, k, size.land]);
+  const lay = useMemo(() => layoutSky(sky, { width: W, areas: config?.areas || [], colorOf, nextIds, todayIds, seenAt: Date.now(), allAreas: labels, labelScale: k, compact }),
+    [sky, W, k, config?.areas, nextIds, todayIds, labels, compact]);
   const sel = [...lay.constellations, ...lay.milky].find((c) => c.id === picked) || null;
   const tip = (c: ConstellationView, i: number, e: React.MouseEvent) => {
     const s = c.stars[i], r = box.current!.getBoundingClientRect();
@@ -184,12 +192,16 @@ function ConstellationLayer({ lit, labels, onArea }: { lit: boolean; labels: boo
             {c.stars.map((s, i) => (
               <g key={s.id} className={`cvs-star${s.lit ? " lit" : ""}`} transform={`translate(${s.x} ${s.y})`} onMouseMove={(e) => tip(c, i, e)} onMouseLeave={() => setHover(null)}>
                 <circle className="hit" r={12 * k} />
-                {s.lit && <circle className="halo" r={(lit ? 14 : 16) * k} />}
-                {s.next && <circle className="ring" r={10 * k} strokeWidth={2 * k} />}
-                <circle className="core" r={(s.lit ? Math.min(7, 3 + s.r * .5) : 3.4) * k} strokeWidth={(lit ? 2.2 : 1.6) * k} />
+                {s.lit && <circle className="halo" r={(compact ? COMPACT.halo : lit ? 14 : 16) * k} />}
+                {s.next && <circle className="ring" r={(compact ? 6.5 : 10) * k} strokeWidth={(compact ? 1.6 : 2) * k} />}
+                <circle className="core" r={(s.lit ? Math.min(compact ? 4.5 : 7, (compact ? 2.4 : 3) + s.r * .5) : compact ? 2.4 : 3.4) * k} strokeWidth={(lit ? 2.2 : compact ? 1.3 : 1.6) * k} />
               </g>
             ))}
-            {c.label === "none" ? <title>{`${c.name} · ${c.sub}`}</title> : (
+            {c.label === "none" ? <title>{`${c.name} · ${c.sub}`}</title> : c.label === "side" ? (
+              <g transform={`translate(${c.w + COMPACT.beside * k} ${c.h / 2 + 4.5 * k})`}><title>{c.sub}</title><text className="cvs-name" fontSize={COMPACT.font * k}>{c.name}</text></g>
+            ) : compact ? (
+              <g transform={`translate(0 ${c.h + COMPACT.below * k})`}><title>{c.sub}</title><text className="cvs-name" fontSize={COMPACT.font * k}>{c.name}</text></g>
+            ) : (
               <g transform={`translate(0 ${c.h + 24 * k})`}>
                 <text className="cvs-name" fontSize={16 * k}>{c.name}</text>
                 {c.label === "full" && <text className="cvs-sub" y={19 * k} fontSize={13 * k}>{c.sub}</text>}
@@ -203,6 +215,8 @@ function ConstellationLayer({ lit, labels, onArea }: { lit: boolean; labels: boo
             onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onArea(r.id || "other"); } }}>{r.name}</text>
         ))}
       </svg>
+      {lay.hidden > 0 && <button type="button" className="cvs-more" id="cvs-more" style={{ top: `${size.land * 100}%` }} onClick={(e) => { e.stopPropagation(); useUi.getState().setView("areas"); }}>
+        +{lay.hidden} more in Sky</button>}
       {hover && <div className="sky-tip" style={{ left: hover.x + 14, top: hover.y + 14 }}><b>{hover.text}</b><span>{hover.sub}</span></div>}
       {sel && <Picked c={sel} active={active} right={sel.x + sel.w / 2 < W * 0.45} onClose={() => setPicked(null)} />}
     </div>

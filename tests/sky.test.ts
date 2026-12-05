@@ -63,3 +63,35 @@ test("a sky with room keeps every full label", () => {
   const lay = layoutSky({ cons, dust: {} }, opts(1800, 2, 1) as never);
   assert.deepEqual(lay.constellations.map((c) => c.label), ["full", "full"]);
 });
+
+test("the compact sky behind Day and Week: inside its band, never touching, readable, the rest counted", () => {
+  const proj = fc.record({
+    steps: fc.integer({ min: 1, max: 9 }), lit: fc.integer({ min: 0, max: 9 }), area: fc.integer({ min: -1, max: 4 }),
+    due: fc.option(fc.integer({ min: -10, max: 90 }), { nil: null }), name: fc.string({ minLength: 1, maxLength: 34 }),
+  });
+  fc.assert(fc.property(fc.array(proj, { maxLength: 14 }), fc.integer({ min: 900, max: 3400 }), fc.integer({ min: 1, max: 5 }), fc.double({ min: 0.6, max: 2.2, noNaN: true }),
+    fc.double({ min: 0.25, max: 0.9, noNaN: true }), (ps, width, areas, k, land) => {
+      const cons: Record<string, SkyConstellation> = {};
+      ps.forEach((p, i) => { cons[`p${i}`] = con(i, p.steps, p.lit, p.area < 0 ? undefined : AREAS[p.area]?.id, p.due, p.name); });
+      const band = { top: 12 * k, floor: 420 * land };
+      const lay = layoutSky({ cons, dust: {} }, { ...opts(width, areas, k), compact: band } as never);
+      assert.equal(lay.constellations.length + lay.hidden, ps.length, "every project is shown or counted");
+      const boxes = lay.constellations.map((c) => skyBox(c, k, true));
+      boxes.forEach((a, i) => boxes.slice(i + 1).forEach((b) => assert.ok(!overlap(a, b), "two constellations meet")));
+      boxes.forEach((b, i) => {
+        const c = lay.constellations[i]!;
+        assert.ok(b.y >= band.top - 1e-6 && b.y + b.h <= band.floor + 1e-6, `${c.name} stays in the open sky`);
+        assert.ok(c.label === "name" || c.label === "side", "always named");
+      });
+    }), { numRuns: 40 });
+});
+
+test("compact: a short band shows the projects that matter now, and says how many wait in the Sky", () => {
+  const cons: Record<string, SkyConstellation> = {};
+  for (let i = 0; i < 11; i++) cons[`p${i}`] = con(i, 6, 2, AREAS[i % 3]?.id, i === 7 ? -2 : 20 + i * 5, `Project number ${i}`);
+  // Week on a 1600 x 1000 screen: about 1544 x 198 pixels of sky, mountains from about 40% down.
+  const k = 420 / 198;
+  const lay = layoutSky({ cons, dust: {} }, { ...opts(420 * 1544 / 198, 3, k), compact: { top: 12 * k, floor: 420 * 0.4 } } as never);
+  assert.ok(lay.hidden > 0 && lay.constellations.length > 0);
+  assert.ok(lay.constellations.some((c) => c.id === "p7"), "a late project is never the one left out");
+});

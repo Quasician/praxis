@@ -2195,3 +2195,7 @@ span.pva-kind-dot.k-row, span.pva-kind-dot.k-walk, span.pva-kind-dot.k-strength,
 .pva-says { gap: 10px; }
 .pva-grid2.two { grid-template-columns: 1fr 1fr; }
 .pva-chart-box { width: 100%; min-width: 0; } .pva-chart-box .pva-chart { width: 100%; height: auto; }
+/* The compact sky behind Day and Week: projects that didn't fit wait in the full Sky. */
+.cvs-more { position: absolute; right: 10px; transform: translateY(calc(-100% - 6px)); padding: 4px 11px; border-radius: 99px; border: 1px solid rgba(255,255,255,.35);
+  background: rgba(16, 26, 56, .28); backdrop-filter: blur(8px); color: #f2f4fb; font: 600 12px var(--sans); cursor: pointer; }
+.cvs-more:hover { background: rgba(16, 26, 56, .42); }
