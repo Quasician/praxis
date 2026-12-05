@@ -1,0 +1,120 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Checks only read the code. Third-party actions are pinned to a commit; Dependabot keeps the pins current.
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      # What ships must have no high or critical advisory. Build tooling is only reported, as a warning.
+      - name: Audit what ships
+        run: npm audit --omit=dev --audit-level=high
+      - name: Audit build tooling (report only)
+        run: npm audit || echo "::warning::npm audit lists advisories in build tooling; see this step's log."
+      # Lint: src/shared stays pure (no I/O), no unawaited promises, no `any` (eslint.config.mjs).
+      - run: npm run lint
+      - run: npm test
+      # The bridge contract is canonical here; this warns when Praxis's copy needs syncing.
+      - run: node scripts/bridge-copy.mjs
+      - run: npm run build
+
+  # The release checks: the built app in a real window (on a virtual screen), against stand-ins for Hevy and Garmin,
+  # clicked through the main screens, the recovery card and Settings → Backups. See scripts/app-check/run.mjs.
+  app-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: xvfb-run -a -s "-screen 0 1920x1080x24" npm run check:app
+        env:
+          ARETE_CHECK_SHOTS: app-check-shots
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: app-check-shots
+          path: app-check-shots
+
+  # The app as the Windows installer ships it: its Electron fuses are set, it can't be run as plain Node, and it still
+  # starts with them (asar integrity is only enforced on Windows), loads its page and answers its IPC calls.
+  # See scripts/app-check/packaged.mjs.
+  windows-package:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx electron-builder --win --dir --publish never
+      - run: npm run check:packaged
+        timeout-minutes: 5
+
+  # 0.33: the Mac app (Apple Silicon, like the M1 MacBook it runs on): the tests, the build, the release checks in a
+  # real Mac window, then the packaged .app as the disk image ships it (ad-hoc signed, fuses set, starts and answers).
+  mac:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npm run check:app
+        env:
+          ARETE_CHECK_SHOTS: app-check-shots
+      # electron-builder skips signing on pull requests; the ad-hoc signature uses no secrets, and the app needs it to start.
+      - run: npx electron-builder --mac --dir --publish never
+        env:
+          CSC_FOR_PULL_REQUEST: 'true'
+      - run: npm run check:packaged
+        timeout-minutes: 5
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: mac-app-check-shots
+          path: app-check-shots
+          if-no-files-found: ignore
+
+  # The Lean proofs in lean/: every proof must check, and tests/lean-vectors.json must be what the models print now.
+  proofs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install Lean (the version in lean/lean-toolchain)
+        run: |
+          v="$(sed 's/.*:v//' lean/lean-toolchain)"
+          curl -sSfL "https://github.com/leanprover/lean4/releases/download/v$v/lean-$v-linux.tar.zst" | tar --zstd -x -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/lean-$v-linux/bin" >> "$GITHUB_PATH"
+      - name: Check the proofs
+        working-directory: lean
+        run: lake build
+      - name: Worked examples are up to date
+        working-directory: lean
+        run: |
+          lake exe vectors > ../tests/lean-vectors.json
+          git diff --exit-code -- ../tests/lean-vectors.json || (echo "Run: cd lean && lake exe vectors > ../tests/lean-vectors.json" && exit 1)

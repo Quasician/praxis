@@ -1,0 +1,29 @@
+# Weekly dependency updates as a few grouped PRs, each checked by CI like any other change. Dependabot never bumps the
+# app's own version, so merging one of these does not publish a release.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    ignore:
+      # TypeScript 7 (the Go compiler) isn't supported by typescript-eslint yet, so lint can't run on it. Remove this
+      # once typescript-eslint lists 7.x in its supported TypeScript range.
+      - dependency-name: typescript
+        versions: [">=7"]
+    groups:
+      # Minor and patch updates in one PR; a major version gets a PR of its own so it can be read on its own.
+      minor-and-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      # The workflows pin actions to commit SHAs; this keeps the pins current.
+      actions:
+        patterns: ["*"]
