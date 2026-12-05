@@ -2,6 +2,13 @@
 
 What changed in each version of Praxis, newest first. How to use Praxis today is in the [README](README.md).
 
+## 5.20: A first look at Arete inside Praxis
+
+- **Look-only, from Settings.** Settings › **Arete in Praxis** turns on a look at Arete's side from inside Praxis, the first step to one app. It's off unless you turn it on.
+- **Progress becomes its own view.** With it on, Progress has a list of sections on the left (Planning, Habits, Training, Sleep, Body, Food, Reading, Connections), each with a line on where it stands, and the section on the right. Planning is Praxis's numbers; the others are Arete's own screens, with all their charts and tools, in Praxis's look and its sky's light. Dots and chips say which services each section reads from and whether their last sync worked.
+- **Nothing changes from here.** Look-only reads a fresh copy of the Arete on this computer (its database and settings, never its keys) each time Praxis starts and whenever Arete saves. Buttons that would change something say so; keep logging and ticking in Arete for now.
+- **Off is as before.** Turn it off and Progress is the Numbers panel again.
+
 ## 5.19.1: A sky that never clashes
 
 - **Constellations never overlap.** In Sky, no two projects or their labels sit on top of each other. When the sky is crowded, shapes shrink first, then labels shorten to the name, and only the smallest go unlabelled (hover still names them).
