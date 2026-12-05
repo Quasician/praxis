@@ -2,6 +2,11 @@
 
 What changed in each version of Praxis, newest first. How to use Praxis today is in the [README](README.md).
 
+## 5.19.1: A sky that never clashes
+
+- **Constellations never overlap.** In Sky, no two projects or their labels sit on top of each other. When the sky is crowded, shapes shrink first, then labels shorten to the name, and only the smallest go unlabelled (hover still names them).
+- **A readable sky behind Day and Week.** The open sky above the mountains shows the projects that fit at a readable size, each with its name; late projects and ones with a step on today come first. **+N more in Sky** opens the full Sky for the rest.
+
 ## 5.19: Praxis on your Mac, and moving between computers
 
 - **A Mac version.** An Apple Silicon `.dmg` comes with each release. It isn't signed by Apple, so the first time you open it, go to System Settings → Privacy & Security → Open Anyway. It has the usual Mac menus (copy, paste, quit, full screen, Check for Updates…), a Dock menu with the tray's shortcuts, and Mac keys: ⌃⌥⇧⌘D marks the current block done (⌘⌥D toggles the Dock on a Mac). The wallpaper and the focus lock stay Windows-only.
