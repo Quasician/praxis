@@ -12,7 +12,7 @@ import { SleepPage } from "../../../arete/src/renderer/src/pages/SleepPage";
 import { BodyPage } from "../../../arete/src/renderer/src/pages/WeightPage";
 import { FoodPage } from "../../../arete/src/renderer/src/pages/FoodPage";
 import { ReadingPage } from "../../../arete/src/renderer/src/pages/ReadingPage";
-import { KeysCard } from "../../../arete/src/renderer/src/pages/SettingsPage";
+import { FitnessCard, KeysCard } from "../../../arete/src/renderer/src/pages/SettingsPage";
 import { errorText, useSettings, useSyncRefresh } from "../../../arete/src/renderer/src/api";
 import { useTheme, type ThemeName } from "../../../arete/src/renderer/src/theme";
 import { useUi, type Page } from "../../../arete/src/renderer/src/store";
@@ -72,13 +72,16 @@ function Screens({ section, phase, changes, onGo }: Props) {
   );
 }
 
-/** Arete's keys and sign-ins (Hevy, Concept2, Garmin, Withings, Claude). Todoist's comes from Praxis. */
+/** Arete's keys and sign-ins (Hevy, Concept2, Garmin, Withings, Claude; Todoist's comes from Praxis), and its units. */
 function Connections() {
   const settings = useSettings();
   if (!settings.data) return <div className="page">{settings.error ? errorText(settings.error) : null}</div>;
   return (
     <div className="page">
-      <KeysCard settings={settings.data} />
+      <div className="two-col">
+        <div className="col"><KeysCard settings={settings.data} /></div>
+        <div className="col"><FitnessCard settings={settings.data} /></div>
+      </div>
     </div>
   );
 }

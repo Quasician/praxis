@@ -4,7 +4,10 @@
 // screens, because Arete's api.ts reads `window.arete` once when it loads.
 import type { AreteApi, SyncReport, UpdateStatus } from "../../../arete/src/shared/types";
 import { OP_KINDS, type OpName } from "../../../arete/src/shared/ipcArgs";
-import { areteOp } from "../../data/areteEngine";
+import { areteOp, engineOn } from "../../data/areteEngine";
+import { endSickDay, takeSickDay } from "../../data/sick";
+import { queryClient, qk } from "../../data/queries";
+import type { Task } from "../../lib/types";
 
 /** Called when the engine's change counter moves (a sync finished, or a change made anywhere). */
 const synced = new Set<(report: SyncReport) => void>();
@@ -29,6 +32,12 @@ const shell: Partial<AreteApi> = {
   backUpNow: () => elsewhere("Backups"),
   keepThisData: () => elsewhere("Backups"),
   restoreBackup: () => elsewhere("Restoring"),
+  // One sick day: Arete's Sick today button takes Praxis's (the plan cleared, today's tasks moved on), which tells the
+  // engine when it's on, and the installed Arete through the bridge file when look-only.
+  setSickDay: async (on) => {
+    await (on ? takeSickDay(queryClient.getQueryData<Task[]>(qk.today) ?? []) : endSickDay());
+    return engineOn() ? areteOp("setSickDay", on) : areteOp("getSettings");
+  },
   onSynced: (cb) => {
     synced.add(cb);
     return () => { synced.delete(cb); };

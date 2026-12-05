@@ -143,6 +143,38 @@ try {
     await page.click('[data-view="day"]'); await tick(500);
     await page.waitForSelector('#canvas[data-zoom="day"] #list');
   });
+  await check("one sick day: Arete's Sick today button in Progress takes Praxis's, and Not sick after all takes it back", async () => {
+    await page.click('[data-view="progress"]'); await tick(800);
+    await page.click('[data-section="habits"]');
+    await page.waitForSelector("#pv-arete-habits #sick-day");
+    await page.click("#pv-arete-habits #sick-day"); await tick(2000);
+    await page.waitForSelector("#sick-chip");
+    if ((await config()).history?.[today]?.sick?.on !== true) throw new Error("Praxis's day record wasn't marked sick");
+    await waitFor(async () => (await op("dayView")).sick?.on === true, "the engine told of the sick day");
+    await page.waitForSelector("#pv-arete-habits #sick-day-banner");
+    await page.click("#pv-arete-habits #sick-day-undo"); await tick(2000);
+    await waitFor(async () => (await page.locator("#sick-chip").count()) === 0, "Praxis's chip gone");
+    await waitFor(async () => (await op("dayView")).sick?.on === false, "the engine told it was taken back");
+    await page.click('[data-view="day"]'); await tick(300);
+  });
+  await check("+ Log takes a weigh-in, a session and a meal to Arete; This morning and the week recap show Arete's side", async () => {
+    await page.click('[data-view="day"]'); await tick(500);
+    await page.click("#log-btn"); await page.waitForSelector("#log-panel");
+    await page.click('#log-panel [data-kind="weight"]'); await page.fill("#log-text", "181.4"); await page.click("#log-save"); await tick(800);
+    await waitFor(async () => (await op("listWeights", [today, today])).some((w) => Math.abs(w.kg - 181.4 * 0.45359237) < 0.01), "the weigh-in in Arete");
+    await page.click("#log-btn"); await page.click('#log-panel [data-kind="session"]');
+    await page.selectOption("#log-activity", "row"); await page.fill("#log-minutes", "1h 5m"); await page.click("#log-save"); await tick(800);
+    await waitFor(async () => (await op("listActivities", [today, today])).some((a) => a.kind === "row" && a.durationSec === 3900), "the session in Arete");
+    await page.click("#log-btn"); await page.fill("#log-text", "oatmeal with berries"); await page.selectOption("#log-slot", "breakfast"); await page.click("#log-save"); await tick(1500);
+    await waitFor(async () => (await op("listMeals", [today])).some((m) => m.slot === "breakfast" && m.description === "oatmeal with berries"), "the meal in Arete");
+    await waitFor(async () => { await tick(16_000); return (await page.locator("#cv-morning .rec-stats").count()) > 0; }, "This morning on Day", 20000);
+    if (!/trend|kcal|slept/.test(await page.locator("#cv-morning").innerText())) throw new Error("This morning says nothing");
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "combined-this-morning.png") });
+    await page.click('[data-view="week"]'); await tick(1500);
+    await waitFor(async () => (await page.locator('#lookback [data-recap="sessions"]').count()) > 0, "sessions in the week recap");
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "combined-week-recap.png") });
+    await page.click('[data-view="day"]'); await tick(300);
+  });
     await check("no errors in the page", async () => { if (pageErrors.length) throw new Error(pageErrors.slice(0, 3).join(" | ")); });
   await check("no errors were recorded in errors.log", async () => {
     const d = await (await fetch(`${BASE}/api/diagnostics`, { headers: H })).json();

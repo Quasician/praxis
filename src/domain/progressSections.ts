@@ -58,15 +58,37 @@ export function sectionLines(arete: AreteToday | null, training: AreteTraining |
     const failed = syncs.filter((s) => !s.ok).length;
     if (syncs.length) out.connections = failed ? `${plural(failed, "sync")} failing` : `${syncs.length} syncing fine`;
   }
-  if (training?.days.length) {
-    const d = new Date(`${today}T12:00:00`), monday = new Date(d);
-    monday.setDate(d.getDate() - ((d.getDay() + 6) % 7));
-    const from = `${monday.getFullYear()}-${String(monday.getMonth() + 1).padStart(2, "0")}-${String(monday.getDate()).padStart(2, "0")}`;
-    const week = training.days.filter((x) => x.date >= from && x.date <= today);
-    const sessions = week.reduce((n, x) => n + x.sessions.length, 0);
-    const planned = training.plan.reduce((n, kinds) => n + kinds.length, 0);
+  const t = sessionsThisWeek(training, today);
+  if (t) {
     const program = arete?.program ? ` · ${arete.program.name}, week ${arete.program.week} of ${arete.program.weeks}` : "";
-    out.training = `${planned ? `${sessions} of ${planned} sessions this week` : `${plural(sessions, "session")} this week`}${program}`;
+    out.training = `${t.planned ? `${t.sessions} of ${t.planned} sessions this week` : `${plural(t.sessions, "session")} this week`}${program}`;
+  }
+  return out;
+}
+
+/** Sessions since Monday (weeks start on Monday) and how many the weekly plan has, or null with no training history. */
+function sessionsThisWeek(training: AreteTraining | null, today: string): { sessions: number; planned: number } | null {
+  if (!training?.days.length) return null;
+  const d = new Date(`${today}T12:00:00`), monday = new Date(d);
+  monday.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  const from = `${monday.getFullYear()}-${String(monday.getMonth() + 1).padStart(2, "0")}-${String(monday.getDate()).padStart(2, "0")}`;
+  const sessions = training.days.filter((x) => x.date >= from && x.date <= today).reduce((n, x) => n + x.sessions.length, 0);
+  return { sessions, planned: training.plan.reduce((n, kinds) => n + kinds.length, 0) };
+}
+
+/**
+ * The combined app's Week recap: training, sleep and weight beside what got done, one short piece each (`b` in bold,
+ * then `rest`), in that order and only those with data.
+ */
+export function weekRecap(arete: AreteToday | null, training: AreteTraining | null, today: string): { key: string; b: string; rest: string }[] {
+  const out: { key: string; b: string; rest: string }[] = [];
+  const t = sessionsThisWeek(training, today);
+  if (t) out.push({ key: "sessions", b: t.planned ? `${t.sessions} of ${t.planned}` : String(t.sessions), rest: t.sessions === 1 && !t.planned ? "session" : "sessions" });
+  const body = arete?.week?.body;
+  if (body?.sleep?.nights) out.push({ key: "sleep", b: hm(body.sleep.avgMinutes), rest: "a night" });
+  if (body?.weight) {
+    const c = body.weight.change;
+    out.push({ key: "weight", b: `${body.weight.trend.toFixed(1)} ${body.weight.units}`, rest: c === null ? "trend" : `${c > 0 ? "+" : c < 0 ? "−" : "±"}${Math.abs(c).toFixed(1)} a week` });
   }
   return out;
 }

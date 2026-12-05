@@ -18,6 +18,7 @@ import { toast } from "../state/ui";
 import { useConnections } from "../data/health";
 import { useArete } from "../data/arete";
 import { useAreteEngine } from "../data/areteEngine";
+import { LogPanel } from "./LogPanel";
 import { bridgeQuiet, quietFor } from "../domain/bridgeQuiet";
 import { machineName, type MachineKind } from "../domain/backupMove";
 import { sickOn } from "../domain/sick";
@@ -35,7 +36,9 @@ export function TopBar() {
   const { today, trayIds, todayQ, loading, config } = useData();
   const { view, setView, openDialog } = useUi();
   const [menu, setMenu] = useState(false);
-  const combined = useAreteEngine().mode !== "off";
+  const engineMode = useAreteEngine().mode;
+  const combined = engineMode !== "off";
+  const [logOpen, setLogOpen] = useState(false);
   const now = useNow();
 
   useEffect(() => {
@@ -81,6 +84,9 @@ export function TopBar() {
           {pending.count} change{pending.count === 1 ? "" : "s"} waiting for Todoist</button>}
         <span id="sync-status" className="sync-status">{status}</span>
         <RitualMarker />
+        {/* The combined app with writes on: log a meal, a weigh-in or a session from anywhere. */}
+        {engineMode === "on" && <button id="log-btn" className="primary log-btn" title="Log a meal, a weigh-in or a session" onClick={() => setLogOpen(!logOpen)}>+ Log</button>}
+        {engineMode === "on" && logOpen && <LogPanel onClose={() => setLogOpen(false)} />}
         <button id="dump-btn" className="ghost-btn dump-btn" title="Brain dump: Claude turns a messy list into tasks (B)" onClick={() => openDialog("dump")}>✦ Brain dump</button>
         <button id="refresh-btn" className={`icon-btn ${todayQ.isFetching ? "spinning" : ""}`} title="Refresh (R)" aria-label="Refresh" onClick={() => refreshAll(true)}>
           <svg viewBox="0 0 24 24" width="18" height="18"><path fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6" /></svg>

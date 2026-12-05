@@ -530,7 +530,7 @@ export function ProgramCard({ program }: { program: TrainingProgram | null }) {
   )
 }
 
-function FitnessCard({ settings }: { settings: PublicSettings }) {
+export function FitnessCard({ settings }: { settings: PublicSettings }) {
   const update = useUpdateSettings()
   return (
     <section className="card">

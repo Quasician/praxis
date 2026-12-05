@@ -13,6 +13,8 @@ import { reconcileSoon, updateConfig } from "../data/actions";
 import { useActive, useCompleted, useEvents } from "../data/queries";
 import { useData } from "../data/useData";
 import { useArete } from "../data/arete";
+import { useAreteEngine } from "../data/areteEngine";
+import { weekRecap } from "../domain/progressSections";
 import { kindLabel, trainingWeek, type TrainingDayPlan, type TrainingWeek } from "../domain/training";
 import { toast, useUi } from "../state/ui";
 
@@ -141,6 +143,8 @@ export function WeekView() {
 function LookBack() {
   const { config, connected, cfg } = useData();
   const activeQ = useActive(connected), completedQ = useCompleted(connected);
+  const combined = useAreteEngine().mode !== "off";
+  const arete = useArete(connected);
   if (!config?.areas || !activeQ.data || !completedQ.data) return null;
   const completed = completedQ.data;
   const stats = config.areas.map((a) => computeArea(a, activeQ.data!, completed));
@@ -156,6 +160,8 @@ function LookBack() {
   const starred = new Set(Object.values(config.history || {}).flatMap((r) => r.planned.filter((p) => p.star || p.committed).map((p) => p.id)));
   const wins = [...week].sort((a, b) => Number(starred.has(b.id)) - Number(starred.has(a.id)) || willpower(b, cfg) - willpower(a, cfg)).slice(0, 5);
   const diff = done - lastWeek.length;
+  // The combined app (look-only or on): the week's training, sleep and weight beside what got done.
+  const body = combined ? weekRecap(arete.data?.arete ?? null, arete.data?.training ?? null, ymd(new Date())) : [];
   return (
     <div className="lookback recap" id="lookback">
       <div className="recap-top">
@@ -163,6 +169,7 @@ function LookBack() {
         <span className="recap-big"><b>{done}</b> done{lastWeek.length > 0 && <span className={`recap-diff ${diff >= 0 ? "up" : "down"}`}>{diff >= 0 ? `+${diff}` : diff} vs last week</span>}</span>
         {committed > 0 && <span className="recap-stat"><b>{committedDone}/{committed}</b> commitments kept</span>}
         {streakDays > 0 && <span className="recap-stat"><b>{streakDays}</b>-day streak</span>}
+        {body.map((x) => <span key={x.key} className="recap-stat" data-recap={x.key}><b>{x.b}</b> {x.rest}</span>)}
         {best && best.plannedDone + best.extra > 0 && <span className="recap-stat">best day <b>{fromYmd(best.day).toLocaleDateString([], { weekday: "long" })}</b></span>}
       </div>
       {wins.length > 0 && <ul className="recap-wins">{wins.map((t, i) => <li key={t.id + i}>{starred.has(t.id) ? "★ " : "✓ "}{plain(t.content)}</li>)}</ul>}
