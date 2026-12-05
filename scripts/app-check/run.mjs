@@ -399,6 +399,27 @@ try {
     await page.click('[data-view="progress"]'); await tick(500);
     await page.waitForSelector("#cv-drawer #pv-says");
   });
+  // Step 7: moving in. With no Arete on this computer Praxis starts Arete's side fresh, makes its changes (+ Log), and
+  // "Hand back to Arete" leaves it look-only again.
+  await check("moving in from Settings: Praxis takes Arete's side over (+ Log), and hands it back", async () => {
+    const openArete = async () => { await page.click("#menu-btn"); await page.click("#settings-btn"); await tick(300); await page.click('.settings-nav [data-section="arete"]'); await tick(300); };
+    await openArete();
+    await page.check("#arete-look"); await tick(1000);
+    await page.click("#arete-move-in");
+    await page.waitForSelector("#arete-moved-in", { timeout: 20_000 });
+    if ((await config()).combined !== "on") throw new Error("the switch isn't on after moving in");
+    if (!fs.existsSync(path.join(dataDir, "bridge", "praxis-claim.json"))) throw new Error("no claim for Arete to see");
+    await page.click("#settings-close"); await tick(300);
+    await page.waitForSelector("#log-btn");
+    await openArete();
+    await page.click("#arete-hand-back");
+    await page.waitForSelector("#arete-look");
+    if ((await config()).combined !== "look") throw new Error("handing back didn't leave Praxis look-only");
+    if (fs.existsSync(path.join(dataDir, "bridge", "praxis-claim.json"))) throw new Error("the claim is still there");
+    await page.uncheck("#arete-look"); await tick(1000);
+    await page.click("#settings-close"); await tick(300);
+    if (await page.locator("#log-btn").count()) throw new Error("+ Log is still there");
+  });
   await check("the morning commit opens in the ritual panel and commits", async () => {
     await page.click('[data-view="day"]'); await tick(500);
     await page.keyboard.press("m"); await tick(3000);

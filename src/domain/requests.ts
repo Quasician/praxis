@@ -64,6 +64,8 @@ export const SortBody = loose({
 
 /** A call to one of Arete's operations (POST /api/arete/op/<name>): its arguments, which the engine checks against the operation's own schema. */
 export const AreteOpBody = loose({ args: v.optional(v.array(v.unknown()), []) });
+/** Moving Arete in (one step, repeated until done), or handing its writes back to Arete. */
+export const MoveInBody = loose({ action: v.optional(v.picklist(["step", "back"]), "step") });
 
 export const BackupBody = loose({ action: v.picklist(["pick-folder", "folder", "now", "keep"]), folder: optText(500) });
 export const RestoreBody = loose({ name: optText(300), confirm: optText(40) });

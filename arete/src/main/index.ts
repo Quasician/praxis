@@ -4,7 +4,7 @@ import { Store } from './db.ts'
 import { Repo } from './repo.ts'
 import { Settings } from './settings.ts'
 import { registerIpc } from './ipc.ts'
-import { runHabitSync, runSync } from './engine.ts'
+import { morningLook, runHabitSync, runSync } from './engine.ts'
 import { electronHost } from './hostElectron.ts'
 import type { Engine } from './host.ts'
 import { loadWindowState, trackWindowState } from './windowState.ts'
@@ -243,6 +243,7 @@ async function start(): Promise<void> {
     appDataDir: app.getPath('appData'),
     sync: () => runSync(engine),
     habitSync: () => runHabitSync(engine),
+    morning: () => morningLook(engine),
     onSettingsChanged: () => host.changed({ results: {} })
   })
 

@@ -152,9 +152,15 @@ times with that in mind, and remember DST when a test crosses March or November.
   Arete's data (database and settings, never its keys) in `<data folder>/arete-look/` when the engine starts, again
   whenever the installed Arete has saved since (looked for at most once a minute), and runs only the operations
   Arete's `OP_KINDS` (`arete/src/shared/ipcArgs.ts`) calls reads, refused in one place (`callOp`). `<data folder>/arete/`
-  is for the data Praxis owns after moving in; the installed Arete's own files are never written. "on" (writes) is for
-  development and the checks until the move-in step makes Praxis the one owner of Arete's writes to Todoist and Hevy;
-  the engine here starts no syncs, timers or bridge of its own. It uses Praxis's Todoist token, never a key of its own.
+  is for the data Praxis owns after moving in; the installed Arete's own files are never written. "on" (writes) comes
+  from `PRAXIS_COMBINED` (development, the checks) or from moving in (Settings › Arete in Praxis › Move in,
+  `POST /api/arete/move-in`): Praxis writes its claim (`<data folder>/bridge/praxis-claim.json`), waits for an Arete 0.34
+  or later to step aside (its `bridge/arete-owner.json`; rules in `arete/src/shared/owner.ts`, files in
+  `server/areteOwner.ts`), copies Arete's data in without keys, and only then counts the setting "on". **One writer at a
+  time:** the setting "on" counts only while Praxis owns Arete's writes; taken back in Arete ("Use Arete again") or handed
+  back here, Praxis only looks. Only a moved-in engine runs Arete's syncs and timers (hourly, the morning look); one
+  switched on by `PRAXIS_COMBINED` runs them only when asked. It writes no bridge file and uses Praxis's Todoist token,
+  never a key of its own.
   `check:packaged` proves the engine is off as released and opens its data from inside the package when switched on.
 
 ## Releases and PRs

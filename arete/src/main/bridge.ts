@@ -5,7 +5,6 @@ import path from 'node:path'
 import { toLocalDate } from '../shared/logic.ts'
 import { ARETE_FILE, PRAXIS_FILE, parsePraxisToday, type PraxisToday } from '../shared/bridge.ts'
 import { buildAreteToday } from './today.ts'
-import { garminConnected, syncGarmin } from './garmin.ts'
 import type { Repo } from './repo.ts'
 import type { Settings } from './settings.ts'
 import { log } from './log.ts'
@@ -35,6 +34,8 @@ interface BridgeOptions {
   habitSync?: () => Promise<unknown>
   /** 0.32: settings changed from the bridge (a sick day from Praxis): tell the window. */
   onSettingsChanged?: () => void
+  /** 0.34: the morning look for last night's sleep (engine.ts morningLook), every quarter hour. */
+  morning?: () => Promise<void>
 }
 
 let opts: BridgeOptions | null = null
@@ -166,21 +167,9 @@ function poll(): void {
  * 15 minutes between 5 and 11, so the morning commit has it soon after.
  */
 const MORNING_EVERY_MS = 15 * 60_000
-let lookingForNight = false
+/** 0.34: the morning look for last night's sleep runs from the engine (engine.ts), so a quiet Arete skips it too. */
 async function morningLook(): Promise<void> {
-  if (!opts || lookingForNight || !garminConnected(opts.settings)) return
-  const now = new Date(), today = toLocalDate(now)
-  if (now.getHours() < 5 || now.getHours() >= 11 || opts.repo.listNights(today, today).some((n) => n.minutes != null)) return
-  lookingForNight = true
-  try {
-    const message = await syncGarmin(opts.settings, opts.repo, now)
-    opts.settings.recordSync('garmin', { at: now.toISOString(), ok: true, message })
-    scheduleBridgeWrite()
-  } catch (err) {
-    log('garmin morning look FAILED', err)
-  } finally {
-    lookingForNight = false
-  }
+  if (opts?.morning) await opts.morning()
 }
 
 export function startBridge(o: BridgeOptions): void {

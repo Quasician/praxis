@@ -16,6 +16,16 @@ section. A line is ticked once it has been compared with the installed Arete on 
 what belongs to Arete's own window (its updater, backups, copy diagnostics, the Withings file import) answers "in
 Praxis's Settings now" until step 6, and Habits still has Arete's own Sick today button until the one sick day (step 6).
 
+**Moving in (step 7):** Settings › Arete in Praxis › **Move in** asks an Arete 0.34 or later to step aside (Praxis's
+claim, Arete's owner file), copies its data in without keys, and Praxis then syncs Arete's side itself. Arete shows a
+banner and changes nothing until "Use Arete again"; "Hand back to Arete" in Praxis does the same from this side. To check
+before the switch:
+
+- [ ] Move in on a copy of real data: Arete steps aside within a minute, Progress shows the same numbers, + Log works
+- [ ] Paste the keys in Progress › Connections; Hevy, Concept2, Garmin and Withings sync from Praxis
+- [ ] Use Arete again in Arete: Praxis only looks; move in again: Arete's newer data comes back in
+- [ ] On the Mac: restore Praxis's backup; with Arete 0.34 (or none) there, Praxis claims again and syncs
+
 ## Habits (Arete: Habits tab, `HabitsPage.tsx`) → Progress › Habits
 
 - [ ] Today: each of today's habits with its full and minimum version and one-click check-ins (`TodayCard`)
