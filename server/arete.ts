@@ -1,8 +1,10 @@
 // Arete's engine inside Praxis's server: the combined app (docs/adr/0004). The same engine Arete's own window runs
 // (arete/src/main: its database, settings and every operation in ops.ts), hosted here instead, with its data in
-// <data folder>/arete/. app.ts imports this file only when the combined switch is on, so a Praxis with it off runs none
-// of it. For now it runs no syncs, timers or bridge of its own: the Arete you have installed still owns those (and
-// every write to Todoist and Hevy) until the move-in step hands them over.
+// <data folder>/arete/, or look-only on a fresh copy of the installed Arete's data in <data folder>/arete-look/. app.ts
+// imports this file only when the combined switch is on, so a Praxis with it off runs none of it. For now it runs no
+// syncs, timers or bridge of its own: the Arete you have installed still owns those (and every write to Todoist and
+// Hevy) until the move-in step hands them over.
+import fs from "fs";
 import path from "path";
 import { Store } from "../arete/src/main/db.ts";
 import { Repo } from "../arete/src/main/repo.ts";
@@ -26,6 +28,40 @@ export interface AreteHostOptions {
   todoistToken: () => string | null;
   /** Praxis's Obsidian vault (Settings → Vault): the engine's reading notes go there, never to a vault of its own. */
   vaultPath: () => string | null;
+  /**
+   * Look-only: the engine opens a fresh copy of the installed Arete's data (sourceDir) in <data folder>/arete-look/,
+   * made each time it starts, and only reads. The data Praxis will own after moving in (<data folder>/arete/) isn't
+   * touched.
+   */
+  lookOnly: boolean;
+  /** The installed Arete's data folder (%APPDATA%/Arete, ~/Library/Application Support/Arete). */
+  sourceDir?: string;
+}
+
+/** When the installed Arete last saved its database (ms), or null when there is none. */
+export function areteSavedAt(from: string | undefined): number | null {
+  if (!from) return null;
+  try { return fs.statSync(path.join(from, "arete.sqlite")).mtimeMs; } catch { return null; }
+}
+
+/**
+ * Copies the installed Arete's database and settings into `to`, replacing what was there: the settings without their
+ * keys (encrypted by Arete's own key vault, which Praxis can't open, and never needed to look). Arete saves each file
+ * whole through a temporary file and a rename, so a copy is never half a save. Says whether there was a database.
+ */
+export function copyAreteData(from: string | undefined, to: string): boolean {
+  fs.rmSync(to, { recursive: true, force: true });
+  fs.mkdirSync(to, { recursive: true });
+  if (!from) return false;
+  const db = path.join(from, "arete.sqlite");
+  if (!fs.existsSync(db)) return false;
+  fs.copyFileSync(db, path.join(to, "arete.sqlite"));
+  try {
+    const settings = JSON.parse(fs.readFileSync(path.join(from, "settings.json"), "utf8")) as Record<string, unknown>;
+    delete settings["secrets"];
+    fs.writeFileSync(path.join(to, "settings.json"), JSON.stringify(settings, null, 2));
+  } catch { /* no settings yet, or unreadable: the engine starts from its defaults */ }
+  return true;
 }
 
 /** Whether an operation changes something (OP_KINDS); an unknown name is refused before it runs anyway. */
@@ -39,6 +75,11 @@ const NO_VAULT: KeyVault = {
 };
 
 export interface AreteEngine {
+  /**
+   * Started look-only (on a fresh copy of Arete's data); whether that copy found Arete's data; and when the installed
+   * Arete had last saved it (ms), so a newer save can be copied again.
+   */
+  info: { lookOnly: boolean; found: boolean; savedAt: number | null };
   /** Runs one operation by name with the arguments a page sent; look-only refuses every write (OpRefused, 403). */
   call(name: string, args: unknown[], lookOnly: boolean): Promise<unknown>;
   /** The status a call was refused with before it ran (no such operation, bad arguments, look-only), or null if it ran and failed. */
@@ -53,7 +94,9 @@ export interface AreteEngine {
 }
 
 export async function startArete(o: AreteHostOptions): Promise<AreteEngine> {
-  const dir = path.join(o.dataDir, "arete");
+  const dir = path.join(o.dataDir, o.lookOnly ? "arete-look" : "arete");
+  const savedAt = o.lookOnly ? areteSavedAt(o.sourceDir) : null;
+  const found = o.lookOnly ? copyAreteData(o.sourceDir, dir) : fs.existsSync(path.join(dir, "arete.sqlite"));
   initLog(dir);
   const store = await Store.open(path.join(dir, "arete.sqlite"), o.wasmFile);
   let changes = 0;
@@ -75,9 +118,11 @@ export async function startArete(o: AreteHostOptions): Promise<AreteEngine> {
   const ops = buildOps(engine);
   let closed = false;
   return {
+    info: { lookOnly: o.lookOnly, found, savedAt },
+    // A look-only engine stays look-only, whatever a call asks.
     call: async (name, args, lookOnly) => {
       let refused = false;
-      try { return await callOp(ops, name, args, { lookOnly }); }
+      try { return await callOp(ops, name, args, { lookOnly: lookOnly || o.lookOnly }); }
       // As Arete's own window does (its ipc.ts): every failure goes in arete.log, which keeps to Arete's privacy rules.
       catch (e) { refused = e instanceof OpRefused; log("action", name.slice(0, 40), "FAILED", e); throw e; }
       // A write that ran counts even when it failed part way: what it did before failing is worth reading again.

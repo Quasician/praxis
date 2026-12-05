@@ -35,3 +35,6 @@ December 2026: `server/arete.ts`, one route for every operation, a look-only mod
 call. The twin files stay as they are until after the switch, then become one each, with
 one `package.json`, one test runner and one Lean project. A fix made in `arete/` does not reach an installed Arete
 before the switch; an urgent one has to be made in Quasician/arete too.
+
+The list of every Arete screen and where it lives in Praxis, ticked as each is built and checked with real data, is
+`docs/combined-app-checklist.md`: the first condition for switching to one app.

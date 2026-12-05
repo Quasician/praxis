@@ -49,7 +49,9 @@ export interface ServerOptions {
    * sql.js's wasm file, and in the desktop app a key vault (safeStorage) and Praxis's way of opening links. Without this
    * the engine never starts, whatever the switch says.
    */
-  arete?: { wasmFile: string; packaged?: boolean; keys?: KeyVault; openLink?: (url: string) => Promise<void> };
+  arete?: { wasmFile: string; packaged?: boolean; keys?: KeyVault; openLink?: (url: string) => Promise<void>;
+    /** The installed Arete's data folder, copied fresh for look-only (PRAXIS_ARETE_DATA wins). */
+    sourceDir?: string };
 }
 
 /**
@@ -160,9 +162,26 @@ export function createPraxisServer(opts: ServerOptions) {
 
   // Arete's engine (server/arete.ts), loaded and opened on its first call, and only while the combined switch is on.
   const areteMode = () => opts.arete ? combinedMode(process.env.PRAXIS_COMBINED, store.readConfig().combined) : "off";
-  let arete: Promise<AreteEngine> | null = null, areteOpen: AreteEngine | null = null;
-  const areteEngine = (host: NonNullable<ServerOptions["arete"]>) => {
+  let arete: Promise<AreteEngine> | null = null, areteOpen: AreteEngine | null = null, areteLooked = 0, areteBase = 0;
+  // The mode the engine starts in decides its data: look-only opens a fresh copy of the installed Arete's, "on" the data
+  // Praxis owns. Switching between them starts it again; so does a newer save by the installed Arete (looked for at most
+  // once a minute), so look-only shows what Arete shows.
+  const areteEngine = async (host: NonNullable<ServerOptions["arete"]>, mode: "look" | "on") => {
+    const sourceDir = process.env.PRAXIS_ARETE_DATA || host.sourceDir;
+    if (areteOpen && arete) {
+      const was = areteOpen.info;
+      let stale = was.lookOnly !== (mode === "look");
+      if (!stale && was.lookOnly && Date.now() - areteLooked > 60_000) {
+        areteLooked = Date.now();
+        const { areteSavedAt } = await import("./arete");
+        stale = areteSavedAt(sourceDir) !== was.savedAt;
+      }
+      // The change counter carries on from the closed engine's, so the window reads the new data.
+      if (stale) { areteBase += areteOpen.changes() + 1; areteOpen.close(); areteOpen = null; arete = null; }
+    }
+    if (!arete) areteLooked = Date.now();
     arete ??= import("./arete").then((m) => m.startArete({
+      lookOnly: mode === "look", ...(sourceDir ? { sourceDir } : {}),
       dataDir: opts.dataDir, appVersion: opts.appVersion || "0.0.0", packaged: !!host.packaged, wasmFile: host.wasmFile,
       ...(host.keys ? { keys: host.keys } : {}), ...(host.openLink ? { openLink: host.openLink } : {}),
       todoistToken: () => store.getToken() || null,
@@ -379,14 +398,19 @@ export function createPraxisServer(opts: ServerOptions) {
     // with { args } as the body. Answers 404 while the switch is off; look-only refuses every change with 403.
     // Calls go one way: Praxis asks and tells the engine, which reads nothing of Praxis's but what it is handed here.
     // The engine's change counter comes with its mode: the window reads Arete's side again when it moves.
-    if (route === "GET /api/arete/engine") return sendJSON(res, 200, { mode: areteMode(), changes: areteOpen?.changes() ?? 0 });
+    if (route === "GET /api/arete/engine") {
+      const mode = areteMode();
+      // An open look-only engine copies Arete's data again here when the installed Arete has saved since.
+      if (mode !== "off" && opts.arete && areteOpen) await areteEngine(opts.arete, mode).catch(() => undefined);
+      return sendJSON(res, 200, { mode, changes: areteBase + (areteOpen?.changes() ?? 0), engine: areteOpen?.info ?? null });
+    }
     const opName = req.method === "POST" ? opNameOf(url.pathname) : null;
     if (opName) {
       const mode = areteMode();
       if (mode === "off" || !opts.arete) return sendJSON(res, 404, { error: "Arete's engine is off in this Praxis." });
       const body = await bodyOf(B.AreteOpBody); if (!body) return;
       let engine: AreteEngine;
-      try { engine = await areteEngine(opts.arete); }
+      try { engine = await areteEngine(opts.arete, mode); }
       catch (e) {
         // Only the kind of failure: the message can hold a path with your name in it.
         log(`Arete's engine didn't start (${(e as NodeJS.ErrnoException)?.code || (e as Error)?.name || "error"})`);
