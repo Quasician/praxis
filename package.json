@@ -21,7 +21,7 @@
     "mutate": "stryker run",
     "bridge:check": "node scripts/bridge-contract.mjs",
     "bridge:sync": "node scripts/bridge-contract.mjs --write",
-    "check:app": "node scripts/app-check/run.mjs",
+    "check:app": "node scripts/app-check/run.mjs && node scripts/app-check/combined.mjs",
     "serve": "npm run build && node dist/server/standalone.cjs",
     "start": "npm run build && electron .",
     "dist": "npm run build && electron-builder --win --publish never",

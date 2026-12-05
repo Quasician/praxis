@@ -1,0 +1,131 @@
+// Release checks for the combined app (docs/adr/0004): the built app with the combined switch on (PRAXIS_COMBINED=on),
+// against the stand-in Todoist. With it on there is no bridge file: the window asks Arete's engine for its side of the day
+// and tells it of a habit's tick, and the engine logs the habit and closes its task in Todoist. Run by `npm run check:app`
+// after the main checks (run.mjs), which cover the switch off.
+process.env.TZ = "America/Los_Angeles";
+import { chromium } from "playwright";
+import { spawn } from "child_process";
+import fs from "fs";
+import os from "os";
+import path from "path";
+import { startFakeTodoist } from "./fake-todoist.mjs";
+
+const PKG = JSON.parse(fs.readFileSync("package.json", "utf8"));
+const FAKE_PORT = Number(process.env.PRAXIS_CHECK_FAKE_PORT || 4998) - 2;
+const APP_PORT = Number(process.env.PRAXIS_CHECK_PORT || 4597) - 2;
+const BASE = `http://localhost:${APP_PORT}`;
+const SHOTS = process.env.PRAXIS_CHECK_SHOTS || "";
+const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const now = new Date(); now.setHours(10, 0, 0, 0);
+const today = ymd(now);
+
+// A data folder already set up (no morning commit or week draft taking over the screen).
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "praxis-combined-"));
+fs.writeFileSync(path.join(dataDir, "praxis.config.json"), JSON.stringify({
+  configVersion: 2,
+  planner: { lastAuto: today, morningCommit: false, selfHeal: false, sundayLetter: false, weeklyAuto: false, workDays: [], dayStart: "07:00", dayEnd: "21:30" },
+  history: {}, lastOpen: today, lastSeenVersion: PKG.version, ui: { theme: "light" },
+}));
+const bridgeDir = path.join(dataDir, "bridge");
+
+const fake = startFakeTodoist(FAKE_PORT, now);
+const todoist = `http://127.0.0.1:${FAKE_PORT}`;
+const app = spawn(process.execPath, ["dist/server/standalone.cjs"], {
+  env: { ...process.env, PORT: String(APP_PORT), PRAXIS_DATA_DIR: dataDir, TODOIST_TOKEN: "check", TODOIST_BASE: todoist, ARETE_TODOIST_BASE: todoist,
+    PRAXIS_COMBINED: "on", PRAXIS_BRIDGE_DIR: bridgeDir, PRAXIS_ARETE_FILE: path.join(dataDir, "no-arete-file.json") },
+  stdio: ["ignore", "pipe", "pipe"],
+});
+let appLog = "";
+app.stdout.on("data", (b) => (appLog += b)); app.stderr.on("data", (b) => (appLog += b));
+
+const H = { "X-Planner": "1", "content-type": "application/json" };
+const config = async () => (await fetch(`${BASE}/api/config`, { headers: H })).json();
+const op = async (name, args = []) => {
+  const r = await fetch(`${BASE}/api/arete/op/${name}`, { method: "POST", headers: H, body: JSON.stringify({ args }) });
+  const body = await r.json();
+  if (!r.ok) throw new Error(`${name}: ${r.status} ${body.error}`);
+  return body.value;
+};
+async function waitFor(fn, what, ms = 15000) {
+  const t0 = Date.now();
+  for (;;) {
+    try { const v = await fn(); if (v) return v; } catch { /* not yet */ }
+    if (Date.now() - t0 > ms) throw new Error(`timed out waiting for ${what}`);
+    await new Promise((r) => setTimeout(r, 200));
+  }
+}
+
+const results = [];
+let browser, page;
+const pageErrors = [];
+async function check(name, fn) {
+  try { await fn(); results.push([true, name]); console.log(`  ✓ ${name}`); }
+  catch (e) { results.push([false, name, e.message]); console.log(`  ✗ ${name}\n      ${String(e.message).split("\n")[0]}`); }
+  if (SHOTS && page) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, `combined-${results.length}-${name.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}.png`) }).catch(() => undefined); }
+}
+const tick = async (ms = 1500) => { await page.clock.runFor(ms); await page.waitForTimeout(250); };
+
+try {
+  await waitFor(async () => (await fetch(`${BASE}/api/status`, { headers: H })).ok, "the app's server");
+  console.log(`Praxis ${PKG.version}: release checks with the combined switch on`);
+
+  await check("the engine is on, and its habits come from Todoist's @habit tasks through Praxis's connection", async () => {
+    const s = await (await fetch(`${BASE}/api/arete/engine`, { headers: H })).json();
+    if (s.mode !== "on") throw new Error(`the engine is ${s.mode}`);
+    await op("syncNow");
+    const day = await op("dayView");
+    const row = day.habits.find((h) => h.taskIds.includes("w0"));
+    if (!row || row.name !== "Morning row") throw new Error(`habits: ${JSON.stringify(day.habits.map((h) => h.name))}`);
+    if (row.doneToday !== "none") throw new Error(`the row is already ${row.doneToday}`);
+  });
+
+  browser = await chromium.launch({ ...(process.env.PRAXIS_CHECK_CHANNEL ? { channel: process.env.PRAXIS_CHECK_CHANNEL } : {}), args: ["--no-sandbox"] });
+  const ctx = await browser.newContext({ viewport: { width: 1920, height: 1000 }, timezoneId: "America/Los_Angeles", colorScheme: "light" });
+  page = await ctx.newPage();
+  page.on("pageerror", (e) => pageErrors.push(e.message));
+  page.on("console", (m) => { if (m.type() === "error" && /Content Security Policy/i.test(m.text())) pageErrors.push(`CSP: ${m.text().slice(0, 200)}`); });
+  await page.clock.install({ time: now });
+  page.setDefaultTimeout(10000);
+
+  await check("ticking a habit's task tells the engine, which logs it and closes the task in Todoist; no bridge file", async () => {
+    await page.goto(BASE); await page.waitForSelector("#canvas"); await tick(3000);
+    const row = page.locator("#list li.task", { hasText: "Morning row" });
+    await waitFor(async () => (await row.count()) === 1, "the habit's task in today's list");
+    await row.locator("button.check").click(); await tick(1500);
+    await waitFor(() => fake.sent.some((c) => c.type === "close" && c.id === "w0"), "the engine closing the task in Todoist");
+    const day = await waitFor(async () => { const d = await op("dayView"); return d.ticks.length === 0 ? d : null; }, "the tick no longer waiting");
+    const habit = day.habits.find((h) => h.taskIds.includes("w0"));
+    if (habit?.doneToday !== "full") throw new Error(`the row is ${habit?.doneToday} in Arete`);
+    if (fake.sent.filter((c) => c.type === "close" && c.id === "w0").length !== 1) throw new Error("the task was closed more than once");
+    const c = await config();
+    if (c.history?.[today]?.habitTicks?.length) throw new Error("the tick was handed over in Praxis's file instead");
+    await waitFor(async () => { await tick(5000); return (await row.count()) === 0; }, "the task gone from the list", 20000);
+    if (fs.existsSync(path.join(bridgeDir, "praxis-today.json"))) throw new Error("Praxis wrote a bridge file");
+  });
+  await check("a sick day is Praxis's, and the engine is told: taken and taken back", async () => {
+    await page.click("#menu-btn"); await page.click("#sick-btn"); await tick(3000);
+    await page.waitForSelector("#sick-chip");
+    await waitFor(async () => (await op("dayView")).sick?.on === true, "the engine told of the sick day");
+    await page.click("#sick-undo"); await tick(2000);
+    await waitFor(async () => (await page.locator("#sick-chip").count()) === 0, "the chip gone after Not sick after all");
+    await waitFor(async () => (await op("dayView")).sick?.on === false, "the engine told it was taken back");
+    // A tell that didn't arrive is told again: the engine says sick, Praxis's record says not.
+    await op("setSickDay", [true]);
+    await waitFor(async () => { await tick(61_000); return (await op("dayView")).sick?.on === false; }, "the window telling the engine again", 20000);
+    if ((await config()).history?.[today]?.sick?.on !== false) throw new Error("Praxis followed the engine instead of leading it");
+  });
+    await check("no errors in the page", async () => { if (pageErrors.length) throw new Error(pageErrors.slice(0, 3).join(" | ")); });
+  await check("no errors were recorded in errors.log", async () => {
+    const d = await (await fetch(`${BASE}/api/diagnostics`, { headers: H })).json();
+    if (d.errors?.count) throw new Error(d.errors.last.slice(-3).join(" | "));
+  });
+} catch (e) {
+  results.push([false, "setup", e.message]); console.log(`  ✗ setup: ${e.message}`);
+} finally {
+  await browser?.close().catch(() => undefined);
+  app.kill(); fake.server.close();
+}
+const failed = results.filter((r) => !r[0]);
+console.log(failed.length ? `\n${failed.length} of ${results.length} checks failed.` : `\nAll ${results.length} combined checks passed.`);
+if (failed.length && appLog) console.log("\nApp output:\n" + appLog.slice(-3000));
+process.exit(failed.length ? 1 : 0);

@@ -10,6 +10,7 @@ import { placeQuiet, restoreDues, updateConfigFresh, errMsg } from "./actions";
 import { unstarToday } from "./habits";
 import { queryClient, qk, type EventsResult } from "./queries";
 import { toast, useUi } from "../state/ui";
+import { areteOp, engineOn } from "./areteEngine";
 
 const cfgNow = () => queryClient.getQueryData<Config>(qk.config);
 
@@ -40,6 +41,7 @@ export async function takeSickDay(today: Task[]) {
   useUi.getState().closeDialog("morning");
   useUi.getState().clearPlan();
   await updateConfigFresh((c) => withSick(c, day, true, new Date().toISOString()));
+  tellAreteSick(true);
   await unstarToday().catch(() => undefined);
   try {
     if (!(await moveForSickDay(today))) toast("Sick day. Nothing else is due today. Rest.");
@@ -50,7 +52,19 @@ export async function takeSickDay(today: Task[]) {
 export async function endSickDay() {
   const day = ymd(new Date());
   await updateConfigFresh((c) => withSick(c, day, false, new Date().toISOString()));
+  tellAreteSick(false);
   toast("Not sick after all. Your plan for today is back.");
+}
+
+/**
+ * The combined app: Praxis's day record owns the sick day, and Arete's engine is told (it sets today's habits aside and
+ * skips their tasks). Without the engine, Arete hears of it through the bridge file as before.
+ */
+function tellAreteSick(on: boolean) {
+  if (!engineOn()) return;
+  areteOp("setSickDay", on)
+    .then(() => queryClient.invalidateQueries({ queryKey: ["arete"] }))
+    .catch(() => toast("Arete didn't hear of the sick day. Take it again to retry."));
 }
 
 /** Arete took (or took back) today's sick day: follow it, with Arete's time, but leave the tasks for you to move. */

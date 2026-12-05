@@ -4,7 +4,7 @@ import { api, fetchAll } from "../lib/api";
 import { addDays, parseDue, startOfToday, ymd } from "../lib/dates";
 import type { CalEvent, Config, Project, Task } from "../lib/types";
 import { HISTORY_DAYS } from "../domain/areas";
-import { awaitingArete } from "../domain/arete";
+import { awaitingArete, type HabitTick } from "../domain/arete";
 
 export const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 20_000, refetchOnWindowFocus: true, retry: 1 } },
@@ -23,7 +23,10 @@ export const qk = {
 
 // 5.13: a habit handed to Arete stays out of the lists until Arete has closed it (or Praxis does, if Arete doesn't).
 const open = (ts: Task[]) => {
-  const now = new Date(), ticks = queryClient.getQueryData<Config>(qk.config)?.history?.[ymd(now)]?.habitTicks;
+  const now = new Date(), handed = queryClient.getQueryData<Config>(qk.config)?.history?.[ymd(now)]?.habitTicks;
+  // The combined app: ticks told to Arete's engine that it hasn't closed yet (src/data/arete.ts).
+  const told = queryClient.getQueryData<{ ticks?: HabitTick[] }>(["arete"])?.ticks;
+  const ticks = told?.length ? [...(handed || []), ...told] : handed;
   return ts.filter((t) => !t.checked && !t.is_deleted && !awaitingArete(t, ticks, now));
 };
 // 4.6: the day keeps in step with Todoist on its own. Everything refreshes every two minutes, also while the window is
