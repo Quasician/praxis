@@ -173,6 +173,8 @@ What that changes:
 
 - **Arete's side on Day and Week (5.21).** With Arete in Praxis on, Day's record panel opens with **This morning**: last night's sleep and HRV, the weight trend and today's calories, with Arete's readiness line. Week's look back adds sessions, sleep and weight. Arete's Sick today button in Progress takes Praxis's sick day, so there is one sick day for both.
 
+- **One app (6.0).** Where Arete is installed, Arete's side is on by default (look-only until you move in). **Move Arete into Praxis** (the chip at the top, or Settings › Arete in Praxis › Move in) asks Arete 0.34 or later to step aside, copies its data in without its keys, and from then on Praxis syncs Hevy, Concept2, Garmin and Withings and looks after your habit tasks; paste your keys once in Progress › Connections. + Log appears in the top bar and one backup holds both apps' data. **Use Arete again** in Arete, or **Hand back to Arete** in Settings, and Praxis only looks again.
+
 Nothing changes without Arete: Praxis works exactly as before.
 
 ## The block gate and the focus lock

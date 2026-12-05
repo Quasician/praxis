@@ -79,6 +79,7 @@ export function TopBar() {
         <UpdatedChip />
         <ConnectionsChip />
         <AreteQuietChip />
+        <MoveInChip />
         <NewerCopyChip />
         {pending.count > 0 && <button id="pending-chip" className="pending-chip" title="Todoist couldn't be reached, so these changes are kept here and sent as soon as it's back. Click to try now." onClick={() => flush()}>
           {pending.count} change{pending.count === 1 ? "" : "s"} waiting for Todoist</button>}
@@ -153,6 +154,26 @@ function SickChip() {
       <b>Sick day</b>
       {left > 0 && <button type="button" className="link-like" id="sick-move" disabled={busy} onClick={() => void move()}>Move today's {left} task{left === 1 ? "" : "s"}</button>}
       <button type="button" className="link-like" id="sick-undo" onClick={() => void endSickDay()}>Not sick after all</button>
+    </span>
+  );
+}
+
+const MOVE_IN_DISMISSED = "praxis.moveInDismissed";
+/**
+ * 6.0: Arete 0.34 or later is installed and Praxis is only looking at its side: one chip offering to move it in
+ * (Settings › Arete in Praxis). Put away with ×, it stays away; Settings still has Move in.
+ */
+function MoveInChip() {
+  const engine = useAreteEngine();
+  const [dismissed, setDismissed] = useState(() => { try { return localStorage.getItem(MOVE_IN_DISMISSED) === "1"; } catch { return false; } });
+  if (!engine.offer || dismissed) return null;
+  const dismiss = () => { setDismissed(true); try { localStorage.setItem(MOVE_IN_DISMISSED, "1"); } catch { /* this session only */ } };
+  return (
+    <span className="quiet-chip" id="move-in-chip">
+      <button type="button" className="link-like" onClick={() => openSettings("arete")}
+        title="Praxis takes over Arete's syncs and habit tasks; Arete steps aside and Use Arete again takes it back.">
+        Move Arete into Praxis</button>
+      <button type="button" aria-label="Dismiss" title="Dismiss" onClick={dismiss}>×</button>
     </span>
   );
 }

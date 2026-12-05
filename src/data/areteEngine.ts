@@ -25,6 +25,10 @@ export interface AreteEngineState {
    * Arete again" in Arete (Praxis only looks then), "waiting" while Arete hasn't stepped aside.
    */
   movedIn?: "in" | "taken-back" | "waiting";
+  /** Set where Praxis starts (PRAXIS_COMBINED: development, the checks): Settings can't move it. */
+  fromEnv?: boolean;
+  /** 6.0: an Arete that can hand over is installed here and Praxis hasn't moved it in: offer to. */
+  offer?: boolean;
 }
 export const areteEngineState = (): Promise<AreteEngineState> => api<AreteEngineState>("/api/arete/engine");
 

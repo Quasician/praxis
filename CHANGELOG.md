@@ -2,6 +2,14 @@
 
 What changed in each version of Praxis, newest first. How to use Praxis today is in the [README](README.md).
 
+## 6.0: Praxis and Arete, one app
+
+- **Arete's side, on by default.** Where Arete is installed, Progress shows its habits, training, sleep, body, food and reading (every chart and tool), Day opens with This morning and Week's look back has your training, sleep and weight. Without Arete, Praxis is as before. Settings › Arete in Praxis turns it off.
+- **Move Arete in.** A chip at the top (or Settings › Arete in Praxis › Move in) moves Arete into Praxis: Arete 0.34 steps aside within a minute, Praxis copies its data (never its keys) and from then on syncs Hevy, Concept2, Garmin and Withings and looks after your habit tasks itself.
+- **After moving in:** + Log takes a meal, a weigh-in or a session in a few words; one backup holds Praxis and Arete together; paste your keys once in Progress › Connections.
+- **The way back.** Use Arete again in Arete, or Hand back to Arete here, and Praxis only looks again. Move in again any time; the newer copy of Arete's data wins.
+- **On your other computer.** Restore Praxis's backup there and it moves Arete in again, beside an Arete 0.34 or with none installed.
+
 ## 5.21: Arete's side on Day and Week
 
 - **This morning, on Day.** With Settings › **Arete in Praxis** on, the record panel on Day opens with last night's sleep (and HRV), your weight trend and what you've eaten today, with Arete's readiness line when there's sleep to go on.

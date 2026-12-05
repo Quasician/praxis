@@ -17,6 +17,8 @@ test("the switch: PRAXIS_COMBINED wins, the setting picks look-only, or on once 
   assert.equal(combinedMode(undefined, "on"), "look", "writing from Praxis waits until it owns Arete's writes");
   assert.equal(combinedMode(undefined, "on", true), "on");
   assert.equal(combinedMode("look", "on", true), "look", "the environment still wins");
+  assert.equal(combinedMode(undefined, undefined, false, true), "look", "6.0: with Arete here and no setting yet, Praxis looks");
+  assert.equal(combinedMode(undefined, "off", false, true), "off", "turned off, it stays off");
   assert.equal(combinedMode(undefined, true), "off");
   assert.equal(combinedMode("on", undefined), "on");
   assert.equal(combinedMode("look", "off"), "look");
@@ -396,5 +398,30 @@ test("restored from the other computer with Arete moved in: Praxis claims again 
     assert.ok(!fs.existsSync(path.join(q.dir, "bridge", "praxis-claim.json")));
     assert.equal(await q.mode(), "look");
     assert.equal(JSON.parse(fs.readFileSync(path.join(q.dir, "praxis.config.json"), "utf8")).combined, "look");
+  } finally { q.done(); delete process.env.PRAXIS_ARETE_DATA; }
+});
+
+test("6.0: with Arete installed and no setting, Praxis looks at its side and offers to move it in", async () => {
+  const a = await installedArete({ version: "0.34.0", heartbeat: new Date().toISOString(), quietAt: null, takenBackAt: null });
+  process.env.PRAXIS_ARETE_DATA = a.source;
+  const p = await praxis();
+  try {
+    const st = await p.state() as unknown as { mode: string; offer?: boolean };
+    assert.equal(st.mode, "look");
+    assert.equal(st.offer, true);
+    assert.deepEqual((await p.call("listWeights", ["2026-11-01", "2026-12-31"])).body.value instanceof Array, true);
+    // Once asked, it isn't offered again.
+    assert.deepEqual(await p.post("/api/arete/move-in", {}), { state: "waiting" });
+    assert.equal((await p.state() as unknown as { offer?: boolean }).offer, undefined);
+  } finally { p.done(); }
+  // Turned off in Settings, it stays off; and beside an Arete older than 0.34 nothing is offered.
+  const off = await praxis({ setting: "off" });
+  try { assert.equal(await off.mode(), "off"); } finally { off.done(); }
+  const old = await installedArete(null);
+  process.env.PRAXIS_ARETE_DATA = old.source;
+  const q = await praxis();
+  try {
+    const st = await q.state() as unknown as { mode: string; offer?: boolean };
+    assert.deepEqual([st.mode, st.offer], ["look", undefined]);
   } finally { q.done(); delete process.env.PRAXIS_ARETE_DATA; }
 });

@@ -9,7 +9,8 @@ and `arete/CLAUDE.md` (read that before changing anything there, and run its com
 being made one (`docs/adr/0004-arete-in-this-repo.md`). Until that switch, the Arete people have installed is still
 released from Quasician/arete, which is frozen: nothing changed in `arete/` reaches an installed Arete. Praxis's server
 can host Arete's engine (`arete/src/main`, through `server/arete.ts`) behind the combined switch
-(`src/domain/combined.ts`), which is off in what ships: off, none of the engine is even loaded.
+(`src/domain/combined.ts`): look-only by default where Arete is installed (6.0), off without Arete, and off means
+none of the engine is even loaded.
 
 ## Commands
 
@@ -147,8 +148,10 @@ times with that in mind, and remember DST when a test crosses March or November.
   to shrink it. Suppress a new one only with an `// eslint-disable-next-line <rule> -- why` comment.
 - **Without Arete, Praxis works exactly as before.** Every bridge feature must degrade to nothing when Arete's file
   is missing or stale.
-- **The combined switch is off in what ships.** `combinedMode` (`src/domain/combined.ts`) is "off" unless the
-  `combined` setting is "look" or `PRAXIS_COMBINED` says otherwise. Look-only opens a fresh copy of the installed
+- **The combined switch (6.0).** `combinedMode` (`src/domain/combined.ts`) is "off" unless the `combined` setting is
+  "look" or "on", `PRAXIS_COMBINED` says otherwise, or (no setting yet) Arete is installed on this computer or its data
+  is already in Praxis: then look-only, with a top-bar chip offering to move in once an Arete 0.34 or later is there.
+  Without Arete, Praxis is as before and none of the engine is loaded. Look-only opens a fresh copy of the installed
   Arete's data (database and settings, never its keys) in `<data folder>/arete-look/` when the engine starts, again
   whenever the installed Arete has saved since (looked for at most once a minute), and runs only the operations
   Arete's `OP_KINDS` (`arete/src/shared/ipcArgs.ts`) calls reads, refused in one place (`callOp`). `<data folder>/arete/`
