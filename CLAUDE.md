@@ -4,6 +4,12 @@ Praxis is a Windows desktop planner (Electron + React + TypeScript) on top of th
 [Arete](https://github.com/Quasician/arete). The README says how every feature works for the user and CHANGELOG.md
 says what changed in each version; read the part for the area you're changing before you change it.
 
+**Arete's code lives in this repo too, in `arete/`,** with its full history, its own `package.json`, tests, Lean proofs
+and `arete/CLAUDE.md` (read that before changing anything there, and run its commands from `arete/`). The two apps are
+being made one (`docs/adr/0004-arete-in-this-repo.md`). Until that switch, the Arete people have installed is still
+released from Quasician/arete, which is frozen: nothing changed in `arete/` reaches an installed Arete, and nothing in
+`arete/` is part of the Praxis that ships.
+
 ## Commands
 
 Node 22.
@@ -13,7 +19,7 @@ npm ci
 npm run typecheck      # tsc over src, server, electron and tests, then src/domain again with stricter flags
 npm run lint           # eslint: src/domain imports no I/O, no unawaited promises, no `any`
 npm test               # bundles tests/*.test.ts with esbuild, runs them with node --test, TZ=America/Los_Angeles
-npm run bridge:check   # Praxis's copy of the bridge contract matches Arete's main (needs network)
+npm run bridge:check   # Praxis's copy of the bridge contract matches Arete's (arete/src/shared/bridgeContract.ts)
 npm run build          # vite (UI) + esbuild (server, Electron main) into dist/
 npm run check:app      # after build: the built app against a fake Todoist, clicked through in Playwright's Chromium
 xvfb-run -a npm run check:desktop   # after build: the real Electron app (block gate; focus lock on Windows only)
@@ -22,7 +28,10 @@ npm run mutate         # Stryker mutation testing on src/domain (~15 min); `-- -
 ```
 
 CI (`.github/workflows/check.yml`) runs all of these in that order on every push, after `npm audit`, plus a Windows
-job that builds the wallpaper helper and runs `check:desktop` there. **Run `npm run verify` before pushing:** it runs
+job that builds the wallpaper helper and runs `check:desktop` there. The same `build` job then runs Arete's audit, lint,
+tests and build in `arete/`, the `proofs` job checks both sets of Lean proofs, and `arete-app-check` runs Arete's
+release checks. `npm run verify` runs Arete's own verify as well once `arete/node_modules` exists
+(`cd arete && ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci`). **Run `npm run verify` before pushing:** it runs
 the same steps in the same order (and the Lean proofs when `lake` is installed) and stops at the first failure.
 `npm run verify -- --quick` runs only typecheck, lint, tests and the audit. `check:app` needs `npx playwright install
 chromium` once.
@@ -67,7 +76,9 @@ times with that in mind, and remember DST when a test crosses March or November.
 - `lean/`: Lean proofs about models of the scheduling core: free time (`subtractBusy`), placing tasks (`fitsIn`,
   `carve`, `buildPlan`'s loop), quick reschedule dates (`nextDate`), spreading tasks over the week (`spreadOver`, the
   placing part of `fitTasks`/`spreadTasks`) and the day limit (`overload`). See `lean/README.md` and the rule below.
-- `docs/adr/`: decisions worth knowing (history in SQLite, the bridge contract, nightly backups).
+- `docs/adr/`: decisions worth knowing (history in SQLite, the bridge contract, nightly backups, Arete in this repo).
+- `arete/`: Arete, whole: `src/shared` (its pure rules), `src/main` (database, syncs, keys, the bridge), `src/renderer`
+  (its UI), `tests/`, `lean/`, `scripts/`. Root lint, type check, tests and mutation runs leave it alone; it has its own.
 
 ## Rules that matter
 
@@ -80,11 +91,11 @@ times with that in mind, and remember DST when a test crosses March or November.
   `server/migrate.ts`, raise `CONFIG_VERSION` and add a test in `tests/migrate.test.ts`. The history database's
   schema in `server/historyDb.ts` is tracked by `PRAGMA user_version`: append new steps, never edit an old one.
   `tests/upgrades.test.ts` upgrades files from every older version; keep it passing when you add a step.
-- **The Arete bridge is a contract with another app.** The format is defined once, in Arete's
-  `src/shared/bridgeContract.ts`. Praxis keeps a copy that CI (`npm run bridge:check`) compares with Arete's `main`.
-  A format change starts in Arete; after it merges there, run `npm run bridge:sync` here, then `npm test`, and fix
-  whatever Praxis needs. `BRIDGE_REF=<branch> npm run bridge:sync` tries a change before it merges in Arete. Keep
-  reads tolerant of missing fields. See `docs/adr/0002-bridge-contract.md`.
+- **The Arete bridge is a contract with another app.** The format is defined once, in
+  `arete/src/shared/bridgeContract.ts`. Praxis keeps a copy that CI (`npm run bridge:check`) compares with it.
+  A format change starts in Arete's file; in the same pull request run `npm run bridge:sync` at the root, then
+  `npm test`, and fix whatever Praxis needs. The Arete people have installed still speaks the format as of 0.33, so
+  only add fields, and keep reads tolerant of missing ones. See `docs/adr/0002-bridge-contract.md`.
 - **The scheduling core is proved in Lean; keep the proofs and the code in step.** `lean/` models `subtractBusy`,
   `fitsIn`, `carve`, the placing loop of `buildPlan`, `nextDate`, `spreadOver` and `overload`, and proves what they
   promise (free time never overlaps a busy block, the planner never double-books or drops a task, reschedule dates
@@ -129,7 +140,7 @@ times with that in mind, and remember DST when a test crosses March or November.
 - PR title: a plain-language phrase for what the user gets, then the version for a release, e.g.
   `The weekly review sees Arete's side (5.12.0)`.
 - PR body: short bullets in plain words about what changed for the user, then which checks you ran and passed.
-- Say in the PR when Arete needs to change too.
+- Say in the PR when it changes `arete/` too.
 
 ## Agent skills
 

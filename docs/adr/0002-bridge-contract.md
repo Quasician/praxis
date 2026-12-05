@@ -25,3 +25,6 @@ are public so CI can read Arete's copy without tokens, and nothing needs publish
 
 A format change starts in Arete, then `npm run bridge:sync` here; Praxis's CI is red until the copy is synced, which
 is the point. Readers stay tolerant at runtime; the strictness lives in the tests.
+
+Update 2026-12-05: Arete's code now lives in this repo under `arete/` (see `0004-arete-in-this-repo.md`), so the check compares the two files on disk
+and a format change is one pull request.

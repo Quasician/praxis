@@ -4,6 +4,10 @@ Arete is a Windows desktop app (Electron + React + TypeScript) that measures tra
 the companion to [Praxis](https://github.com/Quasician/praxis). The README is the user-facing description of every
 feature; read the section for the area you're changing before you change it.
 
+**This folder is Arete inside the Praxis repo** (moved here with its history on 2026-12-05, from Quasician/arete at
+0.33.0), on the way to the two apps becoming one: see `../docs/adr/0004-arete-in-this-repo.md`. Run every command
+below from `arete/`. CI, Dependabot and the weekly mutation run are the Praxis repo's workflows (`../.github/`).
+
 ## Commands
 
 Node 22. In a Linux container, install with `ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci` (CI does the same).
@@ -72,8 +76,8 @@ Run one test file: `node --test --experimental-transform-types --no-warnings tes
   once (a schema, its types and a full example of each file); `src/shared/bridge.ts` builds and reads them. Change a
   field in the contract first: `tests/bridgeContract.test.ts` fails when what Arete writes has a field the contract
   doesn't, or when the reader drops a field of Praxis's file. Add fields rather than renaming or removing them, keep
-  reads tolerant of missing fields, and never edit Praxis's copy by hand: after merging, run `npm run bridge:sync`
-  in Praxis (its CI fails until its copy matches Arete's main). Say in the PR when Praxis needs to change too.
+  reads tolerant of missing fields, and never edit Praxis's copy (`../src/domain/bridgeContract.ts`) by hand: run
+  `npm run bridge:sync` at the repo's root in the same pull request (its `bridge:check` fails until the copy matches).
 - **The pure logic is type-checked more strictly.** `tsconfig.strict.json` adds `noUncheckedIndexedAccess` and
   `exactOptionalPropertyTypes` for `src/shared`. An index, a regex group or `xs[0]` may be undefined there: handle it
   (`?.`, `??`, destructuring with a default, an early return) rather than writing `!`. A field built from something
@@ -112,10 +116,9 @@ theorem only once they agree. Mention in the PR which theorems you touched.
 
 ## Releases and PRs
 
-- **Merging a version bump to `main` publishes a release** (`.github/workflows/release.yml`) that installed copies
-  pick up within half an hour. Only bump `version` in `package.json` when the PR is a release the user asked for,
-  and give that PR the `release` label: the Release guard check fails any PR to `main` that changes the version
-  without it.
+- **Nothing in this folder is released from here.** The Arete people have installed is released from
+  Quasician/arete, which is frozen except for its last version. Don't bump `version` in `arete/package.json`; the
+  rest of this section describes how Arete was released there, and applies again only to that last release.
 - Each feature release bumps the minor version (0.28.0 → 0.29.0) and adds or updates its README bullet, tagged
   with the version, e.g. `**Keeping habits (0.27):** …`, in the same plain, second-person style.
 - PR title: a plain-language phrase for what the user gets, then the version, e.g.
