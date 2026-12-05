@@ -105,7 +105,9 @@ times with that in mind, and remember DST when a test crosses March or November.
 - **Todoist is the user's real task list.** Only send what changed, never rewrite finished tasks, and keep any bulk
   change behind a preview or an undo, as week spreading and the planner already do.
 - **Privacy.** Nothing personal goes in the repo, logs, bridge files or diagnostics: no tokens, keys, task names,
-  notes or calendar addresses. The token lives in the data folder's `.env` and stays in the server; diagnostics
+  notes or calendar addresses. Both repos are public. `npm run secrets` (first step of `verify`, CI's `build` job over the
+  whole history, and a pre-push hook that `npm ci` installs from `.githooks/`) refuses anything shaped like a key or a
+  data file; a made-up test value that trips it goes in `.secret-scan-allow` by fingerprint, never a real one. The token lives in the data folder's `.env` and stays in the server; diagnostics
   (`GET /api/diagnostics`) say what may be shared. Tests use made-up data.
 - **Settings and history upgrades are one-way and tested.** To change the settings file's shape, add a step to
   `server/migrate.ts`, raise `CONFIG_VERSION` and add a test in `tests/migrate.test.ts`. The history database's

@@ -18,6 +18,7 @@ function run(label, cmd, args, opts = {}) {
   }
 }
 
+run("No keys or private data in what you'd push", "node", ["scripts/secret-scan.mjs"]);
 run("Type check", "npm", ["run", "typecheck"]);
 // Lint runs once the repo has a `lint` script (it is being added separately).
 if (JSON.parse(fs.readFileSync("package.json", "utf8")).scripts?.lint) run("Lint", "npm", ["run", "lint"]);
