@@ -1,0 +1,4 @@
+#!/bin/sh
+# Refuses a push that would send a key, token or private data file to GitHub (scripts/secret-scan.mjs).
+# Installed by `npm ci`/`npm install` (scripts/install-hooks.mjs sets core.hooksPath to this folder).
+exec node scripts/secret-scan.mjs --pre-push

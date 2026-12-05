@@ -11,6 +11,8 @@
     "url": "https://github.com/Quasician/praxis.git"
   },
   "scripts": {
+    "prepare": "node scripts/install-hooks.mjs",
+    "secrets": "node scripts/secret-scan.mjs",
     "dev": "vite",
     "build:renderer": "vite build",
     "build:node": "node scripts/build-node.mjs",

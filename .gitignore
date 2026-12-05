@@ -14,6 +14,13 @@ praxis.config.*.json
 # Your day-by-day history, reviews and letters (5.13)
 praxis.history.sqlite*
 
+# Second safety net: data and hand-over files live in the data folder, never here (scripts/secret-scan.mjs)
+*.sqlite
+*.sqlite-*
+praxis-keys.json
+praxis-claim.json
+arete-owner.json
+
 # Build output and dependencies
 node_modules/
 dist/
