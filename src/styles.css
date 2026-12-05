@@ -1957,3 +1957,26 @@ dialog.settings-dialog { width: min(980px, calc(100vw - 40px)); max-width: none;
 .ol-left li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .ol-left .ol-name { flex: 1 1 200px; min-width: 0; }
 .ol-left button { padding: 3px 11px; font-size: 12px; border-radius: 999px; }
+
+/* Preview: Arete inside Praxis */
+.log-btn { padding: 7px 14px; white-space: nowrap; }
+.top-actions, .topbar { position: relative; }
+.log-panel { position: absolute; top: 58px; right: 120px; z-index: 60; width: 360px; padding: 16px 18px; background: var(--raised); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 18px 50px rgba(20, 30, 60, .22); color: var(--ink); }
+.log-head { display: flex; align-items: center; justify-content: space-between; }
+.log-head h3 { margin: 0; font: 650 17px/1.2 var(--display); }
+.log-sub { margin: 4px 0 10px; font-size: 13px; color: var(--ink-2); }
+.log-input { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; color: var(--ink); background: var(--panel); }
+.log-input:focus { outline: none; border-color: var(--accent); box-shadow: var(--glow); }
+.log-kinds { display: flex; gap: 6px; margin: 10px 0; flex-wrap: wrap; }
+.log-kind { border: 1px solid var(--line); background: var(--raised); border-radius: 99px; padding: 4px 11px; font-size: 12.5px; color: var(--ink-2); }
+.log-kind.on { background: var(--accent-soft); border-color: transparent; color: var(--accent); font-weight: 600; }
+.log-guess { font-size: 13px; background: var(--accent-soft); border-radius: 10px; padding: 8px 12px; }
+.log-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; font-size: 12px; color: var(--ink-3); }
+.log-foot .primary { padding: 7px 16px; }
+.rec-morning { padding-bottom: 10px; border-bottom: 1px solid var(--line-2); }
+.rec-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 6px 0; }
+.rec-stats b { display: block; font: 650 18px/1.15 var(--display); color: var(--ink); }
+.rec-stats span { font-size: 11.5px; color: var(--ink-3); }
+.rec-ready { margin: 0; font-size: 13px; line-height: 1.4; color: #24613f; }
+.rec-ready.low { color: #8a4a12; }
+.pv-sections { display: flex; gap: 2px; flex-wrap: wrap; padding: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; align-self: flex-start; }

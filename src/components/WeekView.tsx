@@ -163,6 +163,9 @@ function LookBack() {
         <span className="recap-big"><b>{done}</b> done{lastWeek.length > 0 && <span className={`recap-diff ${diff >= 0 ? "up" : "down"}`}>{diff >= 0 ? `+${diff}` : diff} vs last week</span>}</span>
         {committed > 0 && <span className="recap-stat"><b>{committedDone}/{committed}</b> commitments kept</span>}
         {streakDays > 0 && <span className="recap-stat"><b>{streakDays}</b>-day streak</span>}
+        <span className="recap-stat"><b>3 of 4</b> sessions</span>
+        <span className="recap-stat">slept <b>7h 03m</b> a night</span>
+        <span className="recap-stat"><b>181.4 lb</b>, −0.4 a week</span>
         {best && best.plannedDone + best.extra > 0 && <span className="recap-stat">best day <b>{fromYmd(best.day).toLocaleDateString([], { weekday: "long" })}</b></span>}
       </div>
       {wins.length > 0 && <ul className="recap-wins">{wins.map((t, i) => <li key={t.id + i}>{starred.has(t.id) ? "★ " : "✓ "}{plain(t.content)}</li>)}</ul>}

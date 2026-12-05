@@ -13,6 +13,7 @@ import { fromYmd, minOfDay, ymd } from "../lib/dates";
 import { colorOf } from "../lib/text";
 import { useActive, useCompleted } from "../data/queries";
 import { useData } from "../data/useData";
+import { useArete } from "../data/arete";
 import { useUi } from "../state/ui";
 import { useNow } from "./useNow";
 import { TopBar } from "./TopBar";
@@ -72,9 +73,9 @@ export function CanvasView() {
       {/* 5.1.5: a click anywhere outside the panel closes it (the top bar stays usable). */}
       {(numbers || drawer) && <div className="cv-scrim" id="cv-scrim" aria-hidden="true" onPointerDown={closeDrawer} />}
       {(numbers || drawer) && (
-        <div className="cv-drawer" id="cv-drawer" role="region" aria-label={numbers ? "Numbers" : "Areas"}>
+        <div className="cv-drawer" id="cv-drawer" role="region" aria-label={numbers ? "Progress" : "Areas"}>
           <div className="cv-drawer-head">
-            <h2>{numbers ? "Numbers" : "Areas"}</h2>
+            <h2>{numbers ? "Progress" : "Areas"}</h2>
             <button type="button" className="icon-btn" id="cv-drawer-close" aria-label="Close" title="Close (Esc)" onClick={closeDrawer}>
               <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
             </button>
@@ -227,6 +228,7 @@ function RecordPanel() {
   const behind = behindProjects(config?.sky).slice(0, 2);
   return (
     <section className="cv-panel rec" id="cv-record">
+      <Morning />
       <div className="rec-head">
         <h3>The record</h3>
         <button type="button" className="link-btn" id="cv-all-numbers" onClick={() => setView("progress")}>All numbers</button>
@@ -250,5 +252,26 @@ function RecordPanel() {
         </div>
       </>}
     </section>
+  );
+}
+
+// Preview: last night, the scale and the plate, at the top of the day, from what Arete used to show on its own screens.
+function Morning() {
+  const { connected } = useData();
+  const a = useArete(connected).data?.arete;
+  const body = a?.week?.body;
+  const setView = useUi((s) => s.setView);
+  if (!a) return null;
+  const sleep = a.readiness?.why.match(/(\d+ h \d+ m)/)?.[1]?.replace(" h ", "h ").replace(" m", "m") ?? "—";
+  return (
+    <div className="rec-morning" id="cv-morning">
+      <div className="rec-head"><h3>This morning</h3><button type="button" className="link-btn" onClick={() => setView("progress")}>Body and habits</button></div>
+      <div className="rec-stats">
+        <div><b>{sleep}</b><span>slept · HRV 48</span></div>
+        <div><b>{body?.weight ? body.weight.trend.toFixed(1) : "—"}</b><span>{body?.weight?.units ?? "lb"}, trend</span></div>
+        <div><b>640</b><span>kcal today</span></div>
+      </div>
+      {a.readiness && <p className={`rec-ready ${a.readiness.suggest}`}>{a.readiness.suggest === "full" ? "Well rested: tonight's lift can go heavy." : "Short night: today's plan is lighter and the lift eases off."}</p>}
+    </div>
   );
 }
