@@ -2,7 +2,7 @@
 // only when it's newer and different, what moves off today, and streaks stepping over a sick day.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isSick, sickDays, sickFromArete, sickMark, sickMoves, sickOn, sickToTell, withSick } from "../src/domain/sick";
+import { isSick, sickDays, sickFromArete, sickMark, sickMoves, sickOn, sickTell, sickToTell, withSick } from "../src/domain/sick";
 import { habitStreak, streak } from "../src/domain/progress";
 import { parseAreteToday, praxisToday } from "../src/domain/arete";
 import type { Config, DayRecord, PlannedItem, Task } from "../src/lib/types";
@@ -96,4 +96,16 @@ test("the combined app: Praxis's record leads, and Arete's engine is told only w
   assert.equal(sickToTell({ planned: [], sick: { on: false, at } } as DayRecord, { on: true, at: "later" }), false, "the engine never leads, even when newer");
   assert.equal(sickToTell(undefined, { on: true, at }), false);
   assert.equal(sickToTell({ planned: [] } as DayRecord, { on: false, at }), null);
+});
+
+test("the combined app: a tell goes again when the engine's mark changes again, even unseen agreement in between", () => {
+  const notSick = { planned: [], sick: { on: false, at: "2026-11-28T17:00:00.000Z" } } as DayRecord;
+  const first = sickTell(TODAY, notSick, { on: true, at: "2026-11-28T16:00:00.000Z" });
+  assert.deepEqual(first?.on, false);
+  // The engine was told, then marked sick again before the window saw it agree: a new key, so it is told again.
+  const again = sickTell(TODAY, notSick, { on: true, at: "2026-11-28T18:00:00.000Z" });
+  assert.equal(again?.on, false);
+  assert.notEqual(again?.key, first?.key);
+  assert.equal(sickTell(TODAY, notSick, { on: true, at: "2026-11-28T16:00:00.000Z" })?.key, first?.key, "the same difference: told once");
+  assert.equal(sickTell(TODAY, notSick, { on: false, at: "2026-11-28T18:00:00.000Z" }), null);
 });

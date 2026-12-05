@@ -34,6 +34,16 @@ export function sickToTell(rec: DayRecord | undefined | null, theirs: SickMark |
 }
 
 /**
+ * What to tell the engine and a key for that tell, or null when the marks agree. The key holds the engine's own mark
+ * time, so a tell goes once per difference: once more when the engine's mark changes again (a tell that didn't arrive,
+ * or the mark set some other way), even if the window never saw the two agree in between.
+ */
+export function sickTell(day: string, rec: DayRecord | undefined | null, theirs: SickMark | null | undefined): { on: boolean; key: string } | null {
+  const on = sickToTell(rec, theirs);
+  return on === null ? null : { on, key: `${day} ${on} ${theirs?.at ?? ""}` };
+}
+
+/**
  * The config with `day` taken as a sick day (on) or taken back (off). Taking it clears the plan and keeps it with the mark;
  * taking it back puts that plan back when nothing new was planned meanwhile. Saying the same thing again changes only the time.
  */
