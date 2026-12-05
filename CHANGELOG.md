@@ -2,6 +2,10 @@
 
 What changed in each version of Praxis, newest first. How to use Praxis today is in the [README](README.md).
 
+## 6.1: Your Arete keys move over by themselves
+
+- **No more pasting keys.** Moved in, Praxis asks the Arete that stepped aside for the keys it lacks; Arete 0.35 sends them straight to Praxis on this computer (never over the network, with a one-time pass) within a minute. Praxis keeps them encrypted, takes only the ones it doesn't have, and never takes Todoist's (it uses its own). Pasting in Progress › Connections still works.
+
 ## 6.0: Praxis and Arete, one app
 
 - **Arete's side, on by default.** Where Arete is installed, Progress shows its habits, training, sleep, body, food and reading (every chart and tool), Day opens with This morning and Week's look back has your training, sleep and weight. Without Arete, Praxis is as before. Settings › Arete in Praxis turns it off.
