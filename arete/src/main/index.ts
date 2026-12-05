@@ -3,7 +3,10 @@ import { app, BrowserWindow, Menu, shell } from 'electron'
 import { Store } from './db.ts'
 import { Repo } from './repo.ts'
 import { Settings } from './settings.ts'
-import { registerIpc, runHabitSync, runSync, SYNCED_EVENT } from './ipc.ts'
+import { registerIpc } from './ipc.ts'
+import { runHabitSync, runSync } from './engine.ts'
+import { electronHost } from './hostElectron.ts'
+import type { Engine } from './host.ts'
 import { loadWindowState, trackWindowState } from './windowState.ts'
 import { checkForUpdatesAndAnnounce, startUpdater } from './updater.ts'
 import { applyOpenAtLogin } from './startup.ts'
@@ -191,9 +194,12 @@ async function start(): Promise<void> {
     throw err
   }
   const repo = new Repo(store)
-  const settings = new Settings(path.join(dataDir, 'settings.json'))
+  const host = electronHost(() => mainWindow)
+  const settings = new Settings(path.join(dataDir, 'settings.json'), host.keys)
+  // The engine: the data, the settings and this app around them. The window reaches it through ipc.ts.
+  const engine: Engine = { repo, settings, host }
 
-  registerIpc(repo, settings, () => mainWindow)
+  registerIpc(engine, () => mainWindow)
 
   // 0.30: the nightly copy of your data to the folder you choose in Settings → Backups.
   const db = store
@@ -215,7 +221,7 @@ async function start(): Promise<void> {
   mainWindow = createWindow(settings)
 
   // Sync shortly after opening, then hourly while Arete is running.
-  const sync = () => void runSync(repo, settings, () => mainWindow).catch(() => undefined)
+  const sync = () => void runSync(engine).catch(() => undefined)
   setTimeout(sync, 5_000)
   setInterval(sync, SYNC_EVERY_MS)
 
@@ -226,9 +232,9 @@ async function start(): Promise<void> {
     appVersion: app.getVersion(),
     dataDir,
     appDataDir: app.getPath('appData'),
-    sync: () => runSync(repo, settings, () => mainWindow),
-    habitSync: () => runHabitSync(repo, settings, () => mainWindow),
-    onSettingsChanged: () => mainWindow?.webContents.send(SYNCED_EVENT, { results: {} })
+    sync: () => runSync(engine),
+    habitSync: () => runHabitSync(engine),
+    onSettingsChanged: () => host.changed({ results: {} })
   })
 
   startUpdater(() => mainWindow)

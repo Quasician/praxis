@@ -1,0 +1,70 @@
+// The engine's two recurring jobs: the sync with every outside service, and keeping habit tasks in step with Todoist.
+// Both are started by the app around the engine (on a timer, from the bridge, or by an operation in ops.ts).
+import { log } from './log.ts'
+import type { Engine } from './host.ts'
+import { syncAll } from './sync/index.ts'
+import { syncHabitTasks } from './habitSync.ts'
+import { announceWins } from './announce.ts'
+import { refreshBridgeRoutines, scheduleBridgeWrite } from './bridge.ts'
+import { syncWeekSummary } from './weekSummary.ts'
+import { applyProgressionPlan } from './progress.ts'
+import type { SyncReport } from '../shared/types.ts'
+
+export async function runSync(e: Engine): Promise<SyncReport> {
+  const { repo, settings, host } = e
+  const report = await syncAll(settings, repo)
+  for (const [source, st] of Object.entries(report.results)) log('sync', source, st.ok ? 'ok' : 'FAILED', st.message)
+  // After new workouts arrive, move the Hevy routines on to their next targets.
+  if (settings.progression.enabled && report.results.hevy?.ok) {
+    try {
+      const { changes, held } = await applyProgressionPlan(settings, repo, host.dataDir)
+      log('progression after sync', `${changes.length} change(s)`, `${held.length} held`)
+      if (changes.length || held.length) {
+        const moved = changes.length ? `; ${changes.length} routine target${changes.length === 1 ? '' : 's'} moved on` : ''
+        const waiting = held.length ? `; ${held.length} held for recovery` : ''
+        report.results.hevy = { ...report.results.hevy, message: `${report.results.hevy.message}${moved}${waiting}` }
+        settings.recordSync('hevy', report.results.hevy)
+      }
+    } catch (err) {
+      log('progression after sync FAILED', err)
+      report.results.hevy = { at: new Date().toISOString(), ok: false, message: err instanceof Error ? err.message : String(err) }
+      settings.recordSync('hevy', report.results.hevy)
+    }
+  }
+  // The start card in Praxis shows each routine's next targets: read them after the progression may have moved them.
+  if (report.results.hevy?.ok) await refreshBridgeRoutines()
+  const habitError = await runHabitSync(e, false)
+  if (settings.getSecret('todoist') && settings.habitTasks) {
+    report.results.todoist = {
+      at: new Date().toISOString(),
+      ok: !habitError,
+      message: habitError ?? 'Habits are in step with Todoist'
+    }
+  }
+  try {
+    announceWins(e)
+  } catch {
+    // Announcing is a bonus; never let it break syncing.
+  }
+  // 0.28: the week so far, on the weekly review task in Todoist, for the Sunday recap on your phone.
+  await syncWeekSummary(settings, repo).catch((err) => log('week summary failed', err))
+  host.changed(report)
+  scheduleBridgeWrite()
+  return report
+}
+
+/** Syncs habit tasks with Todoist, records the outcome and refreshes the window. */
+export async function runHabitSync(e: Engine, notifyWindow = true): Promise<string | null> {
+  const { repo, settings, host } = e
+  if (!settings.getSecret('todoist') || !settings.habitTasks) return null
+  const error = await syncHabitTasks(settings, repo)
+  log('todoist habits', error ? `FAILED ${error}` : 'ok')
+  settings.recordSync('todoist', {
+    at: new Date().toISOString(),
+    ok: !error,
+    message: error ?? 'Habits are in step with Todoist'
+  })
+  if (notifyWindow) host.changed({ results: {} })
+  scheduleBridgeWrite()
+  return error
+}

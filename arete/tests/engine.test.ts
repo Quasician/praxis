@@ -1,0 +1,103 @@
+// The engine (database, settings, syncs, every operation in ops.ts) runs without Electron: Arete's own window is one
+// host for it, Praxis's server is another. These run it in plain Node with a stand-in host.
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { createRequire } from 'node:module'
+import { Store } from '../src/main/db.ts'
+import { Repo } from '../src/main/repo.ts'
+import { Settings } from '../src/main/settings.ts'
+import { buildOps, callOp, SHELL_CHANNELS } from '../src/main/ops.ts'
+import type { Engine, Host } from '../src/main/host.ts'
+import { IPC_ARGS } from '../src/shared/ipcArgs.ts'
+
+const require = createRequire(import.meta.url)
+const wasm = require.resolve('sql.js/dist/sql-wasm.wasm')
+
+/** The files that may use Electron: the window, its IPC, the updater and the Electron host. Everything else is engine. */
+const SHELL_FILES = ['index.ts', 'ipc.ts', 'backupIpc.ts', 'ipcGuard.ts', 'hostElectron.ts', 'updater.ts', 'windowState.ts', 'startup.ts']
+
+async function engine() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'arete-engine-'))
+  const store = await Store.open(path.join(dir, 'arete.sqlite'), wasm)
+  const seen = { opened: [] as string[], atLogin: [] as boolean[], changed: 0 }
+  const host: Host = {
+    version: '9.9.9',
+    packaged: false,
+    dataDir: dir,
+    // A stand-in vault: reversible, and visibly not the plain text.
+    keys: { available: () => true, encrypt: (t) => Buffer.from([...t].reverse().join(''), 'utf8'), decrypt: (d) => [...d.toString('utf8')].reverse().join('') },
+    openExternal: async (url) => void seen.opened.push(url),
+    canNotify: () => false,
+    notify: () => undefined,
+    changed: () => void seen.changed++,
+    updateStatus: () => null,
+    openAtLogin: (on) => void seen.atLogin.push(on)
+  }
+  const settings = new Settings(path.join(dir, 'settings.json'), host.keys)
+  const e: Engine = { repo: new Repo(store), settings, host }
+  return { dir, store, e, ops: buildOps(e), seen }
+}
+
+test('no engine file imports Electron', () => {
+  const walk = (d: string): string[] =>
+    fs.readdirSync(d, { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? walk(path.join(d, f.name)) : [path.join(d, f.name)]))
+  const main = path.join('src', 'main')
+  const offenders = walk(main)
+    .filter((f) => !SHELL_FILES.includes(path.relative(main, f)))
+    .filter((f) => /from\s+['"]electron['"]|require\(['"]electron['"]\)/.test(fs.readFileSync(f, 'utf8')))
+  assert.deepEqual(offenders, [], 'these engine files import Electron; take what they need from the Host instead')
+  for (const f of SHELL_FILES) assert.ok(fs.existsSync(path.join(main, f)), `${f} is listed as a shell file but is gone`)
+})
+
+test('every channel is an engine operation or one the desktop shell answers, never both or neither', async () => {
+  const { ops, store } = await engine()
+  const names = [...Object.keys(ops), ...SHELL_CHANNELS].sort()
+  assert.deepEqual(names, Object.keys(IPC_ARGS).sort())
+  assert.equal(new Set(names).size, names.length)
+  store.close()
+})
+
+test('operations run in plain Node: data in and out, settings, and what the host is asked to do', async () => {
+  const { ops, store, seen } = await engine()
+  assert.deepEqual(await callOp(ops, 'appInfo', []), { version: '9.9.9', packaged: false })
+  const w = (await callOp(ops, 'addWeight', [{ date: '2026-12-01', kg: 80.5 }])) as { id: number; kg: number }
+  assert.equal(w.kg, 80.5)
+  assert.equal(((await callOp(ops, 'listWeights', ['2026-11-01', '2026-12-31'])) as unknown[]).length, 1)
+  await callOp(ops, 'deleteWeight', [w.id])
+  assert.equal(((await callOp(ops, 'listWeights', ['2026-11-01', '2026-12-31'])) as unknown[]).length, 0)
+  const s = (await callOp(ops, 'updateSettings', [{ units: 'kg', openAtLogin: false }])) as { units: string }
+  assert.equal(s.units, 'kg')
+  assert.deepEqual(seen.atLogin, [false], 'starting with the computer is the host’s to apply')
+  store.close()
+})
+
+test('a key is saved through the host’s vault, never as typed, and the window only learns that it is there', async () => {
+  const { ops, store, dir, e } = await engine()
+  const s = (await callOp(ops, 'setSecret', ['hevy', 'made-up-key-123'])) as { secrets: Record<string, boolean> }
+  assert.equal(s.secrets['hevy'], true)
+  assert.ok(!JSON.stringify(s).includes('made-up-key-123'))
+  assert.ok(!fs.readFileSync(path.join(dir, 'settings.json'), 'utf8').includes('made-up-key-123'))
+  assert.equal(e.settings.getSecret('hevy'), 'made-up-key-123')
+  store.close()
+})
+
+test('with no vault a key is refused rather than saved in the clear', async () => {
+  const { store, dir, e } = await engine()
+  const none = new Settings(path.join(dir, 'other.json'), { available: () => false, encrypt: () => Buffer.alloc(0), decrypt: () => '' })
+  assert.throws(() => none.setSecret('hevy', 'made-up-key-123'), /not saved/)
+  assert.equal(none.public().canEncrypt, false)
+  assert.equal(e.settings.public().canEncrypt, true)
+  store.close()
+})
+
+test('a call that does not fit is refused by name, and an unknown operation is refused', async () => {
+  const { ops, store } = await engine()
+  await assert.rejects(callOp(ops, 'listWeights', ['yesterday', '2026-12-31']), /couldn't read that request/)
+  await assert.rejects(callOp(ops, 'addWeight', []), /couldn't read that request/)
+  await assert.rejects(callOp(ops, 'toString', []), /no operation called toString/)
+  await assert.rejects(callOp(ops, 'copyDiagnostics', []), /no operation called/, 'a shell channel is not an engine operation')
+  store.close()
+})

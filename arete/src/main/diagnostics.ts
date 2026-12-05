@@ -4,13 +4,10 @@
 // settings about how Arete behaves, recent sync results, and the log's tail.
 import fs from 'node:fs'
 import path from 'node:path'
-import { app } from 'electron'
-import type { Repo } from './repo.ts'
-import type { Settings } from './settings.ts'
+import type { Engine } from './host.ts'
 import { logTail } from './log.ts'
-import { getUpdateStatus } from './updater.ts'
 
-export function diagnostics(settings: Settings, repo: Repo): string {
+export function diagnostics({ settings, repo, host }: Engine): string {
   const s = settings.public()
   const acts = repo.allActivities()
   const bySource: Record<string, number> = {}
@@ -23,12 +20,12 @@ export function diagnostics(settings: Settings, repo: Repo): string {
   const hevy = acts.filter((a) => a.source === 'hevy')
   const lastProgress = s.progressLog.at(-1)
   const info = {
-    version: app.getVersion(),
-    packaged: app.isPackaged,
+    version: host.version,
+    packaged: host.packaged,
     platform: `${process.platform} ${process.arch}`,
     electron: process.versions.electron,
     node: process.versions.node,
-    update: getUpdateStatus(),
+    update: host.updateStatus(),
     keysSaved: s.secrets,
     canEncrypt: s.canEncrypt,
     settings: {
@@ -60,7 +57,7 @@ export function diagnostics(settings: Settings, repo: Repo): string {
       }
     },
     lastSync: s.lastSync,
-    backup: backupStatus(),
+    backup: backupStatus(host.dataDir),
     lastProgression: lastProgress ? { at: lastProgress.at, changes: lastProgress.changes.length } : null
   }
   const log = logTail(200)
@@ -77,9 +74,9 @@ export function diagnostics(settings: Settings, repo: Repo): string {
 }
 
 /** 0.30: whether backups are on and working; never the folder (its path usually holds your name) or the error text. */
-function backupStatus(): { on: boolean; lastAt: string | null; failing: boolean } {
+function backupStatus(dataDir: string): { on: boolean; lastAt: string | null; failing: boolean } {
   try {
-    const b = JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'backup.json'), 'utf8')) as Record<string, unknown>
+    const b = JSON.parse(fs.readFileSync(path.join(dataDir, 'backup.json'), 'utf8')) as Record<string, unknown>
     return { on: typeof b.folder === 'string' && !!b.folder, lastAt: typeof b.lastAt === 'number' ? new Date(b.lastAt).toISOString() : null, failing: typeof b.lastError === 'string' }
   } catch {
     return { on: false, lastAt: null, failing: false }

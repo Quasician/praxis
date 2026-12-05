@@ -48,13 +48,21 @@ Run one test file: `node --test --experimental-transform-types --no-warnings tes
 - `src/shared/` — **pure logic, no Electron, no I/O.** Habit strength and stages (`habits.ts`), double progression
   (`progression.ts`), goals, sleep stats, reading plan, bridge file format, week summary, dates (`logic.ts`), types.
   Almost all tests target this folder. New rules go here as pure functions so they can be tested.
-- `src/main/` — Electron main process: database (`db.ts`, `schema.ts`, `repo.ts`), settings and encrypted keys
-  (`settings.ts`), syncs (`sync/`, `importers/`, `todoist.ts`, `garmin.ts`, `withings.ts`, `habitSync.ts`), the
-  Praxis bridge (`bridge.ts`), the Obsidian vault (`vault.ts`), updater, logging, and all IPC handlers (`ipc.ts`).
-- `src/preload/index.ts` — the `window.arete` API exposed to the renderer; `index.d.ts` attaches it to `Window`. A new IPC call
-  needs a handler in `ipc.ts`, an entry here, and its type in `AreteApi` (`src/shared/types.ts`). Register handlers only
-  through the `handle` wrappers in `ipc.ts` and `backupIpc.ts`: they call `assertAppSender` first, which refuses any call
-  that isn't from Arete's own page (`src/shared/ipcSender.ts`). `tests/electronSecurity.test.ts` fails when a handler
+- `src/main/` — the main process, in two parts. **The engine** runs without Electron: database (`db.ts`, `schema.ts`,
+  `repo.ts`), settings and encrypted keys (`settings.ts`), syncs (`sync/`, `importers/`, `todoist.ts`, `garmin.ts`,
+  `withings.ts`, `habitSync.ts`, `engine.ts`), the Praxis bridge (`bridge.ts`), the Obsidian vault (`vault.ts`),
+  logging, and every operation the window can ask for, in one table (`ops.ts`). What it needs from the app around it
+  (the data folder, a key vault, opening a link, a notice, telling the window something changed) is the `Host` in
+  `host.ts`. **The shell** is Arete's own window: `index.ts`, `hostElectron.ts` (the Host built from Electron), `ipc.ts`
+  (serves `ops.ts` over IPC, plus the calls that need the desktop: the updater, a file picker, the clipboard),
+  `backupIpc.ts`, `updater.ts`. Praxis's server is the engine's other host. `tests/engine.test.ts` fails when an engine
+  file imports Electron, and runs the operations in plain Node.
+- `src/preload/index.ts` — the `window.arete` API exposed to the renderer; `index.d.ts` attaches it to `Window`. A new call
+  needs its type in `AreteApi` (`src/shared/types.ts`), its argument schema in `src/shared/ipcArgs.ts`, an `op('name', …)`
+  in `ops.ts` (type-checked against `AreteApi`; in `ipc.ts` instead only when it needs the desktop itself, and then also
+  in `SHELL_CHANNELS`), and an entry here. Register IPC handlers only through the `handle` wrappers in `ipc.ts` and
+  `backupIpc.ts`: they call `assertAppSender` first, which refuses any call that isn't from Arete's own page
+  (`src/shared/ipcSender.ts`). `tests/electronSecurity.test.ts` fails when a handler
   skips it, a window drops `sandbox`/`contextIsolation`, the CSP loosens, or the fuses in `electron-builder.yml` change.
 - `src/renderer/src/` — React UI: one page per tab in `pages/`, shared pieces in `components/`, state in `store.ts`
   (zustand) and data via `@tanstack/react-query` in `api.ts`. Styles are one file, `styles.css`.
@@ -69,7 +77,8 @@ Run one test file: `node --test --experimental-transform-types --no-warnings tes
 
 - **Privacy.** Nothing personal ever goes in the repo, logs, bridge files or diagnostics: no keys, tokens, meal
   descriptions, weights, notes or names. `log.ts` and `diagnostics.ts` say what may be recorded; keep to it. Keys
-  are stored only through `safeStorage` in `settings.ts` and never reach the renderer.
+  are stored only through the host's key vault in `settings.ts` (Electron's `safeStorage`, in `hostElectron.ts`) and
+  never reach the renderer; with no vault a key is refused, never saved in the clear.
 - **Database migrations are append-only.** Add a new string to the end of `MIGRATIONS` in `src/main/schema.ts`;
   never edit or reorder an existing one. `PRAGMA user_version` tracks which ran, and users' databases depend on it.
 - **The Praxis bridge is a contract with another app.** `src/shared/bridgeContract.ts` defines both files' fields
