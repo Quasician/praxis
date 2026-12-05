@@ -112,6 +112,9 @@ export interface AreteToday {
   sick?: SickMark
 }
 
+/** Arete's side of today without the week's review and the training history, which are asked for on their own. */
+export type AreteDay = Omit<AreteToday, 'week' | 'training'>
+
 export interface BridgeTraining {
   /** Seven lists of activity kinds, Monday first. */
   plan: ActivityKind[][]

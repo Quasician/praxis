@@ -166,6 +166,7 @@ export function createPraxisServer(opts: ServerOptions) {
       dataDir: opts.dataDir, appVersion: opts.appVersion || "0.0.0", packaged: !!host.packaged, wasmFile: host.wasmFile,
       ...(host.keys ? { keys: host.keys } : {}), ...(host.openLink ? { openLink: host.openLink } : {}),
       todoistToken: () => store.getToken() || null,
+      vaultPath: () => (store.readConfig() as { vault?: VaultCfg }).vault?.path || null,
     })).then((engine) => (areteOpen = engine)).catch((e: unknown) => { arete = null; throw e; });
     return arete;
   };
@@ -376,7 +377,9 @@ export function createPraxisServer(opts: ServerOptions) {
 
     // The combined app: one route for every operation of Arete's engine (arete/src/main/ops.ts), named in the path,
     // with { args } as the body. Answers 404 while the switch is off; look-only refuses every change with 403.
-    if (route === "GET /api/arete/engine") return sendJSON(res, 200, { mode: areteMode() });
+    // Calls go one way: Praxis asks and tells the engine, which reads nothing of Praxis's but what it is handed here.
+    // The engine's change counter comes with its mode: the window reads Arete's side again when it moves.
+    if (route === "GET /api/arete/engine") return sendJSON(res, 200, { mode: areteMode(), changes: areteOpen?.changes() ?? 0 });
     const opName = req.method === "POST" ? opNameOf(url.pathname) : null;
     if (opName) {
       const mode = areteMode();

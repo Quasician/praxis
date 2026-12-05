@@ -12,6 +12,11 @@ import { Settings } from '../src/main/settings.ts'
 import { buildOps, callOp, OpRefused, OP_KINDS, SHELL_CHANNELS } from '../src/main/ops.ts'
 import type { Engine, Host } from '../src/main/host.ts'
 import { IPC_ARGS } from '../src/shared/ipcArgs.ts'
+import { buildAreteToday } from '../src/main/today.ts'
+import { toLocalDate } from '../src/shared/logic.ts'
+import { TRAINING_DAYS, type AreteDay, type BridgeTraining, type BridgeWeek } from '../src/shared/bridge.ts'
+import type { Habit } from '../src/shared/habits.ts'
+import type { ReadingView } from '../src/shared/reading.ts'
 
 const require = createRequire(import.meta.url)
 const wasm = require.resolve('sql.js/dist/sql-wasm.wasm')
@@ -19,7 +24,7 @@ const wasm = require.resolve('sql.js/dist/sql-wasm.wasm')
 /** The files that may use Electron: the window, its IPC, the updater and the Electron host. Everything else is engine. */
 const SHELL_FILES = ['index.ts', 'ipc.ts', 'backupIpc.ts', 'ipcGuard.ts', 'hostElectron.ts', 'updater.ts', 'windowState.ts', 'startup.ts']
 
-async function engine() {
+async function engine(extra: Partial<Host> = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'arete-engine-'))
   const store = await Store.open(path.join(dir, 'arete.sqlite'), wasm)
   const seen = { opened: [] as string[], atLogin: [] as boolean[], changed: 0 }
@@ -34,7 +39,8 @@ async function engine() {
     notify: () => undefined,
     changed: () => void seen.changed++,
     updateStatus: () => null,
-    openAtLogin: (on) => void seen.atLogin.push(on)
+    openAtLogin: (on) => void seen.atLogin.push(on),
+    ...extra
   }
   const settings = new Settings(path.join(dir, 'settings.json'), host.keys)
   const e: Engine = { repo: new Repo(store), settings, host }
@@ -139,4 +145,82 @@ test('a key the host lends (Praxis’s Todoist token) is read from the host, nev
   token = null
   assert.equal(s.getSecret('todoist'), null)
   assert.equal(s.public().secrets.todoist, false)
+})
+
+test('nothing in the engine reads Praxis: every import stays inside Arete’s own folder', () => {
+  const walk = (d: string): string[] =>
+    fs.readdirSync(d, { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? walk(path.join(d, f.name)) : [path.join(d, f.name)]))
+  const root = path.resolve('.')
+  const offenders: string[] = []
+  for (const f of walk(path.join('src', 'main'))) {
+    for (const m of fs.readFileSync(f, 'utf8').matchAll(/(?:from\s+|import\(|require\()['"](\.[^'"]*)['"]/g)) {
+      const spec = m[1] ?? ''
+      const to = path.resolve(path.dirname(f), spec)
+      if (!to.startsWith(root + path.sep)) offenders.push(`${f}: ${spec}`)
+    }
+  }
+  assert.deepEqual(offenders, [], 'calls go one way: Praxis calls the engine, and the engine takes what it needs from the Host')
+})
+
+const rowing: Habit = {
+  id: 'h1', name: 'Morning row', kind: 'row', days: [0, 1, 2, 3, 4, 5, 6], cue: 'After my alarm',
+  time: '06:30', fullMinutes: 25, minimumMinutes: 5, startDate: '2026-11-01', active: true, todoistTaskIds: ['t-row']
+}
+
+test('Praxis asks for the day, the week’s review and the training history, look-only too', async () => {
+  const { ops, store, e } = await engine()
+  const today = toLocalDate(new Date())
+  e.settings.update({ habits: [rowing] })
+  e.repo.addActivity({ kind: 'row', date: today, title: 'Made-up row', durationSec: 25 * 60 })
+  const day = (await callOp(ops, 'dayView', [], { lookOnly: true })) as AreteDay
+  assert.equal(day.date, today)
+  assert.equal(day.appVersion, '9.9.9')
+  assert.deepEqual(day.habits.map((h) => [h.id, h.taskIds, h.doneToday]), [['h1', ['t-row'], 'full']])
+  assert.deepEqual(day.sessions.map((x) => [x.kind, x.minutes]), [['row', 25]])
+  assert.ok(!('week' in day) && !('training' in day), 'each is its own question')
+  const training = (await callOp(ops, 'trainingHistory', [], { lookOnly: true })) as BridgeTraining
+  assert.equal(training.days.length, TRAINING_DAYS)
+  assert.equal(training.days.at(-1)?.date, today)
+  assert.deepEqual(training.days.at(-1)?.sessions.map((x) => x.kind), ['row'])
+  const week = (await callOp(ops, 'weekReview', [], { lookOnly: true })) as BridgeWeek | null
+  assert.deepEqual(week?.habits.map((h) => h.name), ['Morning row'])
+  e.settings.update({ habits: [{ ...rowing, active: false }] })
+  assert.equal(await callOp(ops, 'weekReview', []), null, 'no active habits, no review')
+  store.close()
+})
+
+test('the bridge file is the three answers together, so a separate Praxis and the combined app see the same', async () => {
+  const { ops, store, e } = await engine()
+  e.settings.update({ habits: [rowing] })
+  const now = new Date()
+  const file = buildAreteToday({ repo: e.repo, settings: e.settings, appVersion: '9.9.9' }, now)
+  const { week, training, ...day } = file
+  const asked = (await callOp(ops, 'dayView', [])) as AreteDay
+  assert.deepEqual({ ...day, writtenAt: '' }, { ...asked, writtenAt: '' })
+  assert.deepEqual(training, await callOp(ops, 'trainingHistory', []))
+  assert.deepEqual(week, await callOp(ops, 'weekReview', []))
+  store.close()
+})
+
+test('hosted, the vault is the host’s (Praxis’s setting), never Arete’s own or one read from a file', async () => {
+  const mkVault = () => {
+    const v = fs.mkdtempSync(path.join(os.tmpdir(), 'arete-vault-'))
+    fs.mkdirSync(path.join(v, '.obsidian'))
+    return v
+  }
+  const own = mkVault(), praxis = mkVault()
+  let hosted: string | null = praxis
+  const { ops, store, e } = await engine({ vaultPath: () => hosted })
+  e.settings.update({ vaultPath: own })
+  assert.equal(((await callOp(ops, 'readingPlan', [])) as ReadingView).vault, praxis)
+  hosted = path.join(praxis, 'not-there')
+  assert.equal(((await callOp(ops, 'readingPlan', [])) as ReadingView).vault, null, 'a vault that isn’t there is no vault')
+  hosted = null
+  assert.equal(((await callOp(ops, 'readingPlan', [])) as ReadingView).vault, null)
+  store.close()
+  // Arete's own window (no vaultPath on its host) keeps its own setting.
+  const alone = await engine()
+  alone.e.settings.update({ vaultPath: own })
+  assert.equal(((await callOp(alone.ops, 'readingPlan', [])) as ReadingView).vault, own)
+  alone.store.close()
 })

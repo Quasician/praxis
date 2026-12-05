@@ -50,13 +50,16 @@ Run one test file: `node --test --experimental-transform-types --no-warnings tes
   Almost all tests target this folder. New rules go here as pure functions so they can be tested.
 - `src/main/` — the main process, in two parts. **The engine** runs without Electron: database (`db.ts`, `schema.ts`,
   `repo.ts`), settings and encrypted keys (`settings.ts`), syncs (`sync/`, `importers/`, `todoist.ts`, `garmin.ts`,
-  `withings.ts`, `habitSync.ts`, `engine.ts`), the Praxis bridge (`bridge.ts`), the Obsidian vault (`vault.ts`),
+  `withings.ts`, `habitSync.ts`, `engine.ts`), the Praxis bridge (`bridge.ts`), Arete's side of the day (`today.ts`:
+  the bridge file and Praxis's `dayView`, `weekReview` and `trainingHistory` share it), the Obsidian vault (`vault.ts`),
   logging, and every operation the window can ask for, in one table (`ops.ts`). What it needs from the app around it
   (the data folder, a key vault, opening a link, a notice, telling the window something changed) is the `Host` in
   `host.ts`. **The shell** is Arete's own window: `index.ts`, `hostElectron.ts` (the Host built from Electron), `ipc.ts`
   (serves `ops.ts` over IPC, plus the calls that need the desktop: the updater, a file picker, the clipboard),
-  `backupIpc.ts`, `updater.ts`. Praxis's server is the engine's other host. `tests/engine.test.ts` fails when an engine
-  file imports Electron, and runs the operations in plain Node.
+  `backupIpc.ts`, `updater.ts`. Praxis's server is the engine's other host: calls go one way, so no engine file imports
+  Praxis's code; what it needs from Praxis (its Todoist token, its vault folder) comes through the Host.
+  `tests/engine.test.ts` fails when an engine file imports Electron or anything outside `arete/`, and runs the
+  operations in plain Node.
 - `src/preload/index.ts` — the `window.arete` API exposed to the renderer; `index.d.ts` attaches it to `Window`. A new call
   needs its type in `AreteApi` (`src/shared/types.ts`), its argument schema in `src/shared/ipcArgs.ts`, an `op('name', …)`
   in `ops.ts` (type-checked against `AreteApi`; in `ipc.ts` instead only when it needs the desktop itself, and then also

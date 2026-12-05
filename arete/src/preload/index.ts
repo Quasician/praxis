@@ -11,6 +11,9 @@ const call =
 const api: AreteApi = {
   appInfo: call('appInfo'),
   praxisSeen: call('praxisSeen'),
+  dayView: call('dayView'),
+  weekReview: call('weekReview'),
+  trainingHistory: call('trainingHistory'),
   getSettings: call('getSettings'),
   updateSettings: call('updateSettings'),
   setSecret: call('setSecret'),

@@ -87,6 +87,9 @@ const PlanEdit = v.variant('op', [
 export const IPC_ARGS = {
   appInfo: none,
   praxisSeen: none,
+  dayView: none,
+  weekReview: none,
+  trainingHistory: none,
   getUpdateStatus: none,
   checkForUpdates: none,
   installUpdate: none,
@@ -165,6 +168,9 @@ export type OpName = Exclude<IpcChannel, (typeof SHELL_CHANNELS)[number]>
 export const OP_KINDS = {
   appInfo: 'read',
   praxisSeen: 'read',
+  dayView: 'read',
+  weekReview: 'read',
+  trainingHistory: 'read',
   getSettings: 'read',
   updateSettings: 'write',
   setSecret: 'write',

@@ -16,6 +16,7 @@ import { restarting } from '../shared/habits.ts'
 import { announceWins } from './announce.ts'
 import { applySickDay } from './sickDay.ts'
 import { readPraxisToday, readPraxisWrittenAt, scheduleBridgeWrite } from './bridge.ts'
+import { buildDayView, buildTrainingHistory, buildWeekReview } from './today.ts'
 import { checkVault, ensureBookNote, keepPassage, markFinished } from './vault.ts'
 import { obsidianLink } from '../shared/bookNotes.ts'
 import { applyProgression, previewProgression, routineExerciseNames } from './progress.ts'
@@ -82,6 +83,11 @@ export function buildOps(e: Engine): Ops {
   op('appInfo', () => ({ version: host.version, packaged: host.packaged }))
   // When Praxis last wrote its bridge file, so the window can say when it has gone quiet.
   op('praxisSeen', () => ({ writtenAt: readPraxisWrittenAt() }))
+  // What Praxis asks of Arete's side, straight from the data (the same builders as the bridge file).
+  const source = { repo, settings, appVersion: host.version }
+  op('dayView', () => buildDayView(source))
+  op('weekReview', () => buildWeekReview(source))
+  op('trainingHistory', () => buildTrainingHistory(source))
   op('getSettings', () => settings.public())
   op('updateSettings', (patch: SettingsPatch) => {
     const { weightGoal, ...rest } = patch
@@ -196,7 +202,12 @@ export function buildOps(e: Engine): Ops {
   op('deleteMeal', (id: number) => repo.deleteMeal(id))
 
   // 0.26: your Obsidian vault: the one set here, else the one Praxis uses (kept once seen, so it works with Praxis closed).
+  // Inside Praxis, Praxis's own setting is the only one.
   const vaultFor = (): string | null => {
+    if (host.vaultPath) {
+      const hosted = host.vaultPath()
+      return hosted && !checkVault(hosted) ? hosted : null
+    }
     const own = settings.vaultPath
     if (own) return checkVault(own) ? null : own
     const fromPraxis = readPraxisToday()?.vault
