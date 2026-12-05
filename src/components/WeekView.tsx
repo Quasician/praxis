@@ -119,8 +119,10 @@ export function WeekView() {
         </div>
       </div>
 
-      {next && <LookBack />}
-      {training && <TrainingStrip t={training} />}
+      <div className="week-summary">
+        {next && <LookBack />}
+        {training && <TrainingStrip t={training} />}
+      </div>
 
       <DndContext sensors={sensors} onDragStart={onStart} onDragEnd={onEnd} onDragCancel={() => setDragging(null)}>
         <div className="week-board" style={{ gridTemplateColumns: `repeat(${week.days.length}, minmax(150px, 1fr))` }}>

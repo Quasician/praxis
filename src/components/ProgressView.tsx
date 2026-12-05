@@ -10,6 +10,16 @@ import { behindProjects } from "../domain/forecast";
 
 const SECTIONS = ["Planning", "Habits", "Training", "Sleep", "Body", "Food", "Reading"] as const;
 type Section = (typeof SECTIONS)[number];
+const SUB: Record<Section, string> = { Planning: "6 of 12 done this week", Habits: "1 sticking · 2 building", Training: "3 of 4 sessions", Sleep: "7h 03m a night", Body: "181.4 lb · −0.4 a week", Food: "640 kcal today", Reading: "9 of 12 books" };
+const LEAD: Record<Section, string> = {
+  Planning: "What you planned against what got done, and what Praxis has learned from it.",
+  Habits: "Each habit is an if-then plan with a full and a minimum version. Strength grows with every repetition.",
+  Training: "Sessions from Hevy, Concept2 and Garmin against your weekly plan and program.",
+  Sleep: "Last night and the last few weeks, from Garmin. A short night makes the next day lighter.",
+  Body: "Your weight trend, from Withings and the weigh-ins you log.",
+  Food: "Calories and protein from the meals you log in plain words.",
+  Reading: "Your books this year and the pages a day the plan needs.",
+};
 const CHARTS_KEY = "praxis.progress.charts";
 const pct = (r: number | null) => (r === null ? "—" : `${Math.round(r * 100)}%`);
 const sum = (xs: DayStat[], k: keyof DayStat) => xs.reduce((s, d) => s + (d[k] as number), 0);
@@ -47,18 +57,22 @@ export function ProgressView() {
 
   // 4.2: what the record says comes first, in words; three tiles for this week; the charts are folded away below.
   return (
-    <main id="progress-view" className="progress-view">
+    <>
+    <aside className="cv-left pv-side" aria-label="Progress sections">
+      <nav className="cv-panel pv-nav" id="pv-sections">
+        <h3 className="pv-nav-title">Progress</h3>
+        {SECTIONS.map((x) => <button type="button" key={x} className={`pv-nav-item ${sec === x ? "active" : ""}`} onClick={() => setSec(x)}><b>{x}</b><span>{SUB[x]}</span></button>)}
+      </nav>
+    </aside>
+    <main id="progress-view" className="cv-panel progress-view pv-main">
       <div className="areas-head pv-numbers-head">
         <div>
-          <h2>How it's going</h2>
-          <p className="areas-sub">What you planned against what got done, and how your habits, training, sleep, body, food and reading are going. It all updates on its own.</p>
+          <h2>{sec}</h2>
+          <p className="areas-sub">{LEAD[sec]}</p>
         </div>
-        <button type="button" id="pv-review" className="ghost-btn" onClick={() => useUi.getState().openDialog("review")}>Review the week</button>
+        {sec === "Planning" && <button type="button" id="pv-review" className="ghost-btn" onClick={() => useUi.getState().openDialog("review")}>Review the week</button>}
       </div>
 
-      <nav className="pv-sections" id="pv-sections" aria-label="Sections">
-        {SECTIONS.map((x) => <button type="button" key={x} className={`view-btn ${sec === x ? "active" : ""}`} onClick={() => setSec(x)}>{x}</button>)}
-      </nav>
       {sec === "Planning" ? <>
       <section className="pv-card pv-record" id="pv-record">
         <header><h3>What the record says</h3><span className="pv-record-sub">Praxis plans around these. They update every day.</span></header>
@@ -151,6 +165,7 @@ export function ProgressView() {
       </details>
       </> : <AreteSection name={sec} />}
     </main>
+    </>
   );
 }
 

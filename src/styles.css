@@ -1602,7 +1602,7 @@ body { background-image: linear-gradient(180deg, color-mix(in srgb, var(--sky-no
 .cv-app { position: relative; overflow: hidden; }
 .cv { position: relative; height: 100%; display: flex; flex-direction: column; overflow: hidden; color: var(--ink);
   --strip: clamp(330px, 42vh, 560px); --land-h: clamp(150px, 25vh, 320px); --glass: color-mix(in srgb, var(--panel) 82%, transparent); }
-.cv[data-zoom="week"] { --strip: 56vh; }
+.cv[data-zoom="week"] { --strip: 70vh; }
 .cv[data-zoom="sky"] { --strip: 0px; --land-h: clamp(180px, 30vh, 380px); }
 .cv[data-zoom="week"] { --land-h: clamp(110px, 16vh, 220px); }
 .cv > :not(.cv-back) { position: relative; z-index: 1; }
@@ -1979,4 +1979,45 @@ dialog.settings-dialog { width: min(980px, calc(100vw - 40px)); max-width: none;
 .rec-stats span { font-size: 11.5px; color: var(--ink-3); }
 .rec-ready { margin: 0; font-size: 13px; line-height: 1.4; color: #24613f; }
 .rec-ready.low { color: #8a4a12; }
-.pv-sections { display: flex; gap: 2px; flex-wrap: wrap; padding: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; align-self: flex-start; }
+
+
+.cv[data-zoom="progress"] { --strip: 0px; --land-h: clamp(120px, 18vh, 220px); }
+.cv[data-zoom="progress"] .cv-mid { padding-bottom: 20px; }
+.pv-side { flex-basis: clamp(260px, 18vw, 320px) !important; }
+.pv-nav { flex: 1; gap: 4px !important; align-self: flex-start; }
+.pv-nav-title { margin: 0 0 6px 10px; font: 650 22px/1.2 var(--display); color: var(--ink); }
+.pv-nav-item { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; border: 0; background: transparent; padding: 10px 12px; border-radius: 12px; cursor: pointer; color: var(--ink); font: inherit; }
+.pv-nav-item b { font-weight: 600; font-size: 15px; }
+.pv-nav-item span { font-size: 12.5px; color: var(--ink-3); }
+.pv-nav-item:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.pv-nav-item.active { background: var(--accent-soft); }
+.pv-nav-item.active b { color: var(--accent); }
+.pv-main { flex: 1; min-width: 0; overflow-y: auto; padding: 22px 26px !important; align-self: flex-start; max-height: 100%; box-sizing: border-box; }
+.pv-main .pv-numbers-head h2 { font: 650 24px/1.2 var(--display); margin: 0 0 4px; }
+
+/* Preview: a cleaner week. One summary line, then the days with room for their tasks. */
+.cv-bottom.week .week-view { gap: 10px; padding: 14px 18px 16px; }
+.cv-bottom.week .week-head h2 { font-size: 20px; }
+.cv-bottom.week .week-summary { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: baseline; padding: 8px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+.cv-bottom.week .lookback.recap { padding: 0; background: none; border: 0; gap: 0; }
+.cv-bottom.week .recap-top { gap: 14px; }
+.cv-bottom.week .recap-big b { font-size: 20px; }
+.cv-bottom.week .recap-wins, .cv-bottom.week .recap-areas, .cv-bottom.week .lb-quiet { display: none; }
+.cv-bottom.week .training-strip { margin: 0; padding: 0; border: 0; background: none; font-size: 13px; }
+.cv-bottom.week .training-strip .tr-notes { display: none; }
+.cv-bottom.week .week-board { height: calc(var(--strip) - 170px); gap: 8px; }
+.cv-bottom.week .day-col { min-height: 0; overflow-y: auto; padding: 10px 8px 8px; gap: 5px; background: color-mix(in srgb, var(--panel) 92%, transparent); }
+.cv-bottom.week .day-col::-webkit-scrollbar { width: 6px; }
+.cv-bottom.week .day-sky { display: none; }
+.cv-bottom.week .day-head { position: sticky; top: -10px; z-index: 1; margin: -10px -8px 4px; padding: 10px 10px 8px; background: inherit; border-bottom: 1px solid var(--line-2); display: flex; flex-direction: column; gap: 5px; }
+.cv-bottom.week .day-col.today .day-head { background: color-mix(in srgb, var(--accent) 7%, var(--panel)); }
+.cv-bottom.week .day-name { font-size: 16px; }
+.cv-bottom.week .day-name span { white-space: nowrap; }
+.cv-bottom.week .day-head .cap-text { white-space: nowrap; }
+.cv-bottom.week .day-training { margin-top: 0; }
+.cv-bottom.week .week-board { align-items: stretch; }
+.cv-bottom.week .day-cards { gap: 5px; }
+.cv-bottom.week .wk-card { background: var(--raised); border-color: var(--line-2); border-left-width: 3px; padding: 7px 9px; border-radius: 9px; }
+.cv-bottom.week .wk-title { font-size: 13.5px; line-height: 1.32; color: var(--ink); }
+.cv-bottom.week .wk-meta { margin-top: 4px; }
+.cv-bottom.week .day-event, .cv-bottom.week .day-allday { font-size: 12px; }

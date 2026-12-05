@@ -36,6 +36,7 @@ export function startFakeTodoist(port, now = new Date(), opts = {}) {
   tasks.push(T({ id: "r0", content: "Order the groceries", project_id: "home", labels: ["groceries"], due: { date: ymd(d0), is_recurring: true, string: "every week" }, child_order: 21 }));
   for (let n = 1; n <= 10; n++) completed.push(T({ id: `h${n}-0`, content: "Morning block", completed_at: at(n, 10), duration: { amount: 60, unit: "minute" } }));
 
+  if (opts.extra) opts.extra.forEach((o) => tasks.push(T(o)));
   // 5.0 the desktop check: no made-up week, just the projects (it adds its own block).
   if (opts.bare) { tasks = []; completed.length = 0; }
   const sent = [];

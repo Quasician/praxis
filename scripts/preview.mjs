@@ -61,7 +61,18 @@ fs.writeFileSync(areteFile, JSON.stringify({ version: 1, app: "arete", appVersio
       return { date: ymd(d), sleepMinutes: 450, planned, sessions: planned.map((kind) => ({ kind, minutes: 45, hard: wd === 0 })) };
     }) } }));
 
-const fake = startFakeTodoist(FAKE_PORT, now);
+const plus = (n) => ymd(new Date(+now + n * DAY));
+const EX = [
+  [1, "Grocery run", 45, "home"], [1, "Call Mom", 30, "home"], [1, "Clean the kitchen", 40, "home"],
+  [2, "Meal prep for the week", 90, "home"], [2, "Read: chapter 9", 30, "music"], [2, "Laundry", 30, "home"],
+  [3, "Quarterly planning doc", 90, "work"], [3, "1:1 with Sam", 30, "work"], [3, "Reply to recruiter", 15, "work"], [3, "Pay rent", 10, "home"],
+  [4, "Design review", 60, "work"], [4, "Fix the login bug", 90, "work"], [4, "Book dentist", 10, "home"],
+  [5, "Write the release notes", 45, "work"], [5, "Team lunch", 60, "work"], [5, "Practice scales", 30, "music"],
+  [6, "Interview prep", 60, "work"], [6, "Pick up the package", 20, "home"], [6, "Budget check-in", 30, "home"],
+  [7, "Demo for the team", 45, "work"], [7, "Sketch the new logo", 60, "home"],
+  [8, "Hike with friends", 180, "home"], [9, "Plan next week", 30, "home"], [9, "Call Grandpa", 30, "home"],
+];
+const fake = startFakeTodoist(FAKE_PORT, now, { extra: EX.map(([d, c, m, p], i) => ({ id: `x${i}`, content: c, project_id: p, due: { date: plus(d) }, duration: { amount: m, unit: "minute" }, child_order: 30 + i })) });
 const app = spawn(process.execPath, ["dist/server/standalone.cjs"], {
   env: { ...process.env, PORT: String(APP_PORT), PRAXIS_DATA_DIR: dataDir, TODOIST_TOKEN: "check", TODOIST_BASE: `http://127.0.0.1:${FAKE_PORT}`,
     PRAXIS_BRIDGE_DIR: bridgeDir, PRAXIS_ARETE_FILE: areteFile },
@@ -107,7 +118,7 @@ try {
   await page.click('[data-view="week"]'); await tick(2500); await shot("week");
   await page.click('[data-view="areas"]'); await tick(2500); await shot("sky");
   await page.click('[data-view="progress"]'); await tick(2500); await shot("progress-planning");
-  for (const s of ["Habits", "Training", "Sleep", "Body", "Food", "Reading"]) { await page.click(`#pv-sections >> text=${s}`); await tick(600); await shot("progress-" + s.toLowerCase()); }
+  for (const s of ["Habits", "Training", "Sleep", "Body", "Food", "Reading"]) { await page.click(`#pv-sections .pv-nav-item:has-text("${s}")`); await tick(600); await shot("progress-" + s.toLowerCase()); }
   console.log("done");
 } catch (e) { console.log("FAILED", e.message); }
 await browser?.close(); app.kill(); fake.close?.(); process.exit(0);
