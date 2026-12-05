@@ -318,8 +318,11 @@ export function layoutSky(sky: SkyRecord, o: LayoutOpts): SkyLayout {
       const wantX = (it.side < 0 ? it.r.x + it.r.w / 2 - v.w / 2 : it.r.x + it.side * it.r.w) + b0.x;
       const wantY = it.want - v.h / 2 + b0.y;
       let best: SkyBox | null = null, bestScore = Infinity;
-      for (let y = loY; y <= hiY + 0.01; y += stepY) {
-        for (let x = loX; x <= hiX + 0.01; x += stepX) {
+      // The last step may land a hair past the edge (adding steps drifts): it is tried at the edge itself, never beyond.
+      for (let yy = loY; yy <= hiY + 0.01; yy += stepY) {
+        const y = Math.min(yy, hiY);
+        for (let xx = loX; xx <= hiX + 0.01; xx += stepX) {
+          const x = Math.min(xx, hiX);
           const box = { x, y, w: b0.w, h: b0.h };
           const mid = x + b0.w / 2;
           const score = Math.abs(y - wantY) + 0.5 * Math.abs(x - wantX) + (mid < it.r.x || mid > it.r.x + it.r.w ? 400 : 0);

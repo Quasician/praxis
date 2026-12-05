@@ -86,6 +86,15 @@ test("the compact sky behind Day and Week: inside its band, never touching, read
     }), { numRuns: 40 });
 });
 
+test("compact: a constellation on the band's last row sits on the floor, not a hair past it", () => {
+  // Found by the property above: adding grid steps drifted the last row just past the floor.
+  const k = 2.0326783701705105, floor = 420 * 0.37473274317682154;
+  const cons = { p0: con(0, 6, 0, "a1", 0, " "), p1: con(1, 6, 0, "a1", 0, " ") };
+  const lay = layoutSky({ cons, dust: {} }, { ...opts(900, 1, k), compact: { top: 12 * k, floor } } as never);
+  assert.equal(lay.constellations.length, 2);
+  for (const c of lay.constellations) { const b = skyBox(c, k, true); assert.ok(b.y + b.h <= floor + 1e-9, `${c.id} ends at ${b.y + b.h}, the floor is ${floor}`); }
+});
+
 test("compact: a short band shows the projects that matter now, and says how many wait in the Sky", () => {
   const cons: Record<string, SkyConstellation> = {};
   for (let i = 0; i < 11; i++) cons[`p${i}`] = con(i, 6, 2, AREAS[i % 3]?.id, i === 7 ? -2 : 20 + i * 5, `Project number ${i}`);
