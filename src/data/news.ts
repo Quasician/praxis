@@ -4,6 +4,11 @@
 export interface News { v: string; title: string; lines: string[] }
 
 export const NEWS: News[] = [
+  { v: "5.19.1", title: "A sky that never clashes", lines: [
+    "In Sky, constellations and their labels no longer sit on top of each other, however many projects you have.",
+    "Behind Day and Week, the sky shows the projects that fit at a readable size, each with its name, the late ones first.",
+    "When some don't fit, \"+N more in Sky\" opens the full Sky.",
+  ] },
   { v: "5.19.0", title: "Praxis on your Mac", lines: [
     "Praxis now has a Mac version for Apple Silicon, with a menu bar, Dock menu and Mac shortcuts (⌃⌥⇧⌘D for done, since ⌘⌥D hides the Dock).",
     "On a Mac, a new version shows a notice with a Download button instead of updating itself. Windows still updates on its own.",
