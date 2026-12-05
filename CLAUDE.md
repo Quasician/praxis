@@ -142,8 +142,11 @@ times with that in mind, and remember DST when a test crosses March or November.
 - **Without Arete, Praxis works exactly as before.** Every bridge feature must degrade to nothing when Arete's file
   is missing or stale.
 - **The combined switch is off in what ships.** `combinedMode` (`src/domain/combined.ts`) is "off" unless the
-  `combined` setting is "look" or `PRAXIS_COMBINED` says otherwise. Look-only runs only the operations Arete's
-  `OP_KINDS` (`arete/src/shared/ipcArgs.ts`) calls reads, refused in one place (`callOp`). "on" (writes) is for
+  `combined` setting is "look" or `PRAXIS_COMBINED` says otherwise. Look-only opens a fresh copy of the installed
+  Arete's data (database and settings, never its keys) in `<data folder>/arete-look/` when the engine starts, again
+  whenever the installed Arete has saved since (looked for at most once a minute), and runs only the operations
+  Arete's `OP_KINDS` (`arete/src/shared/ipcArgs.ts`) calls reads, refused in one place (`callOp`). `<data folder>/arete/`
+  is for the data Praxis owns after moving in; the installed Arete's own files are never written. "on" (writes) is for
   development and the checks until the move-in step makes Praxis the one owner of Arete's writes to Todoist and Hevy;
   the engine here starts no syncs, timers or bridge of its own. It uses Praxis's Todoist token, never a key of its own.
   `check:packaged` proves the engine is off as released and opens its data from inside the package when switched on.

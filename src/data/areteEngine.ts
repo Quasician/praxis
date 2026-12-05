@@ -14,7 +14,12 @@ export async function areteOp<K extends OpName>(name: K, ...args: Parameters<Are
 }
 
 /** The engine's state: off, look-only or on in this Praxis, and its change counter (read Arete's side again when it moves). */
-export interface AreteEngineState { mode: CombinedMode; changes: number }
+export interface AreteEngineState {
+  mode: CombinedMode;
+  changes: number;
+  /** Once the engine has started: look-only (on a copy of the installed Arete's data), and whether that copy found any. */
+  engine?: { lookOnly: boolean; found: boolean } | null;
+}
 export const areteEngineState = (): Promise<AreteEngineState> => api<AreteEngineState>("/api/arete/engine");
 
 /** Where the window keeps the engine's state (src/data/arete.ts reads it with Arete's side, and watches the counter). */

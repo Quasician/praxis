@@ -97,6 +97,7 @@ async function start() {
     // Its keys are encrypted by this app's safeStorage; links open the one way Praxis opens links.
     arete: {
       wasmFile: path.join(__dirname, "..", "server", "sql-wasm.wasm"), packaged: app.isPackaged,
+      sourceDir: path.join(app.getPath("appData"), "Arete"),
       keys: { available: () => safeStorage.isEncryptionAvailable(), encrypt: (t) => safeStorage.encryptString(t), decrypt: (d) => safeStorage.decryptString(d) },
       openLink: (url) => openExternal(url, log),
     },

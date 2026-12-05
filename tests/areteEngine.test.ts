@@ -69,19 +69,74 @@ test("with the switch off (as released), the engine is never loaded and its rout
   } finally { q.done(); }
 });
 
-test("look-only (the setting): reads answer from Arete's data in Praxis's folder, every change is refused", async () => {
+test("look-only (the setting): a fresh copy of the installed Arete's data, keys left behind, every change refused", async () => {
+  // The installed Arete's data folder, made by an engine that may write (as Arete's own window would have).
+  const arete = await praxis({ env: "on" });
+  await arete.call("addWeight", [{ date: "2026-12-01", kg: 80.5 }]);
+  arete.done();
+  const source = path.join(arete.dir, "arete");
+  const settingsFile = path.join(source, "settings.json");
+  const stored = fs.existsSync(settingsFile) ? JSON.parse(fs.readFileSync(settingsFile, "utf8")) as Record<string, unknown> : {};
+  fs.writeFileSync(settingsFile, JSON.stringify({ ...stored, units: "kg", secrets: { hevy: "bWFkZS11cC1rZXk=" } }));
+  const before = fs.readFileSync(path.join(source, "arete.sqlite"));
+  process.env.PRAXIS_ARETE_DATA = source;
   const p = await praxis({ setting: "look" });
   try {
     assert.equal(await p.mode(), "look");
     assert.deepEqual((await p.call("appInfo", [])).body.value, { version: "5.99.0", packaged: false });
-    assert.deepEqual((await p.call("listWeights", ["2026-11-01", "2026-12-31"])).body.value, []);
-    const w = await p.call("addWeight", [{ date: "2026-12-01", kg: 80.5 }]);
+    const kgs = () => p.call("listWeights", ["2026-11-01", "2026-12-31"]).then((r) => (r.body.value as { kg: number }[]).map((w) => w.kg));
+    assert.deepEqual(await kgs(), [80.5], "Arete's own data, read");
+    const s = (await p.call("getSettings", [])).body.value as { units: string; secrets: Record<string, boolean> };
+    assert.equal(s.units, "kg");
+    assert.equal(s.secrets["hevy"], false, "keys are left behind");
+    const w = await p.call("addWeight", [{ date: "2026-12-02", kg: 81 }]);
     assert.equal(w.status, 403);
     assert.match(w.body.error ?? "", /look-only/);
-    assert.deepEqual((await p.call("listWeights", ["2026-11-01", "2026-12-31"])).body.value, []);
-    assert.ok(fs.existsSync(path.join(p.dir, "arete", "arete.sqlite")), "Arete's data lives in <data folder>/arete");
+    assert.deepEqual(await kgs(), [80.5]);
     assert.ok(p.lines.includes("Arete's addWeight refused (403)"));
+    const copy = path.join(p.dir, "arete-look");
+    assert.ok(!fs.readFileSync(path.join(copy, "settings.json"), "utf8").includes("bWFkZS11cC1rZXk="));
+    assert.ok(!fs.existsSync(path.join(p.dir, "arete")), "the data Praxis will own after moving in is untouched");
+    assert.deepEqual(fs.readFileSync(path.join(source, "arete.sqlite")), before, "Arete's own file is never changed");
+    const state = await p.state() as unknown as { engine: { lookOnly: boolean; found: boolean } };
+    assert.deepEqual([state.engine.lookOnly, state.engine.found], [true, true]);
   } finally { p.done(); }
+  // Without Arete's data the engine still answers, with nothing in it, and says so.
+  process.env.PRAXIS_ARETE_DATA = path.join(arete.dir, "nowhere");
+  const q = await praxis({ setting: "look" });
+  try {
+    assert.deepEqual((await q.call("listWeights", ["2026-11-01", "2026-12-31"])).body.value, []);
+    assert.equal((await q.state() as unknown as { engine: { found: boolean } }).engine.found, false);
+  } finally { q.done(); delete process.env.PRAXIS_ARETE_DATA; }
+});
+
+test("look-only copies again when the installed Arete saves, and switching to on opens Praxis's own data", async () => {
+  const arete = await praxis({ env: "on" });
+  await arete.call("addWeight", [{ date: "2026-12-01", kg: 80.5 }]);
+  arete.done();
+  const source = path.join(arete.dir, "arete");
+  process.env.PRAXIS_ARETE_DATA = source;
+  const p = await praxis({ setting: "look" });
+  const realNow = Date.now;
+  try {
+    const kgs = () => p.call("listWeights", ["2026-11-01", "2026-12-31"]).then((r) => (r.body.value as { kg: number }[]).map((w) => w.kg));
+    assert.deepEqual(await kgs(), [80.5]);
+    const first = (await p.state()).changes;
+    // Arete saves again (a weigh-in made in Arete), and a minute passes.
+    process.env.PRAXIS_ARETE_DATA = source;
+    const writer = await praxis({ dir: arete.dir, env: "on" });
+    await writer.call("addWeight", [{ date: "2026-12-02", kg: 81 }]);
+    writer.done();
+    process.env.PRAXIS_ARETE_DATA = source;
+    const later = realNow() + 61_000;
+    Date.now = () => later;
+    assert.notEqual((await p.state()).changes, first, "the counter moves, so the window reads again");
+    assert.deepEqual(await kgs(), [80.5, 81], "the new save, copied");
+    // Switched to on (development and the checks only): Praxis's own data, not the copy.
+    process.env.PRAXIS_COMBINED = "on";
+    assert.deepEqual(await kgs(), []);
+    assert.equal((await p.state() as unknown as { engine: { lookOnly: boolean } }).engine.lookOnly, false);
+  } finally { Date.now = realNow; p.done(); delete process.env.PRAXIS_ARETE_DATA; }
 });
 
 test("on: changes are made and kept, and saved on close for the next start", async () => {

@@ -52,7 +52,8 @@ if (isMac && !process.argv[2]) {
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "praxis-packaged-"));
 fs.writeFileSync(path.join(dir, "desktop.json"), JSON.stringify({ edgeStrip: false, openAtLogin: false }));
 fs.writeFileSync(path.join(dir, "praxis.config.json"), JSON.stringify({ configVersion: 2, wallpaper: { enabled: false }, reminders: { style: "overlay", sound: false } }));
-const env = { ...process.env, PRAXIS_USER_DATA: dir, PRAXIS_PORT: String(PORT), PRAXIS_NO_UPDATES: "1", TODOIST_TOKEN: "check", TODOIST_BASE: "http://127.0.0.1:9" };
+// PRAXIS_ARETE_DATA: look-only copies Arete's data from here, never from an Arete installed on this machine.
+const env = { ...process.env, PRAXIS_USER_DATA: dir, PRAXIS_ARETE_DATA: path.join(dir, "no-arete"), PRAXIS_PORT: String(PORT), PRAXIS_NO_UPDATES: "1", TODOIST_TOKEN: "check", TODOIST_BASE: "http://127.0.0.1:9" };
 
 // With the fuse off, the app ignores ELECTRON_RUN_AS_NODE and starts as itself (and is stopped after a few seconds).
 await check("it can't be run as plain Node", async () => {
@@ -103,7 +104,7 @@ await check("Arete's engine is off as released, and look-only opens its data fro
   const mode = async () => (await (await fetch(`${BASE}/api/arete/engine`, { headers: H })).json()).mode;
   if (await mode() !== "off") throw new Error("the engine isn't off by default");
   if ((await op("appInfo", [])).status !== 404) throw new Error("the engine answered while off");
-  if (fs.existsSync(path.join(dir, "arete"))) throw new Error("an Arete data folder appeared while the engine was off");
+  if (["arete", "arete-look"].some((f) => fs.existsSync(path.join(dir, f)))) throw new Error("an Arete data folder appeared while the engine was off");
   const set = await fetch(`${BASE}/api/config/patch`, { method: "POST", headers: H, body: JSON.stringify({ set: { combined: "look" }, unset: [] }) });
   if (!set.ok) throw new Error(`couldn't turn on look-only (${set.status})`);
   if (await mode() !== "look") throw new Error("the look-only setting didn't take");
@@ -112,7 +113,7 @@ await check("Arete's engine is off as released, and look-only opens its data fro
   const list = await op("listWeights", ["2026-11-01", "2026-12-31"]);
   if (list.status !== 200 || !Array.isArray(list.body.value)) throw new Error(`listWeights answered ${list.status} ${JSON.stringify(list.body)}`);
   if ((await op("addWeight", [{ date: "2026-12-01", kg: 80.5 }])).status !== 403) throw new Error("look-only let a change through");
-  if (!fs.existsSync(path.join(dir, "arete", "arete.sqlite"))) throw new Error("no arete/arete.sqlite in the data folder");
+  if (!fs.existsSync(path.join(dir, "arete-look", "arete.sqlite"))) throw new Error("no arete-look/arete.sqlite in the data folder");
 });
 
 if (isWin) spawnSync("taskkill", ["/pid", String(app.pid), "/T", "/F"]); else app.kill("SIGKILL");
