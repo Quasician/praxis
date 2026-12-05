@@ -16,20 +16,22 @@ Arete's whole repo (Quasician/arete at 0.33.0) was brought in under `arete/` wit
 still work.
 
 - `arete/` keeps its own `package.json`, lockfile, tests, lint and type-check settings and Lean project for now. Root
-  lint, type check, tests and mutation runs ignore it.
+  lint, tests and mutation runs ignore it (the root type check reaches only the engine files Praxis's server imports).
 - CI runs both: Arete's audit, lint, tests and build are steps of the required `build` job, its Lean proofs are part
   of `proofs`, and its release checks are the `arete-app-check` job.
 - The bridge contract is compared on disk (`arete/src/shared/bridgeContract.ts` against
   `src/domain/bridgeContract.ts`), with no network, and a change to it is one pull request.
-- Until the switch, nothing in `arete/` ships: Praxis packages only `dist/`, and the installed Arete is still
-  released from Quasician/arete, which is frozen except for a last version that hands over to Praxis.
+- Until the switch, the installed Arete is still released from Quasician/arete, which is frozen except for a last
+  version that hands over to Praxis. Praxis's build carries Arete's engine (bundled into `dist/`, with sql.js's wasm
+  file) but loads it only when the combined switch is on, and it is off in what ships.
 
 We chose one repo with history over a git submodule or a package: the code is about to be imported directly by
 Praxis's server, and one pull request has to be able to change both sides.
 
 ## Consequences
 
-Arete's engine can next be started inside Praxis's server, behind a switch that is off in released builds, and the
-bridge can become a direct call. The twin files stay as they are until after the switch, then become one each, with
+Arete's engine can be started inside Praxis's server, behind a switch that is off in released builds (done in
+December 2026: `server/arete.ts`, one route for every operation, a look-only mode), and the bridge can become a direct
+call. The twin files stay as they are until after the switch, then become one each, with
 one `package.json`, one test runner and one Lean project. A fix made in `arete/` does not reach an installed Arete
 before the switch; an urgent one has to be made in Quasician/arete too.

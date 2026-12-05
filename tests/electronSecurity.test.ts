@@ -43,10 +43,14 @@ test("every window is sandboxed and isolated, with no Node in the page", () => {
 });
 
 test("links only leave Praxis through the allow-list", () => {
+  // Arete's engine (server/arete.ts) is handed the opener electron/main.ts gives it, electron/open.ts's, and no other.
+  const handedOn: Record<string, RegExp> = { [path.join("server", "arete.ts")]: /openExternal: o\.openLink \?\? /g };
   for (const f of [...electronFiles, ...filesIn("server")]) {
     if (f === path.join("electron", "open.ts")) continue;
-    assert.doesNotMatch(read(f), /shell\s*\.\s*openExternal|\bopenExternal\s*:|shell\s*\.\s*openPath/, `${f} opens links itself: use openExternal from electron/open.ts`);
+    const text = handedOn[f] ? read(f).replace(handedOn[f], "") : read(f);
+    assert.doesNotMatch(text, /shell\s*\.\s*openExternal|\bopenExternal\s*:|shell\s*\.\s*openPath/, `${f} opens links itself: use openExternal from electron/open.ts`);
   }
+  assert.match(read(path.join("electron", "main.ts")), /openLink: \(url\) => openExternal\(url, log\)/, "Arete's engine opens links through electron/open.ts");
   assert.match(read(path.join("electron", "open.ts")), /safeExternalUrl\(/);
 });
 

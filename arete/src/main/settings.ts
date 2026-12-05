@@ -193,10 +193,14 @@ function validProgram(p: unknown): p is TrainingProgram | null {
 export class Settings {
   private data: StoredSettings
 
-  /** keys encrypts what setSecret saves: safeStorage in Arete's own window (hostElectron.ts). */
+  /**
+   * keys encrypts what setSecret saves: safeStorage in Arete's own window (hostElectron.ts). lent are keys the host
+   * owns and hands over when asked (inside Praxis, its Todoist token): they are never stored here, and can't be set here.
+   */
   constructor(
     private readonly file: string,
-    private readonly keys: KeyVault
+    private readonly keys: KeyVault,
+    private readonly lent: Partial<Record<SecretName, () => string | null>> = {}
   ) {
     this.data = this.load()
   }
@@ -276,7 +280,7 @@ export class Settings {
   }
 
   public(): PublicSettings {
-    const secrets = Object.fromEntries(SECRET_NAMES.map((n) => [n, !!this.data.secrets[n]])) as Record<
+    const secrets = Object.fromEntries(SECRET_NAMES.map((n) => [n, Object.hasOwn(this.lent, n) ? !!this.getSecret(n) : !!this.data.secrets[n]])) as Record<
       SecretName,
       boolean
     >
@@ -396,6 +400,7 @@ export class Settings {
 
   setSecret(name: SecretName, value: string | null): void {
     if (!SECRET_NAMES.includes(name)) throw new Error('Unknown key')
+    if (Object.hasOwn(this.lent, name)) throw new Error('That key comes from Praxis: change it there.')
     if (value === null || value.trim() === '') {
       delete this.data.secrets[name]
     } else {
@@ -409,6 +414,14 @@ export class Settings {
 
   /** Decrypted key for use in the main process only. */
   getSecret(name: SecretName): string | null {
+    const lent = this.lent[name]
+    if (lent) {
+      try {
+        return lent() || null
+      } catch {
+        return null
+      }
+    }
     const stored = this.data.secrets[name]
     if (!stored) return null
     try {

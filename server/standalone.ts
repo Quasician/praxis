@@ -8,7 +8,8 @@ const dataDir = process.env.PRAXIS_DATA_DIR || process.cwd();
 const staticDir = path.join(__dirname, "..", "renderer");
 
 // 5.16: errors nobody caught go to errors.log in the data folder, as in the desktop app.
-const server = createPraxisServer({ dataDir, staticDir });
+// The combined app's engine runs here too when PRAXIS_COMBINED is set; with no key vault, it refuses keys.
+const server = createPraxisServer({ dataDir, staticDir, arete: { wasmFile: path.join(__dirname, "sql-wasm.wasm") } });
 process.on("uncaughtException", (e) => { console.error(e); server.errors.recordError("server", e); process.exit(1); });
 process.on("unhandledRejection", (e) => { console.error(e); server.errors.recordError("rejection", e); });
 

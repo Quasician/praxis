@@ -169,6 +169,7 @@ export interface Config {
   reminders?: Partial<import("../domain/nudges").Reminders>;
   sky?: import("../domain/sky").SkyRecord;
   lastSeenVersion?: string;
+  combined?: "off" | "look";                // the combined app's switch (src/domain/combined.ts); absent is off
   rewards?: import("../domain/rewards").Rewards;
   letters?: Record<string, import("../domain/rewards").Letter>;
   ideas?: Idea[];
