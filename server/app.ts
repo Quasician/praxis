@@ -131,7 +131,13 @@ export function createPraxisServer(opts: ServerOptions) {
   const errors = createErrorLog(opts.dataDir);
   // 5.14: the nightly copy of your data. Checked shortly after starting and then every half hour; it runs once it's past
   // 3 AM and there's no copy since (so a computer that was off at 3 makes it the next time Praxis runs).
-  const backups = createBackups({ dataDir: opts.dataDir, configFile: store.configFile, historyFile: store.historyFile, hold: store.hold, ...(opts.appVersion ? { appVersion: opts.appVersion } : {}) });
+  const backups = createBackups({ dataDir: opts.dataDir, configFile: store.configFile, historyFile: store.historyFile, hold: store.hold, ...(opts.appVersion ? { appVersion: opts.appVersion } : {}),
+    // 5.21: one backup holds both: the Arete data Praxis keeps (never the look-only copy, which is the installed Arete's).
+    arete: {
+      dir: path.join(opts.dataDir, "arete"),
+      save: () => { if (areteOpen && !areteOpen.info.lookOnly) areteOpen.save(); },
+      drop: () => { if (areteOpen && !areteOpen.info.lookOnly) { areteBase += areteOpen.changes() + 1; areteOpen.drop(); areteOpen = null; arete = null; } },
+    } });
   let restoring = false;
   const backupTick = () => { if (!restoring) { try { backups.tick(); } catch { /* recorded in the backup state; never stops Praxis */ } } };
   setTimeout(backupTick, 2 * 60_000).unref();

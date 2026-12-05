@@ -68,7 +68,8 @@ times with that in mind, and remember DST when a test crosses March or November.
 - `server/`: the local server the UI talks to (`app.ts`), which relays to Todoist so the token never reaches the
   window. Settings (`store.ts`, `configMerge.ts`), settings-file upgrades (`migrate.ts`), history in SQLite
   (`historyDb.ts`), calendars (`calendar.ts`, `ics.ts`), Claude for brain dump (`claude.ts`, `claudecode.ts`), the
-  Arete bridge files (`bridge.ts`), the Obsidian vault (`vault.ts`) and nightly backups and restore (`backup.ts`).
+  Arete bridge files (`bridge.ts`), the Obsidian vault (`vault.ts`) and nightly backups and restore (`backup.ts`; in the combined app one copy holds
+  Arete's data in `<data folder>/arete/` too, never its keys).
   `arete.ts` hosts Arete's engine (its data in `<data folder>/arete/`) for the combined app: `POST /api/arete/op/<name>`
   runs one of its operations (`arete/src/main/ops.ts`), and `src/data/areteEngine.ts` is the window's typed client.
   Calls go one way: Praxis asks (`dayView`, `weekReview`, `trainingHistory`) and tells (`tickHabitTask`, `undoHabitTick`,

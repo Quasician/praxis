@@ -9,6 +9,10 @@
 // while Praxis is writing, as a single file (no -wal) that's safe to sync. A copy is written under a ".partial-" name and
 // renamed only once it's whole, so a half-made copy never looks like a real one.
 //
+// 5.21 (the combined app): Arete's data that Praxis keeps (<data folder>/arete/: arete.sqlite and settings.json, never
+// its keys) goes in the same copy, under arete/, so one backup holds both. A copy without it (an older Praxis's) restores
+// Praxis's side and leaves Arete's as it is; restoring one with it keeps this computer's Arete keys.
+//
 // Which copies are kept, and when one is due, are pure rules in src/domain/backup.ts.
 import crypto from "crypto";
 import fs from "fs";
@@ -21,6 +25,12 @@ export const BACKUP_DIR = "Praxis backups";
 const MANIFEST = "backup.json";
 const CONFIG = "praxis.config.json";
 const HISTORY = "praxis.history.sqlite";
+/** Arete's database and settings (without keys), in the combined app; inside a copy they sit in arete/. */
+const AR_DB = "arete/arete.sqlite";
+const AR_SETTINGS = "arete/settings.json";
+const FILES = [CONFIG, HISTORY, AR_DB, AR_SETTINGS];
+/** Arete's settings that hold a folder on this computer (emptied after a restore when it isn't here). */
+const ARETE_PATH_SETTINGS = ["vaultPath"] as const;
 /** Safety copies made just before a restore, in Praxis's own data folder; the newest few are kept. */
 const BEFORE_RESTORE = "before-restore";
 const KEEP_BEFORE_RESTORE = 3;
@@ -61,8 +71,19 @@ export function checkBackupFolder(folder: string, dataDir: string): string | nul
   return null;
 }
 
-/** Writes one copy of the data in `dataDir` into `root` (made if needed). Returns what was written. */
-export function writeBackup(root: string, files: { configFile: string; historyFile: string }, at: Date, madeBy: MadeBy = {}): BackupInfo {
+/** Arete's settings as they go into a copy: everything but the keys. Null if the text isn't readable settings. */
+export function areteSettingsForBackup(text: string): string | null {
+  try {
+    const s: unknown = JSON.parse(text);
+    if (!s || typeof s !== "object" || Array.isArray(s)) return null;
+    const { secrets: _keys, ...rest } = s as Record<string, unknown>;
+    return JSON.stringify(rest, null, 2);
+  } catch { return null; }
+}
+
+/** Writes one copy of the data in `dataDir` into `root` (made if needed). Returns what was written. `areteDir` is where
+ *  the combined app keeps Arete's data; its database and settings (without keys) are copied too when they're there. */
+export function writeBackup(root: string, files: { configFile: string; historyFile: string; areteDir?: string | undefined }, at: Date, madeBy: MadeBy = {}): BackupInfo {
   fs.mkdirSync(root, { recursive: true });
   const name = backupName(at);
   const final = path.join(root, name);
@@ -82,7 +103,16 @@ export function writeBackup(root: string, files: { configFile: string; historyFi
         db.prepare("VACUUM INTO ?").run(path.join(tmp, HISTORY));
       } finally { db.close(); }
     }
-    for (const f of [CONFIG, HISTORY]) {
+    if (files.areteDir && fs.existsSync(path.join(files.areteDir, "arete.sqlite"))) {
+      fs.mkdirSync(path.join(tmp, "arete"));
+      // Arete saves its database whole, through a temporary file and a rename, so the file is always one whole save.
+      fs.copyFileSync(path.join(files.areteDir, "arete.sqlite"), path.join(tmp, AR_DB));
+      let text: string | null = null;
+      try { text = fs.readFileSync(path.join(files.areteDir, "settings.json"), "utf8"); } catch { /* no settings yet */ }
+      const kept = text === null ? null : areteSettingsForBackup(text);
+      if (kept !== null) fs.writeFileSync(path.join(tmp, AR_SETTINGS), kept);
+    }
+    for (const f of FILES) {
       const p = path.join(tmp, f);
       if (fs.existsSync(p)) manifest.files[f] = { bytes: fs.statSync(p).size, sha256: sha256(p) };
     }
@@ -100,7 +130,7 @@ function readManifest(dir: string): Manifest | null {
   try {
     const m = JSON.parse(fs.readFileSync(path.join(dir, MANIFEST), "utf8")) as Manifest;
     if (m?.app !== "praxis" || !m.files || typeof m.files !== "object") return null;
-    for (const f of Object.keys(m.files)) if (f !== CONFIG && f !== HISTORY) return null;
+    for (const f of Object.keys(m.files)) if (!FILES.includes(f)) return null;
     return { app: m.app, made: m.made, files: m.files, ...readMadeBy(m) };
   } catch { return null; }
 }
@@ -153,6 +183,18 @@ export function verifyBackup(dir: string): string | null {
       if (!c || typeof c !== "object" || Array.isArray(c)) return "The settings in that backup can't be read.";
     } catch { return "The settings in that backup can't be read."; }
   }
+  if (m.files[AR_SETTINGS]) {
+    try {
+      const c: unknown = JSON.parse(fs.readFileSync(path.join(dir, AR_SETTINGS), "utf8"));
+      if (!c || typeof c !== "object" || Array.isArray(c)) return "Arete's settings in that backup can't be read.";
+    } catch { return "Arete's settings in that backup can't be read."; }
+  }
+  if (m.files[AR_DB]) {
+    const head = Buffer.alloc(16);
+    const fd = fs.openSync(path.join(dir, AR_DB), "r");
+    try { fs.readSync(fd, head, 0, 16, 0); } finally { fs.closeSync(fd); }
+    if (head.toString("latin1") !== "SQLite format 3\0") return "Arete's database in that backup is damaged.";
+  }
   if (m.files[HISTORY]) {
     const sql = sqlite();
     if (!sql) return "This Praxis can't read history databases.";
@@ -173,6 +215,9 @@ export interface BackupDeps {
   historyFile: string;
   /** Stops the store writing (and closes its database) while files are swapped; `false` lets it write again. */
   hold(on: boolean): void;
+  /** 5.21, the combined app: where Arete's data lives that Praxis keeps; saving the open engine before a copy, and closing
+   *  it without saving before a restore puts a copy's files in its place (it opens again on its next call). */
+  arete?: { dir: string; save(): void; drop(): void };
   /** 5.19: this Praxis's version (the desktop app passes it) and the computer's platform, written into each copy. */
   appVersion?: string;
   platform?: string;
@@ -186,7 +231,7 @@ export function createBackups(deps: BackupDeps) {
   const now = deps.now || (() => new Date());
   const log = deps.log || ((m: string) => console.warn(m));
   const stateFile = path.join(deps.dataDir, "praxis.backup.json");
-  const files = { configFile: deps.configFile, historyFile: deps.historyFile };
+  const files = { configFile: deps.configFile, historyFile: deps.historyFile, areteDir: deps.arete?.dir };
 
   const appVersion = deps.appVersion || "";
   const here: MachineKind = machineKind(deps.platform || process.platform);
@@ -239,6 +284,7 @@ export function createBackups(deps: BackupDeps) {
     try {
       const bad = checkBackupFolder(s.folder, deps.dataDir);
       if (bad) throw new Error(bad);
+      try { deps.arete?.save(); } catch (e) { log(`backup: Arete's engine couldn't save first (${errText(e)})`); }
       const backup = writeBackup(r, files, now(), madeBy());
       const removed = pruneBackups(r, backupsToKeep, +now());
       write({ ...read(), lastAt: backup.at, lastError: null });
@@ -307,6 +353,7 @@ export function createBackups(deps: BackupDeps) {
     const name = path.basename(dir);
     const safetyRoot = path.join(deps.dataDir, BEFORE_RESTORE);
     let safety: BackupInfo | null = null;
+    try { deps.arete?.save(); } catch { /* the safety copy takes what's on disk */ }
     if (fs.existsSync(deps.configFile) || fs.existsSync(deps.historyFile)) {
       safety = writeBackup(safetyRoot, files, now());
       pruneBackups(safetyRoot, (t) => new Set([...t].sort((a, b) => b - a).slice(0, KEEP_BEFORE_RESTORE)));
@@ -332,6 +379,25 @@ export function createBackups(deps: BackupDeps) {
       fs.copyFileSync(path.join(dir, HISTORY), deps.historyFile + ".restoring");
       fs.renameSync(deps.historyFile + ".restoring", deps.historyFile);
     } else fs.rmSync(deps.historyFile, { force: true });   // a copy made where there was no database: history is in its settings
+    // Arete's side, when the copy has it: the engine closes without saving, the keys on this computer stay.
+    if (m.files[AR_DB] && deps.arete) {
+      const dirA = deps.arete.dir;
+      deps.arete.drop();
+      fs.mkdirSync(dirA, { recursive: true });
+      if (m.files[AR_SETTINGS]) {
+        let keys: unknown;
+        try { keys = (JSON.parse(fs.readFileSync(path.join(dirA, "settings.json"), "utf8")) as Record<string, unknown>).secrets; } catch { keys = undefined; }
+        const fromCopy = JSON.parse(fs.readFileSync(path.join(dir, AR_SETTINGS), "utf8")) as Record<string, unknown>;
+        const { settings: restored, cleared } = clearMissingPaths(fromCopy, ARETE_PATH_SETTINGS, exists);
+        if (cleared.length) log(`restore: Arete's folders not on this computer cleared (${cleared.join(", ")})`);
+        const out = path.join(dirA, "settings.json");
+        fs.writeFileSync(out + ".restoring", JSON.stringify(keys === undefined ? restored : { ...restored, secrets: keys }, null, 2));
+        fs.renameSync(out + ".restoring", out);
+      }
+      const db = path.join(dirA, "arete.sqlite");
+      fs.copyFileSync(path.join(dir, AR_DB), db + ".restoring");
+      fs.renameSync(db + ".restoring", db);
+    }
     write({ ...read(), restoredAt: Date.parse(m.made) || parseBackupName(name)?.getTime() || null });
     log(`restored a backup from ${new Date(+parseBackupName(name)!).toISOString()}${m.kind ? ` made on ${m.kind}` : ""}`);
     return { safetyCopy: safety ? path.join(safetyRoot, safety.name) : "" };

@@ -91,6 +91,10 @@ export interface AreteEngine {
   changes(): number;
   /** Saves the database now and closes it. */
   close(): void;
+  /** Saves the database now (before a backup copies it). Look-only saves only its own copy. */
+  save(): void;
+  /** Closes without saving anything more (before a restore puts a backup's files in place). */
+  drop(): void;
 }
 
 export async function startArete(o: AreteHostOptions): Promise<AreteEngine> {
@@ -131,5 +135,7 @@ export async function startArete(o: AreteHostOptions): Promise<AreteEngine> {
     refused: (e) => (e instanceof OpRefused ? e.status : null),
     changes: () => changes,
     close: () => { if (!closed) { closed = true; store.close(); } },
+    save: () => { if (!closed) store.saveNow(); },
+    drop: () => { if (!closed) { closed = true; store.hold(true); settings.hold(true); store.close(); } },
   };
 }

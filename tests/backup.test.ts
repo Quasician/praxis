@@ -2,6 +2,7 @@
 // when one is due) are checked as properties; the copying and restoring against real files and a real database.
 import test from "node:test";
 import assert from "node:assert/strict";
+import crypto from "crypto";
 import fs from "fs";
 import os from "os";
 import path from "path";
@@ -144,6 +145,84 @@ test("restoring brings back the settings and history, keeps a safety copy, and h
   assert.equal(verifyBackup(r.safetyCopy), null);
   // The backup folder setting isn't part of what's restored.
   assert.equal(backups.state().folder, path.resolve(folder));
+});
+
+// 5.21: the combined app's one backup holds Arete's data that Praxis keeps, never its keys.
+const SQLITE = Buffer.concat([Buffer.from("SQLite format 3\0", "latin1"), Buffer.alloc(100, 1)]);
+function withArete() {
+  const s = setup();
+  const dir = path.join(s.dataDir, "arete");
+  fs.mkdirSync(dir);
+  fs.writeFileSync(path.join(dir, "arete.sqlite"), SQLITE);
+  fs.writeFileSync(path.join(dir, "settings.json"), JSON.stringify({ units: "kg", vaultPath: path.join(s.dataDir, "no-such-vault"), secrets: { hevy: "made-up-encrypted-key" } }));
+  const calls: string[] = [];
+  const backups = createBackups({ dataDir: s.dataDir, configFile: s.store.configFile, historyFile: s.store.historyFile, hold: s.store.hold, log: () => undefined,
+    arete: { dir, save: () => calls.push("save"), drop: () => calls.push("drop") } });
+  return { ...s, dir, calls, backups };
+}
+
+test("one backup holds Arete's database and settings too, saved first, never its keys", () => {
+  const { folder, backups, calls } = withArete();
+  backups.setFolder(folder);
+  const r = backups.run();
+  assert.ok(r.ok, !r.ok ? r.error : "");
+  assert.deepEqual(calls, ["save"]);
+  const root = path.join(folder, BACKUP_DIR);
+  const b = listBackups(root)[0];
+  assert.deepEqual(b.files.sort(), ["arete/arete.sqlite", "arete/settings.json", "praxis.config.json", "praxis.history.sqlite"]);
+  const copied = fs.readFileSync(path.join(root, b.name, "arete", "settings.json"), "utf8");
+  assert.ok(!copied.includes("secrets") && !copied.includes("made-up-encrypted-key"));
+  assert.equal(JSON.parse(copied).units, "kg");
+  assert.equal(verifyBackup(path.join(root, b.name)), null);
+});
+
+test("restoring a copy with Arete's data closes the engine, puts it back, and keeps this computer's Arete keys", () => {
+  const { folder, backups, calls, dir, store } = withArete();
+  backups.setFolder(folder);
+  backups.run();
+  fs.writeFileSync(path.join(dir, "arete.sqlite"), Buffer.concat([SQLITE, Buffer.from("newer")]));
+  fs.writeFileSync(path.join(dir, "settings.json"), JSON.stringify({ units: "lb", secrets: { hevy: "this-computers-key" } }));
+  const name = listBackups(path.join(folder, BACKUP_DIR))[0].name;
+  backups.restore(name);
+  store.hold(false);
+  assert.deepEqual(calls, ["save", "save", "drop"]);
+  assert.deepEqual(fs.readFileSync(path.join(dir, "arete.sqlite")), SQLITE);
+  const s = JSON.parse(fs.readFileSync(path.join(dir, "settings.json"), "utf8"));
+  assert.equal(s.units, "kg");
+  assert.deepEqual(s.secrets, { hevy: "this-computers-key" });
+  assert.equal(s.vaultPath, "", "a folder that isn't on this computer is cleared");
+});
+
+test("a copy without Arete's data (an older Praxis's) restores Praxis's side and leaves Arete's alone", () => {
+  const plain = setup();
+  plain.backups.setFolder(plain.folder);
+  plain.backups.run();
+  const { backups, calls, dir, store } = withArete();
+  backups.setFolder(plain.folder);
+  const name = listBackups(path.join(plain.folder, BACKUP_DIR))[0].name;
+  backups.restore(name);
+  store.hold(false);
+  assert.ok(!calls.includes("drop"));
+  assert.deepEqual(fs.readFileSync(path.join(dir, "arete.sqlite")), SQLITE);
+  assert.ok(fs.readFileSync(path.join(dir, "settings.json"), "utf8").includes("made-up-encrypted-key"));
+});
+
+test("a copy whose Arete database is damaged, or that names a file it shouldn't, is refused", () => {
+  const { folder, backups } = withArete();
+  backups.setFolder(folder);
+  backups.run();
+  const root = path.join(folder, BACKUP_DIR);
+  const name = listBackups(root)[0].name;
+  const db = path.join(root, name, "arete", "arete.sqlite");
+  const manifest = path.join(root, name, "backup.json");
+  const m = JSON.parse(fs.readFileSync(manifest, "utf8"));
+  fs.writeFileSync(db, Buffer.from("not a database at all"));
+  m.files["arete/arete.sqlite"].sha256 = crypto.createHash("sha256").update(fs.readFileSync(db)).digest("hex");
+  fs.writeFileSync(manifest, JSON.stringify(m));
+  assert.match(verifyBackup(path.join(root, name)) ?? "", /damaged/);
+  m.files["arete/../../evil"] = { bytes: 1, sha256: "x" };
+  fs.writeFileSync(manifest, JSON.stringify(m));
+  assert.match(verifyBackup(path.join(root, name)) ?? "", /isn't a Praxis backup/);
 });
 
 test("old copies are removed by the rules, and nothing else in the folder is touched", () => {
