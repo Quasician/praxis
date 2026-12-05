@@ -53,8 +53,8 @@ export function SkyView({ allAreas = false, selectedArea = null, onArea, actions
   const { nextIds, todayIds } = useMemo(() => nextAndToday(active), [active]);
   const W = SKY_H * (size.w / Math.max(1, size.h));
   const k = W / Math.max(1, size.w);                 // viewBox units per screen pixel: keeps text a steady size
-  const lay = useMemo(() => layoutSky(sky, { width: W, areas: config?.areas || [], colorOf, nextIds, todayIds, seenAt, allAreas }),
-    [sky, W, config?.areas, nextIds, todayIds, seenAt, allAreas]);
+  const lay = useMemo(() => layoutSky(sky, { width: W, areas: config?.areas || [], colorOf, nextIds, todayIds, seenAt, allAreas, labelScale: k }),
+    [sky, W, k, config?.areas, nextIds, todayIds, seenAt, allAreas]);
   const sel = [...lay.constellations, ...lay.milky].find((c) => c.id === picked) || null;
   const aurora = auroraOn(config?.rewards);
 
@@ -130,14 +130,16 @@ export function SkyView({ allAreas = false, selectedArea = null, onArea, actions
                   </g>
                 </g>
               ))}
-              <g className="sky-label" transform={`translate(0 ${c.h + 22 * k})`}>
-                <text className="name" fontSize={14.5 * k}>{c.name}</text>
-                <text className="sub" y={18 * k} fontSize={12.5 * k}>
-                  {c.lit} of {c.total}{c.pace && c.standing !== "stalled" && c.standing !== "resting" ? ` · ${c.pace.when} at this pace` : ""}{c.target ? ` · ${c.late ? `${dayWord(-(c.daysLeft || 0))} late` : c.daysLeft === 0 ? "due today" : `due ${fmtDate(c.target)}`}` : ""}{c.standing === "resting" ? " · set down" : c.standing === "stalled" || c.standing === "quiet" ? ` · quiet ${dayWord(c.quiet)}` : ""}
-                </text>
-                <rect className="bar" y={26 * k} width={90 * k} height={3 * k} rx={1.5 * k} />
-                <rect className="bar-fill" y={26 * k} width={90 * k * (c.total ? c.lit / c.total : 0)} height={3 * k} rx={1.5 * k} />
-              </g>
+              {c.label === "none" ? <title>{`${c.name} · ${c.sub}`}</title> : (
+                <g className="sky-label" transform={`translate(0 ${c.h + 22 * k})`}>
+                  <text className="name" fontSize={14.5 * k}>{c.name}</text>
+                  {c.label === "full" && <>
+                    <text className="sub" y={18 * k} fontSize={12.5 * k}>{c.sub}</text>
+                    <rect className="bar" y={26 * k} width={90 * k} height={3 * k} rx={1.5 * k} />
+                    <rect className="bar-fill" y={26 * k} width={90 * k * (c.total ? c.lit / c.total : 0)} height={3 * k} rx={1.5 * k} />
+                  </>}
+                </g>
+              )}
             </g>
           ))}
 

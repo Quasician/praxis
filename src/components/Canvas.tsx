@@ -157,8 +157,8 @@ function ConstellationLayer({ lit, labels, onArea }: { lit: boolean; labels: boo
   }, []);
   const { nextIds, todayIds } = useMemo(() => nextAndToday(active), [active]);
   const W = SKY_H * (size.w / Math.max(1, size.h)), k = W / Math.max(1, size.w);
-  const lay = useMemo(() => layoutSky(sky, { width: W, areas: config?.areas || [], colorOf, nextIds, todayIds, seenAt: Date.now(), allAreas: labels }),
-    [sky, W, config?.areas, nextIds, todayIds, labels]);
+  const lay = useMemo(() => layoutSky(sky, { width: W, areas: config?.areas || [], colorOf, nextIds, todayIds, seenAt: Date.now(), allAreas: labels, labelScale: k }),
+    [sky, W, k, config?.areas, nextIds, todayIds, labels]);
   const sel = [...lay.constellations, ...lay.milky].find((c) => c.id === picked) || null;
   const tip = (c: ConstellationView, i: number, e: React.MouseEvent) => {
     const s = c.stars[i], r = box.current!.getBoundingClientRect();
@@ -189,13 +189,12 @@ function ConstellationLayer({ lit, labels, onArea }: { lit: boolean; labels: boo
                 <circle className="core" r={(s.lit ? Math.min(7, 3 + s.r * .5) : 3.4) * k} strokeWidth={(lit ? 2.2 : 1.6) * k} />
               </g>
             ))}
-            <g transform={`translate(0 ${c.h + 24 * k})`}>
-              <text className="cvs-name" fontSize={16 * k}>{c.name}</text>
-              <text className="cvs-sub" y={19 * k} fontSize={13 * k}>
-                {c.lit} of {c.total}{c.pace && c.standing !== "stalled" && c.standing !== "resting" ? ` · ${c.pace.when} at this pace` : ""}{c.target ? ` · ${c.late ? "late" : c.daysLeft === 0 ? "due today" : `due ${fmtDate(c.target)}`}` : ""}
-                {c.standing === "resting" ? " · set down" : c.standing === "stalled" || c.standing === "quiet" ? ` · quiet ${c.quiet} days` : ""}
-              </text>
-            </g>
+            {c.label === "none" ? <title>{`${c.name} · ${c.sub}`}</title> : (
+              <g transform={`translate(0 ${c.h + 24 * k})`}>
+                <text className="cvs-name" fontSize={16 * k}>{c.name}</text>
+                {c.label === "full" && <text className="cvs-sub" y={19 * k} fontSize={13 * k}>{c.sub}</text>}
+              </g>
+            )}
           </g>
         ))}
         {labels && lay.regions.map((r) => (

@@ -72,7 +72,14 @@ const EX = [
   [7, "Demo for the team", 45, "work"], [7, "Sketch the new logo", 60, "home"],
   [8, "Hike with friends", 180, "home"], [9, "Plan next week", 30, "home"], [9, "Call Grandpa", 30, "home"],
 ];
-const fake = startFakeTodoist(FAKE_PORT, now, { extra: EX.map(([d, c, m, p], i) => ({ id: `x${i}`, content: c, project_id: p, due: { date: plus(d) }, duration: { amount: m, unit: "minute" }, child_order: 30 + i })) });
+// A busy sky: more projects with deadlines close together, so the shots show constellations making room for each other.
+const st = (n, done) => Array.from({ length: n }, (_, i) => [`Step ${i + 1}`, i < done ? 3 + i : null]);
+const PROJECTS = [
+  ["m4", "Holiday cards", "home", st(5, 2), 7], ["m5", "Fix the bike", "home", st(3, 1), 5], ["m6", "Tax paperwork", "home", st(6, 1), 40],
+  ["m7", "Recital pieces", "music", st(7, 3), 8], ["m8", "Learn chord voicings", "music", st(4, 0), null],
+  ["m9", "Q1 roadmap", "work", st(6, 2), 9], ["m10", "Onboarding guide", "work", st(5, 1), 9], ["m11", "Hiring loop", "work", st(4, 2), 12],
+];
+const fake = startFakeTodoist(FAKE_PORT, now, { projects: PROJECTS, extra: EX.map(([d, c, m, p], i) => ({ id: `x${i}`, content: c, project_id: p, due: { date: plus(d) }, duration: { amount: m, unit: "minute" }, child_order: 30 + i })) });
 const app = spawn(process.execPath, ["dist/server/standalone.cjs"], {
   env: { ...process.env, PORT: String(APP_PORT), PRAXIS_DATA_DIR: dataDir, TODOIST_TOKEN: "check", TODOIST_BASE: `http://127.0.0.1:${FAKE_PORT}`,
     PRAXIS_BRIDGE_DIR: bridgeDir, PRAXIS_ARETE_FILE: areteFile },
