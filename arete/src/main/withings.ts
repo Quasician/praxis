@@ -3,7 +3,6 @@
 // which hands the one-time code to Arete on 127.0.0.1 (this PC only). Arete swaps it for tokens and keeps them encrypted.
 import http from 'node:http'
 import crypto from 'node:crypto'
-import { shell } from 'electron'
 import { log } from './log.ts'
 import type { Repo } from './repo.ts'
 import type { Settings } from './settings.ts'
@@ -45,7 +44,7 @@ const page = (title: string, text: string) =>
 let pending: Promise<void> | null = null
 
 /** Opens Withings' sign-in in your browser and waits (up to 5 minutes) for it to come back. */
-export function connectWithings(settings: Settings): Promise<void> {
+export function connectWithings(settings: Settings, openExternal: (url: string) => Promise<void>): Promise<void> {
   if (pending) return pending
   const { clientId, secret } = credentials(settings)
   const state = crypto.randomBytes(16).toString('hex')
@@ -97,7 +96,7 @@ export function connectWithings(settings: Settings): Promise<void> {
     )
     const timer = setTimeout(() => finish(new Error('The Withings sign-in timed out. Press Connect Withings to try again.')), SIGN_IN_TIMEOUT_MS)
     server.listen(CALLBACK_PORT, '127.0.0.1', () => {
-      void shell.openExternal(authorizeUrl(clientId, state))
+      void openExternal(authorizeUrl(clientId, state))
     })
   }).finally(() => {
     pending = null

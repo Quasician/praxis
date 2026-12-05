@@ -8,7 +8,8 @@ import { checkArgs, IPC_ARGS } from '../src/shared/ipcArgs.ts'
 const channelsIn = (file: string, re: RegExp) => [...fs.readFileSync(file, 'utf8').matchAll(re)].map((m) => m[1]).sort()
 
 test('every channel the main process handles and the preload exposes has a schema, and no schema is left over', () => {
-  const handled = [...channelsIn('src/main/ipc.ts', /handle\('(\w+)'/g), ...channelsIn('src/main/backupIpc.ts', /handle\('(\w+)'/g)].sort()
+  // The engine's operations (ops.ts) are registered as channels by ipc.ts; the rest are handled in ipc.ts and backupIpc.ts.
+  const handled = [...channelsIn('src/main/ops.ts', /\bop\('(\w+)'/g), ...channelsIn('src/main/ipc.ts', /handle\('(\w+)'/g), ...channelsIn('src/main/backupIpc.ts', /handle\('(\w+)'/g)].sort()
   const exposed = channelsIn('src/preload/index.ts', /call\('(\w+)'\)/g)
   const schemas = Object.keys(IPC_ARGS).sort()
   assert.deepEqual(handled, schemas)

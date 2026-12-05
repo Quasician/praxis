@@ -1,0 +1,400 @@
+// Every operation the window can ask of the engine, in one table: the name the window calls, and what it does. Arete's
+// own window reaches them over IPC (ipc.ts); Praxis's server serves the same table over its local HTTP route. Each
+// one's arguments are checked against its schema in src/shared/ipcArgs.ts before it runs (callOp), and each one's
+// arguments and result are the ones AreteApi (src/shared/types.ts) promises the window.
+// Operations that need the desktop itself (a file picker, the clipboard, the updater, backups) stay in ipc.ts and
+// backupIpc.ts: SHELL_CHANNELS names them.
+import { log } from './log.ts'
+import { checkArgs, type IpcChannel } from '../shared/ipcArgs.ts'
+import type { Engine } from './host.ts'
+import { runHabitSync, runSync } from './engine.ts'
+import { connectWithings, disconnectWithings } from './withings.ts'
+import { estimateMeal } from './estimate.ts'
+import { claudeCodeStatus } from './claudeCode.ts'
+import { inRecovery, keepHabit, startQueuedHabit } from './habitSync.ts'
+import { restarting } from '../shared/habits.ts'
+import { announceWins } from './announce.ts'
+import { applySickDay } from './sickDay.ts'
+import { readPraxisToday, readPraxisWrittenAt, scheduleBridgeWrite } from './bridge.ts'
+import { checkVault, ensureBookNote, keepPassage, markFinished } from './vault.ts'
+import { obsidianLink } from '../shared/bookNotes.ts'
+import { applyProgression, previewProgression, routineExerciseNames } from './progress.ts'
+import { morningTrend, toLocalDate } from '../shared/logic.ts'
+import type { WeightGoal } from '../shared/targets.ts'
+import { addDays, buildWeek } from '../shared/logic.ts'
+import type { AreteApi, NewActivity, NewMeal, NewWeight, SecretName, SettingsPatch } from '../shared/types.ts'
+import { MEAL_SLOTS, TYPED_SECRETS, type MealSlot } from '../shared/types.ts'
+import { Todoist } from './todoist.ts'
+import { parseBook, readingPlan, readingSessionTask, READING_PROJECT, type Book, type BookTask, type ReadingView } from '../shared/reading.ts'
+import { findDuplicate, planChanges, PlanEditError, type EditOptions, type PlanEdit, type TaskChange } from '../shared/readingEdit.ts'
+import { feedbackLine, parseFeedback, parseMenu, reasonLine, REASONS, VERDICTS, type PlannedMeal, type Reason, type Verdict } from '../shared/menu.ts'
+
+
+/** Channels the desktop shell answers itself (ipc.ts, backupIpc.ts), not the engine. */
+export const SHELL_CHANNELS = [
+  'getUpdateStatus', 'checkForUpdates', 'installUpdate', 'importWithings', 'copyDiagnostics',
+  'getBackups', 'setBackupFolder', 'chooseBackupFolder', 'backUpNow', 'keepThisData', 'restoreBackup'
+] as const satisfies readonly IpcChannel[]
+
+export type OpName = Exclude<IpcChannel, (typeof SHELL_CHANNELS)[number]>
+/** An operation: the arguments the window passes, and its answer (now or later). */
+type Op<K extends OpName> = (...args: Parameters<AreteApi[K]>) => ReturnType<AreteApi[K]> | Awaited<ReturnType<AreteApi[K]>>
+export type Ops = { [K in OpName]: Op<K> }
+
+/** A call's checked arguments; a call that doesn't fit is refused with the field's name (logged by the caller). */
+export function argsFor(channel: IpcChannel, args: unknown[]): unknown[] {
+  const c = checkArgs(channel, args)
+  if (!c.ok) throw new Error(`Arete couldn't read that request (${c.error}).`)
+  return c.args
+}
+
+/** Runs one operation by name with unchecked arguments, as a window or a web page sends them. */
+export async function callOp(ops: Ops, name: string, args: unknown[]): Promise<unknown> {
+  if (!Object.hasOwn(ops, name)) throw new Error(`Arete has no operation called ${name.slice(0, 40)}.`)
+  const fn = ops[name as OpName] as (...a: unknown[]) => unknown
+  return await fn(...argsFor(name as OpName, args))
+}
+
+export function buildOps(e: Engine): Ops {
+  const { repo, settings, host } = e
+  let menuCache: { at: number; meals: PlannedMeal[] } | null = null
+  // 0.24: the reading plan, read from Todoist at most every ten minutes (or when you ask).
+  let readingCache: { at: number; view: ReadingView; open: Set<string>; session: { id: string; labels: string[] } | null } | null = null
+  const ops: Partial<Ops> = {}
+  const op = <K extends OpName>(name: K, fn: Ops[K]): void => {
+    ops[name] = fn
+  }
+
+  op('appInfo', () => ({ version: host.version, packaged: host.packaged }))
+  // When Praxis last wrote its bridge file, so the window can say when it has gone quiet.
+  op('praxisSeen', () => ({ writtenAt: readPraxisWrittenAt() }))
+  op('getSettings', () => settings.public())
+  op('updateSettings', (patch: SettingsPatch) => {
+    const { weightGoal, ...rest } = patch
+    if (typeof patch.vaultPath === 'string') {
+      const bad = checkVault(patch.vaultPath.trim())
+      if (bad) throw new Error(bad)
+    }
+    if (weightGoal !== undefined) settings.setWeightGoal(weightGoal === null ? null : startWeightGoal(weightGoal, repo))
+    settings.update(rest)
+    if (patch.openAtLogin !== undefined) host.openAtLogin?.(settings.openAtLogin)
+    if (patch.habits !== undefined || patch.habitTasks !== undefined || patch.recoveryUntil !== undefined) {
+      void runHabitSync(e)
+    }
+    return settings.public()
+  })
+  op('setSecret', (name: SecretName, value: string | null) => {
+    if (!TYPED_SECRETS.includes(name)) throw new Error('That key is managed by Arete.')
+    settings.setSecret(name, value)
+    if (name === 'todoist' && value) void runHabitSync(e)
+    return settings.public()
+  })
+
+  op('connectWithings', async () => {
+    await connectWithings(settings, host.openExternal)
+    await runSync(e).catch(() => undefined)
+    return settings.public()
+  })
+  op('disconnectWithings', () => {
+    disconnectWithings(settings)
+    settings.clearSync('withings')
+    log('withings', 'disconnected')
+    return settings.public()
+  })
+
+  op('getWeek', (weekStart: string) =>
+    buildWeek(weekStart, settings.plan, repo.listActivities(weekStart, addDays(weekStart, 6)), settings.program)
+  )
+  op('listActivities', (from: string, to: string) => repo.listActivities(from, to))
+  op('addActivity', (input: NewActivity) => repo.addActivity(input))
+  op('deleteActivity', (id: number) => repo.deleteActivity(id))
+
+  op('listWeights', (from: string, to: string) => repo.listWeights(from, to))
+  op('addWeight', (input: NewWeight) => repo.addWeight(input))
+  op('deleteWeight', (id: number) => repo.deleteWeight(id))
+
+  op('listMeals', (date: string) => repo.listMeals(date))
+  op('listMealsRange', (from: string, to: string) => repo.listMealsRange(from, to))
+  op('estimateMeal', async (id: number) => {
+    const meal = repo.getMeal(id)
+    if (!meal) throw new Error('That meal no longer exists.')
+    const estimate = await estimateMeal(meal, settings.getSecret('anthropic'))
+    return repo.saveMealEstimate(id, estimate)
+  })
+  // How meal estimates reach Claude: Claude Code on this PC (your subscription), else the Anthropic key.
+  op('claudeStatus', async (fresh?: boolean) => {
+    const cli = await claudeCodeStatus(fresh === true)
+    return { claudeCode: cli, apiKey: !!settings.getSecret('anthropic'), via: cli.loggedIn ? 'claude-code' : settings.getSecret('anthropic') ? 'api' : null }
+  })
+  op('listNights', (from: string, to: string) => repo.listNights(from, to))
+  op('addMeal', (input: NewMeal) => repo.addMeal(input))
+  // 0.15: the menu the grocery autopilot put in Todoist, read at most every 10 minutes.
+  op('plannedMeals', async (date: string) => {
+    const token = settings.getSecret('todoist')
+    if (!token) return []
+    if (!menuCache || Date.now() - menuCache.at > 10 * 60_000) {
+      const td = new Todoist(token)
+      const tasks = await td.menuTasks()
+      const meals: PlannedMeal[] = []
+      for (const t of tasks) {
+        // 0.19: what you already said about each meal lives in the menu task's comments.
+        const said = parseFeedback(await td.comments(t.id).catch(() => []))
+        for (const m of parseMenu(t.description ?? '')) {
+          const f = said.get(`${m.date}|${m.slot}`)
+          meals.push({ ...m, taskId: t.id, ...(f ? { feedback: f } : {}) })
+        }
+      }
+      menuCache = { at: Date.now(), meals }
+    }
+    return menuCache.meals.filter((m) => m.date === date)
+  })
+  // 0.19: ate, skipped, more of this, not again: one comment on the menu task, for the grocery autopilot.
+  op('mealFeedback', async (input: { taskId: string; date: string; slot: string; description: string; verdict: Verdict }) => {
+    const token = settings.getSecret('todoist')
+    if (!token) throw new Error('Add a Todoist token in Settings first.')
+    if (!VERDICTS.includes(input.verdict)) throw new Error('Invalid verdict')
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date) || !MEAL_SLOTS.includes(input.slot as MealSlot)) throw new Error('Invalid meal')
+    const planned = menuCache?.meals.find((m) => m.taskId === input.taskId && m.date === input.date && m.slot === input.slot)
+    if (!planned) throw new Error('That meal is no longer on the menu.')
+    await new Todoist(token).addComment(input.taskId, feedbackLine(planned, input.verdict))
+    // Keep the cache in step instead of reading every comment again.
+    const f = { ...(planned.feedback ?? {}) }
+    if (input.verdict === 'ate') { f.ate = true; f.skipped = false }
+    else if (input.verdict === 'skipped') { f.skipped = true; f.ate = false }
+    else f.score = input.verdict === 'up' ? 1 : -1
+    planned.feedback = f
+    return planned
+  })
+  // 0.20: a reason (too bland, great leftovers…), on or off, the same way.
+  op('mealReason', async (input: { taskId: string; date: string; slot: string; reason: Reason; on: boolean }) => {
+    const token = settings.getSecret('todoist')
+    if (!token) throw new Error('Add a Todoist token in Settings first.')
+    if (!(REASONS as readonly string[]).includes(input.reason)) throw new Error('Invalid reason')
+    const planned = menuCache?.meals.find((m) => m.taskId === input.taskId && m.date === input.date && m.slot === input.slot)
+    if (!planned) throw new Error('That meal is no longer on the menu.')
+    await new Todoist(token).addComment(input.taskId, reasonLine(planned, input.reason, !!input.on))
+    const set = new Set(planned.feedback?.reasons ?? [])
+    if (input.on) set.add(input.reason)
+    else set.delete(input.reason)
+    planned.feedback = { ...(planned.feedback ?? {}), reasons: [...set] }
+    return planned
+  })
+  op('deleteMeal', (id: number) => repo.deleteMeal(id))
+
+  // 0.26: your Obsidian vault: the one set here, else the one Praxis uses (kept once seen, so it works with Praxis closed).
+  const vaultFor = (): string | null => {
+    const own = settings.vaultPath
+    if (own) return checkVault(own) ? null : own
+    const fromPraxis = readPraxisToday()?.vault
+    if (fromPraxis && !checkVault(fromPraxis)) {
+      settings.update({ vaultPath: fromPraxis })
+      log('reading', 'using the vault Praxis uses')
+      return fromPraxis
+    }
+    return null
+  }
+  /** A book's title, from the plan as last read (open, off the plan or finished). */
+  const titleOf = (taskId: string): string | null => {
+    const p = readingCache?.view.plan
+    if (!p) return null
+    return [...p.rounds.flatMap((r) => r.books), ...p.offPlan, ...p.finished].find((b) => b.id === taskId)?.title ?? null
+  }
+
+  // 0.24: the Reading tab.
+  op('readingPlan', async (fresh?: boolean): Promise<ReadingView> => {
+    const token = settings.getSecret('todoist')
+    const vault = vaultFor()
+    if (!token) return { connected: false, project: READING_PROJECT, found: false, plan: null, sessionTask: null, vault }
+    if (readingCache && !fresh && Date.now() - readingCache.at < 10 * 60_000) return { ...readingCache.view, vault }
+    const td = new Todoist(token)
+    const pid = await td.projectId(READING_PROJECT)
+    type T = BookTask & { due?: { date: string; is_recurring?: boolean } | null }
+    const open = pid ? await td.projectTasks<T>(pid) : []
+    const done = pid ? await td.completedInProject<T>(pid, new Date(Date.now() - 400 * 86_400_000)) : []
+    const local = (iso: string) => toLocalDate(new Date(iso))
+    const plan = pid ? readingPlan([...open.map((t) => parseBook(t, local)), ...done.filter((t) => t.completed_at).map((t) => parseBook(t, local))]) : null
+    // The reading sessions: a recurring "read…" task outside the plan that isn't a habit yet.
+    const tracked = settings.habits.some((h) => h.kind === 'read' && (h.todoistTaskIds ?? []).length)
+    const candidates = tracked ? [] : await td.search<{ id: string; content: string; labels?: string[]; due?: { date: string; is_recurring?: boolean } | null }>('read').catch(() => [])
+    const s = readingSessionTask(candidates, new Set(open.map((t) => t.id)))
+    const view: ReadingView = {
+      connected: true,
+      project: READING_PROJECT,
+      found: !!pid,
+      plan,
+      sessionTask: s ? { id: s.id, content: s.content, due: s.due?.date ?? null } : null
+    }
+    readingCache = { at: Date.now(), view, open: new Set(open.map((t) => t.id)), session: s ? { id: s.id, labels: s.labels ?? [] } : null }
+    return { ...view, vault }
+  })
+  // 0.26: a line worth keeping goes into the book's note in your vault.
+  op('keepLine', async (input: { taskId: string; text: string; page?: string }) => {
+    const vault = vaultFor()
+    if (!vault) throw new Error('Set your Obsidian vault first.')
+    const title = titleOf(String(input?.taskId ?? ''))
+    if (!title) throw new Error('That book is no longer in your reading list. Refresh and try again.')
+    const text = typeof input.text === 'string' ? input.text.trim() : ''
+    if (!text || text.length > 4000) throw new Error('Write the passage (up to 4,000 characters).')
+    const page = typeof input.page === 'string' ? input.page.trim().slice(0, 40) : ''
+    const note = keepPassage(vault, title, { text, date: toLocalDate(new Date()), ...(page ? { page } : {}) })
+    log('reading', 'kept a line', note.length)
+    return { note }
+  })
+  op('openBookNote', async (taskId: string) => {
+    const vault = vaultFor()
+    if (!vault) throw new Error('Set your Obsidian vault first.')
+    const title = titleOf(String(taskId ?? ''))
+    if (!title) throw new Error('That book is no longer in your reading list. Refresh and try again.')
+    await host.openExternal(obsidianLink(vault, ensureBookNote(vault, title, toLocalDate(new Date()))))
+  })
+  // 0.25: adding books and changing the plan. Each edit reads the plan fresh from Todoist, works out what changes, and
+  // sends only that (a new book, the descriptions whose round numbers or pairings moved, the dates that moved).
+  op('editReading', async (edit: PlanEdit, opts?: EditOptions): Promise<{ changed: number; summary: string }> => {
+    const token = settings.getSecret('todoist')
+    if (!token) throw new Error('Add a Todoist token in Settings first.')
+    const td = new Todoist(token)
+    let pid = await td.projectId(READING_PROJECT)
+    if (!pid) {
+      if (edit.op !== 'add') throw new Error(`There's no “${READING_PROJECT}” project in Todoist.`)
+      pid = await td.createProject(READING_PROJECT)
+      log('reading', 'made the reading project')
+    }
+    const open = await td.projectTasks<BookTask>(pid)
+    const local = (iso: string) => toLocalDate(new Date(iso))
+    const finished: Book[] = (await td.completedInProject<BookTask>(pid, new Date(Date.now() - 400 * 86_400_000)))
+      .filter((t) => t.completed_at)
+      .map((t) => parseBook(t, local))
+    if (edit.op === 'add' && !edit.allowDuplicate) {
+      const dup = findDuplicate(edit.book.title, [...open.map((t) => parseBook(t)), ...finished])
+      if (dup) throw new Error(`DUPLICATE: “${dup.title}” is already in your reading list.`)
+    }
+    let result: { changes: TaskChange[]; summary: string }
+    try {
+      result = planChanges(open, finished, edit, toLocalDate(new Date()), opts)
+    } catch (err) {
+      if (err instanceof PlanEditError) throw new Error(err.message)
+      throw err
+    }
+    const { changes, summary } = result
+    const projectId = pid
+    let done = 0
+    // A few at a time: a new round at the end rewrites every open book's "of 25".
+    const queue = [...changes]
+    const worker = async () => {
+      for (let c = queue.shift(); c; c = queue.shift()) {
+        if (c.kind === 'create') await td.createBookTask(projectId, c.fields)
+        else if (c.kind === 'update') await td.updateBookTask(c.id, c.fields)
+        else await td.deleteTask(c.id)
+        done++
+      }
+    }
+    try {
+      await Promise.all(Array.from({ length: Math.min(4, changes.length) }, worker))
+    } catch (err) {
+      readingCache = null
+      log('reading', 'edit stopped part way', edit.op, `${done} of ${changes.length}`)
+      const why = err instanceof Error ? err.message : String(err)
+      throw new Error(`Todoist stopped after ${done} of ${changes.length} changes (${why}). Refresh, then use “Tidy the plan” to finish the round numbers, pairings and dates.`)
+    } finally {
+      readingCache = null
+    }
+    log('reading', 'plan edited', edit.op, `${changes.length} changes`)
+    return { changed: changes.length, summary }
+  })
+  // Finishing a book is ticking its task.
+  op('finishBook', async (taskId: string) => {
+    const token = settings.getSecret('todoist')
+    if (!token) throw new Error('Add a Todoist token in Settings first.')
+    if (!readingCache?.open.has(taskId)) throw new Error('That book is no longer open in Todoist.')
+    const title = titleOf(taskId)
+    await new Todoist(token).closeTask(taskId)
+    // 0.26: its note (if it has one) gets the day you finished.
+    try {
+      const vault = vaultFor()
+      if (vault && title) markFinished(vault, title, toLocalDate(new Date()))
+    } catch (err) {
+      log('reading', 'note not updated', err)
+    }
+    readingCache = null
+    log('reading', 'book finished', taskId)
+  })
+  // Reading sessions become a habit: the recurring task gets @habit, and the habit sync takes it from there.
+  op('trackReading', async (taskId: string) => {
+    const token = settings.getSecret('todoist')
+    if (!token) throw new Error('Add a Todoist token in Settings first.')
+    const s = readingCache?.session
+    if (!s || s.id !== taskId) throw new Error('That reading task has changed. Refresh and try again.')
+    await new Todoist(token).setLabels(taskId, [...s.labels, 'habit'])
+    readingCache = null
+    log('reading', 'sessions tracked as a habit', taskId)
+    await runHabitSync(e)
+    return settings.public()
+  })
+
+  op('logHabit', async (habitId: string, version: 'full' | 'minimum') => {
+    const h = settings.habits.find((x) => x.id === habitId)
+    if (!h) throw new Error('That habit no longer exists.')
+    if (version !== 'full' && version !== 'minimum') throw new Error('Invalid version')
+    const today = toLocalDate(new Date())
+    const minutes = version === 'minimum' || inRecovery(settings, today) || restarting(h, today) ? h.minimumMinutes : h.fullMinutes
+    const activity = repo.addHabitCheckIn(h.kind, today, h.name, minutes)
+    void runHabitSync(e).then(() => announceWins(e))
+    return activity
+  })
+
+  // 0.27: restart a lapsed habit (today or a later day), or retire it on purpose.
+  op('keepHabit', async (habitId: string, action: 'restart' | 'retire', from?: string) => {
+    if (action !== 'restart' && action !== 'retire') throw new Error('Invalid action')
+    await keepHabit(settings, repo, String(habitId), action, typeof from === 'string' ? from : undefined)
+    void runHabitSync(e)
+    return settings.public()
+  })
+
+  // 0.32: a sick day, taken or taken back here. Praxis follows through the bridge file.
+  op('setSickDay', (on: boolean) => {
+    applySickDay(settings, on === true, toLocalDate(new Date()), new Date().toISOString(), 'arete')
+    scheduleBridgeWrite()
+    void runHabitSync(e)
+    return settings.public()
+  })
+
+  op('startHabit', async (habitId: string, plan: { days: number[]; time: string | null; startDate: string; fullMinutes: number }) => {
+    if (
+      !plan ||
+      !Array.isArray(plan.days) ||
+      plan.days.length === 0 ||
+      !plan.days.every((d) => Number.isInteger(d) && d >= 0 && d <= 6) ||
+      (plan.time !== null && !/^([01]\d|2[0-3]):[0-5]\d$/.test(plan.time)) ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(plan.startDate) ||
+      !Number.isInteger(plan.fullMinutes) ||
+      plan.fullMinutes < 1 ||
+      plan.fullMinutes > 600
+    ) {
+      throw new Error('Pick at least one day, and a length between 1 and 600 minutes.')
+    }
+    await startQueuedHabit(settings, habitId, plan)
+    void runHabitSync(e)
+    return settings.public()
+  })
+
+  op('routineExercises', () => routineExerciseNames(settings))
+  op('previewProgression', () => previewProgression(settings, repo))
+  op('applyProgression', () => applyProgression(settings, repo, host.dataDir))
+
+  op('syncNow', () => runSync(e))
+
+  op('logWindowError', (message: string) => {
+    if (typeof message === 'string') log('window error', message.slice(0, 1000))
+  })
+  return ops as Ops
+}
+
+/** A new weight goal starts from your trend weight today (or your latest weigh-in, early on). */
+function startWeightGoal(goal: { targetKg: number; by: string }, repo: Engine['repo']): WeightGoal {
+  const today = toLocalDate(new Date())
+  const weights = repo.listWeights(addDays(today, -30), today)
+  const trend = morningTrend(weights, 7).trend.at(-1)?.value ?? weights.at(-1)?.kg
+  if (trend == null) throw new Error('Arete needs a weigh-in first, to start the line from.')
+  if (typeof goal?.targetKg !== 'number' || typeof goal?.by !== 'string' || goal.by <= today) throw new Error('Pick a target weight and a date after today')
+  return { targetKg: Math.round(goal.targetKg * 1000) / 1000, by: goal.by, startDate: today, startKg: Math.round(trend * 1000) / 1000 }
+}

@@ -3,7 +3,7 @@
 // never sent to the window: it only learns whether each key is saved.
 import fs from 'node:fs'
 import path from 'node:path'
-import { safeStorage } from 'electron'
+import type { KeyVault } from './host.ts'
 import { emptyPlan } from '../shared/logic.ts'
 import { validHabit, type Habit } from '../shared/habits.ts'
 import { validSickDay, type SickDay } from '../shared/sickDay.ts'
@@ -193,7 +193,11 @@ function validProgram(p: unknown): p is TrainingProgram | null {
 export class Settings {
   private data: StoredSettings
 
-  constructor(private readonly file: string) {
+  /** keys encrypts what setSecret saves: safeStorage in Arete's own window (hostElectron.ts). */
+  constructor(
+    private readonly file: string,
+    private readonly keys: KeyVault
+  ) {
     this.data = this.load()
   }
 
@@ -294,7 +298,7 @@ export class Settings {
       plan: this.data.plan,
       program: this.data.program,
       secrets,
-      canEncrypt: safeStorage.isEncryptionAvailable(),
+      canEncrypt: this.keys.available(),
       lastSync: this.data.lastSync,
       garminKeyExpires: this.data.garminKeyExpires,
       weightGoal: this.data.weightGoal,
@@ -395,10 +399,10 @@ export class Settings {
     if (value === null || value.trim() === '') {
       delete this.data.secrets[name]
     } else {
-      if (!safeStorage.isEncryptionAvailable()) {
+      if (!this.keys.available()) {
         throw new Error('Windows encryption is unavailable, so the key was not saved.')
       }
-      this.data.secrets[name] = safeStorage.encryptString(value.trim()).toString('base64')
+      this.data.secrets[name] = this.keys.encrypt(value.trim()).toString('base64')
     }
     this.save()
   }
@@ -408,7 +412,7 @@ export class Settings {
     const stored = this.data.secrets[name]
     if (!stored) return null
     try {
-      return safeStorage.decryptString(Buffer.from(stored, 'base64'))
+      return this.keys.decrypt(Buffer.from(stored, 'base64'))
     } catch {
       return null
     }
