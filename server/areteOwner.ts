@@ -72,3 +72,15 @@ export function claimAfterRestore(dataDir: string, sourceDir: string | undefined
   writeClaim(dataDir, version, now);
   return "claimed";
 }
+
+/**
+ * 6.0: whether to offer moving in: an Arete that knows to hand over (0.34 or later) is installed here, and Praxis hasn't
+ * asked yet (after "Use Arete again", Praxis doesn't ask again on its own).
+ */
+export function moveInOffered(dataDir: string, sourceDir: string | undefined, now = Date.now()): boolean {
+  if (!sourceDir || !fs.existsSync(path.join(sourceDir, "arete.sqlite"))) return false;
+  const arete = readArete(sourceDir);
+  if (moveInProblem(arete)) return false;
+  const own = ownership(arete, readClaim(dataDir), now);
+  return own.owner === "arete" && own.why === "no-claim";
+}

@@ -18,7 +18,6 @@ import { usageReport } from "../domain/usage";
 import { ymd } from "../lib/dates";
 import { queryClient, qk } from "../data/queries";
 import { ENGINE_KEY, moveArete, useAreteEngine } from "../data/areteEngine";
-import { combinedMode } from "../domain/combined";
 
 /** 5.6: whether each thing Praxis depends on is working. */
 function ConnectionsSection() {
@@ -143,7 +142,7 @@ function AreteSection() {
   const { config } = useData();
   const movedIn = engine.movedIn === "in";
   // Set where Praxis starts (PRAXIS_COMBINED, development and the checks): nothing here moves it.
-  const fixed = !!config && engine.mode !== combinedMode(undefined, config.combined, movedIn);
+  const fixed = !!engine.fromEnv;
   const [want, setWant] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");

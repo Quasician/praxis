@@ -23,7 +23,7 @@ import * as B from "../src/domain/requests";
 import { check } from "../src/domain/validate";
 import { combinedMode, opNameOf } from "../src/domain/combined";
 import type { AreteEngine } from "./arete";
-import { claimAfterRestore, claimFile, moveInStep, ownerNow } from "./areteOwner";
+import { claimAfterRestore, claimFile, moveInOffered, moveInStep, ownerNow } from "./areteOwner";
 import type { KeyVault } from "../arete/src/main/host";
 
 export interface ServerOptions {
@@ -183,7 +183,10 @@ export function createPraxisServer(opts: ServerOptions) {
   const areteMode = () => {
     if (!opts.arete) return "off" as const;
     const setting = store.readConfig().combined;
-    return combinedMode(process.env.PRAXIS_COMBINED, setting, setting === "on" && areteOwner().owner === "praxis");
+    // 6.0: with no setting yet, Praxis looks at Arete's side wherever there is one.
+    const source = areteSource();
+    const here = setting === undefined && ((!!source && fs.existsSync(path.join(source, "arete.sqlite"))) || fs.existsSync(path.join(opts.dataDir, "arete", "arete.sqlite")));
+    return combinedMode(process.env.PRAXIS_COMBINED, setting, setting === "on" && areteOwner().owner === "praxis", here);
   };
   /** Whether this Praxis makes Arete's outside writes: moved in, or "on" from PRAXIS_COMBINED (development, the checks). */
   const areteOwns = () => process.env.PRAXIS_COMBINED === "on" || areteOwner().owner === "praxis";
@@ -433,7 +436,10 @@ export function createPraxisServer(opts: ServerOptions) {
       if (mode !== "off" && opts.arete && areteOpen) await areteEngine(opts.arete, mode).catch(() => undefined);
       const setting = store.readConfig().combined, own = setting === "on" && !process.env.PRAXIS_COMBINED ? areteOwner() : null;
       const movedIn = own ? (own.owner === "praxis" ? "in" : own.owner === "arete" && own.why === "taken-back" ? "taken-back" : "waiting") : null;
-      return sendJSON(res, 200, { mode, changes: areteBase + (areteOpen?.changes() ?? 0), engine: areteOpen?.info ?? null, ...(movedIn ? { movedIn } : {}) });
+      const fromEnv = !!process.env.PRAXIS_COMBINED;
+      const offer = mode === "look" && !fromEnv && setting !== "on" && moveInOffered(opts.dataDir, areteSource());
+      return sendJSON(res, 200, { mode, changes: areteBase + (areteOpen?.changes() ?? 0), engine: areteOpen?.info ?? null,
+        ...(movedIn ? { movedIn } : {}), ...(fromEnv ? { fromEnv } : {}), ...(offer ? { offer } : {}) });
     }
     // Moving in (Settings > Arete in Praxis): each call is one step, safe to repeat. It asks the installed Arete to step
     // aside (Praxis's claim) and, once it has, copies Arete's data in (keys stay behind) and turns the switch on. "back"

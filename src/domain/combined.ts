@@ -10,12 +10,15 @@ export type CombinedMode = "off" | "look" | "on";
 
 /**
  * PRAXIS_COMBINED ("off", "look" or "on") wins; otherwise the `combined` setting. "on" there counts only while Praxis
- * owns Arete's writes (`movedIn`); before the move-in finishes, or once you took Arete back, it is look-only.
+ * owns Arete's writes (`movedIn`); before the move-in finishes, or once you took Arete back, it is look-only. 6.0: with
+ * no setting yet, Praxis looks at Arete's side wherever there is one (`areteHere`: Arete installed on this computer, or
+ * its data already in Praxis); without Arete it stays off, as before. Turned off in Settings, it stays off.
  */
-export function combinedMode(env: string | undefined, setting: unknown, movedIn = false): CombinedMode {
+export function combinedMode(env: string | undefined, setting: unknown, movedIn = false, areteHere = false): CombinedMode {
   if (env === "off" || env === "look" || env === "on") return env;
   if (setting === "on") return movedIn ? "on" : "look";
-  return setting === "look" ? "look" : "off";
+  if (setting === "look") return "look";
+  return setting === undefined && areteHere ? "look" : "off";
 }
 
 /** The operation a route names (`/api/arete/op/<name>`): letters only, as Arete names them, or null. */

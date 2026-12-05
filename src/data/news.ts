@@ -4,6 +4,12 @@
 export interface News { v: string; title: string; lines: string[] }
 
 export const NEWS: News[] = [
+  { v: "6.0.0", title: "Praxis and Arete, one app", lines: [
+    "Arete's habits, training, sleep, body, food and reading are in Progress, from the Arete on this computer.",
+    "Move Arete into Praxis (the chip at the top, or Settings › Arete in Praxis): Praxis then syncs and logs for both.",
+    "After moving in: + Log for meals, weigh-ins and sessions, and one backup holds everything. Paste your keys once in Connections.",
+    "Changed your mind? Use Arete again, in Arete, or Hand back to Arete here.",
+  ] },
   { v: "5.21.0", title: "Arete's side on Day and Week", lines: [
     "With Arete in Praxis on, Day opens with This morning: last night's sleep, your weight trend and today's calories.",
     "Week's look back adds your training sessions, sleep and weight beside what got done.",
