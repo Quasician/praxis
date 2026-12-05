@@ -2,6 +2,13 @@
 
 What changed in each version of Praxis, newest first. How to use Praxis today is in the [README](README.md).
 
+## 5.21: Arete's side on Day and Week
+
+- **This morning, on Day.** With Settings › **Arete in Praxis** on, the record panel on Day opens with last night's sleep (and HRV), your weight trend and what you've eaten today, with Arete's readiness line when there's sleep to go on.
+- **A fuller look back on Week.** Week's look back adds the training sessions you did, average sleep and the weight change beside what got done.
+- **One sick day.** Arete's Sick today button in Progress › Habits takes Praxis's sick day (the plan cleared, today's tasks moved on), and ending it ends both.
+- **Behind the scenes.** The groundwork for the move-in: + Log (a meal, a weigh-in or a session in a few words) and one backup that holds Arete's side too, both for once Arete lives in Praxis. Off, nothing changes.
+
 ## 5.20: A first look at Arete inside Praxis
 
 - **Look-only, from Settings.** Settings › **Arete in Praxis** turns on a look at Arete's side from inside Praxis, the first step to one app. It's off unless you turn it on.

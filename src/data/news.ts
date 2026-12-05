@@ -4,6 +4,11 @@
 export interface News { v: string; title: string; lines: string[] }
 
 export const NEWS: News[] = [
+  { v: "5.21.0", title: "Arete's side on Day and Week", lines: [
+    "With Arete in Praxis on, Day opens with This morning: last night's sleep, your weight trend and today's calories.",
+    "Week's look back adds your training sessions, sleep and weight beside what got done.",
+    "Sick today in Arete's Habits screen takes Praxis's sick day too: one sick day for both.",
+  ] },
   { v: "5.20.0", title: "A first look at Arete inside Praxis", lines: [
     "Settings › Arete in Praxis has a look-only switch, off unless you turn it on.",
     "On, Progress shows Arete's habits, training, sleep, body, food and reading, every chart, beside Praxis's numbers.",

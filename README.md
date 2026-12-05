@@ -171,6 +171,8 @@ What that changes:
 
 - **A first look at Arete inside Praxis (5.20).** The two apps are becoming one. Settings › **Arete in Praxis** turns on a look-only Progress: a list of sections on the left (Planning, Habits, Training, Sleep, Body, Food, Reading, Connections), each with a line on where it stands, and the section on the right. Planning is Praxis's numbers; the rest are Arete's own screens, every chart and tool, in Praxis's look and lit like its sky. It reads a fresh copy of the Arete on this computer (database and settings, never keys) when Praxis starts and whenever Arete saves, and changes nothing: buttons that would change something say so. Off (the default), Progress is the Numbers panel.
 
+- **Arete's side on Day and Week (5.21).** With Arete in Praxis on, Day's record panel opens with **This morning**: last night's sleep and HRV, the weight trend and today's calories, with Arete's readiness line. Week's look back adds sessions, sleep and weight. Arete's Sick today button in Progress takes Praxis's sick day, so there is one sick day for both.
+
 Nothing changes without Arete: Praxis works exactly as before.
 
 ## The block gate and the focus lock

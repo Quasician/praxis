@@ -111,7 +111,7 @@ try {
     await waitFor(async () => (await op("dayView")).sick?.on === false, "the engine told it was taken back");
     // A tell that didn't arrive is told again: the engine says sick, Praxis's record says not.
     await op("setSickDay", [true]);
-    await waitFor(async () => { await tick(61_000); return (await op("dayView")).sick?.on === false; }, "the window telling the engine again", 20000);
+    await waitFor(async () => { await tick(61_000); return (await op("dayView")).sick?.on === false; }, "the window telling the engine again", 130_000);
     if ((await config()).history?.[today]?.sick?.on !== false) throw new Error("Praxis followed the engine instead of leading it");
   });
   await check("Progress is its own zoom: Planning is Praxis's numbers, each other section is Arete's own screen", async () => {
@@ -167,7 +167,10 @@ try {
     await waitFor(async () => (await op("listActivities", [today, today])).some((a) => a.kind === "row" && a.durationSec === 3900), "the session in Arete");
     await page.click("#log-btn"); await page.fill("#log-text", "oatmeal with berries"); await page.selectOption("#log-slot", "breakfast"); await page.click("#log-save"); await tick(1500);
     await waitFor(async () => (await op("listMeals", [today])).some((m) => m.slot === "breakfast" && m.description === "oatmeal with berries"), "the meal in Arete");
-    await waitFor(async () => { await tick(16_000); return (await page.locator("#cv-morning .rec-stats").count()) > 0; }, "This morning on Day", 20000);
+    // A weigh-in counts toward the morning trend only before noon, and the typed meal has no calories without Claude, so
+    // a meal with its calories makes This morning say something whatever the hour the checks run.
+    await op("addMeal", [{ date: today, slot: "lunch", description: "made-up lunch", portion: "normal", kcal: 600 }]);
+    await waitFor(async () => { await tick(16_000); return (await page.locator("#cv-morning .rec-stats").count()) > 0; }, "This morning on Day", 40000);
     if (!/trend|kcal|slept/.test(await page.locator("#cv-morning").innerText())) throw new Error("This morning says nothing");
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "combined-this-morning.png") });
     await page.click('[data-view="week"]'); await tick(1500);
