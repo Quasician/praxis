@@ -78,6 +78,11 @@ times with that in mind, and remember DST when a test crosses March or November.
   `src/data/arete.ts` is the window's one seam: with the switch "on" it asks the engine and writes no bridge file, habit
   ticks go to `tickHabitTask` (`actions.ts`) and the sick day to `setSickDay` (`sick.ts`, Praxis's record leads); off
   and look-only, the files work as before.
+  With the switch look-only or on, Progress is a zoom of its own (`src/components/progress/`): Planning is Praxis's
+  numbers and the other sections are Arete's own pages from `arete/src/renderer`, loaded lazily, calling the engine
+  through a `window.arete` made of `areteOp` (`areteWindow.ts`), with their own query cache and Arete's stylesheet
+  nested under `.arete-scope` at build time (`vite.config.ts`, `src/lib/scopeCss.ts`). Their packages (React, react-query,
+  zustand, echarts) come from the root; keep echarts in step with `arete/package.json` too.
 - `electron/`: the desktop shell: window, tray, hotkeys, updater (`main.ts`), the block gate and focus lock
   (`focus.ts`), the wallpaper and its Windows helper (`wallpaper.ts`, `wallpaper-native.cs`), weather.
 - `scripts/`: the test runner, the Node build, the bridge check, and `app-check/` (the release checks and their fake Todoist).

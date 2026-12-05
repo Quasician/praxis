@@ -17,6 +17,7 @@ import { copyDiagnostics } from "../lib/diagnostics";
 import { toast } from "../state/ui";
 import { useConnections } from "../data/health";
 import { useArete } from "../data/arete";
+import { useAreteEngine } from "../data/areteEngine";
 import { bridgeQuiet, quietFor } from "../domain/bridgeQuiet";
 import { machineName, type MachineKind } from "../domain/backupMove";
 import { sickOn } from "../domain/sick";
@@ -34,6 +35,7 @@ export function TopBar() {
   const { today, trayIds, todayQ, loading, config } = useData();
   const { view, setView, openDialog } = useUi();
   const [menu, setMenu] = useState(false);
+  const combined = useAreteEngine().mode !== "off";
   const now = useNow();
 
   useEffect(() => {
@@ -57,7 +59,7 @@ export function TopBar() {
       </div>
       <nav className="views" role="tablist" aria-label="View">
         {VIEWS.map((v) => (
-          <button key={v.id} role="tab" data-view={v.id} className={`view-btn ${view === v.id ? "active" : ""}`} title={v.title} onClick={() => setView(v.id)}>{config?.ui?.canvas !== false && v.id === "progress" ? "Numbers" : v.label}</button>
+          <button key={v.id} role="tab" data-view={v.id} className={`view-btn ${view === v.id ? "active" : ""}`} title={v.title} onClick={() => setView(v.id)}>{config?.ui?.canvas !== false && v.id === "progress" && !combined ? "Numbers" : v.label}</button>
         ))}
       </nav>
       <div className="summary" id="summary" hidden={view !== "day"}>

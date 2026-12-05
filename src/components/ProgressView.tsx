@@ -12,7 +12,7 @@ const CHARTS_KEY = "praxis.progress.charts";
 const pct = (r: number | null) => (r === null ? "—" : `${Math.round(r * 100)}%`);
 const sum = (xs: DayStat[], k: keyof DayStat) => xs.reduce((s, d) => s + (d[k] as number), 0);
 
-export function ProgressView() {
+export function ProgressView({ heading = "The numbers" }: { heading?: string } = {}) {
   const { config, cfg, connected } = useData();
   const completedQ = useCompleted(connected);
   const activeQ = useActive(connected); // so repeating-task completions get their labels
@@ -47,7 +47,7 @@ export function ProgressView() {
     <main id="progress-view" className="progress-view">
       <div className="areas-head pv-numbers-head">
         <div>
-          <h2>The numbers</h2>
+          <h2>{heading}</h2>
           <p className="areas-sub">What you planned against what got done, and what Praxis has learned from it. Tick things off as you finish them (on your phone too) so this stays true.</p>
         </div>
         <button type="button" id="pv-review" className="ghost-btn" onClick={() => useUi.getState().openDialog("review")}>Review the week</button>

@@ -3,6 +3,7 @@
 // can't drift apart. Only while the combined switch is on (src/domain/combined.ts); off, every call fails with a 404.
 import type { AreteApi } from "../../arete/src/shared/types";
 import type { OpName } from "../../arete/src/shared/ipcArgs";
+import { useQuery } from "@tanstack/react-query";
 import { api } from "../lib/api";
 import type { CombinedMode } from "../domain/combined";
 import { queryClient } from "./queries";
@@ -33,3 +34,14 @@ export const engineOn = (): boolean => queryClient.getQueryData<AreteEngineState
 /** Whether the engine is off, look-only or on in this Praxis. */
 export const areteEngineMode = async (): Promise<CombinedMode> => (await areteEngineState()).mode;
 
+
+/**
+ * The combined switch as the window last read it, kept fresh: off, look-only or on. Progress becomes Arete's sections
+ * when it isn't off. Also the engine's change counter, which moves whenever Arete's side should be read again.
+ */
+export function useAreteEngine(enabled = true): AreteEngineState {
+  const q = useQuery({ queryKey: ENGINE_KEY, queryFn: areteEngineState, enabled, staleTime: 10_000, retry: false,
+    // Off, the setting changes only from Settings (which reads it again); the counter matters only while the engine runs.
+    refetchInterval: (query) => (query.state.data?.mode ?? "off") === "off" ? 5 * 60_000 : 15_000 });
+  return q.data ?? { mode: "off", changes: 0 };
+}

@@ -76,7 +76,7 @@ export function SettingsPage() {
   )
 }
 
-function KeysCard({ settings }: { settings: PublicSettings }) {
+export function KeysCard({ settings }: { settings: PublicSettings }) {
   return (
     <section className="card">
       <h2>Connections</h2>
