@@ -5,7 +5,6 @@ import { api } from "../lib/api";
 import { queryClient, qk, refreshAll } from "../data/queries";
 import { useData } from "../data/useData";
 import { useUi, type View } from "../state/ui";
-import { LogPanel } from "./LogPanel";
 import { useNow } from "./useNow";
 import { RitualMarker } from "./ShutdownDialog";
 import { StreakChip } from "./Habits";
@@ -33,7 +32,7 @@ const VIEWS: { id: View; label: string; title: string }[] = [
 
 export function TopBar() {
   const { today, trayIds, todayQ, loading, config } = useData();
-  const { view, setView, openDialog, logOpen } = useUi();
+  const { view, setView, openDialog } = useUi();
   const [menu, setMenu] = useState(false);
   const now = useNow();
 
@@ -58,7 +57,7 @@ export function TopBar() {
       </div>
       <nav className="views" role="tablist" aria-label="View">
         {VIEWS.map((v) => (
-          <button key={v.id} role="tab" data-view={v.id} className={`view-btn ${view === v.id ? "active" : ""}`} title={v.title} onClick={() => setView(v.id)}>{v.label}</button>
+          <button key={v.id} role="tab" data-view={v.id} className={`view-btn ${view === v.id ? "active" : ""}`} title={v.title} onClick={() => setView(v.id)}>{config?.ui?.canvas !== false && v.id === "progress" ? "Numbers" : v.label}</button>
         ))}
       </nav>
       <div className="summary" id="summary" hidden={view !== "day"}>
@@ -74,13 +73,12 @@ export function TopBar() {
         <StreakChip />
         <UpdatedChip />
         <ConnectionsChip />
+        <AreteQuietChip />
         <NewerCopyChip />
         {pending.count > 0 && <button id="pending-chip" className="pending-chip" title="Todoist couldn't be reached, so these changes are kept here and sent as soon as it's back. Click to try now." onClick={() => flush()}>
           {pending.count} change{pending.count === 1 ? "" : "s"} waiting for Todoist</button>}
         <span id="sync-status" className="sync-status">{status}</span>
         <RitualMarker />
-        <button id="log-btn" className="primary log-btn" title="Log a meal, a weigh-in, a session or pages read (L)" onClick={() => useUi.getState().setLogOpen(!logOpen)}>+ Log</button>
-        {logOpen && <LogPanel />}
         <button id="dump-btn" className="ghost-btn dump-btn" title="Brain dump: Claude turns a messy list into tasks (B)" onClick={() => openDialog("dump")}>✦ Brain dump</button>
         <button id="refresh-btn" className={`icon-btn ${todayQ.isFetching ? "spinning" : ""}`} title="Refresh (R)" aria-label="Refresh" onClick={() => refreshAll(true)}>
           <svg viewBox="0 0 24 24" width="18" height="18"><path fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6" /></svg>
@@ -159,7 +157,7 @@ const QUIET_DISMISSED = "praxis.areteQuietDismissed";
  * 5.16: Arete's bridge file is there but a day or more old: one calm chip, so you know Praxis is acting alone (closing habit
  * tasks itself, no training in the weekly planner). Nothing when Arete was never installed here. Dismissed until Arete writes again.
  */
-export function AreteQuietChip() { // preview: not shown in the combined app
+function AreteQuietChip() {
   const { connected } = useData();
   const q = useArete(connected).data;
   const now = useNow().getTime();

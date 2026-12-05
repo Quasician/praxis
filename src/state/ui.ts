@@ -36,7 +36,6 @@ export interface PlanState { active: boolean; items: PlanItem[]; unplaced: Candi
 
 interface UiState {
   view: View; setView: (v: View) => void;
-  logOpen: boolean; setLogOpen: (v: boolean) => void;
   tab: "today" | "inbox"; setTab: (t: "today" | "inbox") => void;
   project: string | null; setProject: (p: string | null) => void;
   toast: Toast | null; showToast: (msg: string, action?: Toast["action"]) => void; hideToast: () => void;
@@ -64,7 +63,6 @@ let toastTimer: ReturnType<typeof setTimeout> | undefined;
 
 export const useUi = create<UiState>((set) => ({
   view: "day", setView: (view) => set({ view }),
-  logOpen: false, setLogOpen: (logOpen) => set({ logOpen }),
   tab: "today", setTab: (tab) => set({ tab, project: null }),
   project: null, setProject: (project) => set({ project }),
   toast: null,
