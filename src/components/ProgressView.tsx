@@ -7,10 +7,11 @@ import { useUi } from "../state/ui";
 import { useData } from "../data/useData";
 import { useState } from "react";
 import { behindProjects } from "../domain/forecast";
+import { BodySection, ConnectionsSection, FoodSection, HabitsSection, ReadingSection, SERVICES, SleepSection, Sources, TrainingSection, type ServiceId } from "./progress/AreteSections";
 
-const SECTIONS = ["Planning", "Habits", "Training", "Sleep", "Body", "Food", "Reading"] as const;
+const SECTIONS = ["Planning", "Habits", "Training", "Sleep", "Body", "Food", "Reading", "Connections"] as const;
 type Section = (typeof SECTIONS)[number];
-const SUB: Record<Section, string> = { Planning: "6 of 12 done this week", Habits: "1 sticking · 2 building", Training: "3 of 4 sessions", Sleep: "7h 03m a night", Body: "181.4 lb · −0.4 a week", Food: "640 kcal today", Reading: "9 of 12 books" };
+const SUB: Record<Section, string> = { Planning: "6 of 12 done this week", Habits: "1 sticking · 2 building", Training: "3 of 4 sessions", Sleep: "7h 24m a night", Body: "181.4 lb · −0.4 a week", Food: "640 kcal today", Reading: "Round 10 of 14 · 18 of 28 books", Connections: "" };
 const LEAD: Record<Section, string> = {
   Planning: "What you planned against what got done, and what Praxis has learned from it.",
   Habits: "Each habit is an if-then plan with a full and a minimum version. Strength grows with every repetition.",
@@ -18,7 +19,20 @@ const LEAD: Record<Section, string> = {
   Sleep: "Last night and the last few weeks, from Garmin. A short night makes the next day lighter.",
   Body: "Your weight trend, from Withings and the weigh-ins you log.",
   Food: "Calories and protein from the meals you log in plain words.",
-  Reading: "Your books this year and the pages a day the plan needs.",
+  Reading: "The reading habit, the books you're on, and the plan of rounds in Todoist.",
+  Connections: "Every service planning and progress read from, and how each one is doing right now.",
+};
+const FROM: Record<Section, ServiceId[]> = {
+  Planning: ["todoist"], Habits: ["todoist", "hevy", "concept2", "garmin"], Training: ["hevy", "concept2", "garmin"], Sleep: ["garmin"],
+  Body: ["withings"], Food: ["claude", "todoist"], Reading: ["todoist", "obsidian"], Connections: [],
+};
+const SAYS: Partial<Record<Section, { text: string; detail: string; warn?: boolean }[]>> = {
+  Habits: [{ text: "Daily walk is sticking: 64% strong.", detail: "Kept 26 of the last 28 days." }, { text: "Morning row and Lifting are building.", detail: "A miss dips strength; it never resets it." }, { text: "Reading went quiet for 9 days, and it's back.", detail: "Keep the minimum small until it holds for two weeks.", warn: true }],
+  Training: [{ text: "3 of 4 planned sessions this week, 134 of 300 active minutes.", detail: "From Hevy, Concept2 and Garmin." }, { text: "Bench goes to 95 kg next session.", detail: "92.5 kg × 5 on every set, twice in a row." }, { text: "Base block, week 3 of 8.", detail: "Deload in week 5." }],
+  Sleep: [{ text: "7h 24m a night over four weeks; 19 of 28 nights at your goal.", detail: "Goal 7h 30m, from Garmin." }, { text: "Last Friday was short: 4h 50m, HRV 31.", detail: "Saturday's plan was made lighter, and the squat held its weight.", warn: true }, { text: "Bedtime is steady around 11:30 PM.", detail: "Within 30 minutes on 6 of 7 nights." }],
+  Body: [{ text: "Trend weight 181.4 lb, down 0.4 lb a week.", detail: "From Withings, and weigh-ins you log." }, { text: "On pace for 178 lb around Feb 18.", detail: "Ten days ahead of your goal date." }],
+  Food: [{ text: "About 2,150 kcal and 150 g protein a day this week.", detail: "Protein goal 160 g." }, { text: "Dinner from the plan is still open: salmon, rice and greens.", detail: "690 kcal · 46 g protein." }],
+  Reading: [{ text: "Round 10 of 14: both books due Dec 13, 9 days left.", detail: "18 of 28 books finished; the plan ends June 2027." }, { text: "4 reading sessions this week.", detail: "Ticking the reading task in Todoist or on your Day counts too." }],
 };
 const CHARTS_KEY = "praxis.progress.charts";
 const pct = (r: number | null) => (r === null ? "—" : `${Math.round(r * 100)}%`);
@@ -61,7 +75,12 @@ export function ProgressView() {
     <aside className="cv-left pv-side" aria-label="Progress sections">
       <nav className="cv-panel pv-nav" id="pv-sections">
         <h3 className="pv-nav-title">Progress</h3>
-        {SECTIONS.map((x) => <button type="button" key={x} className={`pv-nav-item ${sec === x ? "active" : ""}`} onClick={() => setSec(x)}><b>{x}</b><span>{SUB[x]}</span></button>)}
+        {SECTIONS.filter((x) => x !== "Connections").map((x) => <button type="button" key={x} className={`pv-nav-item ${sec === x ? "active" : ""}`} onClick={() => setSec(x)}><b>{x}</b><span>{SUB[x]}</span></button>)}
+        <button type="button" id="pv-connections" className={`pv-nav-item pv-nav-conn ${sec === "Connections" ? "active" : ""}`} onClick={() => setSec("Connections")}>
+          <b>Connections</b>
+          <span className="pva-dotrow">{SERVICES.map((v) => <i key={v.id} className={v.state} title={`${v.name}: ${v.status}`} />)}</span>
+          <span>{SERVICES.filter((v) => v.state === "ok").length} of {SERVICES.length} fine{SERVICES.filter((v) => v.state !== "ok").map((v) => ` · ${v.name} sync failed`).join("")}</span>
+        </button>
       </nav>
     </aside>
     <main id="progress-view" className="cv-panel progress-view pv-main">
@@ -69,6 +88,7 @@ export function ProgressView() {
         <div>
           <h2>{sec}</h2>
           <p className="areas-sub">{LEAD[sec]}</p>
+          {FROM[sec].length > 0 && <Sources ids={FROM[sec]} onOpen={() => setSec("Connections")} />}
         </div>
         {sec === "Planning" && <button type="button" id="pv-review" className="ghost-btn" onClick={() => useUi.getState().openDialog("review")}>Review the week</button>}
       </div>
@@ -163,7 +183,10 @@ export function ProgressView() {
           </section>
         </div>
       </details>
-      </> : <AreteSection name={sec} />}
+      </> : <>
+        {SAYS[sec] && <section className="pv-card pv-record"><header><h3>What the record says</h3><span className="pv-record-sub">Updates on its own as new numbers come in.</span></header><ul className="pv-says pva-says">{SAYS[sec]!.map((x, i) => <li key={i} className={x.warn ? "warn" : ""}><b>{x.text}</b><span>{x.detail}</span></li>)}</ul></section>}
+        {sec === "Habits" ? <HabitsSection /> : sec === "Training" ? <TrainingSection /> : sec === "Sleep" ? <SleepSection /> : sec === "Body" ? <BodySection /> : sec === "Food" ? <FoodSection /> : sec === "Reading" ? <ReadingSection /> : <ConnectionsSection />}
+      </>}
     </main>
     </>
   );
@@ -193,45 +216,4 @@ function TimeSenseTile({ sense }: { sense: ReturnType<typeof timeSense> }) {
   if (!sense) return <Tile id="pv-timesense" label="Time sense" value="—" sub="Guess how long when you start a focus session" />;
   const lean = Math.abs(sense.lean) < 0.1 ? "no lean either way" : sense.lean > 0 ? `things take ${Math.round(sense.lean * 100)}% longer than you guess` : `you finish ${Math.round(-sense.lean * 100)}% sooner than you guess`;
   return <Tile id="pv-timesense" label="Time sense" value={`±${Math.round(sense.miss * 100)}%`} sub={`${lean} · ${sense.n} ${sense.n === 1 ? "guess" : "guesses"}${sense.improving ? " · getting sharper" : ""}`} trend={sense.improving ? 1 : 0} />;
-}
-
-// Preview: Arete's screens as sections of Progress, in Praxis's own cards. Made-up numbers where the bridge has none.
-type Says = { text: string; detail: string; warn?: boolean };
-const AR: Record<Exclude<Section, "Planning">, { says: Says[]; chart: string; bars: number[]; tiles: [string, string, string][]; more: string }> = {
-  Habits: { says: [{ text: "Daily walk is sticking: 64% strong.", detail: "Kept 26 of the last 28 days." }, { text: "Morning row and Lifting are building.", detail: "A miss dips strength; it never resets it." }, { text: "Reading time has gone quiet for 9 days.", detail: "Keep it before adding anything new: even the 5-minute version counts.", warn: true }],
-    chart: "Average strength, last 12 weeks", bars: [10, 14, 18, 21, 25, 24, 28, 31, 35, 40, 44, 50],
-    tiles: [["Morning row", "31%", "Building · about 41 more to formed"], ["Daily walk", "64%", "Sticking · formed at 90%"], ["Lifting", "38%", "Building · 6:00 PM after work"]], more: "Up next: Stretching, once Lifting has held for two weeks. One new habit at a time." },
-  Training: { says: [{ text: "3 of 4 planned sessions this week, 134 of 300 active minutes.", detail: "From Hevy, Concept2 and Garmin." }, { text: "Bench goes to 95 kg next time.", detail: "92.5 kg × 5 hit every set twice in a row." }, { text: "Base block, week 3 of 8.", detail: "Deload in week 5." }],
-    chart: "Active minutes, last 12 weeks", bars: [50, 62, 40, 70, 55, 66, 72, 45, 80, 76, 60, 44],
-    tiles: [["Bench press", "92.5 kg", "× 5 · goal 100 kg by February"], ["Row 2k", "7:41", "best this block"], ["This week", "134 min", "active of your 300"]], more: "Weekly plan: Lift Monday and Thursday · Row Tuesday and Friday · Walk every day." },
-  Sleep: { says: [{ text: "7h 03m a night this week; 5 of 6 nights at your goal.", detail: "Goal 7h 30m, from Garmin." }, { text: "Friday was short: 4h 50m, HRV 31.", detail: "Saturday's plan was made lighter on its own.", warn: true }, { text: "Bedtime is steady around 11:30 PM.", detail: "Within 30 minutes on 6 of 7 nights." }],
-    chart: "Hours slept, last 12 nights", bars: [80, 82, 78, 85, 40, 83, 81, 79, 84, 86, 80, 82],
-    tiles: [["Average", "7h 03m", "goal 7h 30m"], ["HRV", "48", "usual 44 to 52"], ["Bedtime", "11:30 PM", "steady"]], more: "A short night makes the next day lighter, and Training eases off the lift." },
-  Body: { says: [{ text: "Trend weight 181.4 lb, down 0.4 lb a week.", detail: "From Withings, and weigh-ins you log." }, { text: "On pace for 178 lb by February.", detail: "Your goal, set in Settings." }],
-    chart: "Trend weight, last 12 weeks", bars: [92, 91, 91, 90, 90, 89, 88, 88, 87, 87, 86, 86],
-    tiles: [["Trend", "181.4 lb", "−0.4 lb a week"], ["Goal", "178 lb", "by February at this pace"], ["Last weigh-in", "Today", "7:05 AM · Withings"]], more: "Log a weigh-in with + Log, or let Withings send it." },
-  Food: { says: [{ text: "About 2,150 kcal and 150 g protein a day this week.", detail: "Protein goal 160 g." }, { text: "Today so far: 640 kcal, 42 g protein.", detail: "Lunch: chicken burrito bowl." }],
-    chart: "Calories per day, last 12 days", bars: [70, 75, 68, 80, 72, 66, 74, 78, 69, 73, 76, 30],
-    tiles: [["Today", "640", "kcal · 42 g protein"], ["Week average", "2,150", "kcal a day"], ["Protein", "150 g", "a day · goal 160 g"]], more: "Log a meal in plain words with + Log; Claude estimates the calories and protein." },
-  Reading: { says: [{ text: "9 of 12 books this year.", detail: "Now on page 212 of 340." }, { text: "30 pages a day finishes the plan by December 31.", detail: "Today's pages are a task in Todoist: tick it and it counts." }],
-    chart: "Pages per day, last 12 days", bars: [30, 45, 20, 50, 35, 40, 60, 25, 55, 30, 45, 50],
-    tiles: [["This year", "9 of 12", "books"], ["Pace", "30", "pages a day needed"], ["Now reading", "p. 212", "of 340"]], more: "Edit the reading plan in Settings." },
-};
-
-function AreteSection({ name }: { name: Exclude<Section, "Planning"> }) {
-  const d = AR[name];
-  return <>
-    <section className="pv-card pv-record">
-      <header><h3>What the record says</h3><span className="pv-record-sub">Updates on its own from Hevy, Concept2, Garmin, Withings and Todoist.</span></header>
-      <div className="pv-record-grid">
-        <ul className="pv-says">{d.says.map((x, i) => <li key={i} className={x.warn ? "warn" : ""}><b>{x.text}</b><span>{x.detail}</span></li>)}</ul>
-        <div className="pv-bands" role="img" aria-label={d.chart}>
-          <div className="pv-bands-title">{d.chart}</div>
-          <div className="pv-bands-row">{d.bars.map((v, i) => <div key={i} className="pv-band"><div className="pv-band-stack"><div className="pv-band-all" style={{ height: `${v}%` }}><div className="pv-band-done" style={{ height: "100%" }} /></div></div><span>{i === 11 ? "now" : ""}</span></div>)}</div>
-        </div>
-      </div>
-    </section>
-    <div className="pv-tiles">{d.tiles.map(([l, v, sub]) => <Tile key={l} id={`pv-${l}`} label={l} value={v} sub={sub} />)}</div>
-    <div className="pv-empty">{d.more}</div>
-  </>;
 }

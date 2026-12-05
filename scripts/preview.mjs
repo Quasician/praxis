@@ -125,7 +125,22 @@ try {
   await page.click('[data-view="week"]'); await tick(2500); await shot("week");
   await page.click('[data-view="areas"]'); await tick(2500); await shot("sky");
   await page.click('[data-view="progress"]'); await tick(2500); await shot("progress-planning");
-  for (const s of ["Habits", "Training", "Sleep", "Body", "Food", "Reading"]) { await page.click(`#pv-sections .pv-nav-item:has-text("${s}")`); await tick(600); await shot("progress-" + s.toLowerCase()); }
+  // Whole sections, top to bottom: the panel grows to fit instead of scrolling, and the window grows with it.
+  const tall = async (n) => {
+    await page.addStyleTag({ content: ".pv-main{max-height:none!important;overflow:visible!important}" });
+    const need = await page.evaluate(() => { const m = document.querySelector("#progress-view"); return m ? m.getBoundingClientRect().top + m.scrollHeight + 40 : 1000; });
+    await page.setViewportSize({ width: 1600, height: Math.max(1000, Math.ceil(need)) }); await tick(400);
+    const need2 = await page.evaluate(() => { const m = document.querySelector("#progress-view"); return m ? m.getBoundingClientRect().top + m.scrollHeight + 40 : 1000; });
+    if (need2 > need + 4) { await page.setViewportSize({ width: 1600, height: Math.ceil(need2) }); await tick(300); }
+    await shot(n);
+    await page.setViewportSize({ width: 1600, height: 1000 }); await tick(300);
+  };
+  await tall("progress-planning-full");
+  for (const s of ["Habits", "Training", "Sleep", "Body", "Food", "Reading", "Connections"]) {
+    await page.click(`#pv-sections .pv-nav-item:has-text("${s}")`); await tick(600);
+    await shot("progress-" + s.toLowerCase()); await tall("progress-" + s.toLowerCase() + "-full");
+    if (s === "Training") for (const t of ["Strength", "Cardio", "Plan"]) { await page.click(`.pva-seg button:has-text("${t}")`); await tick(500); await tall("progress-training-" + t.toLowerCase() + "-full"); }
+  }
   console.log("done");
 } catch (e) { console.log("FAILED", e.message); }
 await browser?.close(); app.kill(); fake.close?.(); process.exit(0);
