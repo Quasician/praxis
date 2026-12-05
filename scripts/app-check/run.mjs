@@ -543,8 +543,8 @@ try {
     await page.waitForSelector("#sick-chip");
     const c = await waitFor(async () => { const x = await config(); return x.history?.[today]?.sick?.on ? x : null; }, "the sick day in the settings");
     if (c.history[today].planned.length) throw new Error("the plan is still there on a sick day");
-    const moved = fake.sent.slice(before).filter((x) => x.type === "item_update" && x.args?.due?.date && x.args.due.date.slice(0, 10) > today);
-    if (!moved.length) throw new Error("no task moved off today");
+    // The moves go to Todoist after the day is cleared: wait for them (a slow machine can take more than the pause above).
+    await waitFor(() => fake.sent.slice(before).some((x) => x.type === "item_update" && x.args?.due?.date && x.args.due.date.slice(0, 10) > today), "a task moved off today");
     if (fake.sent.slice(before).some((x) => x.type === "item_update" && x.args?.id === "w0")) throw new Error("the habit task was moved (it's Arete's)");
     if (await page.locator("#ritual-marker").count()) throw new Error("a ritual asks something on a sick day");
     const file = path.join(bridgeDir, "praxis-today.json");
