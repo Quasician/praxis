@@ -138,6 +138,8 @@ times with that in mind, and remember DST when a test crosses March or November.
   `OP_KINDS` (`arete/src/shared/ipcArgs.ts`) calls reads, refused in one place (`callOp`). "on" (writes) is for
   development and the checks until the move-in step makes Praxis the one owner of Arete's writes to Todoist and Hevy;
   the engine here starts no syncs, timers or bridge of its own. It uses Praxis's Todoist token, never a key of its own.
+  With "on", `GET`/`POST /api/arete` talk to the engine in this process (`connectInProcess` in
+  `arete/src/main/bridge.ts`): the same data the bridge files carry, no files. Off or look-only, the files as always.
   `check:packaged` proves the engine is off as released and opens its data from inside the package when switched on.
 
 ## Releases and PRs

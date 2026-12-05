@@ -9,6 +9,8 @@ import { Repo } from "../arete/src/main/repo.ts";
 import { Settings } from "../arete/src/main/settings.ts";
 import { initLog, log } from "../arete/src/main/log.ts";
 import { buildOps, callOp, OpRefused } from "../arete/src/main/ops.ts";
+import { runHabitSync, runSync } from "../arete/src/main/engine.ts";
+import { connectInProcess, type InProcessBridge } from "../arete/src/main/bridge.ts";
 import type { Engine, Host, KeyVault } from "../arete/src/main/host.ts";
 
 export interface AreteHostOptions {
@@ -38,6 +40,11 @@ export interface AreteEngine {
   call(name: string, args: unknown[], lookOnly: boolean): Promise<unknown>;
   /** The status a call was refused with before it ran (no such operation, bad arguments, look-only), or null if it ran and failed. */
   refused(e: unknown): 400 | 403 | 404 | null;
+  /**
+   * The bridge without files (only when the switch is "on"): Arete's side of the day for Praxis's window, and Praxis's
+   * side handed straight to the engine, which follows it as Arete's own window follows Praxis's file.
+   */
+  bridge(): InProcessBridge;
   /** Saves the database now and closes it. */
   close(): void;
 }
@@ -61,13 +68,17 @@ export async function startArete(o: AreteHostOptions): Promise<AreteEngine> {
   const settings = new Settings(path.join(dir, "settings.json"), host.keys, { todoist: o.todoistToken });
   const engine: Engine = { repo: new Repo(store), settings, host };
   const ops = buildOps(engine);
-  let closed = false;
+  let closed = false, bridge: InProcessBridge | null = null;
   return {
     call: async (name, args, lookOnly) => {
       try { return await callOp(ops, name, args, { lookOnly }); }
       // As Arete's own window does (its ipc.ts): every failure goes in arete.log, which keeps to Arete's privacy rules.
       catch (e) { log("action", name.slice(0, 40), "FAILED", e); throw e; }
     },
+    bridge: () => (bridge ??= connectInProcess({
+      repo: engine.repo, settings, appVersion: o.appVersion,
+      sync: () => runSync(engine), habitSync: () => runHabitSync(engine),
+    })),
     refused: (e) => (e instanceof OpRefused ? e.status : null),
     close: () => { if (!closed) { closed = true; store.close(); } },
   };

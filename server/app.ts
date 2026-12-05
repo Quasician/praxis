@@ -399,13 +399,29 @@ export function createPraxisServer(opts: ServerOptions) {
     }
 
     // 5.3: the bridge to Arete. GET reads Arete's file (the window checks it); POST writes Praxis's.
-    if (route === "GET /api/arete") return sendJSON(res, 200, { bridge: !!bridge, arete: bridge ? readArete(bridge) : null });
+    // With the combined switch "on", the same two routes talk to the engine in this process instead: no files, and the
+    // window can't tell the difference. Off or look-only, the files work as always (the installed Arete still writes its).
+    const inProcess = async () => {
+      if (areteMode() !== "on" || !opts.arete) return null;
+      try { return (await areteEngine(opts.arete)).bridge(); }
+      catch (e) { log(`Arete's engine didn't start (${(e as NodeJS.ErrnoException)?.code || (e as Error)?.name || "error"})`); return null; }
+    };
+    if (route === "GET /api/arete") {
+      const direct = await inProcess();
+      if (direct) {
+        try { return sendJSON(res, 200, { bridge: true, arete: direct.areteToday() }); }
+        catch (e) { log(`Arete's side of the day failed (${(e as Error)?.name || "error"})`); return sendJSON(res, 200, { bridge: true, arete: null }); }
+      }
+      return sendJSON(res, 200, { bridge: !!bridge, arete: bridge ? readArete(bridge) : null });
+    }
     if (route === "POST /api/arete") {
-      if (!bridge) return sendJSON(res, 200, { written: false });
-      let body: unknown;
-      try { body = JSON.parse(await readBody(req, 200_000)); } catch { return sendJSON(res, 400, { error: "Invalid JSON" }); }
+      const direct = await inProcess();
+      if (!bridge && !direct) return sendJSON(res, 200, { written: false });
+      let body: unknown, text: string;
+      try { text = await readBody(req, 200_000); body = JSON.parse(text); } catch { return sendJSON(res, 400, { error: "Invalid JSON" }); }
       if (!body || typeof body !== "object" || Array.isArray(body) || (body as { app?: unknown }).app !== "praxis") return sendJSON(res, 400, { error: "Not Praxis's bridge file" });
-      try { return sendJSON(res, 200, { written: writePraxis(bridge, body as Record<string, unknown>) }); }
+      if (direct) return sendJSON(res, 200, { written: direct.fromPraxis(text) });
+      try { return sendJSON(res, 200, { written: writePraxis(bridge!, body as Record<string, unknown>) }); }
       catch (e) { return sendJSON(res, 500, { error: (e as Error).message }); }
     }
 

@@ -44,7 +44,7 @@ async function praxis(o: { dir?: string; setting?: string; env?: string; engine?
   };
   const mode = async () => (await (await fetch(`http://localhost:${port}/api/arete/engine`, { headers: { "X-Planner": "1" } })).json() as { mode: string }).mode;
   const done = () => { s.close(); delete process.env.PRAXIS_COMBINED; };
-  return { dir, call, mode, lines, done };
+  return { dir, port, call, mode, lines, done };
 }
 
 test("with the switch off (as released), the engine is never loaded and its route answers 404", async () => {
@@ -144,4 +144,57 @@ test("the window's client calls one operation by name with its arguments and giv
     assert.deepEqual(JSON.parse(String(seen[0]?.init.body)), { args: ["2026-11-01", "2026-12-31"] });
     await assert.rejects(areteOp("addWeight", { date: "2026-12-01", kg: 80.5 }), (e: Error & { status?: number }) => e.status === 403 && /look-only/.test(e.message));
   } finally { globalThis.fetch = real; }
+});
+
+test("on: the bridge routes talk to the engine directly, with no files, and the window reads them as before", async () => {
+  const { examplePraxisToday } = await import("../src/domain/bridgeContract");
+  const { parseAreteToday } = await import("../src/domain/arete");
+  const bridgeDir = fs.mkdtempSync(path.join(os.tmpdir(), "praxis-bridge-"));
+  process.env.PRAXIS_BRIDGE_DIR = bridgeDir;
+  process.env.PRAXIS_ARETE_FILE = path.join(bridgeDir, "arete-today.json");
+  const p = await praxis({ env: "on" });
+  const port = async (route: string, init?: RequestInit) => {
+    const r = await fetch(`http://localhost:${p.port}${route}`, { ...init, headers: { "X-Planner": "1" } });
+    return await r.json() as Record<string, unknown>;
+  };
+  try {
+    const today = new Date().toLocaleDateString("en-CA");
+    const got = await port("/api/arete");
+    assert.equal(got["bridge"], true);
+    assert.equal((got["arete"] as { app?: string }).app, "arete");
+    assert.ok(parseAreteToday(got["arete"], today), "the window's own reader takes Arete's side as it comes");
+    // Praxis's side: a sick day taken in Praxis reaches the engine at once (no workout to wait on, no habit ticks).
+    const mine = { ...examplePraxisToday(today), writtenAt: new Date().toISOString(), wantSync: null, habitTicks: [], sick: { on: true, at: new Date().toISOString() } };
+    assert.deepEqual(await port("/api/arete", { method: "POST", body: JSON.stringify(mine) }), { written: true });
+    assert.deepEqual(await port("/api/arete", { method: "POST", body: JSON.stringify({ ...mine, writtenAt: new Date(Date.now() + 1000).toISOString() }) }), { written: false }, "the same day again is not news");
+    const s = (await p.call("getSettings", [])).body.value as { sick: { date: string; on: boolean } | null };
+    assert.equal(s.sick?.date, today);
+    assert.equal(s.sick?.on, true);
+    assert.equal(((await p.call("praxisSeen", [])).body.value as { writtenAt: string }).writtenAt, mine.writtenAt);
+    assert.deepEqual(fs.readdirSync(bridgeDir), [], "no bridge file is written either way");
+    assert.equal((await port("/api/arete", { method: "POST", body: JSON.stringify({ app: "arete" }) }))["error"], "Not Praxis's bridge file");
+  } finally {
+    p.done();
+    delete process.env.PRAXIS_BRIDGE_DIR; delete process.env.PRAXIS_ARETE_FILE;
+    fs.rmSync(bridgeDir, { recursive: true, force: true });
+  }
+});
+
+test("look-only: the bridge stays the files the installed Arete reads and writes", async () => {
+  const bridgeDir = fs.mkdtempSync(path.join(os.tmpdir(), "praxis-bridge-"));
+  process.env.PRAXIS_BRIDGE_DIR = bridgeDir;
+  process.env.PRAXIS_ARETE_FILE = path.join(bridgeDir, "arete-today.json");
+  fs.writeFileSync(path.join(bridgeDir, "arete-today.json"), JSON.stringify({ app: "arete", made: "up" }));
+  const p = await praxis({ setting: "look" });
+  try {
+    const get = await fetch(`http://localhost:${p.port}/api/arete`, { headers: { "X-Planner": "1" } });
+    assert.deepEqual(await get.json(), { bridge: true, arete: { app: "arete", made: "up" } });
+    const post = await fetch(`http://localhost:${p.port}/api/arete`, { method: "POST", headers: { "X-Planner": "1" }, body: JSON.stringify({ app: "praxis", date: "2026-12-05" }) });
+    assert.deepEqual(await post.json(), { written: true });
+    assert.ok(fs.existsSync(path.join(bridgeDir, "praxis-today.json")));
+  } finally {
+    p.done();
+    delete process.env.PRAXIS_BRIDGE_DIR; delete process.env.PRAXIS_ARETE_FILE;
+    fs.rmSync(bridgeDir, { recursive: true, force: true });
+  }
 });

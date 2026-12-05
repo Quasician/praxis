@@ -12,6 +12,9 @@ import { Settings } from '../src/main/settings.ts'
 import { buildOps, callOp, OpRefused, OP_KINDS, SHELL_CHANNELS } from '../src/main/ops.ts'
 import type { Engine, Host } from '../src/main/host.ts'
 import { IPC_ARGS } from '../src/shared/ipcArgs.ts'
+import { connectInProcess, readPraxisToday, readPraxisWrittenAt } from '../src/main/bridge.ts'
+import { examplePraxisToday } from '../src/shared/bridgeContract.ts'
+import { toLocalDate } from '../src/shared/logic.ts'
 
 const require = createRequire(import.meta.url)
 const wasm = require.resolve('sql.js/dist/sql-wasm.wasm')
@@ -139,4 +142,25 @@ test('a key the host lends (Praxis’s Todoist token) is read from the host, nev
   token = null
   assert.equal(s.getSecret('todoist'), null)
   assert.equal(s.public().secrets.todoist, false)
+})
+
+test('the bridge in-process: Arete’s side built on asking, Praxis’s side followed when handed over, no files', async () => {
+  const { e, store, dir } = await engine()
+  let synced = 0
+  const b = connectInProcess({ repo: e.repo, settings: e.settings, appVersion: '9.9.9', sync: async () => void synced++, habitSync: async () => undefined })
+  const today = toLocalDate(new Date())
+  const mine = b.areteToday() as { app: string; appVersion: string; date: string }
+  assert.equal(mine.app, 'arete')
+  assert.equal(mine.appVersion, '9.9.9')
+  assert.equal(mine.date, today)
+  assert.equal(readPraxisWrittenAt(), null, 'nothing handed over yet')
+  const theirs = { ...examplePraxisToday(today), habitTicks: [], sick: { on: true, at: new Date().toISOString() } }
+  assert.equal(b.fromPraxis(JSON.stringify(theirs)), true)
+  assert.equal(b.fromPraxis(JSON.stringify({ ...theirs, writtenAt: '2030-01-01T00:00:00.000Z' })), false, 'only writtenAt changed')
+  assert.equal(readPraxisToday()?.date, today)
+  assert.equal(readPraxisWrittenAt(), theirs.writtenAt)
+  assert.equal(e.settings.sick?.on, true, 'a sick day taken in Praxis is followed')
+  assert.equal(synced, 1, 'Praxis waiting on a workout asks for a sync')
+  assert.ok(!fs.readdirSync(dir).includes('bridge'), 'no bridge folder')
+  store.close()
 })
