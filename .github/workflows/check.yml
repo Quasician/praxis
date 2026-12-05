@@ -19,6 +19,9 @@ jobs:
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            arete/package-lock.json
       - run: npm ci
       # What ships must have no high or critical advisory. Build tooling is only reported, as a warning.
       - name: Audit what ships
@@ -29,14 +32,61 @@ jobs:
       # Lint: src/domain stays pure (no I/O), no unawaited promises, no `any` (eslint.config.mjs).
       - run: npm run lint
       - run: npm test
-      # The bridge format is defined once, in Arete: fail when Praxis's copy differs from Arete's main.
+      # The bridge format is defined once, in Arete's code (arete/): fail when Praxis's copy differs from it.
       - run: npm run bridge:check
       - run: npm run build
+      # Arete's code lives in arete/ with its own package.json until the two apps are one. Its audit, lint, tests, type
+      # check and build run here, in this required job, so a change that breaks Arete can't merge.
+      - name: "Arete: install"
+        working-directory: arete
+        run: npm ci
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      - name: "Arete: audit what ships"
+        working-directory: arete
+        run: npm audit --omit=dev --audit-level=high
+      - name: "Arete: audit build tooling (report only)"
+        working-directory: arete
+        run: npm audit || echo "::warning::npm audit lists advisories in Arete's build tooling; see this step's log."
+      - name: "Arete: lint"
+        working-directory: arete
+        run: npm run lint
+      - name: "Arete: tests"
+        working-directory: arete
+        run: npm test
+      - name: "Arete: type check and build"
+        working-directory: arete
+        run: npm run build
       # The release checks: the built app against a stand-in Todoist, clicked through in a real browser.
       - run: npx playwright install --with-deps chromium
       - run: npm run check:app
       # 5.0: the real desktop app (Electron) on a virtual screen: the block gate opens, and a skip lands in the record.
       - run: xvfb-run -a npm run check:desktop
+
+  # Arete's release checks: its built app in a real window (on a virtual screen), against stand-ins for Hevy and
+  # Garmin, clicked through the main screens, the recovery card and Settings → Backups. See arete/scripts/app-check/run.mjs.
+  arete-app-check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: arete
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: arete/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: xvfb-run -a -s "-screen 0 1920x1080x24" npm run check:app
+        env:
+          ARETE_CHECK_SHOTS: app-check-shots
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: arete-app-check-shots
+          path: arete/app-check-shots
 
   # 5.19: the Mac app (Apple Silicon, like the M1 MacBook it runs on): the tests, the build, the release checks, the real
   # desktop app in a Mac window (the block gate opens on top and can't be closed), then the packaged .app as the disk
@@ -63,8 +113,9 @@ jobs:
       - run: npm run check:packaged
         timeout-minutes: 5
 
-  # The Lean proofs in lean/ (the scheduling core): every proof must check, and tests/lean-vectors.json must be what
-  # the models print now. Runs alongside the build; `npm test` in the build job checks the TypeScript against the file.
+  # The Lean proofs in lean/ (the scheduling core) and arete/lean/ (habit strength, double progression): every proof
+  # must check, and each tests/lean-vectors.json must be what the models print now. Runs alongside the build; `npm test`
+  # in the build job checks the TypeScript against the files.
   proofs:
     runs-on: ubuntu-latest
     steps:
@@ -82,6 +133,17 @@ jobs:
         run: |
           lake exe vectors > ../tests/lean-vectors.json
           git diff --exit-code -- ../tests/lean-vectors.json || (echo "Run: cd lean && lake exe vectors > ../tests/lean-vectors.json" && exit 1)
+      # One Lean is installed above, so both sets of proofs must name the same version.
+      - name: "Arete: same Lean version"
+        run: cmp lean/lean-toolchain arete/lean/lean-toolchain
+      - name: "Arete: check the proofs"
+        working-directory: arete/lean
+        run: lake build
+      - name: "Arete: worked examples are up to date"
+        working-directory: arete/lean
+        run: |
+          lake exe vectors > ../tests/lean-vectors.json
+          git diff --exit-code -- ../tests/lean-vectors.json || (echo "Run: cd arete/lean && lake exe vectors > ../tests/lean-vectors.json" && exit 1)
 
   # The wallpaper's helper only runs on Windows: build it and check it is a windowed program that answers.
   windows-helper:

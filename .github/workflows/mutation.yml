@@ -1,4 +1,4 @@
-# Mutation testing on the pure rules (src/domain): how many deliberate small bugs the tests catch.
+# Mutation testing on the pure rules (src/domain, and Arete's arete/src/shared): how many deliberate small bugs the tests catch.
 # Weekly and by hand (Actions → Mutation → Run workflow), never on a push: a full run takes a while and only reports.
 # The HTML report is attached to the run as an artifact; docs/mutation-testing.md says how to read it.
 name: Mutation
@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       files:
-        description: "Only these files (a glob such as src/domain/week.ts); empty for all"
+        description: "Only these files (a glob such as src/domain/week.ts, or src/shared/habits.ts for Arete); empty for all"
         required: false
         default: ""
 
@@ -18,6 +18,7 @@ permissions:
 
 jobs:
   mutate:
+    if: ${{ !startsWith(inputs.files, 'src/shared') }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -40,4 +41,38 @@ jobs:
         with:
           name: mutation-report
           path: reports/mutation/
+          retention-days: 30
+
+  # Arete's rules (arete/src/shared), with its own Stryker config. A `files` glob that names src/domain skips this job,
+  # and one that names src/shared skips the job above.
+  mutate-arete:
+    if: ${{ !startsWith(inputs.files, 'src/domain') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: arete
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: arete/package-lock.json
+      - run: npm ci
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: 1
+      - name: Run Stryker
+        env:
+          FILES: ${{ inputs.files }}
+        run: |
+          if [ -n "$FILES" ]; then npm run mutate -- --mutate "$FILES"; else npm run mutate; fi
+      - name: Scores in the run summary
+        if: always()
+        run: node scripts/mutation-summary.mjs reports/mutation/mutation.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: arete-mutation-report
+          path: arete/reports/mutation/
           retention-days: 30
