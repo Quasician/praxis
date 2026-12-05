@@ -114,6 +114,35 @@ try {
     await waitFor(async () => { await tick(61_000); return (await op("dayView")).sick?.on === false; }, "the window telling the engine again", 20000);
     if ((await config()).history?.[today]?.sick?.on !== false) throw new Error("Praxis followed the engine instead of leading it");
   });
+  await check("Progress is its own zoom: Planning is Praxis's numbers, each other section is Arete's own screen", async () => {
+    // Made-up readings, so the screens have something to draw.
+    for (let i = 0; i < 14; i++) {
+      const d = new Date(now); d.setDate(d.getDate() - i);
+      await op("addWeight", [{ date: ymd(d), kg: 82 - i * 0.05 }]);
+      if (i % 2 === 0) await op("addActivity", [{ kind: "lift", date: ymd(d), title: "Strength", durationSec: 3000 }]);
+    }
+    await page.click('[data-view="progress"]'); await tick(1500);
+    await page.waitForSelector('#canvas[data-zoom="progress"] #pv-sections');
+    if (await page.locator("#cv-drawer").count()) throw new Error("the numbers drawer opened instead");
+    const label = (await page.locator('[data-view="progress"]').textContent())?.trim();
+    if (label !== "Progress") throw new Error(`the tab says ${label}`);
+    await page.click('[data-section="planning"]'); await page.waitForSelector("#pv-main #progress-view #pv-record");
+    for (const s of ["habits", "training", "sleep", "body", "food", "reading", "connections"]) {
+      await page.click(`[data-section="${s}"]`);
+      await waitFor(async () => (await page.locator(`#pv-arete-${s} .page`).count()) > 0, `the ${s} screen`);
+      await tick(1200);
+      const text = await page.locator(`#pv-arete-${s}`).innerText();
+      if (/Arete's engine is off|couldn't read that request|no operation called/i.test(text)) throw new Error(`${s}: ${text.slice(0, 160)}`);
+      if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `combined-progress-${s}.png`) });
+    }
+    if (!(await page.locator("#pv-arete-connections").innerText()).includes("Hevy")) throw new Error("Connections lacks Hevy's key");
+    // Arete's lighting follows Praxis's sky.
+    const theme = await page.locator(".arete-scope").getAttribute("data-arete-theme");
+    if (!["dawn", "day", "golden", "dusk", "night"].includes(theme ?? "")) throw new Error(`Arete's theme is ${theme}`);
+    // Back to Day: the canvas is as it was.
+    await page.click('[data-view="day"]'); await tick(500);
+    await page.waitForSelector('#canvas[data-zoom="day"] #list');
+  });
     await check("no errors in the page", async () => { if (pageErrors.length) throw new Error(pageErrors.slice(0, 3).join(" | ")); });
   await check("no errors were recorded in errors.log", async () => {
     const d = await (await fetch(`${BASE}/api/diagnostics`, { headers: H })).json();

@@ -16,6 +16,8 @@ import { BackupSettings } from "./BackupSettings";
 import { useConnections } from "../data/health";
 import { usageReport } from "../domain/usage";
 import { ymd } from "../lib/dates";
+import { queryClient } from "../data/queries";
+import { ENGINE_KEY, useAreteEngine } from "../data/areteEngine";
 
 /** 5.6: whether each thing Praxis depends on is working. */
 function ConnectionsSection() {
@@ -60,7 +62,7 @@ function UsageSection() {
   );
 }
 
-type Key = "status" | "look" | "planner" | "reminders" | "calendars" | "wallpaper" | "claude" | "backups" | "app";
+type Key = "status" | "look" | "arete" | "planner" | "reminders" | "calendars" | "wallpaper" | "claude" | "backups" | "app";
 interface Section { key: Key; label: string; words: string; render: () => ReactNode }
 
 export function SettingsDialog() {
@@ -78,6 +80,7 @@ function Body() {
   const sections: Section[] = useMemo(() => [
     { key: "status", label: "Connections", words: "connections status sync working broken error usage use unused prune todoist calendar weather wallpaper arete withings hevy concept2 claude", render: () => <><ConnectionsSection /><UsageSection /></> },
     { key: "look", label: "Look", words: "theme dark light auto warm evening colors canvas tabs horizon classic day layout focus mode", render: () => <Look /> },
+    { key: "arete", label: "Arete in Praxis", words: "arete combined one app progress habits training sleep body food reading look only preview try", render: () => <AreteSection /> },
     { key: "planner", label: "Planner", words: "work hours day start end shutdown wind down plan auto morning commit energy weekly letter learn chime deep light labels", render: () => <PlannerBody /> },
     { key: "reminders", label: "Reminders, gate and lock", words: "reminders nudges heads up notifications sound chime block gate full screen lock focus firefox steam reddit apps sites shutdown time check", render: () => <RemindersBody /> },
     { key: "calendars", label: "Calendars", words: "calendar google outlook ics events links", render: () => <CalendarsBody /> },
@@ -125,6 +128,36 @@ function Look() {
       <label className="switch-row"><input type="checkbox" id="canvas-layout" checked={ui.canvas !== false} onChange={(e) => { set({ canvas: e.target.checked }); if (useUi.getState().view === "progress") setView("day"); }} /> <span>One canvas (off: the four tabs)</span></label>
       <label className="switch-row"><input type="checkbox" id="horizon-layout" checked={ui.dayLayout !== "classic"} onChange={(e) => set({ dayLayout: e.target.checked ? "horizon" : "classic" })} /> <span>Day as a horizon, left to right (off: top to bottom)</span></label>
       <label className="switch-row"><input type="checkbox" id="focus-mode" checked={!!ui.focus} onChange={(e) => set({ focus: e.target.checked })} /> <span>Focus mode (F): only what's next</span></label>
+    </div>
+  );
+}
+
+/**
+ * The combined app's switch, as far as it can be turned yet: look-only. Progress then shows Arete's own screens from a
+ * fresh copy of the installed Arete's data; changes still happen in Arete. (On, with writes, is for development only.)
+ */
+function AreteSection() {
+  const engine = useAreteEngine();
+  const { config } = useData();
+  const fixed = engine.mode === "on" || (engine.mode === "look" && config?.combined !== "look");
+  const [want, setWant] = useState<boolean | null>(null);
+  const set = async (on: boolean) => {
+    setWant(on);
+    await updateConfig((c) => ({ ...c, combined: on ? "look" : "off" }));
+    await queryClient.invalidateQueries({ queryKey: ENGINE_KEY });
+  };
+  return (
+    <div className="conn" id="arete-in-praxis">
+      <h3>Arete in Praxis</h3>
+      <p className="dialog-sub">Praxis and Arete are becoming one app. Until then you can look at Arete's side here: Progress shows your habits, training, sleep, body, food and reading with every chart Arete has, next to Praxis's own numbers.</p>
+      <label className="switch-row">
+        <input type="checkbox" id="arete-look" checked={want ?? engine.mode !== "off"} disabled={fixed} onChange={(e) => void set(e.target.checked)} />
+        <span>Show Arete's screens in Progress (look-only)</span>
+      </label>
+      <p className="dialog-note">{engine.mode === "on"
+        ? "Arete's engine is fully on in this copy of Praxis (for development)."
+        : "Look-only reads a fresh copy of the Arete on this computer each time Praxis starts and whenever Arete saves. Nothing is changed from here and your keys aren't copied: keep logging, ticking and connecting in Arete for now. Turn it off and Progress is the Numbers panel again."}</p>
+      {engine.mode === "look" && engine.engine && !engine.engine.found && <p className="dialog-note warn" id="arete-look-missing">Arete's data wasn't found on this computer, so its screens are empty.</p>}
     </div>
   );
 }

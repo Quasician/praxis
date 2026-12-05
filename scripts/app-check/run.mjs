@@ -64,7 +64,7 @@ fs.writeFileSync(areteFile, JSON.stringify({ version: 1, app: "arete", appVersio
 const fake = startFakeTodoist(FAKE_PORT, now);
 const app = spawn(process.execPath, ["dist/server/standalone.cjs"], {
   env: { ...process.env, PORT: String(APP_PORT), PRAXIS_DATA_DIR: dataDir, TODOIST_TOKEN: "check", TODOIST_BASE: `http://127.0.0.1:${FAKE_PORT}`,
-    PRAXIS_BRIDGE_DIR: bridgeDir, PRAXIS_ARETE_FILE: areteFile },
+    PRAXIS_BRIDGE_DIR: bridgeDir, PRAXIS_ARETE_FILE: areteFile, PRAXIS_ARETE_DATA: fs.mkdtempSync(path.join(os.tmpdir(), "praxis-no-arete-")) },
   stdio: ["ignore", "pipe", "pipe"],
 });
 let appLog = "";
@@ -216,7 +216,7 @@ try {
   });
   await check("one settings page with search", async () => {
     await page.click("#menu-btn"); await page.click("#settings-btn"); await tick(500);
-    for (const k of ["status", "look", "planner", "reminders", "calendars", "wallpaper", "claude", "backups", "app"]) if (!(await page.locator(`.settings-nav [data-section="${k}"]`).count())) throw new Error(`no ${k} section`);
+    for (const k of ["status", "look", "arete", "planner", "reminders", "calendars", "wallpaper", "claude", "backups", "app"]) if (!(await page.locator(`.settings-nav [data-section="${k}"]`).count())) throw new Error(`no ${k} section`);
     // 5.6: the connections panel says Todoist is working.
     await page.click('.settings-nav [data-section="status"]'); await tick(300);
     if ((await page.locator('#connections [data-conn="todoist"]').getAttribute("data-state")) !== "ok") throw new Error("the connections panel doesn't show Todoist as working");
@@ -379,6 +379,25 @@ try {
   await check("progress leads with what the record says", async () => {
     await page.click('[data-view="progress"]'); await tick();
     await waitFor(async () => (await page.locator("#pv-says li").count()) >= 1, "a finding");
+  });
+  await check("look-only from Settings: Progress becomes Arete's sections beside the numbers, and back (5.20)", async () => {
+    const openArete = async () => { await page.click("#menu-btn"); await page.click("#settings-btn"); await tick(300); await page.click('.settings-nav [data-section="arete"]'); await tick(300); };
+    await openArete();
+    await page.check("#arete-look"); await tick(1000);
+    await page.click("#settings-close"); await tick(300);
+    if ((await config()).combined !== "look") throw new Error("the switch wasn't saved");
+    await page.click('[data-view="progress"]'); await tick(1000);
+    await page.waitForSelector('#canvas[data-zoom="progress"] #pv-sections #pv-look');
+    await page.click('[data-section="habits"]');
+    await waitFor(async () => (await page.locator("#pv-arete-habits .page").count()) > 0, "Arete's habits screen");
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "progress-look-only.png") });
+    await page.click('[data-section="planning"]'); await page.waitForSelector("#pv-main #pv-says");
+    await openArete();
+    await page.uncheck("#arete-look"); await tick(1000);
+    await page.click("#settings-close"); await tick(300);
+    await page.click('[data-view="day"]'); await tick(300);
+    await page.click('[data-view="progress"]'); await tick(500);
+    await page.waitForSelector("#cv-drawer #pv-says");
   });
   await check("the morning commit opens in the ritual panel and commits", async () => {
     await page.click('[data-view="day"]'); await tick(500);

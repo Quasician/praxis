@@ -9,6 +9,13 @@ Progress is its own zoom of the canvas: a glass side list on the left (Planning,
 Reading, Connections, each with a one-line summary and a connection dot) and the section in a glass panel on the right,
 with source chips under each section's title.
 
+**Built (5.20):** each Arete section in Progress is Arete's own page, unchanged (`src/components/progress/AreteScreens.tsx`),
+its calls going to the engine through `window.arete` (`areteWindow.ts`) and its styles scoped to `.arete-scope`
+(`src/lib/scopeCss.ts`). So every line below is there as Arete has it; `scripts/app-check/combined.mjs` opens each
+section. A line is ticked once it has been compared with the installed Arete on real data in look-only. Known gaps:
+what belongs to Arete's own window (its updater, backups, copy diagnostics, the Withings file import) answers "in
+Praxis's Settings now" until step 6, and Habits still has Arete's own Sick today button until the one sick day (step 6).
+
 ## Habits (Arete: Habits tab, `HabitsPage.tsx`) → Progress › Habits
 
 - [ ] Today: each of today's habits with its full and minimum version and one-click check-ins (`TodayCard`)

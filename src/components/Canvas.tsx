@@ -20,10 +20,12 @@ import { TasksPane } from "./TasksPane";
 import { HorizonPane } from "./Horizon";
 import { WeekView } from "./WeekView";
 import { ProgressView } from "./ProgressView";
+import { ProgressZoom } from "./progress/ProgressZoom";
+import { useAreteEngine } from "../data/areteEngine";
 import { AreasView } from "./AreasView";
 import { nextAndToday, Picked, useSkyRecord } from "./SkyView";
 
-type Zoom = "day" | "week" | "sky";
+type Zoom = "day" | "week" | "sky" | "progress";
 const MIRRORS = [`translate(2 0) scale(-1 1)`, "", `translate(${LAND_W * 2 - 2} 0) scale(-1 1)`];
 const fmtDate = (iso?: string | null) => (iso ? new Date(iso.length <= 10 ? `${iso}T00:00:00` : iso).toLocaleDateString([], { month: "short", day: "numeric" }) : "");
 
@@ -39,13 +41,18 @@ export function CanvasView() {
   const setView = useUi((s) => s.setView);
   const phase = usePhase();
   const lit = isLit(phase);
-  // Progress is a panel over the canvas; the zoom underneath stays where it was.
+  // The numbers are a panel over the canvas; the zoom underneath stays where it was. In the combined app (the switch
+  // look-only or on) Progress is a zoom of its own instead, with Arete's sections beside Praxis's numbers.
+  const engine = useAreteEngine();
+  const combined = engine.mode !== "off";
   const last = useRef<Zoom>("day");
   if (view === "day") last.current = "day"; else if (view === "week") last.current = "week"; else if (view === "areas") last.current = "sky";
+  else if (view === "progress" && combined) last.current = "progress";
+  else if (last.current === "progress") last.current = "day";
   const zoom = last.current;
   const [drawer, setDrawer] = useState<null | "areas">(null);
-  const numbers = view === "progress";
-  const closeDrawer = () => { setDrawer(null); if (numbers) setView(zoom === "sky" ? "areas" : zoom); };
+  const numbers = view === "progress" && !combined;
+  const closeDrawer = () => { setDrawer(null); if (numbers) setView(zoom === "sky" ? "areas" : zoom === "progress" ? "day" : zoom); };
   useEffect(() => {
     if (!numbers && !drawer) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !document.querySelector("dialog[open], .ritual-panel")) closeDrawer(); };
@@ -59,10 +66,10 @@ export function CanvasView() {
       <TopBar />
       <div className="cv-mid">
         {zoom === "day" && <aside className="cv-left" aria-label="Today">{<TasksPane />}</aside>}
-        <ConstellationLayer lit={lit} labels={zoom === "sky"} onArea={() => setDrawer("areas")} />
+        {zoom === "progress" ? <ProgressZoom phase={phase} engine={engine} /> : <ConstellationLayer lit={lit} labels={zoom === "sky"} onArea={() => setDrawer("areas")} />}
         {zoom === "day" && <aside className="cv-right" aria-label="The record"><RecordPanel /></aside>}
       </div>
-      {zoom !== "sky" && <div className={`cv-bottom ${zoom}`}>{zoom === "day" ? <HorizonPane compact /> : <WeekView />}</div>}
+      {(zoom === "day" || zoom === "week") && <div className={`cv-bottom ${zoom}`}>{zoom === "day" ? <HorizonPane compact /> : <WeekView />}</div>}
       {zoom === "sky" && (
         <div className="cv-sky-actions">
           <button type="button" className="ghost-btn" id="cv-areas" onClick={() => setDrawer("areas")}>Areas in detail</button>
