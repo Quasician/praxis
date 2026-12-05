@@ -28,6 +28,11 @@ export interface Host {
   changed(report: SyncReport | { results: Record<string, never> }): void
   /** The updater's state, for diagnostics; null in an app that updates some other way. */
   updateStatus(): UpdateStatus | null
+  /**
+   * The Obsidian vault, where the app around the engine owns that choice (Praxis's vault.path); null when none is set.
+   * Absent in Arete's own window, which keeps its own (Settings → Reading) and falls back to the one Praxis's file names.
+   */
+  vaultPath?(): string | null
   /** Start with the computer or not; absent where the app handles that itself. */
   openAtLogin?(on: boolean): void
 }

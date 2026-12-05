@@ -5,7 +5,8 @@ import type { Engine } from './host.ts'
 import { syncAll } from './sync/index.ts'
 import { syncHabitTasks } from './habitSync.ts'
 import { announceWins } from './announce.ts'
-import { refreshBridgeRoutines, scheduleBridgeWrite } from './bridge.ts'
+import { scheduleBridgeWrite } from './bridge.ts'
+import { refreshRoutines } from './routines.ts'
 import { syncWeekSummary } from './weekSummary.ts'
 import { applyProgressionPlan } from './progress.ts'
 import type { SyncReport } from '../shared/types.ts'
@@ -32,7 +33,7 @@ export async function runSync(e: Engine): Promise<SyncReport> {
     }
   }
   // The start card in Praxis shows each routine's next targets: read them after the progression may have moved them.
-  if (report.results.hevy?.ok) await refreshBridgeRoutines()
+  if (report.results.hevy?.ok) await refreshRoutines(settings)
   const habitError = await runHabitSync(e, false)
   if (settings.getSecret('todoist') && settings.habitTasks) {
     report.results.todoist = {

@@ -12,6 +12,10 @@ export async function areteOp<K extends OpName>(name: K, ...args: Parameters<Are
   return r.value as Awaited<ReturnType<AreteApi[K]>>;
 }
 
+/** The engine's state: off, look-only or on in this Praxis, and its change counter (read Arete's side again when it moves). */
+export interface AreteEngineState { mode: CombinedMode; changes: number }
+export const areteEngineState = (): Promise<AreteEngineState> => api<AreteEngineState>("/api/arete/engine");
+
 /** Whether the engine is off, look-only or on in this Praxis. */
-export const areteEngineMode = async (): Promise<CombinedMode> => (await api<{ mode: CombinedMode }>("/api/arete/engine")).mode;
+export const areteEngineMode = async (): Promise<CombinedMode> => (await areteEngineState()).mode;
 

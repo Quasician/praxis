@@ -6,6 +6,7 @@ import type { SickDay } from './sickDay.ts'
 import type { LiftGoal } from './goals.ts'
 import type { Change, ProgressionSettings } from './progression.ts'
 import type { Recovery } from './recovery.ts'
+import type { AreteDay, BridgeTraining, BridgeWeek } from './bridge.ts'
 
 export const ACTIVITY_KINDS = [
   'lift',
@@ -333,6 +334,12 @@ export interface AreteApi {
   appInfo(): Promise<AppInfo>
   /** When Praxis last wrote its bridge file (any day), or null when there's no file. */
   praxisSeen(): Promise<{ writtenAt: string | null }>
+  /** Today as Praxis shows it: habits with their task ids, today's sessions, readiness, program week, routine targets. */
+  dayView(): Promise<AreteDay>
+  /** The habit review (and the body) for the last full week, this week on Sundays; null with no active habits. */
+  weekReview(): Promise<BridgeWeek | null>
+  /** The last four weeks of training and sleep, the weekly plan and the program, for Praxis's weekly planner. */
+  trainingHistory(): Promise<BridgeTraining>
   getSettings(): Promise<PublicSettings>
   updateSettings(patch: SettingsPatch): Promise<PublicSettings>
   setSecret(name: SecretName, value: string | null): Promise<PublicSettings>

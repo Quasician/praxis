@@ -7,6 +7,7 @@ import path from "path";
 import { createRequire } from "module";
 import { createPraxisServer } from "../server/app";
 import { combinedMode, opNameOf } from "../src/domain/combined";
+import type { AreteDay, BridgeTraining } from "../arete/src/shared/bridge";
 
 const wasmFile = createRequire(import.meta.url).resolve("sql.js/dist/sql-wasm.wasm");
 
@@ -29,9 +30,12 @@ test("an operation's name comes from the path, letters only", () => {
 });
 
 /** A Praxis server on a fresh data folder, with the switch as given (the setting and PRAXIS_COMBINED). */
-async function praxis(o: { dir?: string; setting?: string; env?: string; engine?: boolean; token?: string } = {}) {
+async function praxis(o: { dir?: string; setting?: string; env?: string; engine?: boolean; token?: string; vault?: string } = {}) {
   const dir = o.dir ?? fs.mkdtempSync(path.join(os.tmpdir(), "praxis-arete-"));
-  if (o.setting) fs.writeFileSync(path.join(dir, "praxis.config.json"), JSON.stringify({ configVersion: 2, combined: o.setting }));
+  if (o.setting || o.vault) {
+    fs.writeFileSync(path.join(dir, "praxis.config.json"), JSON.stringify({ configVersion: 2,
+      ...(o.setting ? { combined: o.setting } : {}), ...(o.vault ? { vault: { path: o.vault, notes: [] } } : {}) }));
+  }
   if (o.token) fs.writeFileSync(path.join(dir, ".env"), `TODOIST_TOKEN=${o.token}\n`);
   if (o.env) process.env.PRAXIS_COMBINED = o.env; else delete process.env.PRAXIS_COMBINED;
   const lines: string[] = [];
@@ -42,9 +46,10 @@ async function praxis(o: { dir?: string; setting?: string; env?: string; engine?
     const r = await fetch(`http://localhost:${port}/api/arete/op/${name}`, { method: "POST", headers, body: JSON.stringify(args === undefined ? {} : { args }) });
     return { status: r.status, body: await r.json() as { value?: unknown; error?: string } };
   };
-  const mode = async () => (await (await fetch(`http://localhost:${port}/api/arete/engine`, { headers: { "X-Planner": "1" } })).json() as { mode: string }).mode;
+  const state = async () => (await (await fetch(`http://localhost:${port}/api/arete/engine`, { headers: { "X-Planner": "1" } })).json() as { mode: string; changes: number });
+  const mode = async () => (await state()).mode;
   const done = () => { s.close(); delete process.env.PRAXIS_COMBINED; };
-  return { dir, call, mode, lines, done };
+  return { dir, call, mode, state, lines, done };
 }
 
 test("with the switch off (as released), the engine is never loaded and its route answers 404", async () => {
@@ -144,4 +149,42 @@ test("the window's client calls one operation by name with its arguments and giv
     assert.deepEqual(JSON.parse(String(seen[0]?.init.body)), { args: ["2026-11-01", "2026-12-31"] });
     await assert.rejects(areteOp("addWeight", { date: "2026-12-01", kg: 80.5 }), (e: Error & { status?: number }) => e.status === 403 && /look-only/.test(e.message));
   } finally { globalThis.fetch = real; }
+});
+
+test("Praxis asks the engine for Arete's day, week and training, and the change counter moves on writes only", async () => {
+  const p = await praxis({ env: "on" });
+  try {
+    assert.equal((await p.state()).changes, 0);
+    const day = (await p.call("dayView", [])).body.value as AreteDay;
+    assert.equal(day.app, "arete");
+    assert.equal(day.appVersion, "5.99.0");
+    assert.deepEqual(day.habits, []);
+    assert.equal((await p.call("weekReview", [])).body.value, null, "no habits yet, so no review");
+    assert.equal(((await p.call("trainingHistory", [])).body.value as BridgeTraining).days.length, 28);
+    assert.equal((await p.state()).changes, 0, "asking changes nothing");
+    assert.equal((await p.call("addWeight", [{ date: "2026-12-01", kg: 80.5 }])).status, 200);
+    assert.equal((await p.state()).changes, 1);
+    assert.equal((await p.call("addWeight", [])).status, 400);
+    assert.equal((await p.state()).changes, 1, "a write refused before it ran changed nothing");
+  } finally { p.done(); }
+  // Look-only asks too.
+  const q = await praxis({ setting: "look" });
+  try {
+    assert.equal((await q.call("dayView", [])).status, 200);
+    assert.equal((await q.call("addWeight", [{ date: "2026-12-01", kg: 80.5 }])).status, 403);
+    assert.equal((await q.state()).changes, 0);
+  } finally { q.done(); }
+});
+
+test("the engine's reading notes go to Praxis's vault, the one set in Praxis", async () => {
+  const vault = fs.mkdtempSync(path.join(os.tmpdir(), "praxis-vault-"));
+  fs.mkdirSync(path.join(vault, ".obsidian"));
+  const p = await praxis({ env: "on", vault });
+  try {
+    assert.equal(((await p.call("readingPlan", [])).body.value as { vault: string | null }).vault, vault);
+  } finally { p.done(); }
+  const q = await praxis({ env: "on" });
+  try {
+    assert.equal(((await q.call("readingPlan", [])).body.value as { vault: string | null }).vault, null, "no vault set in Praxis, none used");
+  } finally { q.done(); }
 });
