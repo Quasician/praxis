@@ -9,10 +9,13 @@ import {
   ARETE_OWNER_FILE,
   HEARTBEAT_MS,
   PRAXIS_CLAIM_FILE,
+  PRAXIS_KEYS_FILE,
   areteQuiet,
   parseAreteOwner,
+  parseKeysRequest,
   parsePraxisClaim,
   type AreteOwner,
+  type HandoverSecret,
   type PraxisClaim
 } from '../shared/owner.ts'
 
@@ -48,11 +51,17 @@ export function startOwner(o: {
   version: string
   /** Called when Arete goes quiet or takes its writes back. */
   onChange: (quiet: boolean) => void
+  /**
+   * 0.35: Arete's own keys of those Praxis asks for (opened with Arete's key vault), to hand over once Arete is quiet.
+   * Absent, no keys are handed over.
+   */
+  keys?: (want: HandoverSecret[]) => Partial<Record<HandoverSecret, string>>
   now?: () => Date
 }): OwnerWatch {
   const now = o.now ?? (() => new Date())
   const file = ownerFilePath(o.dataDir)
   const claimFile = claimFilePath(o.appDataDir)
+  const keysFile = path.join(path.dirname(claimFile), PRAXIS_KEYS_FILE)
   const before = parseAreteOwner(readJson(file))
   let own: Pick<AreteOwner, 'quietAt' | 'takenBackAt'> = { quietAt: before?.quietAt ?? null, takenBackAt: before?.takenBackAt ?? null }
   let claim: PraxisClaim | null = null
@@ -68,6 +77,31 @@ export function startOwner(o: {
       log('owner file FAILED', err)
     }
   }
+  // 0.35: Praxis asked for the keys; each ask (its one-time token) is answered once, over this computer's own connection.
+  let answered: string | null = null
+  let sending = false
+  const handOver = async () => {
+    if (!o.keys || !quiet || sending) return
+    const ask = parseKeysRequest(readJson(keysFile))
+    if (!ask || ask.token === answered) return
+    sending = true
+    try {
+      const keys = o.keys(ask.want)
+      const res = await fetch(`http://127.0.0.1:${ask.port}/api/arete/keys`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Planner': '1' },
+        body: JSON.stringify({ token: ask.token, keys })
+      })
+      if (res.ok) {
+        answered = ask.token
+        log('owner', `keys handed to Praxis (${Object.keys(keys).length})`)
+      } else log('owner keys hand-over FAILED', res.status)
+    } catch (err) {
+      log('owner keys hand-over FAILED', err)
+    } finally {
+      sending = false
+    }
+  }
   const look = () => {
     claim = parsePraxisClaim(readJson(claimFile))
     const next = areteQuiet(own, claim)
@@ -78,6 +112,8 @@ export function startOwner(o: {
       log('owner', quiet ? 'quiet: Praxis looks after the outside writes' : 'Arete owns its outside writes')
       o.onChange(quiet)
     }
+    // After this turn, so whatever the keys need (Arete's settings) is ready even on the first look.
+    if (quiet && o.keys) setTimeout(() => void handOver(), 0)
   }
   // Before the first sync: an Arete started after the move-in is quiet from its first moment.
   quiet = areteQuiet(own, parsePraxisClaim(readJson(claimFile)))

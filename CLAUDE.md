@@ -163,7 +163,9 @@ times with that in mind, and remember DST when a test crosses March or November.
   time:** the setting "on" counts only while Praxis owns Arete's writes; taken back in Arete ("Use Arete again") or handed
   back here, Praxis only looks. Only a moved-in engine runs Arete's syncs and timers (hourly, the morning look); one
   switched on by `PRAXIS_COMBINED` runs them only when asked. It writes no bridge file and uses Praxis's Todoist token,
-  never a key of its own.
+  never a Todoist key of its own. Moved in, Praxis asks the Arete that stepped aside for the other keys it lacks
+  (`bridge/praxis-keys.json`: port, one-time token, names); Arete 0.35 posts them to `POST /api/arete/keys`, which keeps
+  only those asked for, never over a key already here, in Praxis's key vault.
   `check:packaged` proves the engine is off as released and opens its data from inside the package when switched on.
 
 ## Releases and PRs

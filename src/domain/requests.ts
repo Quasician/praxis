@@ -66,6 +66,11 @@ export const SortBody = loose({
 export const AreteOpBody = loose({ args: v.optional(v.array(v.unknown()), []) });
 /** Moving Arete in (one step, repeated until done), or handing its writes back to Arete. */
 export const MoveInBody = loose({ action: v.optional(v.picklist(["step", "back"]), "step") });
+/** 6.1: Arete's keys, handed over by the Arete that stepped aside, with the one-time token Praxis asked with. */
+export const AreteKeysBody = loose({
+  token: v.pipe(v.string(), v.maxLength(200)),
+  keys: v.record(v.picklist(["hevy", "concept2", "anthropic", "withingsClientId", "withingsSecret", "withingsToken", "garmin"]), v.pipe(v.string(), v.maxLength(5000))),
+});
 
 export const BackupBody = loose({ action: v.picklist(["pick-folder", "folder", "now", "keep"]), folder: optText(500) });
 export const RestoreBody = loose({ name: optText(300), confirm: optText(40) });
