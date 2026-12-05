@@ -143,6 +143,20 @@ try {
     await page.click('[data-view="day"]'); await tick(500);
     await page.waitForSelector('#canvas[data-zoom="day"] #list');
   });
+  await check("one sick day: Arete's Sick today button in Progress takes Praxis's, and Not sick after all takes it back", async () => {
+    await page.click('[data-view="progress"]'); await tick(800);
+    await page.click('[data-section="habits"]');
+    await page.waitForSelector("#pv-arete-habits #sick-day");
+    await page.click("#pv-arete-habits #sick-day"); await tick(2000);
+    await page.waitForSelector("#sick-chip");
+    if ((await config()).history?.[today]?.sick?.on !== true) throw new Error("Praxis's day record wasn't marked sick");
+    await waitFor(async () => (await op("dayView")).sick?.on === true, "the engine told of the sick day");
+    await page.waitForSelector("#pv-arete-habits #sick-day-banner");
+    await page.click("#pv-arete-habits #sick-day-undo"); await tick(2000);
+    await waitFor(async () => (await page.locator("#sick-chip").count()) === 0, "Praxis's chip gone");
+    await waitFor(async () => (await op("dayView")).sick?.on === false, "the engine told it was taken back");
+    await page.click('[data-view="day"]'); await tick(300);
+  });
     await check("no errors in the page", async () => { if (pageErrors.length) throw new Error(pageErrors.slice(0, 3).join(" | ")); });
   await check("no errors were recorded in errors.log", async () => {
     const d = await (await fetch(`${BASE}/api/diagnostics`, { headers: H })).json();
