@@ -21,7 +21,11 @@ import { HorizonPane } from "./Horizon";
 import { WeekView } from "./WeekView";
 import { ProgressView } from "./ProgressView";
 import { ProgressZoom } from "./progress/ProgressZoom";
-import { useAreteEngine } from "../data/areteEngine";
+import { areteOp, useAreteEngine } from "../data/areteEngine";
+import { useArete } from "../data/arete";
+import { morningOf } from "../domain/morning";
+import { KG_PER_LB, morningTrend } from "../../arete/src/shared/logic";
+import { useQuery } from "@tanstack/react-query";
 import { AreasView } from "./AreasView";
 import { nextAndToday, Picked, useSkyRecord } from "./SkyView";
 
@@ -247,6 +251,7 @@ function RecordPanel() {
   const behind = behindProjects(config?.sky).slice(0, 2);
   return (
     <section className="cv-panel rec" id="cv-record">
+      <Morning />
       <div className="rec-head">
         <h3>The record</h3>
         <button type="button" className="link-btn" id="cv-all-numbers" onClick={() => setView("progress")}>All numbers</button>
@@ -270,5 +275,41 @@ function RecordPanel() {
         </div>
       </>}
     </section>
+  );
+}
+
+/**
+ * The combined app (look-only or on): last night's sleep, the weight trend, today's calories and what the morning means
+ * for today, at the top of the record, from Arete's side. Nothing with the switch off, or when Arete has nothing to say.
+ */
+function Morning() {
+  const engine = useAreteEngine();
+  const on = engine.mode !== "off";
+  const { connected } = useData();
+  const a = useArete(connected && on).data?.arete;
+  const setView = useUi((s) => s.setView);
+  const today = ymd(new Date());
+  const yesterday = ymd(new Date(Date.now() - 86_400_000));
+  const q = useQuery({
+    queryKey: ["areteMorning", today, engine.changes], enabled: on, staleTime: 5 * 60_000, retry: false,
+    queryFn: async () => {
+      const from = ymd(new Date(Date.now() - 28 * 86_400_000));
+      const [nights, meals, weights, settings] = await Promise.all([areteOp("listNights", yesterday, today), areteOp("listMeals", today),
+        areteOp("listWeights", from, today), areteOp("getSettings")]);
+      // The 7-day morning trend, as Arete's Body shows it, in your units.
+      const kg = morningTrend(weights, 7).trend.at(-1)?.value;
+      const weight = kg === undefined ? null : { trend: settings.units === "lb" ? kg / KG_PER_LB : kg, units: settings.units };
+      return { nights, meals, weight };
+    },
+  });
+  if (!on) return null;
+  const m = morningOf({ today, nights: q.data?.nights ?? [], meals: q.data?.meals ?? [], weight: q.data?.weight, readiness: a?.readiness });
+  if (!m) return null;
+  return (
+    <div className="rec-morning" id="cv-morning">
+      <div className="rec-head"><h3>This morning</h3><button type="button" className="link-btn" onClick={() => setView("progress")}>Progress</button></div>
+      {m.stats.length > 0 && <div className="rec-stats">{m.stats.map((x) => <div key={x.label}><b>{x.value}</b><span>{x.label}</span></div>)}</div>}
+      {m.ready && <p className={`rec-ready ${m.ready.full ? "full" : "low"}`}>{m.ready.text}</p>}
+    </div>
   );
 }

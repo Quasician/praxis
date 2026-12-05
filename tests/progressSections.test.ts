@@ -1,7 +1,7 @@
 // The combined app's Progress side list (src/domain/progressSections.ts): a line per section, from Arete's side.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { sectionLines, serviceState } from "../src/domain/progressSections";
+import { sectionLines, serviceState, weekRecap } from "../src/domain/progressSections";
 import type { AreteHabit, AreteToday } from "../src/domain/arete";
 import type { AreteTraining } from "../src/domain/training";
 
@@ -54,4 +54,19 @@ test("a service is fine, failing, or not heard from", () => {
   assert.equal(serviceState(sync, "withings"), "none");
   assert.equal(serviceState(undefined, "hevy"), "none");
   assert.equal(serviceState(sync, "claude"), "none");
+});
+
+test("the week recap: sessions against the plan, the week's sleep and the weight trend, each only with data", () => {
+  const t: AreteTraining = { plan: [["lift"], ["row"], [], ["lift"], [], [], []], program: null, days: [
+    { date: "2026-12-07", sleepMinutes: null, planned: ["lift"], sessions: [{ kind: "lift", minutes: 50, hard: true }] },
+  ] };
+  const a = arete({ week: { weekStart: "2026-11-30", keptRate: null, slipped: null, habits: [], suggestions: [], body: { partial: false, activeMinutes: 0,
+    activeGoal: 150, workoutsDone: 0, workoutsPlanned: 0, sleep: { nights: 6, avgMinutes: 423, atGoal: 2, goal: 450 }, weight: { trend: 181.44, change: 0.2, units: "lb" }, food: null } } });
+  assert.deepEqual(weekRecap(a, t, "2026-12-09"), [
+    { key: "sessions", b: "1 of 3", rest: "sessions" }, { key: "sleep", b: "7h 03m", rest: "a night" }, { key: "weight", b: "181.4 lb", rest: "+0.2 a week" },
+  ]);
+  assert.deepEqual(weekRecap(null, { ...t, plan: [[], [], [], [], [], [], []] }, "2026-12-09"), [{ key: "sessions", b: "1", rest: "session" }]);
+  assert.deepEqual(weekRecap(arete({ week: { ...a.week!, body: { ...a.week!.body!, sleep: null, weight: { trend: 80, change: null, units: "kg" } } } }), null, "2026-12-09"),
+    [{ key: "weight", b: "80.0 kg", rest: "trend" }]);
+  assert.deepEqual(weekRecap(null, null, "2026-12-09"), []);
 });
