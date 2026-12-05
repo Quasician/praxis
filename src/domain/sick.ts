@@ -25,6 +25,15 @@ export function sickFromArete(rec: DayRecord | undefined | null, theirs: SickMar
 }
 
 /**
+ * The combined app: Praxis's day record owns the sick day and Arete's engine follows it. What to tell the engine when its
+ * mark for today says otherwise (on or off), or null when they agree.
+ */
+export function sickToTell(rec: DayRecord | undefined | null, theirs: SickMark | null | undefined): boolean | null {
+  const mine = isSick(rec);
+  return mine === (theirs?.on === true) ? null : mine;
+}
+
+/**
  * The config with `day` taken as a sick day (on) or taken back (off). Taking it clears the plan and keeps it with the mark;
  * taking it back puts that plan back when nothing new was planned meanwhile. Saying the same thing again changes only the time.
  */

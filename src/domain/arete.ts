@@ -284,6 +284,10 @@ export function areteOwner(taskId: string, arete: AreteToday | null | undefined,
   return arete.habits.find((h) => h.taskIds.includes(taskId)) || null;
 }
 
+/** The combined app: how a tick is told to Arete's engine. A done tick whose tiny version was done counts as tiny. */
+export const engineTickOf = (taskId: string, how: HabitTick["how"], tinyDone: string[] | undefined): "done" | "tiny" | "skip" =>
+  how === "skip" ? "skip" : tinyDone?.includes(taskId) ? "tiny" : "done";
+
 /** Adds a tick for today (one per task: a later tick replaces an earlier one). */
 export const withTick = (ticks: HabitTick[] | undefined, tick: HabitTick): HabitTick[] => [...(ticks || []).filter((t) => t.taskId !== tick.taskId), tick];
 

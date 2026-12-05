@@ -12,7 +12,8 @@ import { adoptProjects, seedAreas } from "../domain/areas";
 import { diffConfig, emptyPatch, type ConfigPatch } from "../lib/configPatch";
 import { fetchAll } from "../lib/api";
 import type { Project } from "../lib/types";
-import { areteOwner, withTick, type AreteToday, type HabitTick } from "../domain/arete";
+import { areteOwner, engineTickOf, withTick, type AreteToday, type HabitTick } from "../domain/arete";
+import { areteOp, engineOn } from "./areteEngine";
 
 const TASK_KEYS = [qk.today, qk.inbox, qk.active];
 
@@ -158,6 +159,8 @@ export function areteTakes(task: Task, now = new Date()): boolean {
   const d = parseDue(task.due);
   if (!d || !(sameDay(d.d, now) || d.d < startOfToday())) return false;
   const arete = queryClient.getQueryData<{ arete: AreteToday | null }>(["arete"])?.arete;
+  // The combined app: the engine is part of Praxis, so it's always there to take its own habits' ticks.
+  if (engineOn()) return !!arete?.habits.some((h) => h.taskIds.includes(task.id));
   return !!areteOwner(task.id, arete, now.getTime());
 }
 
@@ -168,6 +171,7 @@ const withDayTicks = (c: Config, day: string, fn: (ticks: HabitTick[] | undefine
 
 /** Hands a habit's tick to Arete: noted in today's record (and so in the bridge file); the task leaves Praxis's lists until Arete closes it. */
 export async function handToArete(task: Task, how: HabitTick["how"]): Promise<boolean> {
+  if (engineOn()) return tellArete(task, how);
   const undo = removeTask(task.id);
   const day = ymd(new Date());
   try {
@@ -194,6 +198,44 @@ export async function handToArete(task: Task, how: HabitTick["how"]): Promise<bo
     import("../lib/chime").then((m) => m.chime(queryClient.getQueryData<Config>(qk.config)?.planner?.chime)).catch(() => undefined);
   }
   return true;
+}
+
+/**
+ * The combined app: a habit's tick is told to Arete's engine, which logs it at once and closes its task in Todoist (now,
+ * or on its next pass if Todoist can't be reached). The task stays out of the lists until then (queries.ts).
+ */
+async function tellArete(task: Task, how: HabitTick["how"]): Promise<boolean> {
+  const undo = removeTask(task.id);
+  const day = ymd(new Date());
+  const tiny = queryClient.getQueryData<Config>(qk.config)?.history?.[day]?.tinyDone;
+  try {
+    await areteOp("tickHabitTask", task.id, engineTickOf(task.id, how, tiny));
+    await queryClient.invalidateQueries({ queryKey: ["arete"] });
+  } catch (e) {
+    undo();
+    toast(`Couldn't complete that task: ${errMsg(e)}`);
+    return false;
+  }
+  const name = short(task, 50);
+  toast(how === "skip" ? `Skipped “${name}”.` : `Completed “${name}”. Logged.`, {
+    label: "Undo",
+    run: () => { void undoTell(task.id); },
+  });
+  if (how === "done") {
+    import("./habits").then((h) => h.celebrateIfEarned(task.id)).catch(() => undefined);
+    import("../lib/chime").then((m) => m.chime(queryClient.getQueryData<Config>(qk.config)?.planner?.chime)).catch(() => undefined);
+  }
+  reconcileSoon();
+  return true;
+}
+
+/** Takes back a tick told to Arete's engine: its log goes; its task may already have moved on in Todoist. */
+async function undoTell(taskId: string) {
+  const r = await areteOp("undoHabitTick", taskId).catch(() => null);
+  await queryClient.invalidateQueries({ queryKey: ["arete"] });
+  if (!r) toast("Couldn't undo that. Try again.");
+  else if (r.movedOn) toast("Taken back. Its task had already moved on in Todoist.");
+  reconcileSoon(0);
 }
 
 export async function quickAdd(text: string, forToday: boolean) {

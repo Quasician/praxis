@@ -2,7 +2,7 @@
 // only when it's newer and different, what moves off today, and streaks stepping over a sick day.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isSick, sickDays, sickFromArete, sickMark, sickMoves, sickOn, withSick } from "../src/domain/sick";
+import { isSick, sickDays, sickFromArete, sickMark, sickMoves, sickOn, sickToTell, withSick } from "../src/domain/sick";
 import { habitStreak, streak } from "../src/domain/progress";
 import { parseAreteToday, praxisToday } from "../src/domain/arete";
 import type { Config, DayRecord, PlannedItem, Task } from "../src/lib/types";
@@ -86,4 +86,14 @@ test("the bridge: Praxis writes today's mark, and reads Arete's", () => {
   assert.deepEqual(parseAreteToday({ ...base, sick: { on: false, at: at(9) } }, TODAY)?.sick, { on: false, at: at(9) });
   assert.equal(parseAreteToday({ ...base, sick: { on: "yes", at: at(9) } }, TODAY)?.sick, undefined);
   assert.equal(parseAreteToday({ ...base, sick: { on: true, at: "soon" } }, TODAY)?.sick, undefined);
+});
+
+test("the combined app: Praxis's record leads, and Arete's engine is told only when its mark says otherwise", () => {
+  const at = "2026-11-28T17:00:00.000Z";
+  assert.equal(sickToTell(undefined, undefined), null, "neither sick: nothing to tell");
+  assert.equal(sickToTell({ planned: [], sick: { on: true, at } } as DayRecord, undefined), true);
+  assert.equal(sickToTell({ planned: [], sick: { on: true, at } } as DayRecord, { on: true, at: "earlier" }), null, "agreeing marks, whatever their times");
+  assert.equal(sickToTell({ planned: [], sick: { on: false, at } } as DayRecord, { on: true, at: "later" }), false, "the engine never leads, even when newer");
+  assert.equal(sickToTell(undefined, { on: true, at }), false);
+  assert.equal(sickToTell({ planned: [] } as DayRecord, { on: false, at }), null);
 });

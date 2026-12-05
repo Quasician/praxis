@@ -59,6 +59,8 @@ export function startFakeTodoist(port, now = new Date(), opts = {}) {
       res.setHeader("content-type", "application/json");
       const p = u.pathname;
       if (p === "/projects") return res.end(page(projects));
+      // Arete's engine asks for its habits by label (the combined app); Praxis asks for what's due.
+      if (p === "/tasks/filter" && u.searchParams.get("query") === "@habit") return res.end(page(tasks.filter((t) => t.labels.includes("habit"))));
       if (p === "/tasks/filter") return res.end(page(tasks.filter((t) => t.due)));
       if (p === "/tasks/completed/by_completion_date") return res.end(JSON.stringify({ items: completed, next_cursor: null }));
       if (p === "/tasks" && u.searchParams.get("ids")) { const ids = new Set(u.searchParams.get("ids").split(",")); return res.end(page(tasks.filter((t) => ids.has(t.id)))); }

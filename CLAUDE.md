@@ -22,7 +22,8 @@ npm run lint           # eslint: src/domain imports no I/O, no unawaited promise
 npm test               # bundles tests/*.test.ts with esbuild, runs them with node --test, TZ=America/Los_Angeles
 npm run bridge:check   # Praxis's copy of the bridge contract matches Arete's (arete/src/shared/bridgeContract.ts)
 npm run build          # vite (UI) + esbuild (server, Electron main) into dist/
-npm run check:app      # after build: the built app against a fake Todoist, clicked through in Playwright's Chromium
+npm run check:app      # after build: the built app against a fake Todoist, clicked through in Playwright's Chromium,
+                       # then again with the combined switch on (scripts/app-check/combined.mjs)
 xvfb-run -a npm run check:desktop   # after build: the real Electron app (block gate; focus lock on Windows only)
 npm run check:packaged # after `npx electron-builder --linux dir` (or `--win --dir`): the packaged app's fuses, and it starts
 npm run mutate         # Stryker mutation testing on src/domain (~15 min); `-- --mutate src/domain/week.ts` for one file
@@ -74,6 +75,9 @@ times with that in mind, and remember DST when a test crosses March or November.
   `setSickDay`, `syncIfStale`), and hands the engine what it
   needs (the Todoist token, the vault folder) through its host. `GET /api/arete/engine` gives the mode and a change
   counter that moves on every write and every change the engine reports: read Arete's side again when it moves.
+  `src/data/arete.ts` is the window's one seam: with the switch "on" it asks the engine and writes no bridge file, habit
+  ticks go to `tickHabitTask` (`actions.ts`) and the sick day to `setSickDay` (`sick.ts`, Praxis's record leads); off
+  and look-only, the files work as before.
 - `electron/`: the desktop shell: window, tray, hotkeys, updater (`main.ts`), the block gate and focus lock
   (`focus.ts`), the wallpaper and its Windows helper (`wallpaper.ts`, `wallpaper-native.cs`), weather.
 - `scripts/`: the test runner, the Node build, the bridge check, and `app-check/` (the release checks and their fake Todoist).

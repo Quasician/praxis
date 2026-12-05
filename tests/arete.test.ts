@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import fs from "fs";
 import os from "os";
 import path from "path";
-import { areteTiny, matchWorkouts, parseAreteToday, praxisToday, todaysBlocks, wantSync, type AreteToday } from "../src/domain/arete";
+import { areteTiny, matchWorkouts, parseAreteToday, praxisToday, todaysBlocks, wantSync, engineTickOf, type AreteToday } from "../src/domain/arete";
 import { cleanCard, routineFor, startCard, whenText } from "../src/domain/arete";
 import { ARETE_LIVE_MS, HANDOVER_WAIT_MS, areteOwner, awaitingArete, staleTicks, withTick } from "../src/domain/arete";
 import { bridgePaths, readArete, writePraxis } from "../server/bridge";
@@ -242,4 +242,11 @@ test("5.13: Praxis's file carries today's habit ticks only when there are some",
   assert.equal("habitTicks" in praxisToday(base), false);
   const p = praxisToday({ ...base, habitTicks: [{ taskId: "t-walk", how: "skip", at: "2026-12-01T09:00:00Z" }] });
   assert.deepEqual(p.habitTicks, [{ taskId: "t-walk", how: "skip", at: "2026-12-01T09:00:00Z" }]);
+});
+
+test("the combined app: a tick told to Arete's engine is tiny when its tiny version was done today", () => {
+  assert.equal(engineTickOf("t1", "done", ["t1"]), "tiny");
+  assert.equal(engineTickOf("t1", "done", ["t2"]), "done");
+  assert.equal(engineTickOf("t1", "done", undefined), "done");
+  assert.equal(engineTickOf("t1", "skip", ["t1"]), "skip", "a skip is a skip, tiny or not");
 });
