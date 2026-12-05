@@ -5,6 +5,7 @@ What changed in each version of Praxis, newest first. How to use Praxis today is
 ## 6.1: Your Arete keys move over by themselves
 
 - **No more pasting keys.** Moved in, Praxis asks the Arete that stepped aside for the keys it lacks; Arete 0.35 sends them straight to Praxis on this computer (never over the network, with a one-time pass) within a minute. Praxis keeps them encrypted, takes only the ones it doesn't have, and never takes Todoist's (it uses its own). Pasting in Progress › Connections still works.
+- **Fix:** a sick day Arete's side missed is told again reliably, even when the two were never seen to agree in between.
 
 ## 6.0: Praxis and Arete, one app
 

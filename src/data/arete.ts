@@ -21,7 +21,7 @@ import { useData } from "./useData";
 import { parseAreteTraining } from "../domain/training";
 import { writtenAtOf } from "../domain/bridgeQuiet";
 import { useNow } from "../components/useNow";
-import { sickFromArete, sickMark, sickToTell } from "../domain/sick";
+import { sickFromArete, sickMark, sickTell } from "../domain/sick";
 import { followAreteSick } from "./sick";
 
 const AK = ["arete"] as const;
@@ -131,12 +131,11 @@ export function useAreteBridge() {
   const told = useRef("");
   useEffect(() => {
     if (!engine || !arete) return;
-    const on = sickToTell(rec, arete.sick);
-    if (on === null) { told.current = ""; return; }
-    const key = `${day} ${on}`;
-    if (told.current === key) return;
-    told.current = key;
-    areteOp("setSickDay", on).then(() => queryClient.invalidateQueries({ queryKey: AK })).catch(() => { told.current = ""; });
+    const tell = sickTell(day, rec, arete.sick);
+    if (!tell) { told.current = ""; return; }
+    if (told.current === tell.key) return;
+    told.current = tell.key;
+    areteOp("setSickDay", tell.on).then(() => queryClient.invalidateQueries({ queryKey: AK })).catch(() => { told.current = ""; });
   }, [engine, arete, rec, day]);
   // Without it, a sick day taken in Arete is followed here.
   useEffect(() => {
