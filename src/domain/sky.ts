@@ -161,9 +161,21 @@ export interface ConstellationView {
   dim: number; standing: Standing; quiet: number;
   pace: { when: string; behind: boolean } | null;      // 4.2: when it finishes at this pace (null: not enough stars yet)      // 4.0: how faded it is (0 = bright), and how many days since a star was lit
   nextStep: StarView | null;
+  /** The line under the name ("2 of 4 · due Dec 10"), and how much of the label fits without touching a neighbour. */
+  sub: string; label: LabelMode;
 }
+/**
+ * full: name and the line under it; name: the name only; side: the name only, beside the stars (for a short band of
+ * sky); none: just the stars (the name shows on hover).
+ */
+export type LabelMode = "full" | "name" | "side" | "none";
 export interface DustView { x: number; y: number; r: number; o: number; fresh: boolean }
-export interface SkyLayout { width: number; height: number; horizon: number; constellations: ConstellationView[]; milky: ConstellationView[]; dust: DustView[]; regions: { id?: string | undefined; name: string; color: string; x: number; w: number }[] }
+export interface SkyLayout {
+  width: number; height: number; horizon: number; constellations: ConstellationView[]; milky: ConstellationView[]; dust: DustView[];
+  regions: { id?: string | undefined; name: string; color: string; x: number; w: number }[];
+  /** Projects left out of a compact sky because there wasn't room for them at a readable size (the full Sky shows them). */
+  hidden: number;
+}
 
 export interface LayoutOpts {
   width: number;                  // viewBox units (height is fixed)
@@ -174,12 +186,57 @@ export interface LayoutOpts {
   todayIds: Set<string>;          // steps due today
   seenAt: number;                 // stars lit after this get the "just lit" animation
   allAreas?: boolean;             // 3.8: every area gets its region, even with nothing in the sky yet
+  /** Sky units per screen pixel: labels and halos are drawn this many units per pixel, so their size depends on it. */
+  labelScale?: number;
+  /**
+   * The small sky behind Day and Week: only the open band between `top` and `floor` (sky units, above the mountains) is
+   * used, names are smaller and halos tighter, shapes never shrink below a readable size, and when not every project
+   * fits that way the ones that matter least right now are left out (counted in `hidden`).
+   */
+  compact?: { top: number; floor: number } | undefined;
 }
+
+const days = (n: number) => (n === 1 ? "1 day" : `${n} days`);
+const shortDate = (iso: string) => new Date(iso.length <= 10 ? `${iso}T00:00:00` : iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+
+/** The line under a constellation's name. */
+export function subLine(c: Pick<ConstellationView, "lit" | "total" | "pace" | "standing" | "target" | "late" | "daysLeft" | "quiet">): string {
+  return `${c.lit} of ${c.total}`
+    + (c.pace && c.standing !== "stalled" && c.standing !== "resting" ? ` · ${c.pace.when} at this pace` : "")
+    + (c.target ? ` · ${c.late ? `${days(-(c.daysLeft ?? 0))} late` : c.daysLeft === 0 ? "due today" : `due ${shortDate(c.target)}`}` : "")
+    + (c.standing === "resting" ? " · set down" : c.standing === "stalled" || c.standing === "quiet" ? ` · quiet ${days(c.quiet)}` : "");
+}
+
+export interface SkyBox { x: number; y: number; w: number; h: number }
+/** Widest a character of the label gets, as a share of the font size (generous, so an estimate never undershoots). */
+const CHAR_W = 0.62;
+/**
+ * Everything a constellation draws, in sky units: its stars with their halos, and its label underneath (as the canvas
+ * draws them: name about 24px below the lowest star at up to 16px, the line under it 19px lower at 13px, and the sky's progress bar under that). Two constellations
+ * clash when these boxes meet.
+ */
+export function skyBox(v: Pick<ConstellationView, "x" | "y" | "w" | "h" | "name" | "sub" | "label">, k = 1, compact = false): SkyBox {
+  const halo = (compact ? COMPACT.halo : 18) * k;
+  const nameW = v.label === "none" ? 0 : v.name.length * (compact ? COMPACT.font : 16) * k * CHAR_W;
+  if (v.label === "side") {
+    const h = Math.max(v.h + 2 * halo, 22 * k);
+    return { x: v.x - halo, y: v.y + v.h / 2 - h / 2, w: halo + v.w + COMPACT.beside * k + nameW + 4 * k, h };
+  }
+  const subW = v.label === "full" ? Math.max(v.sub.length * 13 * k * CHAR_W, 90 * k) : 0;
+  const labelH = v.label === "full" ? 56 * k : v.label === "name" ? (compact ? COMPACT.below + 6 : 32) * k : 0;
+  return { x: v.x - halo, y: v.y - halo, w: Math.max(v.w + 2 * halo, Math.max(nameW, subW) + halo + 4 * k), h: v.h + halo + Math.max(halo, labelH) };
+}
+/** How the compact sky draws a constellation, in screen pixels: halo radius, name size, the name's baseline below the
+ * lowest star (or its gap beside the shape), and the smallest a shape's step may be. */
+export const COMPACT = { halo: 10, font: 13, below: 18, beside: 9, minStep: 15, more: [150, 40] as const };
+const meet = (a: SkyBox, b: SkyBox, gap: number) => a.x < b.x + b.w + gap && b.x < a.x + a.w + gap && a.y < b.y + b.h + gap && b.y < a.y + a.h + gap;
 
 export const SKY_H = 420;
 const HORIZON = 372;
 const TOP = 96;                   // below the Milky Way
-const LABEL_H = 66;               // room under a constellation for its name, count and bar
+/** Tried in order until every constellation has a place of its own: smaller shapes first, then shorter labels. */
+const FITS: [LabelMode, number][] = [["full", 1], ["full", 0.85], ["full", 0.72], ["full", 0.6], ["full", 0.5], ["full", 0.42], ["full", 0.35],
+  ["name", 0.35], ["name", 0.28], ["none", 0.28], ["none", 0.22], ["none", 0.16]];
 
 /** Where everything goes. Areas are regions of the sky, left to right; deadlines set the height. */
 export function layoutSky(sky: SkyRecord, o: LayoutOpts): SkyLayout {
@@ -223,25 +280,103 @@ export function layoutSky(sky: SkyRecord, o: LayoutOpts): SkyLayout {
       pace: (() => { const f = forecast(c, now.getTime()); return f ? { when: whenText(f), behind: isBehind(f) } : null; })(),
       dim: dimOf(c, now.getTime()), standing: standing(c, now.getTime()), quiet: quietDays(c, now.getTime()),
       finished: c.finished, legend: c.legend, target: c.target ?? null, nextStep: stars.find((s) => s.next) || stars.find((s) => !s.lit) || null,
+      sub: "", label: "full",
     };
   };
+  const k = o.labelScale ?? 1;
+  const gap = 8 * k;
+  const cmp = o.compact;
+  const top = cmp ? cmp.top : TOP, floor = cmp ? cmp.floor : HORIZON;
+  // A compact band keeps the same order (sooner deadlines lower), squeezed into its own height.
+  const inBand = (y: number) => (cmp ? top + ((y - TOP) / (HORIZON - TOP)) * (floor - top) : y);
 
-  const constellations: ConstellationView[] = [];
-  regions.forEach((r) => {
-    const mine = live.filter(([, c]) => (r.id ? c.area === r.id : !c.area || !o.areas.some((a) => a.id === c.area)));
-    const scale = Math.min(96, regionW / 4.6, (HORIZON - TOP) / 3.2);
-    const views = mine.map(([id, c]) => ({ v: build(id, c, scale, r.color), want: heightFor(daysTo(c.target)) })).sort((a, b) => a.want - b.want);
-    // Stack them top to bottom by deadline, alternating sides so neighbours don't collide.
-    let floor = TOP;
-    views.forEach(({ v, want }, i) => {
-      const y = Math.max(want - v.h / 2, floor);
-      const side = views.length > 1 ? (i % 2 ? 0.58 : 0.08) : 0.5 - v.w / 2 / regionW;
-      v.x = r.x + Math.max(14, Math.min(regionW - v.w - 14, side * regionW));
-      v.y = Math.max(TOP, Math.min(y, HORIZON - v.h - LABEL_H));
-      floor = v.y + (views.length > 3 ? v.h * 0.55 : v.h + LABEL_H + 10);
-      constellations.push(v);
-    });
-  });
+  // Each region's projects, nearest deadline first; each wants a height (sooner is lower) and a side of its region.
+  const all = regions.flatMap((r) => live
+    .filter(([, c]) => (r.id ? c.area === r.id : !c.area || !o.areas.some((a) => a.id === c.area)))
+    .map(([id, c]) => ({ id, c, r, want: inBand(heightFor(daysTo(c.target))) }))
+    .sort((a, b) => a.want - b.want)
+    .map((it, i, list) => ({ ...it, side: list.length > 1 ? (i % 2 ? 0.58 : 0.08) : -1 })));
+  type Item = (typeof all)[number];
+  const base = Math.min(96, regionW / 4.6, (floor - top) / 3.2);
+
+  /**
+   * Places every constellation where it wants to be, or as near as there's room for: no two of them (stars, halos or
+   * labels) ever meet, and each stays inside the band (between the Milky Way and the horizon). Null when they don't all
+   * fit this way.
+   */
+  const place = (mode: LabelMode, scale: number, items: Item[]): ConstellationView[] | null => {
+    const placed: { v: ConstellationView | null; box: SkyBox }[] = [];
+    // The compact band keeps its bottom-right corner free for the "+N more in Sky" button.
+    if (cmp) placed.push({ v: null, box: { x: W - COMPACT.more[0] * k, y: floor - COMPACT.more[1] * k, w: COMPACT.more[0] * k, h: COMPACT.more[1] * k } });
+    const stepX = Math.max(6, W / 240), stepY = Math.max(3, Math.min(6, (floor - top) / 40));
+    for (const it of items) {
+      const v = build(it.id, it.c, scale, it.r.color);
+      v.label = mode; v.sub = subLine(v);
+      const b0 = skyBox({ ...v, x: 0, y: 0 }, k, !!cmp);   // the box's offset from the constellation's corner, and its size
+      const loX = 2, hiX = W - b0.w - 2, loY = cmp ? top : TOP - 18 * k, hiY = floor - b0.h;
+      if (hiX < loX || hiY < loY) return null;
+      const wantX = (it.side < 0 ? it.r.x + it.r.w / 2 - v.w / 2 : it.r.x + it.side * it.r.w) + b0.x;
+      const wantY = it.want - v.h / 2 + b0.y;
+      let best: SkyBox | null = null, bestScore = Infinity;
+      for (let y = loY; y <= hiY + 0.01; y += stepY) {
+        for (let x = loX; x <= hiX + 0.01; x += stepX) {
+          const box = { x, y, w: b0.w, h: b0.h };
+          const mid = x + b0.w / 2;
+          const score = Math.abs(y - wantY) + 0.5 * Math.abs(x - wantX) + (mid < it.r.x || mid > it.r.x + it.r.w ? 400 : 0);
+          if (score >= bestScore || placed.some((p) => meet(p.box, box, gap))) continue;
+          best = box; bestScore = score;
+        }
+      }
+      if (!best) return null;
+      v.x = best.x - b0.x; v.y = best.y - b0.y;
+      placed.push({ v, box: best });
+    }
+    return placed.flatMap((p) => (p.v ? [p.v] : []));
+  };
+
+  let constellations: ConstellationView[] = [];
+  let hidden = 0;
+  if (cmp) {
+    // Readable or not at all: shapes no smaller than COMPACT.minStep pixels a step, always named. What matters most
+    // right now stays (late, a step on today, the nearest deadlines); the rest wait in the full Sky.
+    const minScale = COMPACT.minStep * k;
+    const scales = [...new Set([1, 0.85, 0.72, 0.6, 0.5, 0.42].map((f) => base * f).filter((x) => x > minScale).concat(minScale))];
+    const rank = (it: Item) => {
+      const d = daysTo(it.c.target);
+      const today = it.c.steps.some((st) => !st.done && o.todayIds.has(st.id));
+      return (d !== null && d < 0 ? 0 : today ? 1 : d !== null && d <= 14 ? 2 : 3) * 1000 + (d ?? 900);
+    };
+    const byRank = [...all].sort((a, b) => rank(a) - rank(b));
+    const keep = (n: number) => { const ids = new Set(byRank.slice(0, n).map((it) => it.id)); return all.filter((it) => ids.has(it.id)); };
+    const fits = (n: number): ConstellationView[] | null => {
+      for (const sc of scales) for (const mode of ["name", "side"] as const) { const got = place(mode, sc, keep(n)); if (got) return got; }
+      return null;
+    };
+    // The most that fit, found by halving (fewer projects always fit if more do).
+    let lo = 0, hi = all.length, best: ConstellationView[] = [];
+    const whole = fits(hi);
+    if (whole) best = whole;
+    else {
+      while (lo < hi - 1) { const mid = (lo + hi) >> 1; const got = fits(mid); if (got) { lo = mid; best = got; } else hi = mid; }
+    }
+    constellations = best;
+    hidden = all.length - best.length;
+  } else {
+    for (const [mode, f] of FITS) {
+      const got = place(mode, base * f, all);
+      if (got) { constellations = got; break; }
+    }
+    // More projects than the sky can hold apart even as bare little shapes: tiny ones in rows, a whole cell each.
+    if (!constellations.length && all.length) {
+      const views = all.map((it) => { const v = build(it.id, it.c, 6, it.r.color); v.label = "none"; v.sub = subLine(v); return v; });
+      const cell = Math.max(...views.map((v) => { const b = skyBox(v, k); return Math.max(b.w, b.h); })) + gap;
+      const per = Math.max(1, Math.floor((W - 4) / cell));
+      constellations = views.map((v, i) => {
+        v.x = 2 + 18 * k + (i % per) * cell; v.y = TOP + Math.floor(i / per) * cell;
+        return v;
+      });
+    }
+  }
 
   // The Milky Way: finished projects, small, along a gentle band across the top.
   const milky = done.map(([id, c], i) => {
@@ -263,5 +398,5 @@ export function layoutSky(sky: SkyRecord, o: LayoutOpts): SkyLayout {
       dust.push({ x: 10 + rnd() * (W - 20), y: 10 + rnd() * (HORIZON - 30), r: 0.6 + rnd() * 0.7, o: Math.max(0.18, 0.75 - age / 160), fresh: k === todayKey });
     }
   }
-  return { width: W, height: SKY_H, horizon: HORIZON, constellations, milky, dust, regions };
+  return { width: W, height: SKY_H, horizon: HORIZON, constellations, milky, dust, regions, hidden };
 }

@@ -1957,3 +1957,7 @@ dialog.settings-dialog { width: min(980px, calc(100vw - 40px)); max-width: none;
 .ol-left li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .ol-left .ol-name { flex: 1 1 200px; min-width: 0; }
 .ol-left button { padding: 3px 11px; font-size: 12px; border-radius: 999px; }
+/* The compact sky behind Day and Week: projects that didn't fit wait in the full Sky. */
+.cvs-more { position: absolute; right: 10px; transform: translateY(calc(-100% - 6px)); padding: 4px 11px; border-radius: 99px; border: 1px solid rgba(255,255,255,.35);
+  background: rgba(16, 26, 56, .28); backdrop-filter: blur(8px); color: #f2f4fb; font: 600 12px var(--sans); cursor: pointer; }
+.cvs-more:hover { background: rgba(16, 26, 56, .42); }
