@@ -23,7 +23,9 @@ import * as B from "../src/domain/requests";
 import { check } from "../src/domain/validate";
 import { combinedMode, opNameOf } from "../src/domain/combined";
 import type { AreteEngine } from "./arete";
-import { claimAfterRestore, claimFile, moveInOffered, moveInStep, ownerNow } from "./areteOwner";
+import { claimAfterRestore, claimFile, clearKeysAsk, moveInOffered, moveInStep, ownerNow, writeKeysAsk } from "./areteOwner";
+import { HANDOVER_SECRETS, type HandoverSecret } from "../arete/src/shared/owner";
+import crypto from "crypto";
 import type { KeyVault } from "../arete/src/main/host";
 
 export interface ServerOptions {
@@ -219,6 +221,21 @@ export function createPraxisServer(opts: ServerOptions) {
       timers: mode === "on" && process.env.PRAXIS_COMBINED !== "on",
     })).then((engine) => (areteOpen = engine)).catch((e: unknown) => { arete = null; throw e; });
     return arete;
+  };
+
+  // 6.1: once moved in, Praxis asks the Arete that stepped aside for the keys it lacks (server/areteOwner.ts), once per
+  // run, with a one-time token only this server and the file know; Arete answers at POST /api/arete/keys.
+  let keysAsk: { token: string; want: HandoverSecret[] } | null = null, keysAsked = false;
+  const askForKeys = async (engine: AreteEngine) => {
+    if (keysAsked || !opts.arete?.keys?.available()) return;
+    keysAsked = true;
+    const st = await engine.call("getSettings", [], false) as { secrets: Record<string, boolean> };
+    const want = HANDOVER_SECRETS.filter((n) => !st.secrets[n]);
+    const port = (server.address() as { port?: number } | null)?.port;
+    if (!want.length || !port) { clearKeysAsk(opts.dataDir); return; }
+    keysAsk = { token: crypto.randomBytes(24).toString("base64url"), want };
+    writeKeysAsk(opts.dataDir, port, keysAsk.token, want);
+    log(`Arete: asked the Arete on this computer for ${want.length} key${want.length === 1 ? "" : "s"}`);
   };
 
   async function handleApi(req: http.IncomingMessage, res: http.ServerResponse, url: URL) {
@@ -436,10 +453,38 @@ export function createPraxisServer(opts: ServerOptions) {
       if (mode !== "off" && opts.arete && areteOpen) await areteEngine(opts.arete, mode).catch(() => undefined);
       const setting = store.readConfig().combined, own = setting === "on" && !process.env.PRAXIS_COMBINED ? areteOwner() : null;
       const movedIn = own ? (own.owner === "praxis" ? "in" : own.owner === "arete" && own.why === "taken-back" ? "taken-back" : "waiting") : null;
+      if (mode === "on" && setting === "on" && !process.env.PRAXIS_COMBINED && opts.arete?.keys?.available() && !keysAsked) {
+        await areteEngine(opts.arete, "on").then(askForKeys).catch(() => log("Arete: couldn't ask for the keys"));
+      }
       const fromEnv = !!process.env.PRAXIS_COMBINED;
       const offer = mode === "look" && !fromEnv && setting !== "on" && moveInOffered(opts.dataDir, areteSource());
       return sendJSON(res, 200, { mode, changes: areteBase + (areteOpen?.changes() ?? 0), engine: areteOpen?.info ?? null,
         ...(movedIn ? { movedIn } : {}), ...(fromEnv ? { fromEnv } : {}), ...(offer ? { offer } : {}) });
+    }
+    // 6.1: the keys, from the Arete that stepped aside (Arete 0.35, in its main process): only with the token Praxis
+    // asked with, only the keys it asked for, never over a key already here. Kept in Praxis's own key vault.
+    if (route === "POST /api/arete/keys") {
+      const body = await bodyOf(B.AreteKeysBody, 50_000); if (!body) return;
+      const ask = keysAsk;
+      const same = !!ask && ask.token.length === body.token.length && crypto.timingSafeEqual(Buffer.from(ask.token), Buffer.from(body.token));
+      if (!ask || !same || !opts.arete || areteMode() !== "on") return sendJSON(res, 403, { error: "Praxis didn't ask for these." });
+      keysAsk = null;
+      clearKeysAsk(opts.dataDir);
+      try {
+        const engine = await areteEngine(opts.arete, "on");
+        const st = await engine.call("getSettings", [], false) as { secrets: Record<string, boolean> };
+        let saved = 0;
+        for (const [name, value] of Object.entries(body.keys) as [HandoverSecret, string][]) {
+          if (!ask.want.includes(name) || st.secrets[name] || !value.trim()) continue;
+          await engine.call("setSecret", [name, value], false);
+          saved++;
+        }
+        log(`Arete: ${saved} key${saved === 1 ? "" : "s"} handed over by the Arete on this computer`);
+        return sendJSON(res, 200, { saved });
+      } catch {
+        log("Arete: keys handed over couldn't be kept");
+        return sendJSON(res, 422, { error: "Praxis couldn't keep those keys." });
+      }
     }
     // Moving in (Settings > Arete in Praxis): each call is one step, safe to repeat. It asks the installed Arete to step
     // aside (Praxis's claim) and, once it has, copies Arete's data in (keys stay behind) and turns the switch on. "back"

@@ -102,3 +102,29 @@ export function moveInProblem(arete: AreteOwner | null): string | null {
   if (!versionAtLeast(arete.version, FIRST_HANDOVER_VERSION)) return `Arete is updating itself to ${FIRST_HANDOVER_VERSION}. Try again in a little while.`
   return null
 }
+
+// 0.35: Arete's keys, handed to Praxis after the move-in so you don't paste them again. Praxis's server writes
+// <Praxis data>/bridge/praxis-keys.json (its port, a one-time token, and which keys it lacks) while it owns Arete's
+// writes; a quiet Arete reads it, opens its own keys and sends them once to Praxis on this computer
+// (POST http://127.0.0.1:<port>/api/arete/keys), which keeps them in its own key vault and deletes the file.
+export const PRAXIS_KEYS_FILE = 'praxis-keys.json'
+/** The keys Arete hands over: all but Todoist's, since Praxis lends the engine its own Todoist connection. */
+export const HANDOVER_SECRETS = ['hevy', 'concept2', 'anthropic', 'withingsClientId', 'withingsSecret', 'withingsToken', 'garmin'] as const
+export type HandoverSecret = (typeof HANDOVER_SECRETS)[number]
+export interface KeysRequest {
+  port: number
+  token: string
+  want: HandoverSecret[]
+}
+
+const isHandover = (x: unknown): x is HandoverSecret => typeof x === 'string' && (HANDOVER_SECRETS as readonly string[]).includes(x)
+
+/** Praxis's ask for the keys as read: null when there is none or it isn't well formed. */
+export function parseKeysRequest(raw: unknown): KeysRequest | null {
+  if (!isObj(raw)) return null
+  const { port, token, want } = raw
+  if (typeof port !== 'number' || !Number.isInteger(port) || port < 1 || port > 65535) return null
+  if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{16,128}$/.test(token)) return null
+  if (!Array.isArray(want)) return null
+  return { port, token, want: [...new Set(want.filter(isHandover))] }
+}

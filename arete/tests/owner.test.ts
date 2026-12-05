@@ -1,7 +1,8 @@
 // One owner of Arete's outside writes at a time: Arete, or Praxis once Arete has moved in (src/shared/owner.ts).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { areteQuiet, moveInProblem, ownership, parseAreteOwner, parsePraxisClaim, STALE_MS, takenBack, versionAtLeast, type AreteOwner, type PraxisClaim } from '../src/shared/owner.ts'
+import { areteQuiet, HANDOVER_SECRETS, moveInProblem, ownership, parseAreteOwner, parseKeysRequest, parsePraxisClaim, STALE_MS, takenBack, versionAtLeast, type AreteOwner, type PraxisClaim } from '../src/shared/owner.ts'
+import { SECRET_NAMES } from '../src/shared/types.ts'
 
 const now = Date.parse('2026-12-11T18:00:00.000Z')
 const at = (minutesAgo: number) => new Date(now - minutesAgo * 60_000).toISOString()
@@ -61,4 +62,14 @@ test("Arete is quiet while there's a claim it hasn't taken back", () => {
   assert.ok(areteQuiet(null, claim(5)))
   assert.ok(areteQuiet(arete({ takenBackAt: at(10) }), claim(5)))
   assert.ok(!areteQuiet(arete({ takenBackAt: at(1) }), claim(5)))
+})
+
+test("0.35: Praxis's ask for the keys is read strictly, and asks only for keys Arete hands over", () => {
+  const ok = { port: 4321, token: 'abcdefghijklmnop-_0123', want: ['hevy', 'garmin', 'todoist', 'hevy', 'nope'] }
+  assert.deepEqual(parseKeysRequest(ok), { port: 4321, token: ok.token, want: ['hevy', 'garmin'] })
+  for (const bad of [null, [], { ...ok, port: 0 }, { ...ok, port: 70000 }, { ...ok, port: 1.5 }, { ...ok, token: 'short' },
+    { ...ok, token: 'has spaces in it, not allowed' }, { ...ok, want: 'hevy' }]) {
+    assert.equal(parseKeysRequest(bad), null, JSON.stringify(bad))
+  }
+  assert.deepEqual([...HANDOVER_SECRETS].sort(), SECRET_NAMES.filter((n) => n !== 'todoist').sort(), 'every key but Todoist goes over')
 })

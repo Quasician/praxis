@@ -188,7 +188,7 @@ function AreteSection() {
     return (
       <div className="conn" id="arete-in-praxis">
         <h3>Arete in Praxis</h3>
-        <p className="dialog-sub" id="arete-moved-in">Arete lives in Praxis now. Praxis syncs Hevy, Concept2, Garmin and Withings and looks after your habit tasks in Todoist; the Arete on this computer has stepped aside and only shows what it had. Paste your keys once in Progress, under Connections.</p>
+        <p className="dialog-sub" id="arete-moved-in">Arete lives in Praxis now. Praxis syncs Hevy, Concept2, Garmin and Withings and looks after your habit tasks in Todoist; the Arete on this computer has stepped aside and only shows what it had. Arete hands its keys over by itself (Arete 0.35 or later, within a minute of starting); paste any it didn't have once in Progress, under Connections.</p>
         <button type="button" className="ghost-btn" id="arete-hand-back" disabled={busy} onClick={() => void handBack()}>Hand back to Arete</button>
         <p className="dialog-note">Arete then makes its own changes again and Praxis only looks. What you logged in Praxis meanwhile stays in Praxis. You can move in again any time.</p>
         {note && <p className="dialog-note warn">{note}</p>}

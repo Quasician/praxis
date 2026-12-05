@@ -33,8 +33,15 @@ test("an operation's name comes from the path, letters only", () => {
   }
 });
 
+/** A stand-in key vault (the desktop app's is safeStorage): reversible, and visibly not the plain text. */
+const FAKE_VAULT = {
+  available: () => true,
+  encrypt: (t: string) => Buffer.from([...t].reverse().join(""), "utf8"),
+  decrypt: (d: Buffer) => [...d.toString("utf8")].reverse().join(""),
+};
+
 /** A Praxis server on a fresh data folder, with the switch as given (the setting and PRAXIS_COMBINED). */
-async function praxis(o: { dir?: string; setting?: string; env?: string; engine?: boolean; token?: string; vault?: string } = {}) {
+async function praxis(o: { dir?: string; setting?: string; env?: string; engine?: boolean; token?: string; vault?: string; keyVault?: boolean } = {}) {
   const dir = o.dir ?? fs.mkdtempSync(path.join(os.tmpdir(), "praxis-arete-"));
   if (o.setting || o.vault) {
     fs.writeFileSync(path.join(dir, "praxis.config.json"), JSON.stringify({ configVersion: 2,
@@ -44,7 +51,7 @@ async function praxis(o: { dir?: string; setting?: string; env?: string; engine?
   if (o.env) process.env.PRAXIS_COMBINED = o.env; else delete process.env.PRAXIS_COMBINED;
   const lines: string[] = [];
   const s = createPraxisServer({ dataDir: dir, staticDir: dir, appVersion: "5.99.0", log: (m) => lines.push(m),
-    ...(o.engine === false ? {} : { arete: { wasmFile } }) });
+    ...(o.engine === false ? {} : { arete: { wasmFile, ...(o.keyVault ? { keys: FAKE_VAULT } : {}) } }) });
   const port = await s.listen(0);
   const call = async (name: string, args?: unknown, headers: Record<string, string> = { "X-Planner": "1" }) => {
     const r = await fetch(`http://localhost:${port}/api/arete/op/${name}`, { method: "POST", headers, body: JSON.stringify(args === undefined ? {} : { args }) });
@@ -424,4 +431,27 @@ test("6.0: with Arete installed and no setting, Praxis looks at its side and off
     const st = await q.state() as unknown as { mode: string; offer?: boolean };
     assert.deepEqual([st.mode, st.offer], ["look", undefined]);
   } finally { q.done(); delete process.env.PRAXIS_ARETE_DATA; }
+});
+
+test("6.1: once moved in, Praxis asks the Arete that stepped aside for its keys, and keeps only what it asked for", async () => {
+  const a = await installedArete({ version: "0.35.0", heartbeat: new Date(Date.now() - 10 * 60_000).toISOString(), quietAt: null, takenBackAt: null });
+  process.env.PRAXIS_ARETE_DATA = a.source;
+  const p = await praxis({ setting: "look", keyVault: true });
+  try {
+    assert.deepEqual(await p.post("/api/arete/move-in", {}), { state: "done", copied: true });
+    await p.state();
+    const askFile = path.join(p.dir, "bridge", "praxis-keys.json");
+    const ask = JSON.parse(fs.readFileSync(askFile, "utf8")) as { port: number; token: string; want: string[] };
+    assert.ok(ask.port > 0 && ask.token.length >= 16);
+    assert.deepEqual(ask.want, ["hevy", "concept2", "anthropic", "withingsClientId", "withingsSecret", "withingsToken", "garmin"]);
+    assert.equal(await p.postStatus("/api/arete/keys", { token: "not-the-token-at-all-000", keys: { hevy: "made-up-hevy" } }), 403);
+    assert.deepEqual(await p.post("/api/arete/keys", { token: ask.token, keys: { hevy: "made-up-hevy", garmin: "  " } }), { saved: 1 });
+    const st = (await p.call("getSettings", [])).body.value as { secrets: Record<string, boolean> };
+    assert.equal(st.secrets["hevy"], true);
+    assert.equal(st.secrets["garmin"], false, "an empty key isn't kept");
+    assert.ok(!fs.readFileSync(path.join(p.dir, "arete", "settings.json"), "utf8").includes("made-up-hevy"), "kept in the vault, never in the clear");
+    assert.ok(!fs.existsSync(askFile), "the ask is gone once answered");
+    assert.equal(await p.postStatus("/api/arete/keys", { token: ask.token, keys: { hevy: "another" } }), 403, "answered once");
+    assert.equal(await p.postStatus("/api/arete/keys", { token: ask.token, keys: { todoist: "made-up" } }), 400, "never Todoist's");
+  } finally { p.done(); delete process.env.PRAXIS_ARETE_DATA; }
 });

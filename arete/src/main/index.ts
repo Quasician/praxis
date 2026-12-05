@@ -201,7 +201,12 @@ async function start(): Promise<void> {
     dataDir,
     appDataDir: app.getPath('appData'),
     version: app.getVersion(),
-    onChange: () => host.changed({ results: {} })
+    onChange: () => host.changed({ results: {} }),
+    // 0.35: once quiet, Arete's keys go to Praxis, which asks for the ones it lacks (never Todoist's).
+    keys: (want) => Object.fromEntries(want.flatMap((n) => {
+      const v = settings.getSecret(n)
+      return v ? [[n, v]] : []
+    }))
   })
   host.quiet = () => owner.quiet()
   const settings = new Settings(path.join(dataDir, 'settings.json'), host.keys)

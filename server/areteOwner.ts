@@ -6,8 +6,8 @@
 import fs from "fs";
 import path from "path";
 import {
-  ARETE_OWNER_FILE, PRAXIS_CLAIM_FILE, moveInProblem, ownership, parseAreteOwner, parsePraxisClaim, type Ownership,
-  type PraxisClaim,
+  ARETE_OWNER_FILE, PRAXIS_CLAIM_FILE, PRAXIS_KEYS_FILE, moveInProblem, ownership, parseAreteOwner, parsePraxisClaim,
+  type HandoverSecret, type Ownership, type PraxisClaim,
 } from "../arete/src/shared/owner";
 
 export const claimFile = (dataDir: string): string => path.join(dataDir, "bridge", PRAXIS_CLAIM_FILE);
@@ -83,4 +83,20 @@ export function moveInOffered(dataDir: string, sourceDir: string | undefined, no
   if (moveInProblem(arete)) return false;
   const own = ownership(arete, readClaim(dataDir), now);
   return own.owner === "arete" && own.why === "no-claim";
+}
+
+export const keysAskFile = (dataDir: string): string => path.join(dataDir, "bridge", PRAXIS_KEYS_FILE);
+
+/**
+ * 6.1: asks the Arete that stepped aside for the keys Praxis lacks (Arete 0.35 answers within half a minute, to this
+ * server on this computer, with the one-time token). Written whole, and removed once answered.
+ */
+export function writeKeysAsk(dataDir: string, port: number, token: string, want: HandoverSecret[]): void {
+  const file = keysAskFile(dataDir);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(`${file}.tmp`, JSON.stringify({ port, token, want }, null, 2));
+  fs.renameSync(`${file}.tmp`, file);
+}
+export function clearKeysAsk(dataDir: string): void {
+  fs.rmSync(keysAskFile(dataDir), { force: true });
 }
