@@ -13,6 +13,7 @@ import { Settings } from "../arete/src/main/settings.ts";
 import { initLog, log } from "../arete/src/main/log.ts";
 import { buildOps, callOp, OpRefused, OP_KINDS, type OpName } from "../arete/src/main/ops.ts";
 import type { Engine, Host, KeyVault } from "../arete/src/main/host.ts";
+import type { HandoverSecret } from "../arete/src/shared/owner.ts";
 import { morningLook, runSync } from "../arete/src/main/engine.ts";
 
 export interface AreteHostOptions {
@@ -130,6 +131,13 @@ export interface AreteEngine {
    * operation that writes. The window reads it (GET /api/arete/engine) and reads the engine again when it moves.
    */
   changes(): number;
+  /**
+   * Keeps keys the Arete on this computer handed over (POST /api/arete/keys), each on its own: a key already here, an
+   * empty one or one that won't save is skipped, never stopping the rest. Server only, not an operation: the window can't
+   * set the Withings sign-in token (Arete keeps that one itself), but the token Arete hands over is kept here.
+   * Says which were kept and which failed (names only).
+   */
+  keepKeys(keys: Partial<Record<HandoverSecret, string>>, want: readonly HandoverSecret[]): { saved: HandoverSecret[]; failed: HandoverSecret[] };
   /** Saves the database now and closes it. */
   close(): void;
   /** Saves the database now (before a backup copies it). Look-only saves only its own copy. */
@@ -184,6 +192,18 @@ export async function startArete(o: AreteHostOptions): Promise<AreteEngine> {
       finally { if (!refused && writes(name)) changes++; }
     },
     refused: (e) => (e instanceof OpRefused ? e.status : null),
+    keepKeys: (keys, want) => {
+      const saved: HandoverSecret[] = [], failed: HandoverSecret[] = [];
+      if (o.lookOnly) return { saved, failed };
+      for (const name of want) {
+        const value = keys[name]?.trim();
+        if (!value || settings.getSecret(name)) continue;
+        try { settings.setSecret(name, value); saved.push(name); }
+        catch (e) { failed.push(name); log("keys handed over", name, "FAILED", e); }
+      }
+      if (saved.length) changes++;
+      return { saved, failed };
+    },
     changes: () => changes,
     close: () => { stop(); if (!closed) { closed = true; store.close(); } },
     save: () => { if (!closed) store.saveNow(); },

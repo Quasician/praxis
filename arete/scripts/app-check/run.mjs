@@ -223,8 +223,12 @@ try {
     }, 'today’s walk in the bridge file', 90_000)
     const problems = checkAreteToday(file)
     if (problems.length) throw new Error(`the file is off the contract: ${problems.slice(0, 3).join('; ')}`)
+    // The week's body summary carries the morning weight trend on purpose (the contract's week.body.weight, for Praxis's
+    // weekly review): on a Sunday (the week so far) before noon the check's own weigh-in is that trend. Nothing else may.
+    const scanned = structuredClone(file)
+    if (scanned.week?.body) delete scanned.week.body.weight
     for (const leak of ['Release check bowl', 'check-hevy', 'check-garmin', '181.4']) {
-      if (JSON.stringify(file).includes(leak)) throw new Error(`the bridge file carries something private (${leak})`)
+      if (JSON.stringify(scanned).includes(leak)) throw new Error(`the bridge file carries something private (${leak})`)
     }
   })
 

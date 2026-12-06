@@ -4,6 +4,10 @@
 export interface News { v: string; title: string; lines: string[] }
 
 export const NEWS: News[] = [
+  { v: "6.1.1", title: "Withings and Garmin come over too", lines: [
+    "Your Withings sign-in and Garmin key now move over from Arete by themselves, like the other keys.",
+    "Keep Arete open for a minute after this update: Praxis asks it again for just those two.",
+  ] },
   { v: "6.1.0", title: "Your Arete keys move over by themselves", lines: [
     "Once Arete lives in Praxis, Arete 0.35 hands over your Hevy, Concept2, Garmin, Withings and Claude keys within a minute.",
     "Praxis takes only the keys it doesn't have yet, keeps them encrypted, and never takes Arete's Todoist key (it uses its own).",

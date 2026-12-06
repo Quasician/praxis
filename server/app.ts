@@ -472,16 +472,14 @@ export function createPraxisServer(opts: ServerOptions) {
       clearKeysAsk(opts.dataDir);
       try {
         const engine = await areteEngine(opts.arete, "on");
-        const st = await engine.call("getSettings", [], false) as { secrets: Record<string, boolean> };
-        let saved = 0;
-        for (const [name, value] of Object.entries(body.keys) as [HandoverSecret, string][]) {
-          if (!ask.want.includes(name) || st.secrets[name] || !value.trim()) continue;
-          await engine.call("setSecret", [name, value], false);
-          saved++;
-        }
-        log(`Arete: ${saved} key${saved === 1 ? "" : "s"} handed over by the Arete on this computer`);
-        return sendJSON(res, 200, { saved });
+        // Each key on its own (one that won't save never stops the rest), the Withings sign-in token included.
+        const { saved, failed } = engine.keepKeys(body.keys, ask.want);
+        log(`Arete: ${saved.length} key${saved.length === 1 ? "" : "s"} handed over by the Arete on this computer${failed.length ? `; couldn't keep ${failed.join(", ")}` : ""}`);
+        // Some didn't keep: ask again on the next look, with a new one-time token.
+        if (failed.length) keysAsked = false;
+        return sendJSON(res, failed.length && !saved.length ? 422 : 200, { saved: saved.length, failed: failed.length });
       } catch {
+        keysAsked = false;
         log("Arete: keys handed over couldn't be kept");
         return sendJSON(res, 422, { error: "Praxis couldn't keep those keys." });
       }
