@@ -10,7 +10,7 @@ export const SECTION_NAMES: Record<ProgressSection, string> = {
   overview: "Overview", planning: "Planning", habits: "Habits", training: "Training", sleep: "Sleep", body: "Body", food: "Food", reading: "Reading", connections: "Connections",
 };
 
-/** The services each section reads from, for the chips under its title and the dots in the side list. */
+/** The services each section reads from: a section shows a chip for one of them only when its last sync failed. */
 export type ServiceId = "todoist" | "hevy" | "concept2" | "garmin" | "withings" | "claude" | "obsidian";
 export const SECTION_SOURCES: Record<ProgressSection, ServiceId[]> = {
   overview: [], planning: ["todoist"], habits: ["todoist", "hevy", "concept2", "garmin"], training: ["hevy", "concept2", "garmin"], sleep: ["garmin"],
@@ -56,7 +56,7 @@ export function sectionLines(arete: AreteToday | null, training: AreteTraining |
     if (body?.food?.kcal) out.food += ` · about ${body.food.kcal.toLocaleString("en-US")} kcal a day`;
     const syncs = Object.values(arete.sync ?? {});
     const failed = syncs.filter((s) => !s.ok).length;
-    if (syncs.length) out.connections = failed ? `${plural(failed, "sync")} failing` : `${syncs.length} syncing fine`;
+    if (failed) out.connections = `${plural(failed, "sync")} failing`; // nothing while they all work
   }
   const t = sessionsThisWeek(training, today);
   if (t) {

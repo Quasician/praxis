@@ -27,8 +27,6 @@ export function openProgressAt(section: ProgressSection) {
 
 /** Todoist is Praxis's own connection: fine whenever Arete's last Todoist sync was, Praxis talks to it directly. */
 const stateOf = (sync: AreteToday["sync"] | undefined, id: ServiceId) => (id === "todoist" && serviceState(sync, id) === "none" ? "ok" : serviceState(sync, id));
-const DOT = { ok: "", failed: "warn", none: "off" } as const;
-const SAYS = { ok: "syncing", failed: "last sync failed", none: "not connected here" } as const;
 
 export function ProgressZoom({ phase, engine }: { phase: Phase; engine: AreteEngineState }) {
   // Progress always opens on the overview: everything at a glance first, a section when you pick one.
@@ -52,22 +50,21 @@ export function ProgressZoom({ phase, engine }: { phase: Phase; engine: AreteEng
           ))}
           <button type="button" data-section="connections" id="pv-connections" className={`pv-nav-item pv-nav-conn ${section === "connections" ? "active" : ""}`} onClick={() => setSection("connections")}>
             <b>Connections</b>
-            <span className="pva-dotrow">{SERVICES.map((id) => <i key={id} className={DOT[stateOf(sync, id)]} title={`${SERVICE_NAMES[id]}: ${SAYS[stateOf(sync, id)]}`} />)}</span>
-            <span>{failing.length ? failing.map((id) => `${SERVICE_NAMES[id]} sync failed`).join(" · ") : lines.connections ?? "Keys and sign-ins"}</span>
+            {/* Status only when it is news: a line here when a sync failed, nothing while they all work. */}
+            {failing.length > 0 && <span className="pva-failing">{failing.map((id) => `${SERVICE_NAMES[id]} sync failed`).join(" · ")}</span>}
           </button>
         </nav>
       </aside>
       <main id="pv-main" className="cv-panel pv-main" data-section={section}>
-        {SECTION_SOURCES[section].length > 0 && (
-          <div className="pva-sources" aria-label="Where this comes from">
-            {SECTION_SOURCES[section].map((id) => {
-              const st = stateOf(sync, id);
-              return (
-                <button type="button" key={id} className={`pva-src ${DOT[st]}`} onClick={() => setSection("connections")} title="Connections">
-                  <i />{SERVICE_NAMES[id]}{st === "ok" ? null : <span>{SAYS[st]}</span>}
-                </button>
-              );
-            })}
+        {/* A section names a service only when its last sync failed. One that isn't connected is offered where its
+            numbers would be (the section's own empty state) and in Connections, not as a chip on every section. */}
+        {SECTION_SOURCES[section].some((id) => failing.includes(id)) && (
+          <div className="pva-sources" aria-label="Syncs that failed">
+            {SECTION_SOURCES[section].filter((id) => failing.includes(id)).map((id) => (
+              <button type="button" key={id} className="pva-src warn" onClick={() => setSection("connections")} title="Open Connections">
+                <i />{SERVICE_NAMES[id]}<span>last sync failed</span>
+              </button>
+            ))}
           </div>
         )}
         {section === "overview"

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { fmtTime, parseDue } from "../lib/dates";
+import { parseDue } from "../lib/dates";
+import { syncNote } from "../domain/syncNote";
 import { splitToday } from "../lib/tasks";
 import { api } from "../lib/api";
 import { refreshAll } from "../data/queries";
@@ -48,14 +49,14 @@ export function TopBar() {
 
   const { overdue, today: todayList } = splitToday(today.filter((t) => !trayIds.has(t.id)));
   const timedLeft = todayList.filter((t) => { const d = parseDue(t.due); return d && d.hasTime && d.d > now; }).length;
-  const synced = todayQ.dataUpdatedAt ? `Synced ${fmtTime(new Date(todayQ.dataUpdatedAt))}` : "";
   const pending = usePending();
-  const status = todayQ.isError ? "Couldn't sync — retrying soon" : todayQ.isFetching && !todayQ.data ? "Syncing…" : synced;
+  // Nothing while syncing works: only a failure, the first read, or a last good read that has grown old.
+  const status = syncNote({ failed: todayQ.isError, first: todayQ.isFetching && !todayQ.data, at: todayQ.dataUpdatedAt, now: now.getTime() });
 
   return (
     <header className="topbar">{/* in the canvas the same bar sits on the sky; Day, Week and Sky are zoom levels, Progress pulls in from the right */}
       <div className="dateblock">
-        <div id="weekday" className="weekday">{now.toLocaleDateString([], { weekday: "long" })}<span id="version-tag" className="version-tag" title={`Praxis ${VERSION}`}>v{VERSION}</span></div>
+        <div id="weekday" className="weekday">{now.toLocaleDateString([], { weekday: "long" })}</div>
         <div id="fulldate" className="fulldate">{now.toLocaleDateString([], { month: "long", day: "numeric", year: "numeric" })}</div>
       </div>
       <nav className="views" role="tablist" aria-label="View">
@@ -79,7 +80,7 @@ export function TopBar() {
         <NewerCopyChip />
         {pending.count > 0 && <button id="pending-chip" className="pending-chip" title="Todoist couldn't be reached, so these changes are kept here and sent as soon as it's back. Click to try now." onClick={() => flush()}>
           {pending.count} change{pending.count === 1 ? "" : "s"} waiting for Todoist</button>}
-        <span id="sync-status" className="sync-status">{status}</span>
+        {status && <span id="sync-status" className="sync-status">{status}</span>}
         <RitualMarker />
         {/* 6.15 One "+" for everything: tasks, meals, weigh-ins, sessions, projects, habits, notes, brain dumps. */}
         <button id="add-btn" className="primary log-btn add-btn" title="Add anything: a task, a meal, a weigh-in, a session, a project… (+)" onClick={() => (addOpen ? useUi.setState({ addOpen: false }) : openAdd())}>+ Add</button>

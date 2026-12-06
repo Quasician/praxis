@@ -30,6 +30,7 @@ test("sleep, body and food come from the week's body; connections count the sync
   assert.equal(l.body, "181.4 lb · −0.4 a week");
   assert.equal(l.food, "2 meals logged today · about 2,150 kcal a day");
   assert.equal(l.connections, "1 sync failing");
+  assert.equal(sectionLines(arete({ sync: { hevy: { ok: true, at: "", message: "" } } }), null, "2026-12-09").connections, undefined, "nothing to say while every sync works");
   const flat = sectionLines(arete({ week: { ...a.week!, body: { ...a.week!.body!, weight: { trend: 80, change: 0, units: "kg" } } } }), null, "2026-12-09");
   assert.equal(flat.body, "80.0 kg · ±0.0 a week");
   assert.equal(sectionLines(arete({ food: { meals: 1 } }), null, "2026-12-09").food, "1 meal logged today");
