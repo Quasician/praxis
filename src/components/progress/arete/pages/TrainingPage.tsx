@@ -14,7 +14,7 @@ import { ActiveGoalCard, PlanCard, ProgramCard, TypicalMinutesCard } from './Set
 const ALL = '1900-01-01'
 const TABS: { id: TrainingTab; label: string; about: string }[] = [
   { id: 'log', label: 'Log', about: 'What you did, and your active minutes against your weekly goal.' },
-  { id: 'strength', label: 'Strength', about: 'Your lifts over time, your strength goals and the block, and the progression Arete writes into Hevy.' },
+  { id: 'strength', label: 'Strength', about: 'Your lifts over time, your strength goals and the block, and the progression Praxis writes into Hevy.' },
   { id: 'cardio', label: 'Cardio', about: 'Rowing pace and your estimated VO2max from Concept2 tests.' },
   { id: 'plan', label: 'Plan', about: 'What you plan on each day, the training program, and how long a session usually takes when a source leaves it out.' }
 ]

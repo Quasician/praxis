@@ -399,8 +399,7 @@ export function AerobicCard({
         </>
       ) : (
         <p className="subtle">
-          No 2,000 m test yet. Arete picks one up automatically from Concept2 once you row a single, continuous 2,000 m
-          piece.
+          No 2,000 m test yet. One is picked up from Concept2 once you row a single, continuous 2,000 m piece.
         </p>
       )}
       <TestProtocol lastTest={latest?.date ?? null} />
@@ -425,7 +424,7 @@ function TestProtocol({ lastTest }: { lastTest: string | null }) {
         </li>
         <li>
           <strong>On the monitor:</strong> Select Workout → New Workout → Single Distance → 2000 m. Row it as one
-          continuous, all-out but evenly paced piece; Arete ignores interval workouts.
+          continuous, all-out but evenly paced piece; interval workouts don't count.
         </li>
         <li>
           <strong>When:</strong> rested, not the day after hard legs, at a similar time of day each test. Every 6–8

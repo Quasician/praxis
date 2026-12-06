@@ -64,7 +64,7 @@ export function Overview({ onOpen, changes, engineOn }: { onOpen: (s: ProgressSe
       <div className="pvo-grid">
         <Tile id="habits" onOpen={onOpen} big={habits ? (habits.due ? `${habits.done} of ${habits.due}` : "Rest day") : null}
           unit={habits?.due ? "done today" : ""} sub={habits ? (habits.keepFirst ? `${habits.keepFirst} to keep first` : `${habits.bars.filter((b) => b.strength >= 0.6).length} sticking or formed`) : null}
-          empty="No habits yet. Name one and Praxis makes it a repeating task in Todoist that Arete keeps."
+          empty="No habits yet. Name one and Praxis adds it to Todoist as a repeating task."
           setup={engineOn ? <SetupForm id="setup-habit" placeholder="e.g. Stretch every morning" button="Make it a habit" go={(text) => addAnything({ kind: "habit", text })} /> : null}>
           {habits && habits.bars.length > 0 && (
             <ul className="pvo-habits" aria-label="Each habit's strength">

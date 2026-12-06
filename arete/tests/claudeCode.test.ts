@@ -46,7 +46,7 @@ test('signed out: the key is the fallback; with neither, it says what to do', as
   const { estimateMeal, estimateWith } = await import('../src/main/estimate.ts')
   assert.equal(await estimateWith('sk-test'), 'api')
   assert.equal(await estimateWith(null), null)
-  await assert.rejects(estimateMeal({ description: 'x', portion: 'normal', slot: 'lunch' }, null), /Sign in to Claude Code/)
+  await assert.rejects(estimateMeal({ description: 'x', portion: 'normal', slot: 'lunch' }, null), /Connect Claude in Connections/)
   delete process.env['FAKE_SIGNED_OUT']
   await claudeCodeStatus(true)
 })

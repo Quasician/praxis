@@ -16,30 +16,30 @@ import {
 } from '@shared/types'
 import { api, errorText, keys, useClaudeStatus, useUpdateSettings } from '../api'
 import { timeAgo } from '../format'
-import { isMac, thisComputer } from '../platform'
+import { isMac } from '../platform'
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 
 type KeyName = 'hevy' | 'todoist' | 'anthropic' | 'concept2'
 const KEY_HELP: Record<KeyName, { label: string; help: string; url: string }> = {
   hevy: {
-    label: 'Hevy API key',
-    help: 'Imports your lifting workouts. Needs Hevy Pro; create the key in Hevy’s web app under Settings → Developer.',
+    label: 'Hevy',
+    help: 'Imports your lifting workouts. Needs Hevy Pro; make a key in Hevy’s web app under Settings → Developer.',
     url: 'https://hevy.com/settings?developer'
   },
   todoist: {
-    label: 'Todoist API token',
-    help: "Puts each day's habits on your Todoist list, so Praxis shows them, and logs a habit when you tick its task. It's the same token Praxis uses: Todoist → Settings → Integrations → Developer.",
+    label: 'Todoist',
+    help: "Puts each day's habits on your Todoist list and logs a habit when you tick its task. Connected in Settings.",
     url: 'https://app.todoist.com/app/settings/integrations/developer'
   },
   anthropic: {
-    label: 'Anthropic API key (optional)',
-    help: `Not needed when Claude Code is signed in on ${thisComputer}: meal estimates go through it, on your Claude subscription. A key is only a fallback (a fraction of a cent per meal). Create one at console.anthropic.com under API keys.`,
+    label: 'Anthropic (optional)',
+    help: 'Only needed without Claude Code: meal estimates then cost a fraction of a cent each. Make a key at console.anthropic.com.',
     url: 'https://console.anthropic.com/settings/keys'
   },
   concept2: {
-    label: 'Concept2 Logbook token',
-    help: 'Imports your rowing sessions. Generate it on log.concept2.com under Edit Profile → Applications.',
+    label: 'Concept2',
+    help: 'Imports your rowing sessions. Make a key on log.concept2.com under Edit Profile → Applications.',
     url: 'https://log.concept2.com/'
   }
 }
@@ -168,7 +168,7 @@ function WithingsConnect({ settings }: { settings: PublicSettings }) {
           </button>
         )}
       </div>
-      {busy && <p className="subtle small">Sign in to Withings in your browser and allow Arete. This page updates when you’re done.</p>}
+      {busy && <p className="subtle small">Sign in to Withings in your browser and allow access. This page updates when you’re done.</p>}
       {error && <p className="error small">{error}</p>}
     </div>
   )
@@ -189,19 +189,19 @@ function ClaudeLine() {
     }
   }
   const text = !s
-    ? 'Checking for Claude Code…'
+    ? 'Checking…'
     : s.claudeCode.loggedIn
-      ? `Meal estimates use Claude Code on ${thisComputer}${s.claudeCode.version ? ` (${s.claudeCode.version})` : ''}, on your Claude subscription. No key needed.`
+      ? 'Meal estimates run on your Claude subscription.'
       : s.claudeCode.installed
         ? `Claude Code is installed but not signed in: open a terminal, run claude, and sign in.${s.apiKey ? ' Until then, estimates use your Anthropic key.' : ''}`
         : s.apiKey
-          ? `Meal estimates use your Anthropic key. With Claude Code signed in on ${thisComputer} (as Praxis uses it), no key is needed.`
-          : `Meal estimates need Claude Code signed in on ${thisComputer} (as Praxis uses it), or an Anthropic key.`
+          ? 'Meal estimates use your Anthropic key. Sign in to Claude Code and no key is needed.'
+          : 'Meal estimates need Claude Code signed in, or an Anthropic key.'
   return (
     <div className="key-row" id="claude-line">
       <div className="key-info">
         <strong>Claude</strong>
-        <span className={s?.via ? 'pill ok' : 'pill'}>{s?.via === 'claude-code' ? 'Claude Code' : s?.via === 'api' ? 'API key' : 'Not set'}</span>
+        <span className={s?.via ? 'pill ok' : 'pill'}>{s?.via === 'claude-code' ? 'Signed in' : s?.via === 'api' ? 'Using a key' : 'Not set'}</span>
         <p className="subtle small">{text}</p>
       </div>
       <div className="form-row tight">
@@ -260,10 +260,9 @@ function GarminConnect({ settings }: { settings: PublicSettings }) {
         <strong>Garmin</strong>
         <span className={saved ? 'pill ok' : 'pill'}>{saved ? 'Saved' : 'Not set'}</span>
         <p className="subtle small">
-          Reads last night’s sleep and HRV from your watch, so Praxis can suggest how your morning starts, and the walks,
-          hikes, runs and other activities you record, with their real length. Make a Personal
-          API key in Garmin Connect on the web (Settings → Personal API Key), choose how long it lasts, and paste it here.
-          Garmin shows the key only once.{' '}
+          Reads last night’s sleep and HRV from your watch, and the activities you record with their real length. In
+          Garmin Connect on the web, open Settings → Personal API Key, make a key and paste it here. Garmin shows it
+          only once.{' '}
           <a href={GARMIN_KEY_PAGE} target="_blank" rel="noreferrer">
             Open Garmin Connect
           </a>
@@ -285,8 +284,8 @@ function GarminConnect({ settings }: { settings: PublicSettings }) {
           type="password"
           autoComplete="off"
           spellCheck={false}
-          aria-label="Garmin Personal API key"
-          placeholder={saved ? 'Key saved (paste to replace)' : 'Personal API key'}
+          aria-label="Garmin key"
+          placeholder={saved ? 'Key saved (paste to replace)' : 'Paste key'}
           value={key}
           onChange={(e) => setKey(e.target.value)}
         />
@@ -312,7 +311,7 @@ function GarminConnect({ settings }: { settings: PublicSettings }) {
           </button>
         )}
       </form>
-      <p className="subtle small">The key is encrypted on {thisComputer}. Arete reminds you two weeks before the date above.</p>
+      <p className="subtle small">Praxis reminds you two weeks before that date.</p>
       {error && <p className="error small">{error}</p>}
     </div>
   )
@@ -356,9 +355,11 @@ function KeyRow({
         <span className={saved ? 'pill ok' : 'pill'}>{saved ? 'Saved' : 'Not set'}</span>
         <p className="subtle small">
           {info.help}{' '}
-          <a href={info.url} target="_blank" rel="noreferrer">
-            Open
-          </a>
+          {name !== 'todoist' && (
+            <a href={info.url} target="_blank" rel="noreferrer">
+              Open
+            </a>
+          )}
         </p>
         {status && (
           <p className={status.ok ? 'subtle small' : 'error small'}>
@@ -366,7 +367,8 @@ function KeyRow({
           </p>
         )}
       </div>
-      <form className="form-row tight" onSubmit={submit}>
+      {/* Todoist is connected in Praxis's own Settings; there is nothing to paste here. */}
+      {name !== 'todoist' && <form className="form-row tight" onSubmit={submit}>
         <input
           type="password"
           autoComplete="off"
@@ -383,7 +385,7 @@ function KeyRow({
             Remove
           </button>
         )}
-      </form>
+      </form>}
       {error && <p className="error small">{error}</p>}
     </div>
   )

@@ -41,7 +41,7 @@ function show(settings: Settings) {
 
 async function plan(settings: Settings, repo: Repo) {
   const key = settings.getSecret('hevy')
-  if (!key) throw new Error('Add your Hevy API key in Settings first.')
+  if (!key) throw new Error('Connect Hevy in Connections first.')
   const { routines, raw } = await listRoutines(key)
   const goalExercises = new Set(settings.liftGoals.map((g) => g.exercise).filter(Boolean))
   const ranges = settings.progression.ranges

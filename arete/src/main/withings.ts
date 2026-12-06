@@ -39,7 +39,7 @@ function credentials(settings: Settings): { clientId: string; secret: string } {
 }
 
 const page = (title: string, text: string) =>
-  `<!doctype html><meta charset="utf-8"><title>Arete</title><body style="font:16px/1.5 'Segoe UI',system-ui,sans-serif;background:#0f1626;color:#e8ecf4;display:grid;place-items:center;min-height:100vh;margin:0"><main style="max-width:32rem;text-align:center;padding:2rem"><h1 style="font-size:1.4rem">${title}</h1><p style="color:#b8c0d2">${text}</p></main>`
+  `<!doctype html><meta charset="utf-8"><title>Praxis</title><body style="font:16px/1.5 'Segoe UI',system-ui,sans-serif;background:#0f1626;color:#e8ecf4;display:grid;place-items:center;min-height:100vh;margin:0"><main style="max-width:32rem;text-align:center;padding:2rem"><h1 style="font-size:1.4rem">${title}</h1><p style="color:#b8c0d2">${text}</p></main>`
 
 let pending: Promise<void> | null = null
 
@@ -68,12 +68,12 @@ export function connectWithings(settings: Settings, openExternal: (url: string) 
         res.writeHead(status, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }).end(page(title, text))
       }
       if (url.searchParams.get('state') !== state) {
-        reply(400, 'That sign-in is out of date', 'Go back to Arete and press Connect Withings again.')
+        reply(400, 'That sign-in is out of date', 'Go back to Praxis and press Connect Withings again.')
         return
       }
       const code = url.searchParams.get('code')
       if (!code) {
-        reply(400, "Withings didn't connect", 'Go back to Arete and try again.')
+        reply(400, "Withings didn't connect", 'Go back to Praxis and try again.')
         finish(new Error("Withings didn't send a sign-in code."))
         return
       }
@@ -82,7 +82,7 @@ export function connectWithings(settings: Settings, openExternal: (url: string) 
           saveToken(settings, token)
           settings.setWithingsLastUpdate(0)   // a new connection reads your whole history once
           log('withings', 'connected')
-          reply(200, 'Withings is connected', 'You can close this tab. Arete is pulling in your weigh-ins.')
+          reply(200, 'Withings is connected', 'You can close this tab. Praxis is pulling in your weigh-ins.')
           finish()
         })
         .catch((err: Error) => {
@@ -92,7 +92,7 @@ export function connectWithings(settings: Settings, openExternal: (url: string) 
         })
     })
     server.on('error', (err: NodeJS.ErrnoException) =>
-      finish(new Error(err.code === 'EADDRINUSE' ? `Something else on this PC is using port ${CALLBACK_PORT}, so the sign-in can't come back. Close it and try again.` : err.message))
+      finish(new Error(err.code === 'EADDRINUSE' ? `Something else is using port ${CALLBACK_PORT}, so the sign-in can't come back. Close it and try again.` : err.message))
     )
     const timer = setTimeout(() => finish(new Error('The Withings sign-in timed out. Press Connect Withings to try again.')), SIGN_IN_TIMEOUT_MS)
     server.listen(CALLBACK_PORT, '127.0.0.1', () => {

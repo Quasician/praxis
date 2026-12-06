@@ -28,7 +28,7 @@ export function VaultSettings({ vault, set }: { vault: VaultCfg | null; set: (v:
   return (
     <div id="ps-vault">
       <h3 className="ps-h">Notes in Obsidian</h3>
-      <p className="dialog-sub">A block for a hobby opens its note in your vault when it starts, and each session you answer goes into that note's <b>Practice log</b>: the date, the real minutes, and where you left off. Praxis only adds its own lines there.</p>
+      <p className="dialog-sub">A hobby's task opens its note when it starts, and each session is added to that note's <b>Practice log</b>.</p>
       <div className="ol-row">
         <input type="text" id="ps-vault-path" aria-label="Vault folder" placeholder={isMac ? "~/Documents/Atelier" : "G:\\Atelier"} value={path} onChange={(e) => setPath(e.target.value)} style={{ flex: "1 1 240px" }} />
         <button type="button" className="ghost-btn" id="ps-vault-find" disabled={busy} onClick={find}>{busy ? "Looking…" : vault ? "Look again" : "Find my hobby notes"}</button>

@@ -53,10 +53,10 @@ export function authorizeUrl(clientId: string, state: string): string {
 
 /** What a Withings status code means, in words. */
 export function describeWithings(code: number): string {
-  if (code === 401 || code === 342 || code === 343) return 'Withings signed Arete out. Press Connect Withings in Settings again.'
+  if (code === 401 || code === 342 || code === 343) return 'Withings signed Praxis out. Press Connect Withings in Connections again.'
   if (code === 503 || code === 293 || code === 100 || code === 101 || code === 102 || code === 200 || code === 2554)
     return `Withings refused the request (code ${code}). Check the Client ID, secret and callback URL in Settings.`
-  if (code === 601) return 'Withings asked Arete to slow down. It will try again later.'
+  if (code === 601) return 'Withings asked Praxis to slow down. It will try again later.'
   return `Withings returned an error (code ${code}).`
 }
 

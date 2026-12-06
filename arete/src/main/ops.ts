@@ -420,7 +420,7 @@ export function buildOps(e: Engine): Ops {
 
   // Time away, told by Praxis (which owns it): the chosen habits rest over the range, the old range's rest goes.
   op('setAway', (away: Away | null) => {
-    if (away !== null && !validAway(away)) throw new Error('That time away isn’t a date range Arete can use.')
+    if (away !== null && !validAway(away)) throw new Error('That time away isn’t a date range Praxis can use.')
     const next = setAway(settings.habits, settings.away, away, toLocalDate(new Date()))
     settings.setAway(next.away, next.habits)
     log('time away', next.away ? `${next.away.from}..${next.away.to}, ${next.away.habits.length} habits` : 'none')
@@ -550,7 +550,7 @@ function startWeightGoal(goal: { targetKg: number; by: string }, repo: Engine['r
   const today = toLocalDate(new Date())
   const weights = repo.listWeights(addDays(today, -30), today)
   const trend = morningTrend(weights, 7).trend.at(-1)?.value ?? weights.at(-1)?.kg
-  if (trend == null) throw new Error('Arete needs a weigh-in first, to start the line from.')
+  if (trend == null) throw new Error('Add a weigh-in first, to start the line from.')
   if (typeof goal?.targetKg !== 'number' || typeof goal?.by !== 'string' || goal.by <= today) throw new Error('Pick a target weight and a date after today')
   return { targetKg: Math.round(goal.targetKg * 1000) / 1000, by: goal.by, startDate: today, startKg: Math.round(trend * 1000) / 1000 }
 }

@@ -4,6 +4,7 @@ import { addDays, toLocalDate } from '@shared/logic'
 import { MEAL_SLOTS, type Meal, type MealSlot, type Portion } from '@shared/types'
 import { api, errorText, keys, useClaudeStatus, useInvalidate } from '../api'
 import { longDate } from '../format'
+import { useUi } from '../store'
 import { recipeFor, recipeSlug, searchRecipes, type Recipe } from '@shared/cookbook'
 import { plannedEaten, plannedToOffer, REASONS, recipeAnchor, type PlanDay, type PlanMeal, type PlannedMeal, type Reason, type Verdict } from '@shared/menu'
 
@@ -19,7 +20,9 @@ export function FoodPage() {
   const [date, setDate] = useState(today)
   const list = useQuery({ queryKey: keys.meals(date), queryFn: () => api.listMeals(date) })
   const meals = list.data ?? []
-  const canEstimate = !!useClaudeStatus().data?.via
+  const claude = useClaudeStatus().data
+  const canEstimate = !!claude?.via
+  const setPage = useUi((s) => s.setPage)
   const counted = meals.filter((m) => m.kcal != null)
   const kcal = counted.reduce((s, m) => s + (m.kcal ?? 0), 0)
   const protein = meals.reduce((s, m) => s + (m.proteinG ?? 0), 0)
@@ -49,12 +52,12 @@ export function FoodPage() {
         </div>
       </header>
 
-      <div className="banner muted">
-        Describe what you ate in plain words.{' '}
-        {canEstimate
-          ? 'Arete estimates calories and protein from the description; type numbers yourself if you know them.'
-          : 'Sign in to Claude Code on this PC (as Praxis uses it) and Arete will estimate calories and protein from the description.'}
-      </div>
+      {claude && !canEstimate && (
+        <div className="banner muted">
+          Calories and protein aren't estimated until Claude is connected, so type them in for now.{' '}
+          <button className="link" onClick={() => setPage('settings')}>Open Connections</button>
+        </div>
+      )}
 
       {list.error && <p className="error">{errorText(list.error)}</p>}
 
