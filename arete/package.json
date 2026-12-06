@@ -6,11 +6,9 @@
   "author": "Quasician",
   "license": "UNLICENSED",
   "private": true,
-  "main": "./out/main/index.js",
   "homepage": "https://github.com/Quasician/arete",
   "scripts": {
-    "dev": "electron-vite dev",
-    "build": "npm run typecheck && electron-vite build",
+    "build": "npm run typecheck",
     "typecheck:node": "tsc --noEmit -p tsconfig.node.json",
     "typecheck:web": "tsc --noEmit -p tsconfig.web.json",
     "typecheck:strict": "tsc --noEmit -p tsconfig.strict.json",
@@ -18,11 +16,7 @@
     "lint": "eslint . --pass-on-unpruned-suppressions",
     "test": "node --test --experimental-transform-types --no-warnings tests/*.test.ts",
     "mutate": "stryker run",
-    "verify": "node scripts/verify.mjs",
-    "dist:win": "npm run build && electron-builder --win --publish never",
-    "release:win": "npm run build && electron-builder --win --publish always",
-    "check:app": "node --experimental-transform-types --no-warnings scripts/app-check/run.mjs",
-    "check:packaged": "node scripts/app-check/packaged.mjs"
+    "verify": "node scripts/verify.mjs"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",

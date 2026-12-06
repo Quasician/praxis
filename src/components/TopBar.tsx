@@ -16,10 +16,8 @@ import { flush, usePending } from "../data/pending";
 import { copyDiagnostics } from "../lib/diagnostics";
 import { toast } from "../state/ui";
 import { useConnections } from "../data/health";
-import { useArete } from "../data/arete";
 import { useAreteEngine } from "../data/areteEngine";
 import { LogPanel } from "./LogPanel";
-import { bridgeQuiet, quietFor } from "../domain/bridgeQuiet";
 import { machineName, type MachineKind } from "../domain/backupMove";
 import { sickOn } from "../domain/sick";
 import { endSickDay, moveForSickDay, sickToMove, takeSickDay } from "../data/sick";
@@ -78,8 +76,6 @@ export function TopBar() {
         <StreakChip />
         <UpdatedChip />
         <ConnectionsChip />
-        <AreteQuietChip />
-        <MoveInChip />
         <NewerCopyChip />
         {pending.count > 0 && <button id="pending-chip" className="pending-chip" title="Todoist couldn't be reached, so these changes are kept here and sent as soon as it's back. Click to try now." onClick={() => flush()}>
           {pending.count} change{pending.count === 1 ? "" : "s"} waiting for Todoist</button>}
@@ -154,53 +150,6 @@ function SickChip() {
       <b>Sick day</b>
       {left > 0 && <button type="button" className="link-like" id="sick-move" disabled={busy} onClick={() => void move()}>Move today's {left} task{left === 1 ? "" : "s"}</button>}
       <button type="button" className="link-like" id="sick-undo" onClick={() => void endSickDay()}>Not sick after all</button>
-    </span>
-  );
-}
-
-const MOVE_IN_DISMISSED = "praxis.moveInDismissed";
-/**
- * 6.0: Arete 0.34 or later is installed and Praxis is only looking at its side: one chip offering to move it in
- * (Settings › Arete in Praxis). Put away with ×, it stays away; Settings still has Move in.
- */
-function MoveInChip() {
-  const engine = useAreteEngine();
-  const [dismissed, setDismissed] = useState(() => { try { return localStorage.getItem(MOVE_IN_DISMISSED) === "1"; } catch { return false; } });
-  if (!engine.offer || dismissed) return null;
-  const dismiss = () => { setDismissed(true); try { localStorage.setItem(MOVE_IN_DISMISSED, "1"); } catch { /* this session only */ } };
-  return (
-    <span className="quiet-chip" id="move-in-chip">
-      <button type="button" className="link-like" onClick={() => openSettings("arete")}
-        title="Praxis takes over Arete's syncs and habit tasks; Arete steps aside and Use Arete again takes it back.">
-        Move Arete into Praxis</button>
-      <button type="button" aria-label="Dismiss" title="Dismiss" onClick={dismiss}>×</button>
-    </span>
-  );
-}
-
-/** When this window opened: Arete gets a few minutes to write before its silence counts. */
-const OPENED = Date.now();
-const QUIET_DISMISSED = "praxis.areteQuietDismissed";
-
-/**
- * 5.16: Arete's bridge file is there but a day or more old: one calm chip, so you know Praxis is acting alone (closing habit
- * tasks itself, no training in the weekly planner). Nothing when Arete was never installed here. Dismissed until Arete writes again.
- */
-function AreteQuietChip() {
-  const { connected } = useData();
-  const q = useArete(connected).data;
-  const now = useNow().getTime();
-  const [dismissed, setDismissed] = useState<string | null>(() => { try { return localStorage.getItem(QUIET_DISMISSED); } catch { return null; } });
-  if (!q?.bridge) return null;
-  const quiet = bridgeQuiet(q.writtenAt, now, OPENED);
-  if (quiet.state !== "quiet" || dismissed === q.writtenAt) return null;
-  const dismiss = () => { const w = q.writtenAt || ""; setDismissed(w); try { localStorage.setItem(QUIET_DISMISSED, w); } catch { /* this session only */ } };
-  return (
-    <span className="quiet-chip" id="arete-quiet-chip">
-      <button type="button" className="link-like" onClick={() => openSettings("status")}
-        title="Until Arete runs again, Praxis ticks habit tasks off itself and the weekly planner has no training. Arete logs what it missed when it next runs.">
-        Arete last wrote {quietFor(quiet.at, now)} ago</button>
-      <button type="button" aria-label="Dismiss" title="Dismiss" onClick={dismiss}>×</button>
     </span>
   );
 }

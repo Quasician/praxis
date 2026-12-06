@@ -6,11 +6,9 @@ says what changed in each version; read the part for the area you're changing be
 
 **Arete's code lives in this repo too, in `arete/`,** with its full history, its own `package.json`, tests, Lean proofs
 and `arete/CLAUDE.md` (read that before changing anything there, and run its commands from `arete/`). The two apps are
-being made one (`docs/adr/0004-arete-in-this-repo.md`). Until that switch, the Arete people have installed is still
-released from Quasician/arete, which is frozen: nothing changed in `arete/` reaches an installed Arete. Praxis's server
-can host Arete's engine (`arete/src/main`, through `server/arete.ts`) behind the combined switch
-(`src/domain/combined.ts`): look-only by default where Arete is installed (6.0), off without Arete, and off means
-none of the engine is even loaded.
+one now (`docs/adr/0004-arete-in-this-repo.md`): Arete has no app of its own any more, and Quasician/arete is archived.
+Praxis's server hosts Arete's engine (`arete/src/main`, through `server/arete.ts`), and Progress shows Arete's pages.
+`PRAXIS_COMBINED=off` leaves the engine out (not even loaded), for checking Praxis on its own.
 
 ## Commands
 
@@ -24,7 +22,7 @@ npm test               # bundles tests/*.test.ts with esbuild, runs them with no
 npm run bridge:check   # Praxis's copy of the bridge contract matches Arete's (arete/src/shared/bridgeContract.ts)
 npm run build          # vite (UI) + esbuild (server, Electron main) into dist/
 npm run check:app      # after build: the built app against a fake Todoist, clicked through in Playwright's Chromium,
-                       # then again with the combined switch on (scripts/app-check/combined.mjs)
+                       # then with Arete's engine on (scripts/app-check/combined.mjs)
 xvfb-run -a npm run check:desktop   # after build: the real Electron app (block gate; focus lock on Windows only)
 npm run check:packaged # after `npx electron-builder --linux dir` (or `--win --dir`): the packaged app's fuses, and it starts
 npm run mutate         # Stryker mutation testing on src/domain (~15 min); `-- --mutate src/domain/week.ts` for one file
@@ -32,8 +30,8 @@ npm run mutate         # Stryker mutation testing on src/domain (~15 min); `-- -
 
 CI (`.github/workflows/check.yml`) runs all of these in that order on every push, after `npm audit`, plus a Windows
 job that builds the wallpaper helper and runs `check:desktop` there. The same `build` job then runs Arete's audit, lint,
-tests and build in `arete/`, the `proofs` job checks both sets of Lean proofs, and `arete-app-check` runs Arete's
-release checks. `npm run verify` runs Arete's own verify as well once `arete/node_modules` exists
+tests and type check in `arete/`, and the `proofs` job checks both sets of Lean proofs (Arete's screens are checked in
+`check:app`'s combined part). `npm run verify` runs Arete's own verify as well once `arete/node_modules` exists
 (`cd arete && ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci`). **Run `npm run verify` before pushing:** it runs
 the same steps in the same order (and the Lean proofs when `lake` is installed) and stops at the first failure.
 `npm run verify -- --quick` runs only typecheck, lint, tests and the audit. `check:app` needs `npx playwright install
@@ -69,18 +67,17 @@ times with that in mind, and remember DST when a test crosses March or November.
 - `server/`: the local server the UI talks to (`app.ts`), which relays to Todoist so the token never reaches the
   window. Settings (`store.ts`, `configMerge.ts`), settings-file upgrades (`migrate.ts`), history in SQLite
   (`historyDb.ts`), calendars (`calendar.ts`, `ics.ts`), Claude for brain dump (`claude.ts`, `claudecode.ts`), the
-  Arete bridge files (`bridge.ts`), the Obsidian vault (`vault.ts`) and nightly backups and restore (`backup.ts`; in the combined app one copy holds
-  Arete's data in `<data folder>/arete/` too, never its keys).
-  `arete.ts` hosts Arete's engine (its data in `<data folder>/arete/`) for the combined app: `POST /api/arete/op/<name>`
+  Obsidian vault (`vault.ts`) and nightly backups and restore (`backup.ts`; one copy holds Arete's data in
+  `<data folder>/arete/` too, never its keys).
+  `arete.ts` hosts Arete's engine (its data in `<data folder>/arete/`): `POST /api/arete/op/<name>`
   runs one of its operations (`arete/src/main/ops.ts`), and `src/data/areteEngine.ts` is the window's typed client.
   Calls go one way: Praxis asks (`dayView`, `weekReview`, `trainingHistory`) and tells (`tickHabitTask`, `undoHabitTick`,
   `setSickDay`, `syncIfStale`), and hands the engine what it
   needs (the Todoist token, the vault folder) through its host. `GET /api/arete/engine` gives the mode and a change
   counter that moves on every write and every change the engine reports: read Arete's side again when it moves.
-  `src/data/arete.ts` is the window's one seam: with the switch "on" it asks the engine and writes no bridge file, habit
-  ticks go to `tickHabitTask` (`actions.ts`) and the sick day to `setSickDay` (`sick.ts`, Praxis's record leads); off
-  and look-only, the files work as before.
-  With the switch look-only or on, Progress is a zoom of its own (`src/components/progress/`): Planning is Praxis's
+  `src/data/arete.ts` is the window's one seam: it asks the engine, habit ticks go to `tickHabitTask` (`actions.ts`)
+  and the sick day to `setSickDay` (`sick.ts`, Praxis's record leads).
+  Progress is a zoom of its own (`src/components/progress/`): Planning is Praxis's
   numbers and the other sections are Arete's own pages from `arete/src/renderer`, loaded lazily, calling the engine
   through a `window.arete` made of `areteOp` (`areteWindow.ts`), with their own query cache and Arete's stylesheet
   nested under `.arete-scope` at build time (`vite.config.ts`, `src/lib/scopeCss.ts`). Their packages (React, react-query,
@@ -148,27 +145,18 @@ times with that in mind, and remember DST when a test crosses March or November.
   non-exhaustive switches and `any` (plus unsafe `any` assignments in `server/`). Violations that predate the linter
   are listed in `eslint-suppressions.json`; don't add to it. When you fix some, run `npx eslint . --prune-suppressions`
   to shrink it. Suppress a new one only with an `// eslint-disable-next-line <rule> -- why` comment.
-- **Without Arete, Praxis works exactly as before.** Every bridge feature must degrade to nothing when Arete's file
-  is missing or stale.
-- **The combined switch (6.0).** `combinedMode` (`src/domain/combined.ts`) is "off" unless the `combined` setting is
-  "look" or "on", `PRAXIS_COMBINED` says otherwise, or (no setting yet) Arete is installed on this computer or its data
-  is already in Praxis: then look-only, with a top-bar chip offering to move in once an Arete 0.34 or later is there.
-  Without Arete, Praxis is as before and none of the engine is loaded. Look-only opens a fresh copy of the installed
-  Arete's data (database and settings, never its keys) in `<data folder>/arete-look/` when the engine starts, again
-  whenever the installed Arete has saved since (looked for at most once a minute), and runs only the operations
-  Arete's `OP_KINDS` (`arete/src/shared/ipcArgs.ts`) calls reads, refused in one place (`callOp`). `<data folder>/arete/`
-  is for the data Praxis owns after moving in; the installed Arete's own files are never written. "on" (writes) comes
-  from `PRAXIS_COMBINED` (development, the checks) or from moving in (Settings › Arete in Praxis › Move in,
-  `POST /api/arete/move-in`): Praxis writes its claim (`<data folder>/bridge/praxis-claim.json`), waits for an Arete 0.34
-  or later to step aside (its `bridge/arete-owner.json`; rules in `arete/src/shared/owner.ts`, files in
-  `server/areteOwner.ts`), copies Arete's data in without keys, and only then counts the setting "on". **One writer at a
-  time:** the setting "on" counts only while Praxis owns Arete's writes; taken back in Arete ("Use Arete again") or handed
-  back here, Praxis only looks. Only a moved-in engine runs Arete's syncs and timers (hourly, the morning look); one
-  switched on by `PRAXIS_COMBINED` runs them only when asked. It writes no bridge file and uses Praxis's Todoist token,
-  never a Todoist key of its own. Moved in, Praxis asks the Arete that stepped aside for the other keys it lacks
-  (`bridge/praxis-keys.json`: port, one-time token, names); Arete 0.35 posts them to `POST /api/arete/keys`, which keeps
-  only those asked for, never over a key already here, in Praxis's key vault.
-  `check:packaged` proves the engine is off as released and opens its data from inside the package when switched on.
+- **Arete is part of Praxis.** `combinedMode` (`src/domain/combined.ts`) is "on" wherever the app hosts the engine, and
+  "off" only with `PRAXIS_COMBINED=off` (then none of the engine is loaded, and every Arete feature degrades to nothing).
+  `PRAXIS_COMBINED=on` is development and the checks: the engine runs no syncs or timers of its own and writes no claim.
+  In the app the engine runs Arete's syncs and timers (hourly, the morning look) and uses Praxis's Todoist token, never
+  a Todoist key of its own. **One writer at a time,** while an old Arete app (0.34 or later) may still be installed: at
+  every start Praxis writes its claim (`<data folder>/bridge/praxis-claim.json`) and that Arete steps aside (its
+  `bridge/arete-owner.json`; rules in `arete/src/shared/owner.ts`, files in `server/areteOwner.ts`); taken back there
+  ("Use Arete again"), Praxis makes none of Arete's outside writes until it starts again. The first time, when Praxis
+  has none of Arete's data, the Arete app's data is copied in (database and settings, never its keys); its own files are
+  never written. Praxis asks that Arete for the keys it lacks (`bridge/praxis-keys.json`: port, one-time token, names);
+  Arete 0.35 posts them to `POST /api/arete/keys`, which keeps only those asked for, never over a key already here, in
+  Praxis's key vault. `check:packaged` proves the engine opens its data from inside the package.
 
 ## Releases and PRs
 

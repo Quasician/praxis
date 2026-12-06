@@ -1,7 +1,7 @@
-// Release checks for the combined app (docs/adr/0004): the built app with the combined switch on (PRAXIS_COMBINED=on),
-// against the stand-in Todoist. With it on there is no bridge file: the window asks Arete's engine for its side of the day
-// and tells it of a habit's tick, and the engine logs the habit and closes its task in Todoist. Run by `npm run check:app`
-// after the main checks (run.mjs), which cover the switch off.
+// Release checks for Arete in Praxis (docs/adr/0004): the built app with Arete's engine on (PRAXIS_COMBINED=on: no syncs
+// of its own), against the stand-in Todoist. The window asks Arete's engine for its side of the day and tells it of a
+// habit's tick, and the engine logs the habit and closes its task in Todoist. Run by `npm run check:app` after the main
+// checks (run.mjs), which cover Praxis on its own (PRAXIS_COMBINED=off).
 process.env.TZ = "America/Los_Angeles";
 import { chromium } from "playwright";
 import { spawn } from "child_process";
@@ -32,7 +32,7 @@ const fake = startFakeTodoist(FAKE_PORT, now);
 const todoist = `http://127.0.0.1:${FAKE_PORT}`;
 const app = spawn(process.execPath, ["dist/server/standalone.cjs"], {
   env: { ...process.env, PORT: String(APP_PORT), PRAXIS_DATA_DIR: dataDir, TODOIST_TOKEN: "check", TODOIST_BASE: todoist, ARETE_TODOIST_BASE: todoist,
-    PRAXIS_COMBINED: "on", PRAXIS_BRIDGE_DIR: bridgeDir, PRAXIS_ARETE_FILE: path.join(dataDir, "no-arete-file.json") },
+    PRAXIS_COMBINED: "on" },
   stdio: ["ignore", "pipe", "pipe"],
 });
 let appLog = "";

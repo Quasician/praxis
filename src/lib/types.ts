@@ -169,7 +169,7 @@ export interface Config {
   reminders?: Partial<import("../domain/nudges").Reminders>;
   sky?: import("../domain/sky").SkyRecord;
   lastSeenVersion?: string;
-  combined?: "off" | "look" | "on";                // the combined app's switch (src/domain/combined.ts); absent is off
+  combined?: "off" | "look" | "on";                // 6.0-6.3's switch for Arete in Praxis; read no more (Arete is always part of Praxis now)
   rewards?: import("../domain/rewards").Rewards;
   letters?: Record<string, import("../domain/rewards").Letter>;
   ideas?: Idea[];

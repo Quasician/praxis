@@ -40,8 +40,9 @@ jobs:
       # The bridge format is defined once, in Arete's code (arete/): fail when Praxis's copy differs from it.
       - run: npm run bridge:check
       - run: npm run build
-      # Arete's code lives in arete/ with its own package.json until the two apps are one. Its audit, lint, tests, type
-      # check and build run here, in this required job, so a change that breaks Arete can't merge.
+      # Arete's code (its engine, rules and screens, no window of its own) lives in arete/ with its own package.json.
+      # Its audit, lint, tests and type check run here, in this required job, so a change that breaks Arete can't merge.
+      # Its screens are checked inside Praxis's app checks (check:app, the combined part).
       - name: "Arete: install"
         working-directory: arete
         run: npm ci
@@ -59,39 +60,14 @@ jobs:
       - name: "Arete: tests"
         working-directory: arete
         run: npm test
-      - name: "Arete: type check and build"
+      - name: "Arete: type check"
         working-directory: arete
-        run: npm run build
+        run: npm run typecheck
       # The release checks: the built app against a stand-in Todoist, clicked through in a real browser.
       - run: npx playwright install --with-deps chromium
       - run: npm run check:app
       # 5.0: the real desktop app (Electron) on a virtual screen: the block gate opens, and a skip lands in the record.
       - run: xvfb-run -a npm run check:desktop
-
-  # Arete's release checks: its built app in a real window (on a virtual screen), against stand-ins for Hevy and
-  # Garmin, clicked through the main screens, the recovery card and Settings → Backups. See arete/scripts/app-check/run.mjs.
-  arete-app-check:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: arete
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: arete/package-lock.json
-      - run: npm ci
-      - run: npm run build
-      - run: xvfb-run -a -s "-screen 0 1920x1080x24" npm run check:app
-        env:
-          ARETE_CHECK_SHOTS: app-check-shots
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: failure()
-        with:
-          name: arete-app-check-shots
-          path: arete/app-check-shots
 
   # 5.19: the Mac app (Apple Silicon, like the M1 MacBook it runs on): the tests, the build, the release checks, the real
   # desktop app in a Mac window (the block gate opens on top and can't be closed), then the packaged .app as the disk

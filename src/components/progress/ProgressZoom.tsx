@@ -49,13 +49,6 @@ export function ProgressZoom({ phase, engine }: { phase: Phase; engine: AreteEng
             <span className="pva-dotrow">{SERVICES.map((id) => <i key={id} className={DOT[stateOf(sync, id)]} title={`${SERVICE_NAMES[id]}: ${SAYS[stateOf(sync, id)]}`} />)}</span>
             <span>{failing.length ? failing.map((id) => `${SERVICE_NAMES[id]} sync failed`).join(" · ") : lines.connections ?? "Keys and sign-ins"}</span>
           </button>
-          {engine.mode === "look" && (
-            <p className="pv-look" id="pv-look">
-              {engine.engine && !engine.engine.found
-                ? "Look-only: Arete's data wasn't found on this computer."
-                : "Look-only: a fresh copy of Arete's data. Make changes in Arete for now."}
-            </p>
-          )}
         </nav>
       </aside>
       <main id="pv-main" className="cv-panel pv-main" data-section={section}>

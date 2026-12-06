@@ -16,8 +16,6 @@ import { BackupSettings } from "./BackupSettings";
 import { syncEverything, useConnections } from "../data/health";
 import { usageReport } from "../domain/usage";
 import { ymd } from "../lib/dates";
-import { queryClient, qk } from "../data/queries";
-import { ENGINE_KEY, moveArete, useAreteEngine } from "../data/areteEngine";
 
 /** 5.6: whether each thing Praxis depends on is working. */
 function ConnectionsSection() {
@@ -70,10 +68,10 @@ function UsageSection() {
   );
 }
 
-type Key = "status" | "look" | "arete" | "planner" | "reminders" | "app";
+type Key = "status" | "look" | "planner" | "reminders" | "app";
 interface Section { key: Key; label: string; words: string; render: () => ReactNode }
 /** 6.3: sections that were folded into another; links to the old names still land in the right place. */
-const MOVED: Record<string, Key> = { calendars: "status", claude: "status", wallpaper: "look", backups: "app" };
+const MOVED: Record<string, Key> = { calendars: "status", claude: "status", wallpaper: "look", backups: "app", arete: "status" };
 const keyOf = (at: string | undefined): Key | undefined => (at ? MOVED[at] || (at as Key) : undefined);
 
 export function SettingsDialog() {
@@ -101,7 +99,6 @@ function Body() {
     { key: "look", label: "Look", words: "theme dark light auto warm evening colors canvas tabs horizon classic day layout focus mode wallpaper mottos sky stars desktop background slideshow weather", render: () => <Look /> },
     { key: "planner", label: "Planner", words: "work hours day start end plan auto morning commit energy weekly letter learn chime deep light labels contexts music spotify playlist time windows obsidian vault notes", render: () => <PlannerBody /> },
     { key: "reminders", label: "Reminders and focus", words: "reminders nudges heads up notifications sound chime block gate full screen lock focus firefox steam reddit apps sites shutdown wind down time check", render: () => <RemindersBody /> },
-    { key: "arete", label: "Arete in Praxis", words: "arete combined one app progress habits training sleep body food reading look only preview try move in", render: () => <AreteSection /> },
     { key: "app", label: "App and backups", words: "version update diagnostics help shortcuts keyboard login strip tray todoist backup backups restore copy onedrive dropbox cloud folder history safe lost", render: () => <><AppSection /><BackupSettings /></> },
   ], []);
   const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -148,95 +145,6 @@ function Look() {
         <label className="switch-row"><input type="checkbox" id="focus-mode" checked={!!ui.focus} onChange={(e) => set({ focus: e.target.checked })} /> <span>Focus mode (F): only what's next</span></label>
       </Fold>
       <Fold id="set-wallpaper" opens="wallpaper" title="Desktop wallpaper" hint="your mottos on the living sky"><WallpaperBody /></Fold>
-    </div>
-  );
-}
-
-/**
- * The combined app's switch: look-only (Progress shows Arete's own screens from a fresh copy of the installed Arete's
- * data; changes still happen in Arete), then moving in (Praxis copies Arete's data, keys left behind, and makes Arete's
- * changes from then on while Arete steps aside). "Use Arete again" in Arete, or "Hand back to Arete" here, goes back.
- */
-function AreteSection() {
-  const engine = useAreteEngine();
-  const { config } = useData();
-  const movedIn = engine.movedIn === "in";
-  // Set where Praxis starts (PRAXIS_COMBINED, development and the checks): nothing here moves it.
-  const fixed = !!engine.fromEnv;
-  const [want, setWant] = useState<boolean | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState("");
-  const refresh = async () => {
-    await queryClient.invalidateQueries({ queryKey: qk.config });
-    await queryClient.invalidateQueries({ queryKey: ENGINE_KEY });
-  };
-  const set = async (on: boolean) => {
-    setWant(on);
-    await updateConfig((c) => ({ ...c, combined: on ? "look" : "off" }));
-    await queryClient.invalidateQueries({ queryKey: ENGINE_KEY });
-  };
-  const moveIn = async () => {
-    setBusy(true);
-    setNote("");
-    try {
-      // One step every 3 seconds: Arete looks for Praxis's ask every half minute, so this takes up to a minute.
-      for (let i = 0; i < 40; i++) {
-        const r = await moveArete();
-        if (r.state === "problem") { setNote(r.message); return; }
-        if (r.state !== "waiting") {
-          toast(r.copied === false ? "Arete's side starts fresh in Praxis" : "Arete has moved into Praxis");
-          await refresh();
-          return;
-        }
-        setNote("Asked Arete to step aside. It looks every half minute…");
-        await new Promise((ok) => setTimeout(ok, 3000));
-      }
-      setNote("Arete hasn't stepped aside yet. If it's updating, try again in a minute.");
-    } catch (e) {
-      setNote((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-  const handBack = async () => {
-    setBusy(true);
-    try { await moveArete("back"); toast("Arete makes its own changes again"); await refresh(); }
-    catch (e) { setNote((e as Error).message); }
-    finally { setBusy(false); }
-  };
-  if (!fixed && movedIn) {
-    return (
-      <div className="conn" id="arete-in-praxis">
-        <h3>Arete in Praxis</h3>
-        <p className="dialog-sub" id="arete-moved-in">Arete lives in Praxis now. Praxis syncs Hevy, Concept2, Garmin and Withings and looks after your habit tasks in Todoist; the Arete on this computer has stepped aside and only shows what it had. Arete hands its keys over by itself (Arete 0.35 or later, within a minute of starting); paste any it didn't have once in Progress, under Connections.</p>
-        <button type="button" className="ghost-btn" id="arete-hand-back" disabled={busy} onClick={() => void handBack()}>Hand back to Arete</button>
-        <p className="dialog-note">Arete then makes its own changes again and Praxis only looks. What you logged in Praxis meanwhile stays in Praxis. You can move in again any time.</p>
-        {note && <p className="dialog-note warn">{note}</p>}
-      </div>
-    );
-  }
-  const looking = want ?? engine.mode !== "off";
-  return (
-    <div className="conn" id="arete-in-praxis">
-      <h3>Arete in Praxis</h3>
-      <p className="dialog-sub">Praxis and Arete are becoming one app. Until then you can look at Arete's side here: Progress shows your habits, training, sleep, body, food and reading with every chart Arete has, next to Praxis's own numbers.</p>
-      {engine.movedIn === "taken-back" && <p className="dialog-note warn" id="arete-taken-back">You chose Use Arete again in Arete, so Arete makes its own changes again and Praxis only looks. Move in again to hand them to Praxis.</p>}
-      <label className="switch-row">
-        <input type="checkbox" id="arete-look" checked={looking} disabled={fixed || config?.combined === "on"} onChange={(e) => void set(e.target.checked)} />
-        <span>Show Arete's screens in Progress (look-only)</span>
-      </label>
-      <p className="dialog-note">{engine.mode === "on"
-        ? "Arete's engine is fully on in this copy of Praxis (for development)."
-        : "Look-only reads a fresh copy of the Arete on this computer each time Praxis starts and whenever Arete saves. Nothing is changed from here and your keys aren't copied: keep logging, ticking and connecting in Arete for now. Turn it off and Progress is the Numbers panel again."}</p>
-      {engine.mode === "look" && engine.engine && !engine.engine.found && <p className="dialog-note warn" id="arete-look-missing">Arete's data wasn't found on this computer, so its screens are empty.</p>}
-      {!fixed && looking && (
-        <div id="arete-move">
-          <h4>Move Arete into Praxis</h4>
-          <p className="dialog-note">Praxis copies Arete's data (never its keys) and from then on syncs and looks after your habit tasks itself, while Arete steps aside. Arete needs to be 0.34 or later. Nothing in Arete is deleted, and "Use Arete again" in Arete takes it back.</p>
-          <button type="button" className="primary" id="arete-move-in" disabled={busy} onClick={() => void moveIn()}>{busy ? "Moving in…" : "Move in"}</button>
-          {note && <p className="dialog-note" id="arete-move-note">{note}</p>}
-        </div>
-      )}
     </div>
   );
 }
