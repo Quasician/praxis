@@ -5,5 +5,5 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": { "noUncheckedIndexedAccess": true, "exactOptionalPropertyTypes": true },
-  "include": ["src/domain"]
+  "include": ["src/domain", "arete/src/shared"]
 }
