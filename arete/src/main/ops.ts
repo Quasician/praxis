@@ -16,7 +16,6 @@ import { inRecovery, keepHabit, startQueuedHabit } from './habitSync.ts'
 import { doneLevel, restarting } from '../shared/habits.ts'
 import { announceWins } from './announce.ts'
 import { applySickDay } from './sickDay.ts'
-import { readPraxisToday, readPraxisWrittenAt, scheduleBridgeWrite } from './bridge.ts'
 import { buildDayView, buildTrainingHistory, buildWeekReview } from './today.ts'
 import { checkVault, ensureBookNote, keepPassage, markFinished } from './vault.ts'
 import { obsidianLink } from '../shared/bookNotes.ts'
@@ -86,7 +85,6 @@ export function buildOps(e: Engine): Ops {
 
   op('appInfo', () => ({ version: host.version, packaged: host.packaged }))
   // When Praxis last wrote its bridge file, so the window can say when it has gone quiet.
-  op('praxisSeen', () => ({ writtenAt: readPraxisWrittenAt() }))
   // 0.34: habit ticks told directly (the combined app), kept until the habit sync closes their tasks in Todoist.
   const ticks = tickStore(host.dataDir)
   const habitOfTask = (taskId: string) => settings.habits.find((h) => h.active && !h.queued && (h.todoistTaskIds ?? []).includes(taskId))
@@ -218,22 +216,14 @@ export function buildOps(e: Engine): Ops {
   })
   op('deleteMeal', (id: number) => repo.deleteMeal(id))
 
-  // 0.26: your Obsidian vault: the one set here, else the one Praxis uses (kept once seen, so it works with Praxis closed).
-  // Inside Praxis, Praxis's own setting is the only one.
+  // 0.26: your Obsidian vault. Inside Praxis, Praxis's own setting is the only one.
   const vaultFor = (): string | null => {
     if (host.vaultPath) {
       const hosted = host.vaultPath()
       return hosted && !checkVault(hosted) ? hosted : null
     }
     const own = settings.vaultPath
-    if (own) return checkVault(own) ? null : own
-    const fromPraxis = readPraxisToday()?.vault
-    if (fromPraxis && !checkVault(fromPraxis)) {
-      settings.update({ vaultPath: fromPraxis })
-      log('reading', 'using the vault Praxis uses')
-      return fromPraxis
-    }
-    return null
+    return own && !checkVault(own) ? own : null
   }
   /** A book's title, from the plan as last read (open, off the plan or finished). */
   const titleOf = (taskId: string): string | null => {
@@ -392,10 +382,9 @@ export function buildOps(e: Engine): Ops {
     return settings.public()
   })
 
-  // 0.32: a sick day, taken or taken back here. Praxis follows through the bridge file.
+  // 0.32: a sick day, taken or taken back (Praxis's record leads and tells the engine).
   op('setSickDay', (on: boolean) => {
     applySickDay(settings, on === true, toLocalDate(new Date()), new Date().toISOString(), 'arete')
-    scheduleBridgeWrite()
     void runHabitSync(e)
     return settings.public()
   })
@@ -443,7 +432,6 @@ export function buildOps(e: Engine): Ops {
     if (repo.habitTask(h.id, today)) return
     ticks.save(today, [...list, { taskId, how, at: now.toISOString(), ...(checkInId != null ? { checkInId } : {}) }])
     log('habit tick told', h.id, how)
-    scheduleBridgeWrite()
     habitSyncSoon(e)
   })
   op('undoHabitTick', (taskId: string) => {
@@ -458,7 +446,6 @@ export function buildOps(e: Engine): Ops {
     const h = habitOfTask(taskId)
     const movedOn = !!h && !!repo.habitTask(h.id, today)
     log('habit tick taken back', h?.id ?? '-', movedOn ? 'task had moved on' : 'before it closed')
-    scheduleBridgeWrite()
     return { undone: true, movedOn }
   })
   // A sync when Praxis is waiting on a workout, at most every three minutes however often it asks.

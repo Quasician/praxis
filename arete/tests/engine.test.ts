@@ -99,7 +99,7 @@ test('a call that does not fit is refused by name, and an unknown operation is r
   await assert.rejects(callOp(ops, 'listWeights', ['yesterday', '2026-12-31']), /couldn't read that request/)
   await assert.rejects(callOp(ops, 'addWeight', []), /couldn't read that request/)
   await assert.rejects(callOp(ops, 'toString', []), /no operation called toString/)
-  await assert.rejects(callOp(ops, 'copyDiagnostics', []), /no operation called/, 'a shell channel is not an engine operation')
+  await assert.rejects(callOp(ops, 'importWithings', []), /no operation called/, 'a shell channel is not an engine operation')
   store.close()
 })
 

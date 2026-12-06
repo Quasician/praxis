@@ -99,43 +99,6 @@ test('a tick from a tiny version in Praxis logs the minimum, not the full length
   assert.equal(minutesForTick(row, 't-other', p, true), 5, 'recovery weeks log the minimum, as before')
 })
 
-test("Arete writes its file for Praxis and reads Praxis's", async () => {
-  const fs = await import('node:fs')
-  const os = await import('node:os')
-  const path = await import('node:path')
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'arete-bridge-'))
-  const praxisFile = path.join(dir, 'praxis-today.json')
-  process.env['ARETE_PRAXIS_BRIDGE'] = praxisFile
-  const { startBridge, readPraxisToday } = await import('../src/main/bridge.ts')
-  const { toLocalDate } = await import('../src/shared/logic.ts')
-  const today = toLocalDate(new Date())
-  const done = [act(today, 'row', 31, { source: 'concept2', startedAt: new Date().toISOString() })]
-  let syncs = 0
-  startBridge({
-    repo: { allActivities: () => done, listMeals: () => [meal(today)] } as never,
-    settings: { habits: [row], liftGoals: [], program: null, public: () => ({ units: 'lb' }), getSecret: () => null } as never,
-    appVersion: '0.12.0',
-    dataDir: dir,
-    appDataDir: dir,
-    sync: async () => { syncs++ }
-  })
-  const own = path.join(dir, 'bridge', 'arete-today.json')
-  for (let i = 0; i < 40 && !fs.existsSync(own); i++) await new Promise((r) => setTimeout(r, 100))
-  const written = JSON.parse(fs.readFileSync(own, 'utf8'))
-  assert.equal(written.app, 'arete')
-  assert.equal(written.date, today)
-  assert.equal(written.week?.habits?.[0]?.name, row.name, '0.14: the habit week goes to Praxis for its weekly review')
-  assert.equal(written.habits[0].minimum, 'Just 5 minutes: Morning row')
-  assert.equal(written.sessions[0].minutes, 31)
-
-  assert.equal(readPraxisToday(), null, 'no Praxis file yet')
-  fs.writeFileSync(praxisFile, JSON.stringify({ version: 1, app: 'praxis', date: today, energy: 'full', blocks: [], tinyDone: ['t-row'], wantSync: null }))
-  assert.deepEqual(readPraxisToday()?.tinyDone, ['t-row'])
-  assert.equal(syncs, 0)
-  fs.rmSync(dir, { recursive: true, force: true })
-  delete process.env['ARETE_PRAXIS_BRIDGE']
-})
-
 const lb = (n: number) => n * KG_PER_LB
 
 test('targets and last time read the way you log them (both dumbbells together, in your units)', () => {

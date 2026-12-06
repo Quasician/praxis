@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { KG_PER_LB, toLocalDate } from '@shared/logic'
 import { weeklyPaceKg } from '@shared/targets'
 import {
@@ -9,18 +9,13 @@ import {
   type AgeGroup,
   type PublicSettings,
   type RowingTrainingLevel,
-  type ThemeMode,
   type TypicalMinutes,
-  type UpdateStatus,
   type SyncStatus,
   type TrainingProgram,
   type WeeklyPlan
 } from '@shared/types'
-import { api, errorText, keys, useClaudeStatus, useSettings, useUpdateSettings, useUpdateStatus } from '../api'
+import { api, errorText, keys, useClaudeStatus, useUpdateSettings } from '../api'
 import { timeAgo } from '../format'
-import { guessLocation, sunTimes } from '@shared/sun'
-import { useTheme, type ThemeName } from '../theme'
-import { BackupCard } from '../components/BackupCard'
 import { isMac, thisComputer } from '../platform'
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
@@ -47,33 +42,6 @@ const KEY_HELP: Record<KeyName, { label: string; help: string; url: string }> = 
     help: 'Imports your rowing sessions. Generate it on log.concept2.com under Edit Profile → Applications.',
     url: 'https://log.concept2.com/'
   }
-}
-
-export function SettingsPage() {
-  const settings = useSettings()
-  if (!settings.data) return <div className="page">{settings.error && errorText(settings.error)}</div>
-  return (
-    <div className="page">
-      <header className="page-header">
-        <div>
-          <h1>Settings</h1>
-          <p className="subtle">Everything here stays on {thisComputer} (unless you choose a backup folder that syncs). Keys are encrypted with {isMac ? 'your Mac’s Keychain' : 'Windows’ own protection'}.</p>
-        </div>
-      </header>
-      <div className="two-col">
-        <div className="col">
-          <KeysCard settings={settings.data} />
-          <BackupCard />
-        </div>
-        <div className="col">
-          <FitnessCard settings={settings.data} />
-          <LightingCard settings={settings.data} />
-          <AppCard settings={settings.data} />
-          <p className="subtle small">Goals, your weekly plan, the training program and typical session lengths now live with what they're about: Training, Body and Sleep.</p>
-        </div>
-      </div>
-    </div>
-  )
 }
 
 export function KeysCard({ settings }: { settings: PublicSettings }) {
@@ -611,159 +579,6 @@ export function TypicalMinutesCard({ settings }: { settings: PublicSettings }) {
       {update.error && <p className="error small">{errorText(update.error)}</p>}
     </section>
   )
-}
-
-function LightingCard({ settings }: { settings: PublicSettings }) {
-  const update = useUpdateSettings()
-  const theme = useTheme((t) => t.name)
-  const [lat, setLat] = useState(settings.sunLocation ? String(settings.sunLocation.lat) : '')
-  const [lon, setLon] = useState(settings.sunLocation ? String(settings.sunLocation.lon) : '')
-  const loc = settings.sunLocation ?? guessLocation()
-  const { sunrise, sunset } = sunTimes(new Date(), loc)
-  const time = (d: Date) => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
-
-  function saveLocation(e: FormEvent) {
-    e.preventDefault()
-    const la = Number(lat)
-    const lo = Number(lon)
-    if (lat.trim() === '' && lon.trim() === '') update.mutate({ sunLocation: null })
-    else if (isFinite(la) && isFinite(lo)) update.mutate({ sunLocation: { lat: la, lon: lo } })
-  }
-
-  return (
-    <section className="card">
-      <h2>Lighting</h2>
-      <div className="segmented">
-        {(
-          [
-            ['auto', 'Follow the time of day'],
-            ['light', 'Always light'],
-            ['dark', 'Always dark']
-          ] as [ThemeMode, string][]
-        ).map(([m, label]) => (
-          <button key={m} className={settings.themeMode === m ? 'active' : ''} onClick={() => update.mutate({ themeMode: m })}>
-            {label}
-          </button>
-        ))}
-      </div>
-      <p className="subtle small">
-        Now: {THEME_LABELS[theme]}. Light from about 45 minutes before sunrise, warm in the two hours before sunset, then
-        dusk and night colours. Today's sunrise is {time(sunrise)} and sunset {time(sunset)}
-        {settings.sunLocation ? '.' : ', estimated from your time zone; set your location for exact times.'}
-      </p>
-      <form className="form-row tight" onSubmit={saveLocation}>
-        <input className="narrow" placeholder="Latitude" value={lat} onChange={(e) => setLat(e.target.value)} />
-        <input className="narrow" placeholder="Longitude" value={lon} onChange={(e) => setLon(e.target.value)} />
-        <button className="button small ghost" type="submit">
-          Save location
-        </button>
-      </form>
-      <p className="subtle small">Only used to work out sunrise and sunset; it stays on {thisComputer}. Example: 37.43, -121.90.</p>
-      {update.error && <p className="error small">{errorText(update.error)}</p>}
-    </section>
-  )
-}
-
-const THEME_LABELS: Record<ThemeName, string> = {
-  dawn: 'dawn',
-  day: 'daylight',
-  golden: 'golden hour',
-  dusk: 'dusk',
-  night: 'night'
-}
-
-function AppCard({ settings }: { settings: PublicSettings }) {
-  const update = useUpdateSettings()
-  const info = useQuery({ queryKey: ['appInfo'], queryFn: () => api.appInfo() }).data
-  const status = useUpdateStatus()
-  const [checking, setChecking] = useState(false)
-  const [copied, setCopied] = useState<string | null>(null)
-
-  async function copyDiagnostics() {
-    try {
-      setCopied((await api.copyDiagnostics()) ? 'Copied. Paste it into your chat with Claude.' : "Couldn't copy.")
-    } catch (err) {
-      setCopied(`Couldn't gather the diagnostics: ${errorText(err)}`)
-    }
-  }
-
-  async function check() {
-    setChecking(true)
-    try {
-      await api.checkForUpdates()
-    } finally {
-      setChecking(false)
-    }
-  }
-
-  return (
-    <section className="card">
-      <h2>App</h2>
-      <label className="checkbox-row">
-        <input
-          type="checkbox"
-          checked={settings.openAtLogin}
-          onChange={(e) => update.mutate({ openAtLogin: e.target.checked })}
-        />
-        {isMac ? 'Open Arete when you log in to your Mac' : 'Open Arete when Windows starts'}
-      </label>
-      <div className="update-row">
-        <span>Version {info?.version ?? ''}</span>
-        <span className="subtle small">{describeUpdate(status)}</span>
-        {status?.state === 'ready' ? (
-          <button className="button small" onClick={() => api.installUpdate()}>
-            Restart to update
-          </button>
-        ) : status?.state === 'available' ? (
-          <button className="button small" onClick={() => api.installUpdate()}>
-            Download
-          </button>
-        ) : (
-          <button
-            className="button small ghost"
-            onClick={check}
-            disabled={checking || status?.state === 'checking' || status?.state === 'downloading' || status?.state === 'unavailable'}
-          >
-            Check for updates
-          </button>
-        )}
-      </div>
-      <div className="update-row">
-        <button
-          className="button small ghost"
-          title="Copies the version, settings (nothing private) and recent log, to paste into a chat with Claude when something's wrong"
-          onClick={copyDiagnostics}
-        >
-          Copy diagnostics
-        </button>
-        <span className="subtle small">
-          {copied ?? 'Version, settings and the recent log, with no keys, meals, weights or names.'}
-        </span>
-      </div>
-      {update.error && <p className="error small">{errorText(update.error)}</p>}
-    </section>
-  )
-}
-
-export function describeUpdate(status: UpdateStatus | undefined): string {
-  switch (status?.state) {
-    case 'checking':
-      return 'Checking for updates…'
-    case 'downloading':
-      return `Downloading ${status.version} (${status.percent}%)…`
-    case 'ready':
-      return `Version ${status.version} is ready to install.`
-    case 'available':
-      return `Version ${status.version} is out. Download it, open the file and drag Arete into Applications.`
-    case 'latest':
-      return `Up to date (checked ${timeAgo(status.checkedAt)}).`
-    case 'error':
-      return `Couldn't check for updates: ${status.message}`
-    case 'unavailable':
-      return 'Updates only apply to the installed app.'
-    default:
-      return 'Checks automatically at start-up and every six hours.'
-  }
 }
 
 // Sleep goals from 5 to 11 hours, in quarter hours; bedtimes and wake times in quarter hours across the night.
