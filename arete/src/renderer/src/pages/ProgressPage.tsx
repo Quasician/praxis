@@ -455,7 +455,7 @@ function ordinal(n: number): string {
 // ---------- sleep (Garmin) ----------
 
 /** One weekly chart of one measure: bars for time asleep, a line for the rest. The week still under way is drawn lighter. */
-function SleepChart({
+export function SleepChart({
   weeks,
   value,
   kind,

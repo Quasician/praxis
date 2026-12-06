@@ -113,7 +113,7 @@ export function ReadingPage() {
  * 0.26 A line worth keeping: the passage goes into the book's note in your Obsidian vault, under "Passages", with the
  * page and the day. The commonplace book fills up as a side effect of reading.
  */
-function KeepLine({ view }: { view: ReadingView }) {
+export function KeepLine({ view }: { view: ReadingView }) {
   const invalidate = useInvalidate()
   const plan = view.plan!
   const books = [...(plan.current?.books.filter((b) => !b.finished) ?? []), ...plan.offPlan]
@@ -195,7 +195,7 @@ function KeepLine({ view }: { view: ReadingView }) {
 }
 
 /** What the book form opens on: a book to change, or a new one (maybe with a place or title in mind). */
-interface Editing {
+export interface Editing {
   book?: Book
   place?: BookPlace
   title?: string
@@ -214,7 +214,7 @@ const roundLabel = (r: Round) => `Round ${r.n}: ${r.books.map((b) => b.title).jo
 const KIND_NAMES: Record<BookType, string> = { fiction: 'Novel', nonfiction: 'Nonfiction', other: 'Book' }
 
 /** No reading habit yet: offer to make the recurring reading task one. */
-function TrackCard({ view, pausedName }: { view: ReadingView | undefined; pausedName: string | null }) {
+export function TrackCard({ view, pausedName }: { view: ReadingView | undefined; pausedName: string | null }) {
   const invalidate = useInvalidate()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -257,7 +257,7 @@ function TrackCard({ view, pausedName }: { view: ReadingView | undefined; paused
 }
 
 /** The current round, and anything you're reading off the plan. */
-function NowReading({ view, today, onEdit, onChanged }: { view: ReadingView; today: string; onEdit: (e: Editing) => void; onChanged: (s: string) => void }) {
+export function NowReading({ view, today, onEdit, onChanged }: { view: ReadingView; today: string; onEdit: (e: Editing) => void; onChanged: (s: string) => void }) {
   const plan = view.plan!
   const cur = plan.current
   const invalidate = useInvalidate()
@@ -347,7 +347,7 @@ function BookRow({ book: b, today, notes, onEdit }: { book: Book; today: string;
 }
 
 /** All the rounds, and what's been finished; search, and the round tools. */
-function PlanCard({
+export function PlanCard({
   view,
   today,
   onEdit,
@@ -576,7 +576,7 @@ function RoundTools({ plan, round: r, today, onEdit, onChanged }: { plan: Readin
 }
 
 /** Add a book, or change one: what it is, where it goes in the plan, and its dates. */
-function BookEditor({ view, today, editing, onClose, onDone }: { view: ReadingView; today: string; editing: Editing; onClose: () => void; onDone: (summary: string) => void }) {
+export function BookEditor({ view, today, editing, onClose, onDone }: { view: ReadingView; today: string; editing: Editing; onClose: () => void; onDone: (summary: string) => void }) {
   const invalidate = useInvalidate()
   const plan = view.plan
   const rounds = plan?.rounds ?? []

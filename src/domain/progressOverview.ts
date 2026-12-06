@@ -188,3 +188,77 @@ export function readingTile(plan: ReadingPlan | null): ReadingTile | null {
 export const hm = (min: number): string => `${Math.floor(min / 60)}h ${String(Math.round(min % 60)).padStart(2, "0")}m`;
 /** A change with its sign spelled out (+0.4, −1.2, ±0.0). */
 export const signed = (x: number, digits = 1): string => `${x > 0.05 ? "+" : x < -0.05 ? "−" : "±"}${Math.abs(x).toFixed(digits)}`;
+
+// ---------- reading, in its section ----------
+
+export interface Count { key: string; n: number }
+/** Books finished each of the last `months` months up to today's (`key` YYYY-MM), oldest first. */
+export function booksByMonth(finished: string[], today: string, months = 12): Count[] {
+  const [y, m] = today.split("-").map(Number);
+  const out: Count[] = [];
+  for (let i = months - 1; i >= 0; i--) {
+    const d = new Date((y ?? 2000), (m ?? 1) - 1 - i, 1);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    out.push({ key, n: finished.filter((f) => f.slice(0, 7) === key).length });
+  }
+  return out;
+}
+
+/** Sessions in each of the last `weeks` weeks (Monday first; `key` the Monday), oldest first. */
+export function sessionsByWeek(dates: string[], today: string, weeks = 16): Count[] {
+  const monday = mondayOf(today);
+  return Array.from({ length: weeks }, (_, i) => {
+    const key = addDays(monday, -7 * (weeks - 1 - i)), end = addDays(key, 6);
+    return { key, n: dates.filter((d) => d >= key && d <= end).length };
+  });
+}
+
+export interface TimelineRow { n: number; state: string; from: number; to: number; books: { title: string; done: boolean }[]; start: string | null; finishBy: string | null }
+export interface Timeline { rows: TimelineRow[]; today: number | null; from: string; to: string }
+/**
+ * The reading plan as a timeline: each round a bar from its start to its finish-by date, as fractions (0-1) of the
+ * whole plan's span, and today's place on it (null when today is outside). Rounds without dates borrow the next dated
+ * one's start or the last one's finish, so every round has a place.
+ */
+export function readingTimeline(plan: ReadingPlan | null, today: string): Timeline | null {
+  if (!plan?.rounds.length) return null;
+  const dates = plan.rounds.flatMap((r) => [r.start, r.finishBy]).filter((d): d is string => !!d).sort();
+  const first = dates[0], last = dates.at(-1);
+  if (!first || !last || first === last) return null;
+  const span = (new Date(`${last}T12:00:00`).getTime() - new Date(`${first}T12:00:00`).getTime()) || 1;
+  const at = (d: string) => Math.min(1, Math.max(0, (new Date(`${d}T12:00:00`).getTime() - new Date(`${first}T12:00:00`).getTime()) / span));
+  let prevEnd = first;
+  const rows = plan.rounds.map((r) => {
+    const start = r.start ?? prevEnd, end = r.finishBy ?? start;
+    prevEnd = end;
+    return { n: r.n, state: r.state, from: at(start), to: Math.max(at(end), at(start)), start: r.start, finishBy: r.finishBy, books: r.books.map((b) => ({ title: b.title, done: !!b.finished })) };
+  });
+  return { rows, from: first, to: last, today: today >= first && today <= last ? at(today) : null };
+}
+
+// ---------- training, in its section ----------
+
+export interface TrainingWeek { key: string; n: number; sessions: number }
+/**
+ * Minutes trained (`n`) and sessions in each of the last `weeks` weeks (Monday first; `key` the Monday), oldest first,
+ * from the sessions that count as training. A session without a length counts its sessions but no minutes.
+ */
+export function trainingWeeks(sessions: { date: string; durationSec: number | null; training: boolean }[], today: string, weeks = 12): TrainingWeek[] {
+  const monday = mondayOf(today);
+  return Array.from({ length: weeks }, (_, i) => {
+    const key = addDays(monday, -7 * (weeks - 1 - i)), end = addDays(key, 6);
+    const mine = sessions.filter((s) => s.training && s.date >= key && s.date <= end);
+    return { key, n: Math.round(mine.reduce((m, s) => m + (s.durationSec ?? 0), 0) / 60), sessions: mine.length };
+  });
+}
+
+// ---------- habits, in their section ----------
+
+export type HabitCell = "full" | "minimum" | "missed" | "off" | "today";
+/** A habit's last days as cells: kept in full, the minimum, missed (scheduled, not done), not scheduled, or today still open. */
+export function habitCells(days: { date: string; scheduled: boolean; level: "full" | "minimum" | "none" }[], today: string): { date: string; cell: HabitCell }[] {
+  return days.map((d) => ({
+    date: d.date,
+    cell: d.level === "full" ? "full" : d.level === "minimum" ? "minimum" : !d.scheduled ? "off" : d.date >= today ? "today" : "missed",
+  }));
+}
