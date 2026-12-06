@@ -61,8 +61,11 @@ test('0.36 the week plan: days from today on, meals in eating order, each with t
   ]
   assert.deepEqual(cookDishes(tasks[1]!.content), ['lemon trout', 'spinach leek and goat cheese quiche'])
   assert.equal(cookSteps(tasks[0]!.description), 'Beans, squash, cumin. Simmer 40 min.')
-  const days = mealPlanDays(meals, tasks, '2026-12-05')
-  assert.deepEqual(days.map((d) => d.date), ['2026-12-05', '2026-12-06', '2026-12-07'])
+  const all = mealPlanDays(meals, tasks, '2026-12-05')
+  // 6.8: the week is still on, so its earlier day stays, marked past.
+  assert.deepEqual(all.map((d) => [d.date, !!d.past]), [['2026-12-04', true], ['2026-12-05', false], ['2026-12-06', false], ['2026-12-07', false]])
+  assert.equal(all[0]!.meals[0]!.cook?.taskId, 'b')
+  const days = all.slice(1)
   const fri = days[0]!
   assert.deepEqual(fri.meals.map((m) => m.slot), ['breakfast', 'lunch', 'dinner'])
   assert.equal(fri.meals[2]!.cook?.taskId, 'a')
@@ -76,4 +79,15 @@ test('0.36 the week plan: days from today on, meals in eating order, each with t
   assert.equal(days[2]!.meals[0]!.madeOn, '2026-12-05')
   assert.equal(days[2]!.meals[0]!.cook?.taskId, 'a')
   assert.deepEqual(mealPlanDays([], tasks, '2026-12-05'), [])
+  // A grocery week that has ended drops off whole; one still on keeps all its days.
+  const two = [...parseMenu('2026-11-27 | dinner | Old Soup | 1 | 1\n2026-12-03 | dinner | Old Stew | 1 | 1').map((m) => ({ ...m, taskId: 'w0' })),
+    ...parseMenu('2026-12-04 | dinner | Trout | 1 | 1\n2026-12-10 | dinner | Chili | 1 | 1').map((m) => ({ ...m, taskId: 'w1' }))]
+  assert.deepEqual(mealPlanDays(two, [], '2026-12-06').map((d) => d.date), ['2026-12-04', '2026-12-10'])
+})
+
+test('6.8 a recipe link names the recipe the way the cookbook does', async () => {
+  const { recipeAnchor } = await import('../src/shared/menu.ts')
+  assert.equal(recipeAnchor('Baked Cod, Quinoa & Avocado'), 'recipe-baked-cod-quinoa-and-avocado')
+  assert.equal(recipeAnchor('Sheet-Pan Baked Salmon'), 'recipe-sheet-pan-baked-salmon')
+  assert.equal(recipeAnchor('  Shrimp & Black Bean Bowl, SW-Spiced!'), 'recipe-shrimp-and-black-bean-bowl-sw-spiced')
 })

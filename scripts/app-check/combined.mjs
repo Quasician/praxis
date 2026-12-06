@@ -166,9 +166,15 @@ try {
     }
     // 6.4 Food shows the week's meal plan; a meal opens its cooking instructions on focus.
     await page.click('[data-section="food"]');
-    await waitFor(async () => (await page.locator("#meal-plan .plan-day").count()) === 3, "the meal plan's three days");
-    await page.locator('#meal-plan .plan-day').first().locator('[data-slot="dinner"] .plan-meal-head').focus();
+    await waitFor(async () => (await page.locator("#meal-plan > .plan-days > .plan-day").count()) === 3, "the meal plan's three days ahead");
+    // 6.8 Yesterday, from the same grocery week, waits in a fold.
+    await page.click("#plan-earlier > summary");
+    if (!/Yesterday/.test(await page.locator("#plan-earlier").innerText()) || !/Pepper soup/.test(await page.locator("#plan-earlier").innerText())) throw new Error("yesterday's meals aren't in the fold");
+    await page.locator('#meal-plan > .plan-days > .plan-day').first().locator('[data-slot="dinner"] .plan-meal-head').focus();
     await waitFor(async () => /12 minutes/.test(await page.locator("#meal-plan .plan-how").innerText().catch(() => "")), "the trout's cooking instructions");
+    // 6.8 It links to the recipe in the cookbook.
+    const recipe = await page.locator("#meal-plan .plan-how .plan-recipe").getAttribute("href");
+    if (!/^https:\/\/claude\.ai\/artifact\/[\w-]+#recipe-lemon-trout$/.test(recipe ?? "")) throw new Error(`the recipe link is ${recipe}`);
     if (/Order 2026/.test(await page.locator("#meal-plan").innerText())) throw new Error("the autopilot's order tag shows in the plan");
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "combined-food-plan.png") });
     await page.click('[data-section="connections"]'); await page.waitForSelector("#pv-arete-connections .page");
@@ -225,6 +231,22 @@ try {
     await page.click('[data-view="week"]'); await tick(1500);
     await waitFor(async () => (await page.locator('#lookback [data-recap="sessions"]').count()) > 0, "sessions in the week recap");
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "combined-week-recap.png") });
+    await page.click('[data-view="day"]'); await tick(300);
+  });
+  await check("6.9: the Sky draws your goals beside your projects; a goal's card opens where it is kept in Progress", async () => {
+    const by = new Date(now); by.setDate(by.getDate() + 60);
+    await op("updateSettings", [{ weightGoal: { targetKg: 78, by: ymd(by) } }]);
+    await page.click('[data-view="areas"]'); await tick(1500);
+    await page.waitForSelector('#canvas[data-zoom="sky"]');
+    await waitFor(async () => { await tick(1000); return (await page.locator('[id="cvc-weight"]').count()) > 0; }, "the weight goal in the Sky", 30000);
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "combined-sky-goals.png") });
+    if (!(await page.locator(".cvs-region", { hasText: "Body and mind" }).count())) throw new Error("no region for the goals");
+    await page.locator('[id="cvc-weight"] .cvs-hit').click({ force: true }); await tick(400);
+    await page.waitForSelector('#sky-card[data-goal="weight"]');
+    if (!/Goal: \d+ lb/.test(await page.locator("#sky-card").innerText())) throw new Error("the card lacks the goal's steps");
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "combined-sky-goal-card.png") });
+    await page.click("#sky-goal-open"); await tick(1500);
+    await page.waitForSelector('#canvas[data-zoom="progress"] #pv-main[data-section="body"]');
     await page.click('[data-view="day"]'); await tick(300);
   });
     await check("no errors in the page", async () => { if (pageErrors.length) throw new Error(pageErrors.slice(0, 3).join(" | ")); });
