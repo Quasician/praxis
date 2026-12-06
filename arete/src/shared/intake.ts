@@ -74,7 +74,7 @@ export function dailyTargets({ goal, trendKg, balance, today }: TargetsInput): D
   return {
     kcal,
     proteinG: round(proteinKg * PROTEIN_G_PER_KG, 5),
-    burn: Math.round(burn),
+    burn: balance ? Math.round(burn) : round(burn, 10),   // a guess shouldn't look precise
     basis,
     paceKg: Math.round(paceKg * 100) / 100,
     capped,

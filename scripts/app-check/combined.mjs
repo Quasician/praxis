@@ -266,6 +266,16 @@ try {
     await page.waitForSelector('#canvas[data-zoom="progress"] #pv-main[data-section="body"]');
     await page.click('[data-view="day"]'); await tick(300);
   });
+  await check("6.13: with a weight goal, Food shows today against a calorie and protein target, and says where they come from", async () => {
+    await page.click('[data-view="progress"]'); await tick(1000);
+    await waitFor(async () => / of [\d,]+ kcal today/.test(await page.locator('[data-tile="food"]').innerText().catch(() => "")), "the target on the Food tile");
+    await page.click('[data-section="food"]');
+    await waitFor(async () => / of [\d,]+ g/.test(await page.locator("#pvs-food-stats").innerText().catch(() => "")), "the protein target in Food");
+    const why = await page.locator("#pvs-food-targets").innerText();
+    if (!/^Losing [\d.]+ lb a week to [\d.]+ lb: /.test(why)) throw new Error(`the targets line says: ${why}`);
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "combined-food-targets.png") });
+    await page.click('[data-view="day"]'); await tick(300);
+  });
     await check("no errors in the page", async () => { if (pageErrors.length) throw new Error(pageErrors.slice(0, 3).join(" | ")); });
   await check("no errors were recorded in errors.log", async () => {
     const d = await (await fetch(`${BASE}/api/diagnostics`, { headers: H })).json();
