@@ -77,7 +77,7 @@ times with that in mind, and remember DST when a test crosses March or November.
   `src/data/arete.ts` is the window's one seam: it asks the engine, habit ticks go to `tickHabitTask` (`actions.ts`)
   and the sick day to `setSickDay` (`sick.ts`, Praxis's record leads).
   Progress is a zoom of its own (`src/components/progress/`): Planning is Praxis's
-  numbers and the other sections are Arete's own pages from `arete/src/renderer`, loaded lazily, calling the engine
+  numbers and the other sections are Arete's pages (`src/components/progress/arete/`), loaded lazily, calling the engine
   through a `window.arete` made of `areteOp` (`areteWindow.ts`), with their own query cache and Arete's stylesheet
   nested under `.arete-scope` at build time (`vite.config.ts`, `src/lib/scopeCss.ts`). Their packages (React, react-query,
   zustand, echarts) come from the root's one `package.json`.
@@ -91,8 +91,8 @@ times with that in mind, and remember DST when a test crosses March or November.
   `carve`, `buildPlan`'s loop), quick reschedule dates (`nextDate`), spreading tasks over the week (`spreadOver`, the
   placing part of `fitTasks`/`spreadTasks`) and the day limit (`overload`). See `lean/README.md` and the rule below.
 - `docs/adr/`: decisions worth knowing (history in SQLite, the bridge contract, nightly backups, Arete in this repo).
-- `arete/`: Arete, whole: `src/shared` (its pure rules), `src/main` (database, syncs, keys, its operations), `src/renderer`
-  (its UI), `tests/`, `scripts/`; its Lean proofs are in `lean/Arete/`. It has no `package.json` of its own: the root's
+- `arete/`: Arete, whole: `src/shared` (its pure rules), `src/main` (database, syncs, keys, its operations), `tests/`,
+  `docs/` (its screens are Praxis's, in `src/components/progress/arete/`); its Lean proofs are in `lean/Arete/`. It has no `package.json` of its own: the root's
   type check, lint and tests cover it (`npm run mutate:arete` for its mutation run), with the root's packages.
 
 ## Rules that matter

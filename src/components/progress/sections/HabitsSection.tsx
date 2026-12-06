@@ -6,8 +6,8 @@ import { useQuery } from "@tanstack/react-query";
 import { toLocalDate } from "../../../../arete/src/shared/logic";
 import { habitStatus } from "../../../../arete/src/shared/habits";
 import type { Activity } from "../../../../arete/src/shared/types";
-import { api, keys, useSettings } from "../../../../arete/src/renderer/src/api";
-import { HabitsPage } from "../../../../arete/src/renderer/src/pages/HabitsPage";
+import { api, keys, useSettings } from "../arete/api";
+import { HabitsPage } from "../arete/pages/HabitsPage";
 import { habitCells } from "../../../domain/progressOverview";
 import { ChartCard, Empty, SectionHead, Stat, Stats } from "./kit";
 

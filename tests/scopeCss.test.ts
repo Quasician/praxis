@@ -45,7 +45,7 @@ test("@keyframes can't nest, so they stay at the top level, whole", () => {
 });
 
 test("Arete's real stylesheet keeps no rule for the whole window once scoped", () => {
-  const out = scopeAreteCss(fs.readFileSync("arete/src/renderer/src/styles.css", "utf8"));
+  const out = scopeAreteCss(fs.readFileSync("src/components/progress/arete/styles.css", "utf8"));
   const body = out.slice(out.indexOf(".arete-scope {"));
   assert.ok(!/:root|(^|[\s,}])html[\s,{]|(^|[\s,}])body\s*[,{]|#root/.test(body));
   assert.ok(!body.includes("@keyframes"));

@@ -22,7 +22,7 @@ const notPureArete = [
   "electron", "electron/*", "electron-updater",
   "react", "react-dom", "react/*", "react-dom/*", "@tanstack/*", "zustand", "zustand/*", "echarts", "echarts/*",
   "drizzle-orm", "drizzle-orm/*", "sql.js", "fflate",
-  "**/main/**", "**/renderer/**",
+  "**/main/**", "**/renderer/**", "**/components/**",
 ];
 
 export default tseslint.config(
@@ -51,7 +51,7 @@ export default tseslint.config(
     rules: { "@typescript-eslint/no-unsafe-assignment": "error" },
   },
   {
-    files: ["src/**/*.ts", "src/**/*.tsx", "arete/src/renderer/**/*.ts", "arete/src/renderer/**/*.tsx"],
+    files: ["src/**/*.ts", "src/**/*.tsx"],
     plugins: { "react-hooks": reactHooks },
     rules: {
       "react-hooks/rules-of-hooks": "error",
