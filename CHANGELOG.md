@@ -6,6 +6,7 @@ What changed in each version of Praxis, newest first. How to use Praxis today is
 
 - **Always on.** Arete's habits, training, sleep, body, food and reading are part of Praxis wherever it runs: the look-only mode, Move in, Hand back and Settings › Arete in Praxis are gone, and Settings has five sections.
 - **An old Arete app steps aside by itself.** Where one is still installed (say on your Mac), Praxis asks it to step aside each time it starts, copies its data the first time (never its keys) when Praxis has none of Arete's yet, and takes the keys it hands over. You can uninstall it.
+- **The week's meal plan in Food.** Progress › Food lists the grocery plan's meals a day per row from today on; focus or click a meal for its cooking notes (from its Cook: task in Groceries & Meals). A second portion says which day it was made.
 - Under the hood: the files the two apps used to swap each day, Arete's own window, installer and updater are gone, and the two sets of Lean proofs are one project.
 
 ## 6.4: The sky travels with you
