@@ -28,10 +28,6 @@ run("Audit: what ships", "npm", ["audit", "--omit=dev", "--audit-level=high"]);
 const dev = spawnSync("npm", ["audit"], { stdio: "inherit", shell: process.platform === "win32" });
 if (dev.status !== 0) console.warn("⚠ npm audit lists advisories in build tooling (above). CI reports these as a warning.");
 
-// Arete's code (arete/) keeps its own package.json and checks until the two apps are one: its verify runs here too.
-if (fs.existsSync("arete/node_modules")) run("Arete's own verify (arete/)", "npm", ["run", "verify", ...(quick ? ["--", "--quick"] : [])], { cwd: "arete" });
-else skipped.push("Arete's checks (run `npm ci` in arete/ first)");
-
 if (!quick) {
   run("Build", "npm", ["run", "build"]);
   run("App check (built app, fake Todoist, Playwright)", "npm", ["run", "check:app"]);

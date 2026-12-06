@@ -3,36 +3,30 @@
 Arete measures training, food, sleep, weight and habits. **It is part of Praxis now** (6.x): it has no window, installer
 or updater of its own any more (deleted in step 9 of the merge, Dec 2026). What is here is its engine (`src/main`,
 hosted by Praxis's server through `../server/arete.ts`), its pure rules (`src/shared`), its screens (`src/renderer`,
-shown in Praxis's Progress tab), tests and Lean proofs. The README describes its features; Praxis's README is the
-user-facing description now. See `../docs/adr/0004-arete-in-this-repo.md`. Run every command below from `arete/`. CI,
-Dependabot and the weekly mutation run are the Praxis repo's workflows (`../.github/`).
+shown in Praxis's Progress tab), tests and Lean proofs. Praxis's README ("Arete inside Praxis") is the user-facing
+description of its features; keep it current when you change one. See `../docs/adr/0004-arete-in-this-repo.md`. It has no `package.json` of its own: its
+packages, type check, lint, tests and CI are the repo root's. Run every command below from the repo root.
 
 ## Commands
 
-Node 22. In a Linux container, install with `ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci` (CI does the same).
-
 ```bash
-npm test           # node --test on tests/*.test.ts (no framework, node:assert/strict), ~4s
-npm run typecheck  # tsc for the engine and tests (tsconfig.node.json), screens (tsconfig.web.json), then src/shared strictly
-npm run lint       # eslint: src/shared imports no I/O, no unawaited promises, no `any`
-npm run verify     # everything CI runs for this folder, in order, plus the Lean proofs when `lake` is installed
-npm run mutate     # Stryker mutation testing on src/shared; `-- --mutate src/shared/habits.ts` for one file
+npm test -- arete       # Arete's tests (arete/tests, node --test, run from arete/), with any of Praxis's named arete*
+npm test                # every test, Praxis's then Arete's
+npm run typecheck       # the root's tsc covers arete/src and arete/tests; tsconfig.strict.json adds arete/src/shared
+npm run lint            # the root's eslint: arete/src/shared imports no I/O, no unawaited promises, no `any`
+npm run verify          # everything CI runs, in order (see ../CLAUDE.md)
+npm run mutate:arete    # Stryker mutation testing on arete/src/shared; `-- --mutate src/shared/habits.ts` for one file
 ```
 
 Mutation testing is not part of `verify` or the push checks: it runs weekly in CI (`.github/workflows/mutation.yml`) and
 by hand. When you add or change a rule in `src/shared`, run it on that file and look at the survivors; a surviving mutant
 is a change to the rule no test notices. `docs/mutation-testing.md` has the baseline and how to read the report.
 
-**Run `npm run verify` before pushing;** it stops at the first failure (`npm run verify -- --quick` runs only lint,
-tests, typecheck and the audit). CI fails when a dependency the app ships has a high or critical `npm audit` advisory;
-advisories in build tooling only warn. Dependabot (`.github/dependabot.yml`) opens grouped update PRs weekly.
-Workflows default to read-only permissions and pin third-party actions to commit SHAs: keep both when you add a
-workflow or step.
+**Run `npm run verify` before pushing** (from the repo root). The screens are checked in the real app by Praxis's
+release checks (`../scripts/app-check/combined.mjs`): run those after a change to a screen.
 
-The screens are checked in the real app by Praxis's release checks (`../scripts/app-check/combined.mjs`): run those
-after a change to a screen.
-
-Run one test file: `node --test --experimental-transform-types --no-warnings tests/habits.test.ts`.
+Run one test file: `npm test -- habits` (any file whose name contains the word, in either folder), or from `arete/`:
+`node --test --experimental-transform-types --no-warnings tests/habits.test.ts`.
 
 ## Layout
 
@@ -104,8 +98,8 @@ starts with). Other changes to those files, and everything else, don't touch Lea
 2. Install Lean if it isn't there, at the version in `../lean/lean-toolchain` (the CI step shows how: download
    `lean-<v>-linux.tar.zst` from the lean4 releases and put its `bin/` on `PATH`; without `zstd`, Python's
    `zstandard` unpacks it). There are no Lean packages to fetch.
-3. `cd ../lean && lake build` (a few seconds) until every proof checks.
-4. `lake exe arete-vectors > ../arete/tests/lean-vectors.json`, then `cd ../arete && npm test`. Never edit that file by hand; if two
+3. `cd lean && lake build` (a few seconds) until every proof checks.
+4. `lake exe arete-vectors > ../arete/tests/lean-vectors.json`, then `cd .. && npm test -- arete`. Never edit that file by hand; if two
    branches conflict on it, take either side and regenerate it.
 5. Keep the matching properties in `tests/properties.test.ts` true or update them, as for any rule change.
 
@@ -116,6 +110,6 @@ theorem only once they agree. Mention in the PR which theorems you touched.
 ## Releases and PRs
 
 - **Nothing in this folder is released on its own.** It ships inside Praxis: a change here that users notice goes out
-  in a Praxis release (see `../CLAUDE.md`). Quasician/arete is archived; don't bump `version` in `arete/package.json`.
-- Add tests in `tests/` for every new rule in `src/shared/`, and run `npm test`, `npm run lint` and `npm run typecheck`
+  in a Praxis release (see `../CLAUDE.md`). Quasician/arete is archived.
+- Add tests in `tests/` for every new rule in `src/shared/`, and run `npm run verify` (from the repo root)
   before pushing.
