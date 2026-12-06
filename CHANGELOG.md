@@ -3,6 +3,11 @@
 What changed in each version of Praxis, newest first. How to use Praxis today is in the [README](README.md).
 
 
+## 6.12.1: One layout, and Edit areas is back
+
+- **The canvas is the only layout.** The old four-tab layout and the top-to-bottom day are gone, and so are the **One canvas** and **Day as a horizon** switches in Settings › Look. If you still had either switched off, Praxis opens on the canvas with the day left to right. Gone with them: the old Sky tab's own drawing (the aurora still shows on the wallpaper) and the third areas column on ultrawide screens.
+- **Edit areas is back.** It only lived on the old Sky tab, so the canvas had no way to reach it. Open **Sky**, then **Areas in detail**, and **Edit areas** is at the top of the panel.
+
 ## 6.12: Your cookbook, inside Praxis
 
 - **The recipes themselves, in Food.** Picking a meal in This week's meal plan now shows its ingredients and numbered steps under the cook-day notes, with no claude.ai window or sign-in. A **Cookbook** card lists every recipe: search by dish, cuisine or ingredient, filter by meal, open one to read it. A dish under From your grocery plan opens its recipe there. Recipes reach Praxis through a Todoist task, Cookbook (for Praxis), one comment per recipe; the weekly grocery plan adds its new ones. A dish without a recipe there yet still links to the claude.ai cookbook.

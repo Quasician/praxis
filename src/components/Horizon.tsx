@@ -16,14 +16,14 @@ import { useUi } from "../state/ui";
 import { pointerMin, startDrag } from "./drag";
 import { useNow } from "./useNow";
 import { usePending } from "../data/pending";
-import { CheckIcon, PlanBanner } from "./Timeline";
+import { CheckIcon, PlanBanner } from "./PlanBanner";
 import { DayWeatherLayer, IdeaClouds, dayWeather } from "./SkyClouds";
 import { useTrace } from "../data/trace";
 import type { DoneBlock, Ghost, Mark } from "../domain/trace";
 import { useDayLife } from "../data/dayLife";
 import { LifeLane, UntimedLife } from "./LifeLane";
 
-const ROW_H_FULL = 70;      // one row of blocks (64 in the canvas, where the strip is shorter)
+const ROW_H = 64;           // one row of blocks
 const LABEL_MIN = 120;      // the least room a block's label gets
 const LABEL_MAX = 380;      // past this, a long title ends in "…" (the full title is in the tooltip)
 const HOURS_VISIBLE = 13;   // how much of the day fits on screen at once
@@ -79,8 +79,8 @@ export function assignRows(items: Item[], hourW: number) {
   return { rows: out, count: rows.length };
 }
 
-/** compact (4.5, in the canvas): the big sky is already behind it, so its own sky is a thin band and the rows get the room. */
-export function HorizonPane({ compact = false }: { compact?: boolean } = {}) {
+/** The day along the bottom of the canvas: the big sky is already behind it, so its own sky is a thin band and the rows get the room. */
+export function HorizonPane() {
   const { today, events, projects, cfg, trayIds, loading, config } = useData();
   const committedIds = useCommitted();
   const trace = useTrace();
@@ -97,20 +97,17 @@ export function HorizonPane({ compact = false }: { compact?: boolean } = {}) {
   document.documentElement.style.setProperty("--hour-x", `${hourW}px`);
 
   useLayoutEffect(() => {
-    document.documentElement.dataset.layout = "horizon";
     const el = tlRef.current;
     // Measure the pane, not the scroller: the scroller's content is sized from this, so measuring it would feed back.
     const pane = el?.closest(".horizon-pane") as HTMLElement | null;
-    // The sky gets about a third of the pane: it's the clock you read at a glance.
     const ro = el && pane ? new ResizeObserver(() => {
       setHourW(Math.max(84, Math.min(240, Math.floor((pane.clientWidth - 24) / HOURS_VISIBLE))));
-      setSkyH(compact ? Math.round(Math.min(84, Math.max(52, el.clientHeight * 0.18))) : Math.round(Math.min(280, Math.max(140, el.clientHeight * 0.32))));
+      setSkyH(Math.round(Math.min(84, Math.max(52, el.clientHeight * 0.18))));
     }) : null;
     if (ro && pane) ro.observe(pane);
-    return () => { ro?.disconnect(); delete document.documentElement.dataset.layout; };
+    return () => ro?.disconnect();
   }, []);
 
-  const ROW_H = compact ? 64 : ROW_H_FULL;
   const X = (m: number) => (m / 60 - TL_START) * hourW;
   const todayList = useMemo(() => today.filter((t) => !trayIds.has(t.id)), [today, trayIds]);
   const blocks = useMemo(() => layoutBlocks(todayList, visibleEvents(events, todayList)), [todayList, events, now]); // eslint-disable-line

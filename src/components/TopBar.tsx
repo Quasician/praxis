@@ -61,7 +61,7 @@ export function TopBar() {
       </div>
       <nav className="views" role="tablist" aria-label="View">
         {VIEWS.map((v) => (
-          <button key={v.id} role="tab" data-view={v.id} className={`view-btn ${view === v.id ? "active" : ""}`} title={v.title} onClick={() => setView(v.id)}>{config?.ui?.canvas !== false && v.id === "progress" && !combined ? "Numbers" : v.label}</button>
+          <button key={v.id} role="tab" data-view={v.id} className={`view-btn ${view === v.id ? "active" : ""}`} title={v.title} onClick={() => setView(v.id)}>{v.id === "progress" && !combined ? "Numbers" : v.label}</button>
         ))}
       </nav>
       <div className="summary" id="summary" hidden={view !== "day"}>

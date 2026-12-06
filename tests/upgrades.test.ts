@@ -44,8 +44,10 @@ const FILES: Record<number, Record<string, unknown>> = {
   0: { ...SETTINGS, ui: { theme: "dark", canvas: false }, wallpaper: { enabled: true, scene: "valley", live: true }, history: HISTORY, reviews: REVIEWS, letters: LETTERS },
   // 4.3: the same, now saying which version it is.
   1: { configVersion: 1, ...SETTINGS, ui: { theme: "light", canvas: false }, wallpaper: { enabled: false, scene: "valley" }, history: HISTORY, reviews: REVIEWS, letters: LETTERS },
-  // 4.4 to 5.12: the current settings version, history still in the file.
-  2: { configVersion: 2, ...SETTINGS, ui: { theme: "dark", canvas: false }, wallpaper: { enabled: true, scene: "city" }, history: HISTORY, reviews: REVIEWS, letters: LETTERS },
+  // From 4.4: history still in the file (until 5.12), the layout switches still there.
+  2: { configVersion: 2, ...SETTINGS, ui: { theme: "dark", canvas: false, dayLayout: "classic" }, wallpaper: { enabled: true, scene: "city" }, history: HISTORY, reviews: REVIEWS, letters: LETTERS },
+  // Since the four tabs went: the layout switches gone.
+  3: { configVersion: 3, ...SETTINGS, ui: { theme: "dark" }, wallpaper: { enabled: true, scene: "city" }, history: HISTORY, reviews: REVIEWS, letters: LETTERS },
 };
 
 test("upgrades: there's a starting file for every settings version", () => {

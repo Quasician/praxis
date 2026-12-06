@@ -3,7 +3,7 @@
 // To change the file's shape in a release: add a step here, raise CONFIG_VERSION, and add a test in tests/migrate.test.ts.
 export type Config = Record<string, unknown>;
 
-export const CONFIG_VERSION = 2;
+export const CONFIG_VERSION = 3;
 
 /** STEPS[n] turns a version n-1 file into a version n file. */
 const STEPS: Record<number, (c: Config) => Config> = {
@@ -16,6 +16,14 @@ const STEPS: Record<number, (c: Config) => Config> = {
     ui: { ...((c.ui as Record<string, unknown>) || {}), canvas: true },
     ...(c.wallpaper && typeof c.wallpaper === "object" ? { wallpaper: { ...(c.wallpaper as Record<string, unknown>), scene: "city" } } : {}),
   }),
+  // 3: the old four-tab layout and the top-to-bottom day are gone, so their two switches go too. Whatever
+  // they were set to, the canvas and the day left to right are what you see. A look left with nothing in it is dropped.
+  3: (c) => {
+    if (!c.ui || typeof c.ui !== "object") return c;
+    const { canvas: _canvas, dayLayout: _dayLayout, ...ui } = c.ui as Record<string, unknown>;
+    const { ui: _ui, ...rest } = c;
+    return Object.keys(ui).length ? { ...rest, ui } : rest;
+  },
 };
 
 export interface Migrated { config: Config; from: number; changed: boolean; newer: boolean }
