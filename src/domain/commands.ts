@@ -90,7 +90,7 @@ export function parseWhen(s: string, nowMin: number, todayDow: number): { at?: n
 
 const OPEN: [RegExp, Extract<Command, { kind: "open" }>["what"]][] = [
   [/^(plan( my| the)? day|plan today|fill (my )?day)$/, "plan"], [/^(morning|commit|morning commit|start (my|the) day)$/, "morning"],
-  [/^(shut ?down|end (my|the) day|wrap up|evening)$/, "shutdown"], [/^((weekly )?review|review (my|the) week)$/, "review"],
+  [/^((weekly )?review|review (my|the) week)$/, "review"],
   [/^(settings|preferences|options)$/, "settings"], [/^(brain ?dump|dump)$/, "dump"], [/^(help|shortcuts|keys)$/, "help"],
   [/^(show )?(the )?(day|today)$/, "day"], [/^(show )?(the )?week$/, "week"], [/^(show )?(the )?sky$/, "sky"],
 ];

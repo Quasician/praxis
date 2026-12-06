@@ -24,7 +24,7 @@ import { inboxOf, qk, queryClient, useCompleted } from "../data/queries";
 import { useData } from "../data/useData";
 import { toast, useUi } from "../state/ui";
 import type { CheerKind } from "../state/ui";
-import { Dialog } from "./common";
+import { useInRoutine, useStepDone } from "./routineStep";
 import { FOCUS_MIN, finishNow } from "./NowCard";
 
 // ---------- never-miss-twice streak ----------
@@ -45,13 +45,11 @@ export function StreakChip() {
 }
 
 // ---------- fresh start ----------
-export function FreshStartDialog() {
-  return <Dialog name="fresh" id="fresh-dialog" className="fresh-dialog"><FreshBody /></Dialog>;
-}
-
-function FreshBody() {
+/** 6.15 The first step of the morning after days away (components/MorningDialog.tsx), not a dialog of its own. */
+export function FreshBody() {
   const { config, today, cfg } = useData();
-  const close = useUi((s) => s.closeDialog);
+  const close = useStepDone();
+  const inRoutine = useInRoutine();
   const pile = useMemo(() => overdueNow(today), [today]);
   const away = useUi((s) => s.awayDays) || daysAway(config);
   const repeats = pile.filter((t) => t.due?.is_recurring).length;
@@ -60,7 +58,7 @@ function FreshBody() {
     setBusy(true);
     try { await freshStart(pile, mode); } finally { setBusy(false); }
     close("fresh");
-    if (cfg.morningCommit) setTimeout(() => { proposePlan().then(() => useUi.getState().openDialog("morning")); }, 1200);
+    if (cfg.morningCommit && !inRoutine) setTimeout(() => { proposePlan().then(() => useUi.getState().openDialog("morning")); }, 1200);
   };
   return (
     <div className="fresh-form">

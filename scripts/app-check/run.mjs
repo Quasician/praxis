@@ -413,6 +413,7 @@ try {
     // One of the planned tasks gets ticked off "on your phone" while the plan is open: the commit must leave it alone.
     const ids = await page.$$eval('.ritual-panel[data-ritual="morning"] .mc-row', (els) => els.map((e) => e.dataset.id));
     if (ids.length < 2) throw new Error(`only ${ids.length} block in the plan`);
+    if (SHOTS) await page.locator('.ritual-panel[data-ritual="morning"]').screenshot({ path: path.join(SHOTS, "morning.png") });
     const gone = ids[ids.length - 1];
     fake.completeOutside(gone);
     await page.click("#mc-commit"); await tick(3000);
@@ -420,20 +421,38 @@ try {
     if (!fake.sent.some((c) => c.type === "item_update" && c.args?.due?.date?.startsWith(today))) throw new Error("no block was sent to Todoist");
     if (fake.sent.some((c) => c.type === "item_update" && c.args?.id === gone && c.args?.due)) throw new Error("the commit rescheduled a task finished meanwhile");
   });
-  await check("the weekly review sets a stalled project down", async () => {
-    await page.click("#menu-btn"); await page.click("#review-btn"); await tick(2000);
+  await check("Sunday is one routine: look back (a stalled project set down), the letter, plan the week, tidy up (6.15)", async () => {
+    await page.click("#menu-btn"); await page.click("#sunday-btn"); await tick(2000);
+    await page.waitForSelector('.ritual-panel[data-ritual="sunday"] #sunday[data-step="look"]');
+    const steps = await page.$$eval("#routine-steps .rs-step", (els) => els.map((e) => e.dataset.step));
+    if (steps.join() !== "look,letter,plan,tidy") throw new Error(`the steps are ${steps.join()}`);
     const card = page.locator(".rv-stalled", { hasText: "Learn the piano piece" });
     await card.locator('[data-do="rest"]').click(); await tick(2000);
     await card.locator(".rv-answer").waitFor();
     await page.click("#review-done"); await tick(1000);
     const c = await waitFor(async () => { const x = await config(); return x.sky?.cons?.m2?.rest && Object.keys(x.reviews || {}).length ? x : null; }, "the review saved");
     if (!c.sky.cons.m2.rest) throw new Error("project not set down");
+    // Done with the review moves on to the letter, then planning the week puts next week's board beside the panel.
+    await page.waitForSelector('#sunday[data-step="letter"]');
+    await page.click("#routine-skip"); await tick(1500);
+    await page.waitForSelector('#sunday[data-step="plan"]');
+    await page.waitForSelector("#week-view .week-board");
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "sunday-plan.png") });
+    await page.click("#sunday-plan-done"); await tick(1000);
+    await page.waitForSelector('#sunday[data-step="tidy"]');
+    await page.click("#routine-skip"); await tick(1000);
+    if (await page.locator(".ritual-panel").count()) throw new Error("finishing Sunday didn't close the panel");
+    // One way in: the review, the letter and the backlog are steps now, not menu items.
+    await page.click("#menu-btn");
+    for (const gone of ["#review-btn", "#letter-btn", "#backlog-btn"]) if (await page.locator(gone).count()) throw new Error(`${gone} is still in the menu`);
+    await page.click("#menu-btn"); await tick(300);
   });
-  await check("the shutdown opens with S and closes with Esc", async () => {
-    await page.keyboard.press("s"); await tick();
-    await page.waitForSelector('.ritual-panel[data-ritual="shutdown"]');
-    await page.keyboard.press("Escape"); await tick(500);
-    if (await page.locator(".ritual-panel").count()) throw new Error("the panel didn't close");
+  await check("no evening routine: S opens nothing and the menu has no shutdown (6.15)", async () => {
+    await page.keyboard.press("s"); await tick(800);
+    if (await page.locator(".ritual-panel").count()) throw new Error("S opened a panel");
+    await page.click("#menu-btn"); await tick(300);
+    if (await page.locator("#shutdown-btn").count()) throw new Error("the menu still offers the shutdown");
+    await page.click("#menu-btn"); await tick(300);
   });
   await check("the canvas zooms, and areas can be edited from the sky", async () => {
     await page.click('[data-view="week"]'); await tick(); await page.waitForSelector(".cv-bottom.week #week-view");

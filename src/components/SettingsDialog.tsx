@@ -100,7 +100,7 @@ function Body() {
     ) },
     { key: "look", label: "Look", words: "theme dark light auto warm evening colors canvas tabs horizon classic day layout focus mode wallpaper mottos sky stars desktop background slideshow weather", render: () => <Look /> },
     { key: "planner", label: "Planner", words: "work hours day start end plan auto morning commit energy weekly letter learn chime deep light labels contexts music spotify playlist time windows obsidian vault notes", render: () => <PlannerBody /> },
-    { key: "reminders", label: "Reminders and focus", words: "reminders nudges heads up notifications sound chime block gate full screen lock focus firefox steam reddit apps sites shutdown wind down time check", render: () => <RemindersBody /> },
+    { key: "reminders", label: "Reminders and focus", words: "reminders nudges heads up notifications sound chime block gate full screen lock focus firefox steam reddit apps sites wind down tonight time check", render: () => <RemindersBody /> },
     { key: "app", label: "App and backups", words: "version update diagnostics help shortcuts keyboard login strip tray todoist backup backups restore copy onedrive dropbox cloud folder history safe lost", render: () => <><AppSection /><BackupSettings /></> },
   ], []);
   const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -110,7 +110,7 @@ function Body() {
     <div className="settings" id="settings">
       <div className="settings-head">
         <h2>Settings</h2>
-        <input id="settings-search" className="settings-search" placeholder="Search settings (e.g. lock, theme, shutdown)" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input id="settings-search" className="settings-search" placeholder="Search settings (e.g. lock, theme, wind down)" value={q} onChange={(e) => setQ(e.target.value)} />
         <button type="button" className="icon-btn" aria-label="Close" id="settings-close" onClick={close}>×</button>
       </div>
       <div className="settings-main">

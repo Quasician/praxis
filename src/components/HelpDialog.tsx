@@ -13,7 +13,6 @@ const KEYS: [string, string][] = [
   ["M", "Start the day: pick today's must-dos"],
   ["N", "New project (Claude breaks it into steps)"],
   ["+", "Add anything: a task, a meal, a weigh-in, a session, a project"],
-  ["S", "Shut down the day"],
   ["G", "Progress"],
   ["F", "Focus mode: only what's next"],
   ["D · W · A", "Day, Week, Sky (your areas)"],

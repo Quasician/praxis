@@ -114,6 +114,21 @@ export async function proposePlan(reshuffle = false) {
   useUi.getState().setPlan({ ...plan, active: true });
 }
 
+/**
+ * 6.15 "Plan my day" is the morning routine: before today's must-dos are picked (with the morning routine on) it opens
+ * the morning panel, which plans the day; after that, or with it off, it proposes a plan on the timeline as before.
+ */
+export async function planDay() {
+  const config = queryClient.getQueryData<Config>(qk.config);
+  const cfg = plannerCfg(config), today = ymd(new Date());
+  if (cfg.morningCommit && !config?.history?.[today]?.committedAt && !sickOn(config, today)) {
+    useUi.getState().setView("day");
+    useUi.getState().openDialog("morning");
+    return;
+  }
+  await proposePlan();
+}
+
 export const discardPlan = () => useUi.getState().clearPlan();
 
 /** Move/resize a proposed block, or (remove = true) take it out of the plan. */

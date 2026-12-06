@@ -11,7 +11,7 @@ import { blockMinutes, isMilestone, willpower } from "../lib/tasks";
 import { colorOf, plain } from "../lib/text";
 import type { Task } from "../lib/types";
 import { completeTask } from "../data/actions";
-import { proposePlan } from "../data/planActions";
+import { planDay } from "../data/planActions";
 import { useCommitted, useData } from "../data/useData";
 import { useUi } from "../state/ui";
 import { pointerMin, startDrag } from "./drag";
@@ -193,7 +193,7 @@ export function HorizonPane() {
           {allDay.map((e, i) => <span key={i} className="allday-chip" style={{ ["--c" as string]: e.color || "var(--ink-3)" }} title={e.calendar || ""}>{e.title}</span>)}
           <UntimedLife life={life} />
         </span>
-        <button id="plan-btn" className="plan-btn" title="Fill your free time, hardest tasks first (P)" onClick={() => proposePlan()}>
+        <button id="plan-btn" className="plan-btn" title="Fill your free time, hardest tasks first (P)" onClick={() => void planDay()}>
           <svg viewBox="0 0 24 24" width="15" height="15"><path fill="currentColor" d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8zM19 14l.9 2.6 2.6.9-2.6.9L19 21l-.9-2.6-2.6-.9 2.6-.9z" /></svg>
           Plan my day
         </button>

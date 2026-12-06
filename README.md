@@ -22,7 +22,7 @@ From then on:
 - **Updates install themselves.** Praxis checks GitHub Releases every 30 minutes (and when you bring
   the window up), downloads new versions in the background and asks to restart. If it's sitting in
   the tray, it just updates.
-- **Right-click Praxis on the taskbar** for Quick add, Brain dump, Shut down the day and Check for updates.
+- **Right-click Praxis on the taskbar** for Quick add, Brain dump and Check for updates.
 - **Fullscreen and zoom:** `F11` toggles fullscreen; `Ctrl +` / `Ctrl −` / `Ctrl 0` zoom. Praxis remembers
   both, plus the window's size and position.
 - **Opens at login** (turn it off in the tray menu).
@@ -54,7 +54,7 @@ What's different on a Mac:
   Updates…** in the menu bar checks now. Updating to 6.5 itself is the last download by hand.
 - **The menu bar, not the tray.** Praxis's icon and menu sit in the menu bar at the top of the screen. Closing the
   window keeps Praxis running; click it in the Dock to bring it back, **⌘Q** to quit. Right-click it in the Dock for
-  Quick add, Brain dump, Shut down the day and Check for updates.
+  Quick add, Brain dump and Check for updates.
 - **Keys use ⌘.** ⇧⌘Space quick add, ⌥⌘Q and ⌥⌘N capture, ⌘K the command bar, ⌘+/⌘−/⌘0 zoom, ⌃⌘F full screen.
   **Mark Now done is ⌥⇧⌘D**, because ⌥⌘D shows and hides the Dock on every Mac.
 - **Windows only for now:** the living-sky wallpaper and locking apps and sites during a focus timer. The block gate
@@ -71,8 +71,7 @@ What's different on a Mac:
 | `Enter` | Accept the proposed plan |
 | `D` / `W` / `A` | Day / Week / Sky (your areas) view |
 | `B` | Brain dump |
-| `M` | Morning commit |
-| `S` | Shut down the day |
+| `M` | Start the day (the morning routine) |
 | `G` | Progress |
 | `?` | All keyboard shortcuts (and the version you're on) |
 | `Ctrl+Shift+Space` | Quick add from anywhere (desktop app) |
@@ -118,10 +117,16 @@ Change any of this in **⋯ → Settings › Planner**. Settings has five sectio
 focus, App and backups); each shows what you'd change, and the options you set once and leave are
 folded underneath (click one open, or search and the matching ones open by themselves).
 
-## Nothing gets lost: "Needs a decision"
+## One list for what needs you (6.15)
 
-Overdue tasks don't pile up silently. A task moves into the **Needs a decision** tray (pinned at the
-top of the Today list, with a counter in the header) when it is:
+Everything that wants an answer from you sits in one list at the top of Today, most important first: how a planned
+task went, what Praxis moved while you were behind, a day that was too full, a task that keeps getting pushed back,
+tasks to decide on, and what's new after an update. The first one is open; the rest wait in a row above it, in plain
+words, and a click on any of them answers it first. Nothing asks while a routine is open.
+
+## Nothing gets lost: tasks to decide on
+
+Overdue tasks don't pile up silently. A task waits under **Needs you** as one to decide on when it is:
 
 - **2+ days overdue**, or
 - has **slipped 3+ times** (pushed to a later date while already due, including from your phone).
@@ -212,7 +217,7 @@ When you're deep in a full-screen app, Windows' Do Not Disturb hides ordinary no
 
 - **A heads-up** a few minutes before a planned block, then **when it starts** (Start focus, Already done, In 10 min).
 - **When a focus timer runs out** (Done, +5 min, Stop timer).
-- **Shut down the day** and **Wind down** at your evening times.
+- **Wind down** at the end of your day.
 - **Time checks** every 90 minutes when nothing is planned and you've been at the computer the whole time, so hours don't vanish.
 
 A card you don't answer shrinks to a small pill in the corner after 30 seconds and stays until you click it. Change all of this under ⋯ → Reminders…, including a soft chime and a "Show a test reminder" button. If you'd rather have normal Windows notifications, pick that there, and add Praxis to Windows' priority notifications so they get through. Games running in *exclusive* full screen draw over everything, including these cards; borderless/windowed full screen is fine.
@@ -234,21 +239,27 @@ Events that duplicate a Todoist task at the same time (from Todoist's own calend
 
 Praxis is built around one number: how much of what you plan actually gets done.
 
-- **Morning commit (`M`, or it opens on your first visit each day).** You get today's plan with **3 committed** tasks
-  (★, at most one Deep) and the rest as **bonus**. Swap any in or out, pick **the one that matters**, then **Commit**.
-  A day you can win beats a day you can't.
+- **Two routines (6.15): the morning and Sunday.** Everything that used to be its own ritual is a step in one of them.
+  - **Start the day (`M`, **Plan my day** or `P` before you've picked, or it opens on your first visit each day).** Back
+    after days away to a pile of tasks, it starts with **Welcome back** (spread them over the next week or park them in
+    Someday). Then you get today's plan with **3 must-dos** (★, at most one Deep) and the rest as **bonus**. Swap any
+    in or out, pick **the one that matters**, then **Start**. A day you can win beats a day you can't.
+  - **Your Sunday (⋯ → Your Sunday…, or the marker in the top bar when the review or the letter is waiting).** One step
+    after another in one panel: **Look back** (the weekly review), **Your letter**, **Plan the week** (next week's board
+    opens beside the panel; drag and Accept there) and **Tidy up** (Claude's backlog clean-up). Skip any step, or go
+    back to one.
 - **Plans fill 60% of your free time**, not 80%. If you finished 80%+ of last week's commitments, plans get fuller.
   Under 50%, they get lighter. (Planner settings: *Fill free time*, *Commit to N tasks*, and the switches.)
 - **The Now card** at the top of the Day view shows one task: what's happening now, else your next commitment.
   **▶ Start** runs a 25-minute timer, **✓** finishes, **↷** shows the next. In the desktop app, **⧉** pops it out
   into a small always-on-top window.
-- **First steps.** Big or vague tasks stall because there's no obvious first move. In **Needs a decision**, ✦ *Suggest
+- **First steps.** Big or vague tasks stall because there's no obvious first move. In the tasks to decide on, ✦ *Suggest
   first steps* has Claude write a concrete 10–15 minute starting action for each stuck task. *Use it* turns the task
   into a milestone with that step on today. Brain dumps suggest first steps for big tasks too.
-- **Clean up backlog with Claude** (⋯ menu): Claude reviews every open task and suggests Keep, Someday, Merge or
+- **Tidy up with Claude** (the last step of Your Sunday): Claude reviews every open task and suggests Keep, Someday, Merge or
   Drop. You review, change anything, then apply. Dropped and merged tasks are completed and tagged @dropped, so
   nothing is lost.
-- **Progress (`G`)** shows planned vs. done for the last 28 days, week by week, by effort, by area, and your shutdown streak.
+- **Progress (`G`)** shows planned vs. done for the last 28 days, week by week, by effort, by area, and your morning streak.
 - **Learning.** Praxis notices when you actually finish Deep work and schedules Deep tasks there. Timed Now
   sessions teach it how long things really take, and plans use those durations.
 
@@ -286,7 +297,7 @@ The smallest possible day should still count.
   settings** changes it later). One **Catch up** card at the top of Today says what was missed and when each comes
   round again, what's still to do today and where things went, with one **Undo** for all of it. The day's plan and the
   morning commit wait until you've said OK, so only one thing asks at a time.
-- **Fresh start.** Come back after a couple of days away to a pile of overdue tasks, and Praxis offers one button:
+- **Welcome back.** Come back after a couple of days away to a pile of overdue tasks, and the morning starts with one button:
   spread them over the next week (or park them in Someday). Missed repeating tasks are caught up the same way.
 - **Skipping a routine (5.17).** A split keeps its days and its order: `Lifting: Upper A` on Mondays,
   `Lifting: Lower A` on Tuesdays, `Lifting: Upper B` on Thursdays, `Lifting: Lower B` on Fridays (each a `@habit` task
@@ -296,7 +307,7 @@ The smallest possible day should still count.
   sooner? It just waits for that day. Nothing else moves, and the toast has an undo.
 - **Less friction.** Notifications when a planned block starts (click to open the Now pop-out). **Ctrl+Alt+D**
   marks the Now task done from anywhere. **The one that matters** becomes p1 in Todoist for the day, so your phone
-  shows it first; it goes back at shutdown.
+  shows it first; it goes back the next day.
 - **Small rewards.** Confetti for the one that matters and for finishing every commitment. On Friday the Week view
   opens with a recap: what got done, commitments kept, your streak, best day and top wins.
 
@@ -316,20 +327,15 @@ goes to Todoist in one batch.
   - **an Anthropic API key** (pay-as-you-go; a dump costs well under a cent). Stored next to your Todoist token,
     never sent to the window.
 
-## Shutting down the day
+## The evening (6.15)
 
-From 9 PM (change it in Settings › Reminders and focus) a **☾ Shut down the day** pill appears; or press `S` any time.
-It takes two minutes:
-
-1. **Done today:** everything you ticked off, repeating tasks included, and the time it took.
-2. **Still open:** give each leftover a home: Done, Tomorrow, Next week, Someday or Drop (repeating
-   tasks: Done, Tomorrow or Skip). **Spread over the week** puts them on the first days with room, so
-   tomorrow doesn't overflow; **All to tomorrow** does what it says.
-3. **Tomorrow:** what's on it, your calendar, and whether it fits in your free time.
-
-**Body and tonight (6.14).** Between the leftovers and tomorrow, the shutdown shows Arete's side of the evening: your habits done today and the ones still open (a tiny version in one click, a don't-miss-twice one first), what you ate against the day's calorie and protein targets, when to be asleep (the earlier of your bedtime goal and enough time for your sleep goal before your wake-up goal) and how long until you should start winding down, and tomorrow's training from your weekly plan.
-
-Then **Close the day**. Nothing stays overdue by accident, so the Friday plan has less to clean up.
+There's no evening routine any more: what's left over is sorted the next morning, by the catch-up and Start the day.
+From 9 PM a quiet **Tonight** note sits at the top of Today with Arete's side of the evening: your habits done today
+and the ones still open (a tiny version in one click, a don't-miss-twice one first), what you ate against the day's
+calorie and protein targets, when to be asleep (the earlier of your bedtime goal and enough time for your sleep goal
+before your wake-up goal) and how long until you should start winding down, and tomorrow's training from your weekly
+plan. **Wind down** still reminds you at the end of your day. Yesterday's "one that matters" goes back to its usual
+priority the first time Praxis opens the next day.
 
 ## Weekly planner
 

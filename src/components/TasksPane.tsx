@@ -12,6 +12,7 @@ import { useAddReader } from "./AddBox";
 import { useCommitted, useData } from "../data/useData";
 import { NowCard } from "./NowCard";
 import { AskSlot } from "./Asks";
+import { TonightNote } from "./Evening";
 import { useCompleted } from "../data/queries";
 import { updateConfig } from "../data/actions";
 import { useUi } from "../state/ui";
@@ -44,6 +45,7 @@ export function TasksPane() {
     <section className="tasks-pane">
       <NowCard />
       <AskSlot />
+      <TonightNote />
       <nav className="tabs" role="tablist">
         <button role="tab" data-tab="today" className={`tab ${tab === "today" ? "active" : ""}`} onClick={() => setTab("today")}>
           Today <span className="count" id="count-today">{loading ? "" : overdue.length + todayList.length || ""}</span>
