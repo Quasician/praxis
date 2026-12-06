@@ -2058,6 +2058,11 @@ dialog.settings-dialog { width: min(980px, calc(100vw - 40px)); max-width: none;
 .pvo-big span { font-size: 13px; color: var(--ink-2); }
 .pvo-sub { margin: 0; font-size: 12.5px; color: var(--ink-2); min-height: 1.3em; }
 .pvo-empty { margin: 6px 0 0; font-size: 13px; color: var(--ink-3); }
+.pvo-setup { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 12px; }
+.pvo-setup .ghost-btn { padding: 6px 14px; }
+.pvo-setup-form { display: flex; gap: 8px; width: 100%; }
+.pvo-setup-form input { flex: 1; min-width: 0; padding: 7px 10px; border: 1px solid var(--line); border-radius: 10px; font: inherit; font-size: 13px; color: var(--ink); background: var(--panel); }
+.pvo-setup-form input:focus { outline: none; border-color: var(--accent); }
 .pvo-chart { margin-top: 10px; }
 .pvo-readout { font-size: 11.5px; color: var(--ink-3); min-height: 1.4em; display: flex; align-items: center; gap: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pvo-readout b { color: var(--ink); font-weight: 600; }

@@ -1,7 +1,12 @@
 // Progress's overview: every section at a glance, one tile each with its headline number and a small chart of the last
 // weeks. A tile opens its section. Arete's numbers come from its engine (with the engine off only Planning shows).
 import { useQuery } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { addAnything } from "../../data/addAnything";
+import { slotAt } from "../../domain/logEntry";
+import { toast } from "../../state/ui";
+import { openAdd } from "../AddBox";
 import { areteOp } from "../../data/areteEngine";
 import { useArete } from "../../data/arete";
 import { useCompleted } from "../../data/queries";
@@ -32,6 +37,14 @@ export function Overview({ onOpen, changes, engineOn }: { onOpen: (s: ProgressSe
   const targets = useQuery({ queryKey: ["pvo", "foodTargets", today, changes], queryFn: () => areteOp("foodTargets"), enabled: engineOn, staleTime: 60_000 }).data?.targets ?? null;
   const reading = useQuery({ queryKey: ["pvo", "reading"], queryFn: () => areteOp("readingPlan"), enabled: engineOn, staleTime: 10 * 60_000, retry: false });
 
+  const qc = useQueryClient();
+  /** The first book: Arete's engine makes the Reading project in Todoist and puts the book in a first round. */
+  const addFirstBook = async (title: string) => {
+    const r = await areteOp("editReading", { op: "add", book: { title, type: "other", note: null }, place: { kind: "new", after: 0 } });
+    await areteOp("readingPlan", true).catch(() => undefined);
+    void qc.invalidateQueries({ queryKey: ["pvo", "reading"] });
+    toast(r.summary);
+  };
   const s = settings.data;
   const units = s?.units ?? "lb";
   const plan = planningTile(dayStats(config, completed, 28));
@@ -51,7 +64,8 @@ export function Overview({ onOpen, changes, engineOn }: { onOpen: (s: ProgressSe
       <div className="pvo-grid">
         <Tile id="habits" onOpen={onOpen} big={habits ? (habits.due ? `${habits.done} of ${habits.due}` : "Rest day") : null}
           unit={habits?.due ? "done today" : ""} sub={habits ? (habits.keepFirst ? `${habits.keepFirst} to keep first` : `${habits.bars.filter((b) => b.strength >= 0.6).length} sticking or formed`) : null}
-          empty="Give a recurring Todoist task the @habit label and it shows up here.">
+          empty="No habits yet. Name one and Praxis makes it a repeating task in Todoist that Arete keeps."
+          setup={engineOn ? <SetupForm id="setup-habit" placeholder="e.g. Stretch every morning" button="Make it a habit" go={(text) => addAnything({ kind: "habit", text })} /> : null}>
           {habits && habits.bars.length > 0 && (
             <ul className="pvo-habits" aria-label="Each habit's strength">
               {habits.bars.slice(0, 10).map((b) => (
@@ -68,7 +82,8 @@ export function Overview({ onOpen, changes, engineOn }: { onOpen: (s: ProgressSe
 
         <Tile id="training" onOpen={onOpen} big={train ? (train.planned ? `${train.week} of ${train.planned}` : String(train.week)) : null}
           unit="sessions this week" sub={train ? `${hm(train.minutesWeek)} trained since Monday` : null}
-          empty="Connect Hevy, Concept2 or Garmin, or log a session with + Add.">
+          empty="Log a session, or connect Hevy, Concept2 or Garmin and they come in by themselves."
+          setup={engineOn ? <><button type="button" className="ghost-btn" data-setup="log-session" onClick={() => openAdd()}>Log a session</button><button type="button" className="link-like" onClick={() => onOpen("connections")}>Connect an app</button></> : null}>
           {train && <MiniChart kind="bars" points={train.points} strong={(p) => train.hard.has(p.date)} label="Minutes trained each day, last four weeks"
             say={(v) => `${Math.round(v)} min`} caption={<>Minutes a day, four weeks · <i className="pvo-key strong" /> hard</>} />}
         </Tile>
@@ -76,14 +91,16 @@ export function Overview({ onOpen, changes, engineOn }: { onOpen: (s: ProgressSe
         <Tile id="sleep" onOpen={onOpen} big={sleep?.avg7 != null ? hm(sleep.avg7) : null} unit="a night this week"
           sub={sleep ? [sleep.avgBefore != null && sleep.avg7 != null ? `${signedMinutes(sleep.avg7 - sleep.avgBefore)} on the week before` : "",
             sleep.goal ? `${sleep.atGoal} of ${sleep.nights} at your ${hm(sleep.goal).replace(" 00m", "h")}` : ""].filter(Boolean).join(" · ") : null}
-          empty="Sleep comes from your Garmin watch once it's connected.">
+          empty="Sleep comes from your Garmin watch once it's connected."
+          setup={engineOn ? <button type="button" className="ghost-btn" data-setup="connect-garmin" onClick={() => onOpen("connections")}>Connect Garmin</button> : null}>
           {sleep && <MiniChart kind="bars" points={sleep.points} goal={sleep.goal} strong={(p) => sleep.goal !== null && (p.value ?? 0) >= sleep.goal}
             label="Hours asleep each night, last four weeks" say={hm} caption={<>Each night, four weeks{sleep.goal ? " · line is your goal" : ""}</>} />}
         </Tile>
 
         <Tile id="body" onOpen={onOpen} big={weight?.latest != null ? weight.latest.toFixed(1) : null} unit={weight ? `${units} trend` : ""}
           sub={weight ? [weight.change !== null ? `${signed(weight.change)} ${units} this week` : "", weight.goal ? `goal ${weight.goal.value.toFixed(1)} by ${shortDate(weight.goal.by)}` : ""].filter(Boolean).join(" · ") : null}
-          empty="Weigh in with + Add, or connect Withings.">
+          empty="Weigh in here, or connect Withings and your scale sends it."
+          setup={engineOn ? <><button type="button" className="ghost-btn" data-setup="weigh-in" onClick={() => openAdd("weighed ")}>Weigh in</button><button type="button" className="link-like" onClick={() => onOpen("connections")}>Connect Withings</button></> : null}>
           {weight && <MiniChart kind="line" points={weight.points} label="Morning weight trend, last three months"
             say={(v) => `${v.toFixed(1)} ${units}`} caption="Morning trend, three months" />}
         </Tile>
@@ -93,14 +110,16 @@ export function Overview({ onOpen, changes, engineOn }: { onOpen: (s: ProgressSe
           sub={food ? (targets
             ? `${Math.round(food.today ?? 0).toLocaleString("en-US")} of ${targets.kcal.toLocaleString("en-US")} kcal today · target ${targets.proteinG} g protein`
             : [food.today != null && food.avg != null ? `${Math.round(food.today).toLocaleString("en-US")} so far today` : "", food.protein != null ? `${Math.round(food.protein)} g protein a day` : ""].filter(Boolean).join(" · ")) : null}
-          empty="Log a meal with + Add and it's counted here.">
+          empty="Log a meal in your own words and Claude counts it."
+          setup={engineOn ? <button type="button" className="ghost-btn" data-setup="log-meal" onClick={() => openAdd(`${slotAt(new Date())} `)}>Log a meal</button> : null}>
           {food && <MiniChart kind="bars" points={food.points} label="Calories each day, last two weeks"
             say={(v) => `${Math.round(v).toLocaleString("en-US")} kcal`} caption="Calories a day, two weeks" />}
         </Tile>
 
         <Tile id="reading" onOpen={onOpen} big={read ? `${read.done} of ${read.total}` : null} unit="books read"
           sub={read?.round ? `Round ${read.round.n} of ${read.round.of}: ${read.round.left} to go${read.round.finishBy ? ` by ${shortDate(read.round.finishBy)}` : ""}` : read?.endsOn ? `ends ${shortDate(read.endsOn)}` : null}
-          empty={reading.isLoading ? "Reading your plan…" : "Make a Todoist project called Reading, one task per book."}>
+          empty={reading.isLoading ? "Reading your plan…" : "No reading plan yet. Add a first book and Praxis makes the Reading project in Todoist, one task per book."}
+          setup={engineOn && !reading.isLoading ? <SetupForm id="setup-book" placeholder="The first book's title" button="Start a reading plan" go={addFirstBook} /> : null}>
           {read && (
             <div className="pvo-chart">
               <div className="pvo-readout"><i className="pvo-key" /> read <i className="pvo-key now" /> this round · one per book, round by round</div>
@@ -126,8 +145,8 @@ export function Overview({ onOpen, changes, engineOn }: { onOpen: (s: ProgressSe
   );
 }
 
-function Tile({ id, onOpen, big, unit, sub, empty, children, always }: {
-  id: ProgressSection; onOpen: (s: ProgressSection) => void; big: string | null; unit: string; sub: string | null; empty: string; children?: ReactNode; always?: boolean;
+function Tile({ id, onOpen, big, unit, sub, empty, setup, children, always }: {
+  id: ProgressSection; onOpen: (s: ProgressSection) => void; big: string | null; unit: string; sub: string | null; empty: string; setup?: ReactNode; children?: ReactNode; always?: boolean;
 }) {
   const has = big !== null;
   return (
@@ -141,8 +160,26 @@ function Tile({ id, onOpen, big, unit, sub, empty, children, always }: {
           {sub ? <p className="pvo-sub">{sub}</p> : null}
           {children}
         </>
-      ) : <p className="pvo-empty">{empty}</p>}
+      ) : <><p className="pvo-empty">{empty}</p>{setup ? <div className="pvo-setup">{setup}</div> : null}</>}
       {!has && always ? children : null}
     </section>
+  );
+}
+
+/** 6.15 Set it up here, not in Todoist: a name, and a button that does the Todoist part. */
+function SetupForm({ id, placeholder, button, go }: { id: string; placeholder: string; button: string; go: (text: string) => Promise<void> }) {
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  return (
+    <form className="pvo-setup-form" id={id} onSubmit={(e) => {
+      e.preventDefault();
+      const t = text.trim();
+      if (!t || busy) return;
+      setBusy(true);
+      go(t).then(() => setText(""), (err: Error) => toast(err.message.replace(/^DUPLICATE: /, ""))).finally(() => setBusy(false));
+    }}>
+      <input value={text} onChange={(e) => setText(e.target.value)} placeholder={placeholder} aria-label={placeholder} disabled={busy} />
+      <button type="submit" className="ghost-btn" disabled={!text.trim() || busy}>{busy ? "Setting it up…" : button}</button>
+    </form>
   );
 }
