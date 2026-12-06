@@ -6,12 +6,6 @@ import "./areteWindow";
 import { useEffect, useState } from "react";
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { areteSynced } from "./areteWindow";
-import { HabitsPage } from "../../../arete/src/renderer/src/pages/HabitsPage";
-import { TrainingPage } from "../../../arete/src/renderer/src/pages/TrainingPage";
-import { SleepPage } from "../../../arete/src/renderer/src/pages/SleepPage";
-import { BodyPage } from "../../../arete/src/renderer/src/pages/WeightPage";
-import { FoodPage } from "../../../arete/src/renderer/src/pages/FoodPage";
-import { ReadingPage } from "../../../arete/src/renderer/src/pages/ReadingPage";
 import { FitnessCard, KeysCard } from "../../../arete/src/renderer/src/pages/SettingsPage";
 import { api, errorText, useSettings, useSyncRefresh } from "../../../arete/src/renderer/src/api";
 import { timeAgo } from "../../../arete/src/renderer/src/format";
@@ -19,6 +13,12 @@ import { SOURCE_NAMES, type PublicSettings, type SyncSource } from "../../../are
 import { useTheme, type ThemeName } from "../../../arete/src/renderer/src/theme";
 import { useUi, type Page } from "../../../arete/src/renderer/src/store";
 import "../../../arete/src/renderer/src/styles.css";
+import { SleepSection } from "./sections/SleepSection";
+import { BodySection } from "./sections/BodySection";
+import { ReadingSection } from "./sections/ReadingSection";
+import { TrainingSection } from "./sections/TrainingSection";
+import { FoodSection } from "./sections/FoodSection";
+import { HabitsSection } from "./sections/HabitsSection";
 import type { Phase } from "../../canvas/backdrop";
 import type { ProgressSection } from "../../domain/progressSections";
 
@@ -63,14 +63,21 @@ function Screens({ section, phase, changes, onGo, canSync = false }: Props) {
   // Arete's screens move between themselves through its own store; here that moves Progress to the matching section.
   useEffect(() => { if (useUi.getState().page !== PAGE[section]) useUi.getState().setPage(PAGE[section]); }, [section]);
   useEffect(() => useUi.subscribe((s) => { const to = SECTION_OF[s.page]; if (to && to !== section) onGo(to); }), [section, onGo]);
+  // Sections redone in Praxis's own look draw outside Arete's styles; they still use its data and its charts.
+  if (section !== "connections") {
+    return (
+      <div className="pvs-host" data-arete-theme={theme} id={`pv-arete-${section}`}>
+        {section === "sleep" && <SleepSection onConnections={() => onGo("connections")} />}
+        {section === "body" && <BodySection onFood={() => onGo("food")} />}
+        {section === "reading" && <ReadingSection theme={theme} onHabits={() => onGo("habits")} />}
+        {section === "training" && <TrainingSection theme={theme} />}
+        {section === "food" && <FoodSection theme={theme} />}
+        {section === "habits" && <HabitsSection theme={theme} />}
+      </div>
+    );
+  }
   return (
     <div className="arete-scope pv-arete" data-arete-theme={theme} id={`pv-arete-${section}`}>
-      {section === "habits" && <HabitsPage />}
-      {section === "training" && <TrainingPage />}
-      {section === "sleep" && <SleepPage />}
-      {section === "body" && <BodyPage />}
-      {section === "food" && <FoodPage />}
-      {section === "reading" && <ReadingPage />}
       {section === "connections" && <Connections canSync={canSync} />}
     </div>
   );
