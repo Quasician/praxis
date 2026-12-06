@@ -87,7 +87,8 @@ export function mapHevyWorkout(w: HevyWorkout): ActivityRow | null {
     title: w.title ?? null,
     durationSec: end && !isNaN(end.getTime()) ? Math.round((end.getTime() - start.getTime()) / 1000) : null,
     distanceM: null,
-    detail: { exercises: exercises.length, sets, volumeKg: Math.round(volumeKg), lifts, liftsVersion: HEVY_DETAIL_VERSION }
+    // Absurd numbers from a broken answer can overflow; a volume that isn't a number counts as none.
+    detail: { exercises: exercises.length, sets, volumeKg: Number.isFinite(volumeKg) ? Math.round(volumeKg) : 0, lifts, liftsVersion: HEVY_DETAIL_VERSION }
   }
 }
 

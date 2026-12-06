@@ -344,7 +344,7 @@ export interface AreteApi {
   trainingHistory(): Promise<BridgeTraining>
   /** Strength goals, the weight goal, the reading plan, forming habits and sleep, drawn as constellations in Praxis's Sky. */
   skyGoals(): Promise<import('./skyGoals.ts').SkyGoal[]>
-  /** 6.13: today's calorie and protein targets from the weight goal, and what's eaten so far. */
+  /** Today's calorie and protein targets from the weight goal, and what's eaten so far. */
   foodTargets(): Promise<import('./intake.ts').FoodTargetsView>
   /**
    * A habit's task ticked in Praxis (the combined app): done or its tiny version is logged at once; the task is closed

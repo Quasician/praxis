@@ -25,7 +25,7 @@ export function FoodSection({ theme }: { theme: string }) {
     return (t?.points ?? []).map((p) => ({ key: p.date, n: Math.round(by.get(p.date) ?? 0) }));
   }, [meals, t]);
   const kcal = (t?.points ?? []).map((p) => ({ key: p.date, n: Math.round(p.value ?? 0) }));
-  // 6.13: today's targets from the weight goal (keyed under "meals" so logging a meal asks again).
+  // Today's targets from the weight goal (keyed under "meals" so logging a meal asks again).
   const targets = useQuery({ queryKey: ["meals", "targets", today], queryFn: () => api.foodTargets(), staleTime: 60_000 }).data;
   const settings = useSettings().data;
   const goal = settings?.weightGoal ?? null, tg = targets?.targets ?? null;

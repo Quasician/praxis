@@ -4,10 +4,10 @@ import { timedDue } from "../lib/tasks";
 import type { Config, Project, Task } from "../lib/types";
 import { contextOf } from "../domain/contexts";
 import { areteTiny } from "../domain/arete";
-import { areteNow } from "./arete";
+import { areteNow, areteTrainingNow } from "./arete";
 import { buildPlan, plannerCfg, stillToPlan, type PlanItem } from "../domain/planner";
 import { effectiveFill, learn, recordPlan } from "../domain/progress";
-import { bands, capacity, recordDays, weakHours } from "../domain/record";
+import { bands, capacity, recordDays, shortNightCapacity, span, weakHours } from "../domain/record";
 import { willpower } from "../lib/tasks";
 import { minOfDay, toMin, ymd } from "../lib/dates";
 import { sickOn } from "../domain/sick";
@@ -44,7 +44,12 @@ function inputs() {
   for (const t of today) { const m = areteTiny(t.id, arete); if (m) tiny[t.id] = m; }
   // What the record says about a day like today.
   const active = queryClient.getQueryData<Task[]>(qk.active) || [];
-  const cap = capacity(recordDays(config, completed, active), cfg);
+  const record = recordDays(config, completed, active);
+  const usual = capacity(record, cfg);
+  // After a short night, when the record shows short nights cost you, commitments stop at what you finish on those days.
+  const short = usual ? shortNightCapacity(record, areteTrainingNow()?.days ?? [], ymd(new Date())) : null;
+  const cap = usual && short && short.min < usual.min ? { ...usual, min: short.min, days: short.days } : usual;
+  const capacityWhy = cap !== usual && short ? `after a short night (${span(short.slept)} asleep)` : null;
   const weak = weakHours(bands(config, completed));
   const resting = new Set(Object.entries(config.sky?.cons || {}).filter(([, c]) => c.rest && !c.finished).map(([id]) => id));
   const projects = new Map((queryClient.getQueryData<Project[]>(qk.projects) || []).map((p) => [p.id, p.name]));
@@ -52,7 +57,7 @@ function inputs() {
     contextOf: (t: Task) => contextOf(t, projects.get(t.project_id) || ""),
     windows: cfg.windows, projectOf: (t: Task) => projects.get(t.project_id) || "",   // 5.9
     cfg, today, fill, fillWhy: why, energy, tiny,
-    capacityMin: cap?.min ?? null, capacityDays: cap?.days ?? 0, weakFrom: weak?.from ?? null, resting,
+    capacityMin: cap?.min ?? null, capacityDays: cap?.days ?? 0, capacityWhy, weakFrom: weak?.from ?? null, resting,
     learned: learn(cfg, config.samples, completed),
     events: eventsData?.events || [],
     tray: new Set(triageItems(today, memory).map((x) => x.task.id)),
@@ -94,7 +99,7 @@ export async function computePlan(reshuffle = false) {
   const inp = inputs();
   const plan = buildPlan({ ...inp, active: await activeTasks(), seed });
   const learns = inp.cfg.learn && inp.energy === "full";
-  return { ...plan, seed, fillWhy: inp.fillWhy, capacityMin: learns ? inp.capacityMin : null, capacityDays: inp.capacityDays, weakFrom: learns ? inp.weakFrom : null, weakAll: !!plan.weakAll };
+  return { ...plan, seed, fillWhy: inp.fillWhy, capacityMin: learns ? inp.capacityMin : null, capacityDays: inp.capacityDays, capacityWhy: learns ? inp.capacityWhy : null, weakFrom: learns ? inp.weakFrom : null, weakAll: !!plan.weakAll };
 }
 
 export async function proposePlan(reshuffle = false) {
