@@ -44,7 +44,7 @@ function UnfitLine({ unfit, off }: { unfit: Task[]; off: boolean }) {
   const names = (ts: typeof unfit) => <>{ts.slice(0, 6).map((t) => <span key={t.id}>{plain(t.content)}</span>)}{ts.length > 6 && <span>+{ts.length - 6} more</span>}</>;
   return (
     <>
-      {moving.length > 0 && <div className="plan-unplaced" id="plan-unfit-moves" title="Each goes to a day this week with room; one with no room this week asks you: today or next week. A task that keeps not fitting ends up in triage.">Didn't fit, moves to a day with room this week when you accept: {names(moving)}</div>}
+      {moving.length > 0 && <div className="plan-unplaced" id="plan-unfit-moves" title="Each goes to a day this week with room. One with no room asks you: today or next week.">Didn't fit, moves to a day with room this week when you accept: {names(moving)}</div>}
       {staying.length > 0 && <div className="plan-unplaced" id="plan-unfit-stays">{off ? "Didn't fit today" : "Didn't fit, stays on today"}: {names(staying)}</div>}
     </>
   );

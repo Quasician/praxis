@@ -124,7 +124,7 @@ export function trainingWeek(training: AreteTraining | null | undefined, keys: s
     const prev = ymd(addDays(fromYmd(d.key), -1));
     if (hardOn.get(d.key) && hardOn.get(prev)) {
       const what = d.sessions.find((s) => s.hard)!;
-      notes.push(`${dayName(d.key)}'s ${kindLabel(what.kind).toLowerCase()} is usually hard, and so was ${dayName(prev)}: two hard days in a row. Keep ${dayName(d.key)} easier, or move one in Arete.`);
+      notes.push(`${dayName(d.key)}'s ${kindLabel(what.kind).toLowerCase()} is usually hard, and so was ${dayName(prev)}: two hard days in a row. Keep ${dayName(d.key)} easier, or move one.`);
       break;
     }
   }

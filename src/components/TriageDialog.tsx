@@ -69,7 +69,7 @@ function TriageBody() {
                   <h3>{g.title} <span className="n">{xs.length}</span></h3>
                   {bulkable.length >= 3 && (
                     <button type="button" className="ghost-btn" data-bulk="someday" data-group={g.key} onClick={() => {
-                      if (confirm(`Move ${bulkable.length} tasks from “${g.title}” to Someday? They keep everything except the date, and get tagged @someday.`)) bulkSomeday(bulkable.map((x) => x.task));
+                      if (confirm(`Move ${bulkable.length} tasks from “${g.title}” to Someday? They keep everything except the date.`)) bulkSomeday(bulkable.map((x) => x.task));
                     }}>Move {bulkable.length} to Someday</button>
                   )}
                 </header>
@@ -148,7 +148,7 @@ function TriageRow({ x }: { x: TriageItem }) {
               <option value="nextweek">Next week (Mon)</option>
               <option value="custom">Choose a date…</option>
             </select>
-            <button type="button" className="mini ghost-on" data-act="someday" title="Remove the date and tag @someday. Resurfaces in the Friday review." onClick={() => moveToSomeday(t)}>Someday</button>
+            <button type="button" className="mini ghost-on" data-act="someday" title="Removes the date. It comes back in your Sunday routine." onClick={() => moveToSomeday(t)}>Someday</button>
             <button type="button" className="mini ghost-on" data-act="breakdown" title="Turn it into a milestone with a first small step" onClick={() => setBreaking(true)}>Break down</button>
             <button type="button" className="mini ghost-on" data-act="done" onClick={() => finishTask(t, "done")}>Done</button>
             <button type="button" className="mini ghost-on danger" data-act="drop" title="Complete it tagged @dropped (recoverable in Todoist)" onClick={() => finishTask(t, "drop")}>Drop</button>

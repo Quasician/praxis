@@ -61,5 +61,5 @@ function tellAreteSick(on: boolean) {
   if (!engineOn()) return;
   areteOp("setSickDay", on)
     .then(() => queryClient.invalidateQueries({ queryKey: ["arete"] }))
-    .catch(() => toast("Arete didn't hear of the sick day. Take it again to retry."));
+    .catch(() => toast("Your habits didn't hear of the sick day. Take it again to retry."));
 }

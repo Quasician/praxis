@@ -192,11 +192,11 @@ export interface BlockLike { id: string; start: number; end: number; min: number
 /** `correct`: the block was already answered by you; the workout only puts its real length in. */
 export interface Match { id: string; minutes: number; why: string; src: string; correct?: true }
 
-const SOURCE: Record<string, string> = { hevy: "Hevy", concept2: "Concept2", garmin: "Garmin", manual: "Arete" };
+const SOURCE: Record<string, string> = { hevy: "Hevy", concept2: "Concept2", garmin: "Garmin", manual: "your log" };
 const NEAR = 90 * 60_000;   // a workout counts for a block if it started within 90 minutes of it
 
 /** An answer a synced workout gave ("From Concept2: …"), as opposed to one you gave. */
-export const fromWorkout = (a: Actual | undefined) => !!a?.src || (!!a?.why && /^From (Hevy|Concept2|Garmin|Arete)\b/.test(a.why));
+export const fromWorkout = (a: Actual | undefined) => !!a?.src || (!!a?.why && /^From (Hevy|Concept2|Garmin|Arete|your log)\b/.test(a.why));
 
 /**
  * Whether a block is still open to a workout. Unanswered, or answered by you as done or partly: your answer stands
@@ -227,7 +227,7 @@ export function matchWorkouts(blocks: BlockLike[], arete: AreteToday | null | un
     if (mine && !pick.s.minutes) continue;
     used.add(pick.i);
     const minutes = pick.s.minutes ? Math.round(pick.s.minutes) : b.min;
-    const src = SOURCE[pick.s.source] || "Arete";
+    const src = SOURCE[pick.s.source] || "your log";
     out.push({ id: b.id, minutes, why: `From ${src}${pick.s.title ? `: ${pick.s.title}` : ""}`, src, ...(mine ? { correct: true as const } : {}) });
   }
   return out;
@@ -352,7 +352,7 @@ export function startCard(task: Pick<Task, "id" | "content" | "description">, ar
   const h = areteHabitFor(task.id, arete);
   if (!h || !arete) return null;
   const chips: string[] = [];
-  if (STAGE[h.stage]) chips.push(`Arete · ${STAGE[h.stage]} · strength ${Math.round(h.strength * 100)}%`);
+  if (STAGE[h.stage]) chips.push(`Habit · ${STAGE[h.stage]} · strength ${Math.round(h.strength * 100)}%`);
   if (arete.program && arete.program.kind === h.kind) chips.push(`${arete.program.name} · week ${arete.program.week} of ${arete.program.weeks}`);
   const routine = h.kind === "lift" ? routineFor(task, arete) : undefined;
   if (routine?.goal) chips.push(routine.goal);
@@ -362,7 +362,7 @@ export function startCard(task: Pick<Task, "id" | "content" | "description">, ar
   } else {
     const l = h.last, kind = KIND[h.kind] || "Session";
     const sub = l ? `Last ${kind.toLowerCase()} ${whenText(l.date, now)}: ${[l.minutes ? `${l.minutes} min` : "", l.paceSecPer500 ? `at ${pace(l.paceSecPer500)}` : ""].filter(Boolean).join(" ") || l.title || "done"}` : undefined;
-    today = { label: "Today in Arete", head: `${kind} · ${h.fullMinutes} minutes`, ...(sub ? { sub } : {}) };
+    today = { label: "Today", head: `${kind} · ${h.fullMinutes} minutes`, ...(sub ? { sub } : {}) };
   }
   return { chips: chips.slice(0, 3), today, minimum: h.minimum, ...(SYNCS[h.kind] ? { syncs: SYNCS[h.kind] } : {}) };
 }

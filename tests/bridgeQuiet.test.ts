@@ -44,10 +44,9 @@ test("writtenAtOf: Arete's writtenAt from a file of any day", () => {
   assert.equal(writtenAtOf(null), null);
 });
 
-test("connections: no Arete file is 'off' (optional), an old one says how long ago", () => {
-  const never = connections({ now, todoist: { connected: true }, arete: { bridge: true, arete: null, writtenAt: null } }).find((r) => r.id === "arete")!;
-  assert.equal(never.state, "off");
-  const old = connections({ now, todoist: { connected: true }, arete: { bridge: true, arete: null, writtenAt: hoursAgo(72) } }).find((r) => r.id === "arete")!;
-  assert.equal(old.state, "warn");
-  assert.match(old.detail, /Last heard from 3 days ago/);
+test("connections: Arete is part of Praxis, so it has no row of its own, whatever it last wrote", () => {
+  for (const writtenAt of [null, hoursAgo(72)]) {
+    const rows = connections({ now, todoist: { connected: true }, arete: { bridge: true, arete: null, writtenAt } });
+    assert.equal(rows.some((r) => r.id === "arete"), false);
+  }
 });

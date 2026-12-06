@@ -2,7 +2,7 @@
 // writes, and the server's side (reading and writing the two files).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { areteTiny, matchWorkouts, parseAreteToday, praxisToday, todaysBlocks, wantSync, engineTickOf, type AreteToday } from "../src/domain/arete";
+import { areteTiny, fromWorkout, matchWorkouts, parseAreteToday, praxisToday, todaysBlocks, wantSync, engineTickOf, type AreteToday } from "../src/domain/arete";
 import { cleanCard, routineFor, startCard, whenText } from "../src/domain/arete";
 import { ARETE_LIVE_MS, HANDOVER_WAIT_MS, areteOwner, awaitingArete, staleTicks, withTick } from "../src/domain/arete";
 import { withWorkoutLength } from "../src/domain/actuals";
@@ -61,7 +61,7 @@ test("a real workout answers its habit's block: same kind, near the block's time
   const two = { ...arete, habits: [{ ...arete.habits[0], taskIds: ["t-row", "t-row-2"] }] };
   assert.equal(matchWorkouts([row, twice], two, {}, now).length, 1, "one workout, one block");
   const untimed = { ...arete, sessions: [{ ...arete.sessions[0], startedAt: null, minutes: null, source: "manual", title: null }] };
-  assert.deepEqual(matchWorkouts([row], untimed, {}, now), [{ id: "t-row", minutes: 30, why: "From Arete", src: "Arete" }], "no start time: the only one that day, at the planned length");
+  assert.deepEqual(matchWorkouts([row], untimed, {}, now), [{ id: "t-row", minutes: 30, why: "From your log", src: "your log" }], "no start time: the only one that day, at the planned length");
   assert.deepEqual(matchWorkouts([row], untimed, { "t-row": { o: "done", min: 30, at: "" } }, now), [], "your length stands when the workout has none");
 });
 
@@ -129,8 +129,8 @@ const withRoutines = parseAreteToday(file({
 
 test("start card: a row shows its stage, the program week, today's length, last time, and the minimum", () => {
   const c = startCard({ id: "t-row", content: "Morning row" }, withRoutines)!;
-  assert.deepEqual(c.chips, ["Arete · Building · strength 41%", "Rowing program · week 5 of 12"]);
-  assert.deepEqual(c.today, { label: "Today in Arete", head: "Row · 25 minutes", sub: "Last row yesterday: 31 min at 2:28 /500 m" });
+  assert.deepEqual(c.chips, ["Habit · Building · strength 41%", "Rowing program · week 5 of 12"]);
+  assert.deepEqual(c.today, { label: "Today", head: "Row · 25 minutes", sub: "Last row yesterday: 31 min at 2:28 /500 m" });
   assert.equal(c.minimum, "Just 5 minutes: Morning row");
   assert.equal(c.syncs, "Concept2 or Garmin");
   assert.equal(startCard({ id: "t-other", content: "Write the report" }, withRoutines), null, "not an Arete habit: no card");
@@ -138,7 +138,7 @@ test("start card: a row shows its stage, the program week, today's length, last 
 
 test("start card: a lift shows its Hevy routine's targets and goal, found from the task", () => {
   const c = startCard({ id: "t-upper-a", content: "Lifting: Upper A", description: "Hevy routine: Upper A" }, withRoutines)!;
-  assert.deepEqual(c.chips, ["Arete · Sticking · strength 72%", "Goal: DB bench +10% by Jan 17 · on pace"], "the rowing program isn't a lifting chip");
+  assert.deepEqual(c.chips, ["Habit · Sticking · strength 72%", "Goal: DB bench +10% by Jan 17 · on pace"], "the rowing program isn't a lifting chip");
   assert.equal(c.today?.label, "Today's targets in Hevy");
   assert.deepEqual(c.today?.rows?.map((r) => r.name), ["Bench Press (Dumbbell)", "Pull Up", "Dumbbell Row", "Dead Hang"]);
   assert.equal(c.today?.more, 1);
@@ -146,7 +146,7 @@ test("start card: a lift shows its Hevy routine's targets and goal, found from t
   assert.equal(routineFor({ content: "Lifting: upper a" }, withRoutines)?.title, "Upper A", "no description: the name after the colon");
   assert.equal(routineFor({ content: "Lifting: Upper A", description: "Notes\nHevy routine: Upper B" }, withRoutines)?.title, "Upper B", "the description wins");
   const unmatched = startCard({ id: "t-upper-a", content: "Lifting: Push day" }, withRoutines)!;
-  assert.deepEqual(unmatched.today, { label: "Today in Arete", head: "Lifting · 60 minutes" }, "no routine found: the plain session, no last time");
+  assert.deepEqual(unmatched.today, { label: "Today", head: "Lifting · 60 minutes" }, "no routine found: the plain session, no last time");
 });
 
 test("when: yesterday, a weekday within the week, else the date", () => {
@@ -228,4 +228,10 @@ test("the combined app: a tick told to Arete's engine is tiny when its tiny vers
   assert.equal(engineTickOf("t1", "done", ["t2"]), "done");
   assert.equal(engineTickOf("t1", "done", undefined), "done");
   assert.equal(engineTickOf("t1", "skip", ["t1"]), "skip", "a skip is a skip, tiny or not");
+});
+
+test("an answer a workout gave before the names changed still reads as a workout's", () => {
+  assert.equal(fromWorkout({ o: "done", min: 30, at: "2026-12-06T10:00:00", why: "From Arete" }), true);
+  assert.equal(fromWorkout({ o: "done", min: 30, at: "2026-12-06T10:00:00", why: "From your log: Rowing" }), true);
+  assert.equal(fromWorkout({ o: "done", min: 30, at: "2026-12-06T10:00:00", why: "Felt good" }), false);
 });

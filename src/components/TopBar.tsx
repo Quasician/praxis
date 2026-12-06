@@ -131,7 +131,7 @@ function SickChip() {
   const left = sickToMove(today).length;
   const move = async () => { setBusy(true); try { await moveForSickDay(today, ""); } catch (e) { toast((e as Error).message); } finally { setBusy(false); } };
   return (
-    <span className="sick-chip" id="sick-chip" title="No plan, no reminders, and the day doesn't count against a streak. Arete sets today's habits aside too.">
+    <span className="sick-chip" id="sick-chip" title="No plan, no reminders, and the day doesn't count against a streak. Today's habits are set aside too.">
       <b>Sick day</b>
       {left > 0 && <button type="button" className="link-like" id="sick-move" disabled={busy} onClick={() => void move()}>Move today's {left} task{left === 1 ? "" : "s"}</button>}
       <button type="button" className="link-like" id="sick-undo" onClick={() => void endSickDay()}>Not sick after all</button>

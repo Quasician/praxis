@@ -176,12 +176,12 @@ export function ClaudeKey({ intro = false, onDone }: { intro?: boolean; onDone: 
     : !cli!.installed ? "Claude Code isn't installed on this computer yet."
     : !cli!.loggedIn ? "Claude Code is installed but not signed in."
     : cli!.method === "claude.ai" ? `Ready: Claude Code ${cli!.version} is signed in with your Claude subscription.`
-    : `Claude Code ${cli!.version} is signed in (${cli!.method === "api_key" ? "with an API key, which bills the API" : cli!.method}).`;
+    : `Claude Code ${cli!.version} is signed in (${cli!.method === "api_key" ? "with a key, billed separately" : cli!.method}).`;
 
   return (
     <form className="claude-form" onSubmit={(e) => { e.preventDefault(); if (showKey && key.trim() && !busy) saveKey(); }}>
       <h2>{intro ? "Connect Claude for brain dumps" : "Claude"}</h2>
-      <p className="dialog-sub">Brain dumps, first steps and backlog cleanup use Claude. Praxis can use your Claude subscription through Claude Code on this computer, with no API key and nothing extra to pay.</p>
+      <p className="dialog-sub">Brain dumps, first steps and backlog cleanup use Claude, on your Claude subscription or a key of your own.</p>
 
       <section className={`ai-option ${via === "cli" ? "on" : ""}`} id="ai-cli">
         <div className="ai-head"><b>Your Claude subscription (Claude Code)</b>{via === "cli" && <span className="ai-badge">In use</span>}</div>
@@ -201,7 +201,7 @@ export function ClaudeKey({ intro = false, onDone }: { intro?: boolean; onDone: 
       </section>
 
       <section className={`ai-option ${via === "api" ? "on" : ""}`} id="ai-api">
-        <div className="ai-head"><b>An Anthropic API key</b>{via === "api" && <span className="ai-badge">In use</span>}</div>
+        <div className="ai-head"><b>An Anthropic key</b>{via === "api" && <span className="ai-badge">In use</span>}</div>
         <p className="ai-status">{ai?.apiKey ? "A key is saved on this computer." : "Pay-as-you-go through console.anthropic.com, billed separately from your Claude plan."}</p>
         {showKey ? <>
           <input id="claude-key" type="password" autoComplete="off" spellCheck={false} autoFocus placeholder="sk-ant-…" value={key} onChange={(e) => setKey(e.target.value)} />
@@ -214,7 +214,7 @@ export function ClaudeKey({ intro = false, onDone }: { intro?: boolean; onDone: 
             <button type="button" id="ai-add-key" className="ghost-btn" onClick={() => setShowKey(true)}>{ai?.apiKey ? "Replace key" : "Add a key"}</button>
             {ai?.apiKey && via !== "api" && <button type="button" id="ai-use-api" className="ghost-btn" onClick={() => choose("api")}>Use the key</button>}
             {ai?.apiKey && <button type="button" id="claude-remove" className="ghost-btn danger" onClick={async () => {
-              if (!confirm("Remove your Anthropic API key from Praxis?")) return;
+              if (!confirm("Remove your Anthropic key from Praxis?")) return;
               await api("/api/claude/key", { method: "DELETE" });
               await choose("auto");
             }}>Remove key</button>}

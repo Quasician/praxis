@@ -120,7 +120,7 @@ function MorningBody() {
       await bulkPlace(spreadTasks(cfg, rest, days, activeQ.data || [], []), "over the rest of the week");
     }
     useUi.getState().celebrate("", "sunrise");
-    if (star) toast(`Day started. The one that matters: “${plain(star.task.content).slice(0, 60)}”. It's p1 in Todoist today, so your phone shows it first.`);
+    if (star) toast(`Day started. First: “${plain(star.task.content).slice(0, 60)}”.`);
   };
 
   if (loading) return <div className="morning-form"><h2>Start the day</h2><p className="dialog-sub">Drafting your plan…</p></div>;
@@ -142,7 +142,7 @@ function MorningBody() {
         <div className="mc-main">
           <div className="mc-title">{plain(it.task.content)}</div>
           <div className="mc-meta">{fmtMin(it.start)} · {fmtSpan(it.dur)}{wp === 3 ? " · Deep" : wp === 1 ? " · Light" : ""}{it.source === "milestone" && it.milestone ? ` · ◆ ${plain(it.milestone.content).slice(0, 30)}` : ""}{it.late ? <span className="mc-late" title={`Planned tasks that start after ${fmtMin(plan.weakFrom ?? 0)} rarely get done, going by your past days`}> · late slot</span> : null}</div>
-          {it.tiny && areteTiny(it.task.id, areteNow()) && <label className="mc-tiny" title="This habit's minimum is set in Arete, where it's tracked"><span>Tiny version</span><input key={it.tiny} value={it.tiny} readOnly aria-label="Tiny version (set in Arete)" /></label>}
+          {it.tiny && areteTiny(it.task.id, areteNow()) && <label className="mc-tiny" title="This habit's minimum is set in Progress › Habits"><span>Tiny version</span><input key={it.tiny} value={it.tiny} readOnly aria-label="Tiny version (set in Habits)" /></label>}
           {it.tiny && !areteTiny(it.task.id, areteNow()) && <label className="mc-tiny"><span>Tiny version</span><input key={it.tiny} defaultValue={it.tiny} aria-label="Tiny version" onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== it.tiny) { setTiny(it.task.id, v); setPlan({ items: useUi.getState().plan.items.map((x) => (x.task.id === it.task.id ? { ...x, tiny: v } : x)) }); } }} /></label>}
         </div>
         {it.committed && <label className="mc-one" title="The one task that would make today a good day">
@@ -157,16 +157,16 @@ function MorningBody() {
       <RitualSky kind="sunrise" progress={Math.min(1, committed.length / Math.max(1, cfg.commitCount)) * 0.8 + (theOne ? 0.2 : 0)} />
       <div>
         <h2>{hour < 12 ? "Good morning." : "Start the day."}</h2>
-        <p className="dialog-sub">Here's today's plan. ★ are your must-dos, a day you can actually win. The rest are bonus, only if you have energy left. Pick the one that matters most.</p>
+        <p className="dialog-sub">★ are today's must-dos; the rest are bonus. Pick the one that matters most.</p>
       </div>
       <div className="mc-energy" role="radiogroup" aria-label="Energy today" id="mc-energy">
         <span className="mc-energy-q">How's today?</span>
         {ENERGY.map((e) => (
           <button type="button" key={e.id} role="radio" aria-checked={energy === e.id} data-energy={e.id} className={energy === e.id ? "on" : ""} title={e.hint} onClick={() => pickEnergy(e.id)}>{e.label}</button>
         ))}
-        <button type="button" id="mc-sick" className="mc-sick" title="Take today off: the plan is cleared, today's tasks move to the coming days, and your streaks wait for you. Arete sets today's habits aside too." onClick={() => void takeSickDay(today)}>Sick</button>
+        <button type="button" id="mc-sick" className="mc-sick" title="Take today off: the plan is cleared, today's tasks move to the coming days, and your streaks and habits wait for you." onClick={() => void takeSickDay(today)}>Sick</button>
         <span className="mc-energy-hint">{ENERGY.find((e) => e.id === energy)!.hint}</span>
-        {ready && <p className="mc-energy-why" id="mc-energy-why"><b>Arete suggests {ready.why.split(":")[0]}:</b>{ready.why.slice(ready.why.indexOf(":") + 1)}{energy !== ready.suggest ? "" : " Pick another if it's wrong."}</p>}
+        {ready && <p className="mc-energy-why" id="mc-energy-why"><b>Suggested: {ready.why.split(":")[0]}.</b>{ready.why.slice(ready.why.indexOf(":") + 1)}{energy !== ready.suggest ? "" : " Pick another if it's wrong."}</p>}
       </div>
       {lowDay && status.data?.claude && needTiny.length > 0 && (
         <button type="button" id="mc-make-tiny" className="ghost-btn mc-tiny-btn" disabled={tinyBusy} onClick={makeTiny}>{tinyBusy ? "Thinking…" : "✦ Have Claude write tiny versions"}</button>

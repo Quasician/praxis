@@ -21,7 +21,7 @@ export interface HealthInput {
   arete?: { bridge: boolean; arete: AreteToday | null; writtenAt?: string | null } | null;
 }
 
-const NAMES = { hevy: "Hevy", concept2: "Concept2", todoist: "Todoist habits (Arete)", withings: "Withings", garmin: "Garmin" } as const;
+const NAMES = { hevy: "Hevy", concept2: "Concept2", todoist: "Todoist habits", withings: "Withings", garmin: "Garmin" } as const;
 
 export function connections(i: HealthInput): Row[] {
   const rows: Row[] = [];
@@ -54,20 +54,13 @@ export function connections(i: HealthInput): Row[] {
   // Arete, and what Arete syncs.
   const a = i.arete;
   if (a?.bridge) {
-    const at = a.arete?.writtenAt ? Date.parse(a.arete.writtenAt) : NaN;
-    // No file at all is Arete not installed here (optional), not a failure; an old one says how old.
-    const last = a.writtenAt ? Date.parse(a.writtenAt) : NaN;
-    if (!a.arete && a.writtenAt === null) rows.push({ id: "arete", name: "Arete", state: "off", detail: "Not found on this PC (optional)." });
-    else if (!a.arete) rows.push({ id: "arete", name: "Arete", state: "warn", detail: Number.isFinite(last) ? `Last heard from ${ago(i.now - last)}. Is it running?` : "No word from Arete today. Is it running?" });
-    else rows.push(Number.isFinite(at) && i.now - at > 2 * HOUR
-      ? { id: "arete", name: "Arete", state: "warn", detail: `Last heard from ${ago(i.now - at)}. Is it running?` }
-      : { id: "arete", name: "Arete", state: "ok", detail: `v${a.arete.appVersion || "?"} · heard from ${Number.isFinite(at) ? ago(i.now - at) : "today"}` });
+    // Arete is part of Praxis now, so it has no row of its own: only what it syncs does.
     for (const k of ["withings", "garmin", "hevy", "concept2", "todoist"] as const) {
       const s = a.arete?.sync?.[k];
       if (!s) continue;
       const age = i.now - Date.parse(s.at);
       rows.push(!s.ok
-        ? { id: `arete-${k}`, name: NAMES[k], state: "error", detail: s.message || "The last sync failed.", fix: "Check it in Arete's Settings." }
+        ? { id: `arete-${k}`, name: NAMES[k], state: "error", detail: s.message || "The last sync failed.", fix: "Check it in Progress › Connections." }
         : age > (k === "garmin" ? 30 : 3) * HOUR
           ? { id: `arete-${k}`, name: NAMES[k], state: "warn", detail: `Last synced ${ago(age)}.` }
           : { id: `arete-${k}`, name: NAMES[k], state: "ok", detail: `${s.message || "Synced"} (${ago(age)})` });
@@ -81,7 +74,7 @@ export function syncSaid(results: Partial<Record<keyof typeof NAMES, { ok: boole
   const done = "Todoist and calendars are up to date.";
   if (!results) return done;
   const order = (["withings", "garmin", "hevy", "concept2", "todoist"] as const).filter((k) => results[k]);
-  if (!order.length) return `${done} Arete's syncs run in Arete for now.`;
+  if (!order.length) return done;
   const ok = order.filter((k) => results[k]!.ok).map((k) => NAMES[k]);
   const bad = order.filter((k) => !results[k]!.ok);
   const list = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);

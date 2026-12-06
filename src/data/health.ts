@@ -28,7 +28,7 @@ export function useConnections(): { rows: Row[]; worst: ReturnType<typeof worst>
  */
 export async function syncEverything(): Promise<string> {
   const arete = engineOn()
-    ? areteOp("syncNow").then((r) => ({ said: syncSaid(r?.results ?? {}) }), (e: unknown) => ({ said: `Arete's syncs didn't run: ${e instanceof Error ? e.message : String(e)}` }))
+    ? areteOp("syncNow").then((r) => ({ said: syncSaid(r?.results ?? {}) }), (e: unknown) => ({ said: `The other syncs didn't run: ${e instanceof Error ? e.message : String(e)}` }))
     : Promise.resolve({ said: syncSaid(null) });
   const [{ said }] = await Promise.all([arete, ...[qk.today, qk.inbox, qk.status, ["events"]].map((queryKey) => queryClient.refetchQueries({ queryKey }))]);
   await queryClient.invalidateQueries({ queryKey: ["arete"] });
