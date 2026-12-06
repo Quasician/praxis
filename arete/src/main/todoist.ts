@@ -99,6 +99,16 @@ export class Todoist {
     )
   }
 
+  /** 6.12: every comment on the open @arete-cookbook task(s), oldest first: the cookbook's recipes. */
+  async cookbookComments(): Promise<string[]> {
+    const tasks = await this.all<{ id: string; checked?: boolean; is_deleted?: boolean }>(
+      `/tasks/filter?query=${encodeURIComponent('@arete-cookbook')}`
+    )
+    const out: string[] = []
+    for (const t of tasks.filter((t) => !t.checked && !t.is_deleted)) out.push(...(await this.comments(t.id)))
+    return out
+  }
+
   /** 0.19: a task's comments (text only), oldest first. */
   comments(taskId: string): Promise<string[]> {
     return this.all<{ content?: string; is_deleted?: boolean }>(`/comments?task_id=${encodeURIComponent(taskId)}`).then((cs) =>

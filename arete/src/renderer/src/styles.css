@@ -1940,3 +1940,25 @@ select.goal-select {
 .plan-earlier > summary { cursor: pointer; font-weight: 600; color: var(--subtle); padding: 4px 0; }
 .plan-earlier[open] > summary { margin-bottom: 6px; }
 .plan-day.past h3 { color: var(--subtle); }
+
+/* 6.12 the cookbook, inside Praxis */
+.plan-meals button.plan-what { font: inherit; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; color: inherit; text-decoration: underline; text-decoration-color: var(--accent-line); text-underline-offset: 3px; }
+.recipe { margin-top: 6px; }
+.recipe h4 { margin: 10px 0 4px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--subtle); }
+.recipe-note { font-style: italic; color: var(--subtle); }
+.recipe-ingredients, .recipe-steps { margin: 0; padding-left: 20px; display: grid; gap: 3px; line-height: 1.45; }
+.recipe-steps { gap: 6px; }
+.cookbook { margin-bottom: 16px; scroll-margin-top: 12px; }
+.cookbook .row.between { justify-content: space-between; align-items: baseline; }
+.cookbook-tools { flex-wrap: wrap; gap: 10px; align-items: center; margin: 6px 0 10px; }
+.cookbook-tools input[type='search'] { flex: 1 1 260px; min-width: 0; }
+.cookbook-meals { gap: 6px; flex-wrap: wrap; }
+.cookbook-meals .chip { cursor: pointer; }
+.cookbook-meals .chip.on { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.cookbook-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; max-height: 70vh; overflow-y: auto; }
+.cookbook-list > li { scroll-margin-top: 8px; }
+.cookbook-head { width: 100%; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; align-items: baseline; text-align: left; background: none; border: 1px solid transparent; border-radius: 8px; padding: 6px 8px; color: inherit; font: inherit; cursor: pointer; }
+.cookbook-head:hover, .cookbook-list > li.open .cookbook-head { border-color: var(--panel-border); background: var(--hover); }
+.cookbook-head:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.cookbook-name { font-weight: 600; }
+.cookbook-list > li.open .recipe { margin: 4px 8px 12px; padding: 4px 12px 10px; border-left: 3px solid var(--accent-line); background: var(--tile); border-radius: 0 8px 8px 0; }

@@ -42,6 +42,14 @@ export function startFakeTodoist(port, now = new Date(), opts = {}) {
   const kitchen = [
     T({ id: "menu0", content: "Menu – made-up week", labels: ["arete-menu"], description: [-1, 0, 1, 2].flatMap((n) => [`${plus(n)} | breakfast | Oat bowl | 400 | 20`, `${plus(n)} | dinner | ${n === 1 ? "Bean chili" : n === -1 ? "Pepper soup" : "Lemon trout"} | 600 | 40`]).join("\n") }),
     T({ id: "cook0", content: "Cook: Lemon trout", labels: ["cook-day"], description: "Trout, lemon, 400°F for 12 minutes. · Order 2026-01-01, Week 1", due: { date: plus(0) } }),
+    T({ id: "book0", content: "Cookbook (made up)", labels: ["arete-cookbook"] }),
+  ];
+  // 6.12 the cookbook: one made-up recipe per comment on the @arete-cookbook task (Pepper soup has none).
+  const cookbook = [
+    "Recipe: Lemon trout\nMeal: dinner · Cuisine: Classic · 600 kcal · 40 g protein · 20 min · lean\nIngredients:\n- 6 oz trout\n- 1 lemon\nSteps:\n1. Heat the oven to 400°F.\n2. **Roast the trout** for 12 minutes.",
+    "A note that isn't a recipe",
+    "Recipe: Bean chili\nMeal: dinner · Cuisine: Tex-Mex · 600 kcal · 40 g protein\nIngredients:\n- 1 can black beans\n- 1 can tomatoes\nSteps:\n1. Simmer everything 25 minutes.",
+    "Recipe: Oat bowl\nMeal: breakfast · 400 kcal · 20 g protein\nIngredients:\n- 1/2 cup oats\nSteps:\n1. Simmer the oats 5 minutes.",
   ];
 
   // 6.7 a reading plan (Arete's Reading, Progress's overview): a Reading project, its books round by round, some read.
@@ -81,8 +89,8 @@ export function startFakeTodoist(port, now = new Date(), opts = {}) {
       const p = u.pathname;
       if (p === "/projects") return res.end(page(projects));
       // Arete's engine asks for its habits by label (the combined app); Praxis asks for what's due.
-      if (p === "/tasks/filter" && ["@arete-menu", "@cook-day"].includes(u.searchParams.get("query"))) return res.end(page(kitchen.filter((t) => t.labels.includes(u.searchParams.get("query").slice(1)))));
-      if (p === "/comments") return res.end(page([]));
+      if (p === "/tasks/filter" && ["@arete-menu", "@cook-day", "@arete-cookbook"].includes(u.searchParams.get("query"))) return res.end(page(kitchen.filter((t) => t.labels.includes(u.searchParams.get("query").slice(1)))));
+      if (p === "/comments") return res.end(page(u.searchParams.get("task_id") === "book0" ? cookbook.map((content, i) => ({ id: `bc${i}`, content })) : []));
       if (p === "/tasks/filter" && u.searchParams.get("query") === "@habit") return res.end(page(tasks.filter((t) => t.labels.includes("habit"))));
       if (p === "/tasks/filter") return res.end(page(tasks.filter((t) => t.due)));
       if (p === "/tasks/completed/by_completion_date" && u.searchParams.get("project_id") === "reading") return res.end(JSON.stringify({ items: reading.done, next_cursor: null }));

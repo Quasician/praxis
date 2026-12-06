@@ -383,6 +383,7 @@ export interface AreteApi {
   plannedMeals(date: string): Promise<import('./menu.ts').PlannedMeal[]>
   /** 0.36: the week's meal plan from a day on, each meal with its cooking instructions (the @cook-day task that makes it). */
   mealPlan(from: string): Promise<import('./menu.ts').PlanDay[]>
+  cookbook(): Promise<import('./cookbook.ts').Recipe[]>
   /** 0.19: ate, skipped, more of this or not again, as a comment on the menu task for the grocery autopilot. */
   mealFeedback(input: { taskId: string; date: string; slot: string; description: string; verdict: import('./menu.ts').Verdict }): Promise<import('./menu.ts').PlannedMeal>
   /** 0.20: a one-tap reason for a planned meal, on or off. */
