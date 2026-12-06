@@ -2,6 +2,10 @@
 
 What changed in each version of Praxis, newest first. How to use Praxis today is in the [README](README.md).
 
+## 6.2: Sync now
+
+- **Sync now in Connections.** Settings › Connections syncs Todoist, your calendars and (once Arete lives in Praxis) Hevy, Concept2, Garmin, Withings and your habits at once, then says what synced and what didn't. Progress › Connections has the same button beside your keys, with each one's last sync.
+
 ## 6.1.1: Withings and Garmin come over too
 
 - **Fix:** moving keys over from Arete stopped at the Withings sign-in, so Withings and Garmin never arrived. Each key is now kept on its own, the Withings sign-in included, and Praxis asks Arete again for any that didn't come.
