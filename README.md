@@ -179,7 +179,7 @@ What that changes:
 - **Sync now (6.2).** Settings › Connections and Progress › Connections each have Sync now: no waiting for the hourly sync.
 - **Keys move over by themselves (6.1).** After moving in, Arete 0.35 or later hands its Hevy, Concept2, Garmin, Withings and Claude keys to Praxis within a minute, only over this computer, only the ones Praxis doesn't have, kept encrypted. Todoist's is never handed over.
 
-Nothing changes without Arete: Praxis works exactly as before.
+- **Simply part of Praxis (6.5).** Arete's side is always on: no look-only mode, no moving in, and no Arete section in Settings. An old Arete app still installed on a computer steps aside each time Praxis starts; the first time, Praxis copies its data (never its keys) if it has none of Arete's yet, and takes the keys it hands over. Then you can uninstall it. The 5.16, 5.20 and 6.0 notes above describe how it worked before.
 
 ## The block gate and the focus lock
 

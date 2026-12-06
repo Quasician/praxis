@@ -1,9 +1,0 @@
-name = "arete-proofs"
-defaultTargets = ["Arete", "vectors"]
-
-[[lean_lib]]
-name = "Arete"
-
-[[lean_exe]]
-name = "vectors"
-root = "Vectors"

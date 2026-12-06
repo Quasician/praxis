@@ -3,14 +3,14 @@
 // %APPDATA%\Arete\bridge\arete-today.json; Praxis writes its plan for the day to %APPDATA%\Praxis\bridge\praxis-today.json.
 // Each app only reads the other's. No keys, weights or meal descriptions go in either file.
 // Pure functions: reading Arete's file, what Praxis writes, and matching workouts to blocks. Both files' fields are
-// defined once in bridgeContract.ts (a copy of Arete's; never edit it here); the types below are Praxis's view of them.
+// defined once in Arete's arete/src/shared/bridgeContract.ts; the types below are Praxis's view of them.
 import { blockOf, type Actual } from "./actuals";
 import { parseDue, sameDay } from "../lib/dates";
 import { plain } from "../lib/text";
 import type { DayRecord, Task } from "../lib/types";
 import { parseTraining, type AreteTraining } from "./training";
 
-import { BRIDGE_VERSION, type SickMark } from "./bridgeContract";
+import { BRIDGE_VERSION, type SickMark } from "../../arete/src/shared/bridgeContract";
 export { BRIDGE_VERSION };
 
 export interface AreteHabit {

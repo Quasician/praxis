@@ -33,7 +33,6 @@ if (fs.existsSync("arete/node_modules")) run("Arete's own verify (arete/)", "npm
 else skipped.push("Arete's checks (run `npm ci` in arete/ first)");
 
 if (!quick) {
-  run("Bridge contract matches Arete's", "npm", ["run", "bridge:check"]);
   run("Build", "npm", ["run", "build"]);
   run("App check (built app, fake Todoist, Playwright)", "npm", ["run", "check:app"]);
   // On Linux the desktop check needs a screen: use xvfb-run when there is no display.
@@ -49,6 +48,11 @@ if (!quick) {
       const now = execSync("lake exe vectors", { cwd: "lean", maxBuffer: 1 << 28 }).toString();
       if (now !== fs.readFileSync("tests/lean-vectors.json", "utf8")) {
         console.error("tests/lean-vectors.json is out of date. Run: cd lean && lake exe vectors > ../tests/lean-vectors.json");
+        process.exit(1);
+      }
+      const arete = execSync("lake exe arete-vectors", { cwd: "lean", maxBuffer: 1 << 28 }).toString();
+      if (arete !== fs.readFileSync("arete/tests/lean-vectors.json", "utf8")) {
+        console.error("arete/tests/lean-vectors.json is out of date. Run: cd lean && lake exe arete-vectors > ../arete/tests/lean-vectors.json");
         process.exit(1);
       }`]);
   } else skipped.push("Lean proofs (lake is not installed; see lean/README.md)");

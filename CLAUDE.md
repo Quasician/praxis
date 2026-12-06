@@ -19,7 +19,6 @@ npm ci
 npm run typecheck      # tsc over src, server, electron and tests, then src/domain again with stricter flags
 npm run lint           # eslint: src/domain imports no I/O, no unawaited promises, no `any`
 npm test               # bundles tests/*.test.ts with esbuild, runs them with node --test, TZ=America/Los_Angeles
-npm run bridge:check   # Praxis's copy of the bridge contract matches Arete's (arete/src/shared/bridgeContract.ts)
 npm run build          # vite (UI) + esbuild (server, Electron main) into dist/
 npm run check:app      # after build: the built app against a fake Todoist, clicked through in Playwright's Chromium,
                        # then with Arete's engine on (scripts/app-check/combined.mjs)
@@ -57,9 +56,8 @@ times with that in mind, and remember DST when a test crosses March or November.
 ## Layout
 
 - `src/domain/`: **pure logic, no I/O, no React.** The planner, triage, load and the day limit, week spreading,
-  rewards, the review, the Arete bridge (`arete.ts`), the vault, focus lock rules. Almost all tests target this folder.
+  rewards, the review, reading Arete's side (`arete.ts`), the vault, focus lock rules. Almost all tests target this folder.
   New rules go here as pure functions so they can be tested.
-- `src/domain/bridgeContract.ts`: **a byte-identical copy of Arete's. Never edit it here** (see below).
 - `src/lib/`: small shared helpers (dates, types, the API client, diagnostics, the version).
 - `src/data/`: react-query hooks and actions that talk to the local server; `news.ts` is the in-app "What's new".
 - `src/components/`: the React UI, one file per view or dialog. `src/state/ui.ts` is zustand UI state.
@@ -84,16 +82,16 @@ times with that in mind, and remember DST when a test crosses March or November.
   zustand, echarts) come from the root; keep echarts in step with `arete/package.json` too.
 - `electron/`: the desktop shell: window, tray, hotkeys, updater (`main.ts`), the block gate and focus lock
   (`focus.ts`), the wallpaper and its Windows helper (`wallpaper.ts`, `wallpaper-native.cs`), weather.
-- `scripts/`: the test runner, the Node build, the bridge check, and `app-check/` (the release checks and their fake Todoist).
+- `scripts/`: the test runner, the Node build, and `app-check/` (the release checks and their fake Todoist).
 - `tests/`: one `*.test.ts` per module, plain `node:test` with `node:assert/strict`. `tests/properties.test.ts` holds
   fast-check property tests for the core rules (free time, the auto-planner, reschedule dates, the tray): when you
   change one of those rules, keep its properties true or update them.
-- `lean/`: Lean proofs about models of the scheduling core: free time (`subtractBusy`), placing tasks (`fitsIn`,
+- `lean/`: the one Lean project. Arete's models are in `lean/Arete/` (see `arete/CLAUDE.md`); Praxis's prove the scheduling core: free time (`subtractBusy`), placing tasks (`fitsIn`,
   `carve`, `buildPlan`'s loop), quick reschedule dates (`nextDate`), spreading tasks over the week (`spreadOver`, the
   placing part of `fitTasks`/`spreadTasks`) and the day limit (`overload`). See `lean/README.md` and the rule below.
 - `docs/adr/`: decisions worth knowing (history in SQLite, the bridge contract, nightly backups, Arete in this repo).
-- `arete/`: Arete, whole: `src/shared` (its pure rules), `src/main` (database, syncs, keys, the bridge), `src/renderer`
-  (its UI), `tests/`, `lean/`, `scripts/`. Root lint, tests and mutation runs leave it alone; it has its own. The root
+- `arete/`: Arete, whole: `src/shared` (its pure rules), `src/main` (database, syncs, keys, its operations), `src/renderer`
+  (its UI), `tests/`, `scripts/`; its Lean proofs are in `lean/Arete/`. Root lint, tests and mutation runs leave it alone; it has its own. The root
   type check and build reach the engine files `server/arete.ts` imports, with the root's packages (drizzle-orm, sql.js,
   fflate: keep their versions in step with `arete/package.json`).
 
@@ -110,11 +108,9 @@ times with that in mind, and remember DST when a test crosses March or November.
   `server/migrate.ts`, raise `CONFIG_VERSION` and add a test in `tests/migrate.test.ts`. The history database's
   schema in `server/historyDb.ts` is tracked by `PRAGMA user_version`: append new steps, never edit an old one.
   `tests/upgrades.test.ts` upgrades files from every older version; keep it passing when you add a step.
-- **The Arete bridge is a contract with another app.** The format is defined once, in
-  `arete/src/shared/bridgeContract.ts`. Praxis keeps a copy that CI (`npm run bridge:check`) compares with it.
-  A format change starts in Arete's file; in the same pull request run `npm run bridge:sync` at the root, then
-  `npm test`, and fix whatever Praxis needs. The Arete people have installed still speaks the format as of 0.33, so
-  only add fields, and keep reads tolerant of missing ones. See `docs/adr/0002-bridge-contract.md`.
+- **Arete's side has one shape.** What the engine's `dayView`, `weekReview` and `trainingHistory` answer is defined
+  once, in `arete/src/shared/bridgeContract.ts` (the old bridge file's contract), which `src/domain/arete.ts` imports.
+  Its contract tests on both sides fail when a field is added on one side only. See `docs/adr/0002-bridge-contract.md`.
 - **The scheduling core is proved in Lean; keep the proofs and the code in step.** `lean/` models `subtractBusy`,
   `fitsIn`, `carve`, the placing loop of `buildPlan`, `nextDate`, `spreadOver` and `overload`, and proves what they
   promise (free time never overlaps a busy block, the planner never double-books or drops a task, reschedule dates
