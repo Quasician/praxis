@@ -1,5 +1,6 @@
 // The Horizon: today from left to right as one sky. The sun crosses it at its real times,
 // the past dims behind you, and your blocks hang below it at their times.
+import { onTaskClick, onTaskMenu } from "./TaskPop";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { allDayEventsOn, layoutBlocks, TL_END, TL_START, visibleEvents, type Block } from "../domain/layout";
 import { workBand } from "../domain/planner";
@@ -342,7 +343,8 @@ function HzTask({ b, color, past, lifting, short, style, onPointerDown, mark, wh
   const rec = t.due && t.due.is_recurring;
   return (
     <div className={`tl-block ${past ? "past" : ""} ${lifting ? "lifting" : ""} ${short ? "short" : ""} ${pending ? "pending" : ""} ${mark ? `mark-${mark}` : ""}`} data-id={t.id} data-mark={mark || undefined} style={{ ...style, ["--c" as string]: color }}
-         title={`${plain(t.content)} · ${fmtMin(b.start)}–${fmtMin(b.end)}${mark ? ` · ${MARK_TEXT[mark]}${why ? `: ${why}` : ""}` : ""}`} onPointerDown={onPointerDown}>
+         title={`${plain(t.content)} · ${fmtMin(b.start)}–${fmtMin(b.end)}${mark ? ` · ${MARK_TEXT[mark]}${why ? `: ${why}` : ""}` : ""}`} onPointerDown={onPointerDown}
+         onClick={(e) => { if (!(e.target as HTMLElement).closest(".tl-resize")) onTaskClick(e, t); }} onContextMenu={(e) => onTaskMenu(e, t)}>
       <span className="blk-len" aria-hidden="true" />
       <button className="blk-check" title="Complete" aria-label="Complete task" onClick={() => completeTask(t)}><CheckIcon /></button>
       <div className="blk-body">

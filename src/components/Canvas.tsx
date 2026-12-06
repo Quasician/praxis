@@ -240,7 +240,11 @@ function ConstellationLayer({ lit, labels, onArea }: { lit: boolean; labels: boo
  *  the sky keeps its room; a click opens the whole panel over it. A bigger window shows the panel as before. */
 export const RECORD_FOLD = "(max-width: 1799px), (max-height: 959px)";
 function RecordSlot() {
-  const folded = useMedia(RECORD_FOLD);
+  // Folded to a chip on a smaller screen, and on any screen while the record has nothing new to say: the sky gets the room.
+  const small = useMedia(RECORD_FOLD);
+  const { news } = useRecord();
+  const morning = useMorning();
+  const folded = small || !(news || morning);
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLElement>(null);
   useEffect(() => { if (!folded) setOpen(false); }, [folded]);
@@ -255,7 +259,7 @@ function RecordSlot() {
   return (
     <aside className={`cv-right folded${open ? " open" : ""}`} aria-label="The record" ref={box}>
       <RecordChip open={open} onClick={() => setOpen(!open)} />
-      {open && <div className="rec-pop" id="cv-record-pop"><RecordPanel /></div>}
+      {open && <div className="rec-pop" id="cv-record-pop"><RecordPanel inPop /></div>}
     </aside>
   );
 }
@@ -279,12 +283,11 @@ function RecordChip({ open, onClick }: { open: boolean; onClick: () => void }) {
 }
 
 const LETTERS = ["S", "M", "T", "W", "T", "F", "S"];
-function RecordPanel() {
+/** What the record has to say today: its insights, projects behind or stalled. */
+function useRecord() {
   const { config, cfg, connected } = useData();
   const completed = useCompleted(connected).data;
   const active = useActive(connected).data;
-  const setView = useUi((s) => s.setView);
-  const openDialog = useUi((s) => s.openDialog);
   const ready = !!config && !!completed;
   const days = useMemo(() => (ready ? recordDays(config, completed!, active || []) : []), [ready, config, completed, active]);
   const weak = useMemo(() => (ready ? weakHours(bands(config, completed!)) : null), [ready, config, completed]);
@@ -294,6 +297,13 @@ function RecordPanel() {
   const week = ready ? dayStats(config, completed!, 7) : [];
   const stalled = reviewProjects(config?.sky).stalled.length;
   const behind = behindProjects(config?.sky).slice(0, 2);
+  return { ready, days, says, cap, week, stalled, behind, news: ready && (says.length > 0 || stalled > 0 || behind.length > 0) };
+}
+
+function RecordPanel({ inPop = false }: { inPop?: boolean }) {
+  const setView = useUi((s) => s.setView);
+  const openDialog = useUi((s) => s.openDialog);
+  const { ready, days, says, cap, week, stalled, behind } = useRecord();
   return (
     <section className="cv-panel rec" id="cv-record">
       <Morning />
@@ -303,7 +313,7 @@ function RecordPanel() {
       </div>
       {!ready ? <div className="skeleton" /> : <>
         {says.length ? <ul className="rec-says">{says.map((s) => <li key={s.id} title={s.detail}>{s.text}</li>)}</ul>
-          : <p className="rec-wait">Praxis learns from your days. After {CAPACITY_DAYS} days with a plan it says here what it sees ({Math.min(days.length, CAPACITY_DAYS)} of {CAPACITY_DAYS} so far).</p>}
+          : inPop && <p className="rec-wait">Praxis learns from your days. After {CAPACITY_DAYS} days with a plan it says here what it sees ({Math.min(days.length, CAPACITY_DAYS)} of {CAPACITY_DAYS} so far).</p>}
         {cap && <p className="rec-cap">Today's commitments stop at about <b>{span(cap.min)}</b>.</p>}
         {behind.map((b) => <p key={b.id} className="rec-warn" title={b.detail}>{b.name} is {b.text}.</p>)}
         {stalled > 0 && <p className="rec-warn">{stalled === 1 ? "One project hasn't" : `${stalled} projects haven't`} had a star lit in three weeks. <button type="button" className="link-btn" onClick={() => openDialog("review")}>Decide</button></p>}
@@ -327,12 +337,12 @@ function RecordPanel() {
  * The combined app (look-only or on): last night's sleep, the weight trend, today's calories and what the morning means
  * for today, at the top of the record, from Arete's side. Nothing with the switch off, or when Arete has nothing to say.
  */
-function Morning() {
+/** This morning's numbers from Arete's side, or null when there's nothing (or the engine is off). */
+function useMorning() {
   const engine = useAreteEngine();
   const on = engine.mode !== "off";
   const { connected } = useData();
   const a = useArete(connected && on).data?.arete;
-  const setView = useUi((s) => s.setView);
   const today = ymd(new Date());
   const yesterday = ymd(new Date(Date.now() - 86_400_000));
   const q = useQuery({
@@ -348,7 +358,12 @@ function Morning() {
     },
   });
   if (!on) return null;
-  const m = morningOf({ today, nights: q.data?.nights ?? [], meals: q.data?.meals ?? [], weight: q.data?.weight, readiness: a?.readiness });
+  return morningOf({ today, nights: q.data?.nights ?? [], meals: q.data?.meals ?? [], weight: q.data?.weight, readiness: a?.readiness });
+}
+
+function Morning() {
+  const setView = useUi((s) => s.setView);
+  const m = useMorning();
   if (!m) return null;
   return (
     <div className="rec-morning" id="cv-morning">
