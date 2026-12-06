@@ -4,6 +4,11 @@
 export interface News { v: string; title: string; lines: string[] }
 
 export const NEWS: News[] = [
+  { v: "6.8.0", title: "Progress at a glance, and cook days stay put", lines: [
+    "Progress opens on an overview: one tile per section, each with its number and a small chart of the last weeks.",
+    "Click a tile to open its section; hover a chart to see that day.",
+    "A @cook-day task stays on its day: Praxis no longer moves it when a day is too busy or the plan runs out of room.",
+  ] },
   { v: "6.7.0", title: "Day fits your laptop", lines: [
     "Today's list now runs the full height of the window, so on a laptop you see your tasks, not just the Now card.",
     "On a smaller screen the record folds to a chip at the top right of the sky: click it to see the whole record.",
