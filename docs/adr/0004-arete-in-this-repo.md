@@ -38,3 +38,15 @@ before the switch; an urgent one has to be made in Quasician/arete too.
 
 The list of every Arete screen and where it lives in Praxis, ticked as each is built and checked with real data, is
 `docs/combined-app-checklist.md`: the first condition for switching to one app.
+
+## Update, 2026-12-06: Arete's own app is gone
+
+Once the owner had moved Arete into Praxis and uninstalled it, Arete's window, installer, updater, IPC and preload,
+and its own release checks (the `arete-app-check` job) were deleted. `arete/` keeps the engine, rules, screens, tests
+and Lean proofs; its screens are checked in Praxis's app checks.
+
+The same day the file bridge and the switch's in-between modes went too. Praxis no longer reads or writes
+`arete-today.json`/`praxis-today.json`, and look-only, moving in and the "Arete in Praxis" settings are gone: the engine is
+on wherever the app hosts it (`PRAXIS_COMBINED=off` leaves it out, for checking Praxis on its own). What stays, while
+an old Arete app may still be installed on one of the owner's computers, is the hand-over: Praxis's claim at every
+start (so that Arete steps aside), a first-start copy of that Arete's data when Praxis has none, and the key hand-over.

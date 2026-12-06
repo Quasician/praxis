@@ -61,7 +61,7 @@ What's different on a Mac:
   **Mark Now done is ⌥⇧⌘D**, because ⌥⌘D shows and hides the Dock on every Mac.
 - **Windows only for now:** the living-sky wallpaper and locking apps and sites during a focus timer. The block gate
   works.
-- Your data is in `~/Library/Application Support/Praxis`, and Arete's bridge file is found next to it, as on Windows.
+- Your data is in `~/Library/Application Support/Praxis`, Arete's side included (in its `arete` folder), as on Windows.
 
 ## Shortcuts
 
@@ -112,8 +112,8 @@ Praxis can fill your free time for you, **hardest work first**:
    out, **Reshuffle**, or **Accept**, which saves everything to Todoist in one go.
 
 With **auto** on (the default), Praxis proposes the plan the first time you open it each day.
-Change any of this in **⋯ → Settings › Planner**. Settings has six sections (Connections, Look, Planner, Reminders and
-focus, Arete in Praxis, App and backups); each shows what you'd change, and the options you set once and leave are
+Change any of this in **⋯ → Settings › Planner**. Settings has five sections (Connections, Look, Planner, Reminders and
+focus, App and backups); each shows what you'd change, and the options you set once and leave are
 folded underneath (click one open, or search and the matching ones open by themselves).
 
 ## Nothing gets lost: "Needs a decision"

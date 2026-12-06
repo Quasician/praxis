@@ -82,8 +82,6 @@ async function start() {
   const { listen, store, close } = createPraxisServer({
     dataDir: app.getPath("userData"), staticDir: rendererDir, appVersion: app.getVersion(),
     mottosDir: path.join(app.getPath("pictures"), "Mottos"),
-    // 5.3: the bridge to Arete (it writes to its own data folder, next to Praxis's).
-    bridge: { dir: path.join(app.getPath("userData"), "bridge"), areteFile: path.join(app.getPath("appData"), "Arete", "bridge", "arete-today.json") },
     desktop: { nudge: (action, key) => onNudgeAction(action, key),
       gate: (action, body) => guard?.gateAction(action, body), lock: (action) => guard?.lockAction(action), test: () => showNudge(testNudge(), true), miniFit, trayDial, taskbarDark: () => nativeTheme.shouldUseDarkColorsForSystemIntegratedUI ?? nativeTheme.shouldUseDarkColors,
       wallpaper: (action, arg) => wallpaperAction(action, arg),
@@ -94,8 +92,8 @@ async function start() {
       },
       relaunch: () => { log("restarting after a restore"); app.relaunch({ args: process.argv.slice(1).filter((a) => a !== "--hidden") }); app.quit(); } },
     log,
-    // The combined app (docs/adr/0004): what Arete's engine needs from the desktop, used only while its switch is on.
-    // Its keys are encrypted by this app's safeStorage; links open the one way Praxis opens links.
+    // Arete, part of Praxis (docs/adr/0004): what its engine needs from the desktop. Its keys are encrypted by this app's
+    // safeStorage; links open the one way Praxis opens links; sourceDir is where the Arete app kept its data.
     arete: {
       wasmFile: path.join(__dirname, "..", "server", "sql-wasm.wasm"), packaged: app.isPackaged,
       sourceDir: path.join(app.getPath("appData"), "Arete"),
