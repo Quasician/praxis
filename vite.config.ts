@@ -5,7 +5,7 @@ import pkg from "./package.json" with { type: "json" };
 import { scopeAreteCss } from "./src/lib/scopeCss";
 
 // Arete's stylesheet, scoped to its screens inside Progress (src/lib/scopeCss.ts).
-const ARETE_CSS = path.resolve("arete/src/renderer/src/styles.css");
+const ARETE_CSS = path.resolve("src/components/progress/arete/styles.css");
 
 function areteCss(): Plugin {
   return {

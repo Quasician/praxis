@@ -9,22 +9,22 @@
       "count": 1
     }
   },
-  "arete/src/renderer/src/pages/GoalsPage.tsx": {
+  "src/components/progress/arete/pages/GoalsPage.tsx": {
     "react-hooks/exhaustive-deps": {
       "count": 1
     }
   },
-  "arete/src/renderer/src/pages/SettingsPage.tsx": {
+  "src/components/progress/arete/pages/SettingsPage.tsx": {
     "react-hooks/exhaustive-deps": {
       "count": 1
     }
   },
-  "arete/src/renderer/src/pages/SleepPage.tsx": {
+  "src/components/progress/arete/pages/SleepPage.tsx": {
     "react-hooks/exhaustive-deps": {
       "count": 4
     }
   },
-  "arete/src/renderer/src/theme.ts": {
+  "src/components/progress/arete/theme.ts": {
     "react-hooks/exhaustive-deps": {
       "count": 1
     }

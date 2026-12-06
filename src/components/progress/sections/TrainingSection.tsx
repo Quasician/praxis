@@ -1,17 +1,17 @@
 // Progress → Training in Praxis's own look: this week against the plan and twelve weeks of minutes first, then
 // Arete's four parts (Log, Strength, Cardio, Plan) with their charts, and what you set (the weekly active-minutes goal,
 // strength goals and the block, the weekly plan, the program, typical lengths) in its own panel at the foot. The cards
-// are Arete's own (arete/src/renderer/src/pages), dressed in Praxis's look, so nothing they do is lost.
+// are Arete's own (progress/arete/pages), dressed in Praxis's look, so nothing they do is lost.
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toLocalDate, weekStartOf } from "../../../../arete/src/shared/logic";
 import { isTraining, type Activity } from "../../../../arete/src/shared/types";
-import { api, errorText, keys, useSettings } from "../../../../arete/src/renderer/src/api";
-import { useUi, type TrainingTab } from "../../../../arete/src/renderer/src/store";
-import { ActivityLog, RowingPaceCard } from "../../../../arete/src/renderer/src/pages/ActivityPage";
-import { AerobicCard, MinutesCard, StrengthCard } from "../../../../arete/src/renderer/src/pages/ProgressPage";
-import { StrengthGoals } from "../../../../arete/src/renderer/src/pages/GoalsPage";
-import { ActiveGoalCard, PlanCard, ProgramCard, TypicalMinutesCard } from "../../../../arete/src/renderer/src/pages/SettingsPage";
+import { api, errorText, keys, useSettings } from "../arete/api";
+import { useUi, type TrainingTab } from "../arete/store";
+import { ActivityLog, RowingPaceCard } from "../arete/pages/ActivityPage";
+import { AerobicCard, MinutesCard, StrengthCard } from "../arete/pages/ProgressPage";
+import { StrengthGoals } from "../arete/pages/GoalsPage";
+import { ActiveGoalCard, PlanCard, ProgramCard, TypicalMinutesCard } from "../arete/pages/SettingsPage";
 import { hm, trainingWeeks } from "../../../domain/progressOverview";
 import { ChartCard, CountBars, GoalsLink, GoalsPanel, SectionHead, Segmented, Stat, Stats } from "./kit";
 

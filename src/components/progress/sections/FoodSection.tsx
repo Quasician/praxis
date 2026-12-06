@@ -4,8 +4,8 @@ import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { addDays, toLocalDate } from "../../../../arete/src/shared/logic";
 import type { Meal } from "../../../../arete/src/shared/types";
-import { api } from "../../../../arete/src/renderer/src/api";
-import { FoodPage } from "../../../../arete/src/renderer/src/pages/FoodPage";
+import { api } from "../arete/api";
+import { FoodPage } from "../arete/pages/FoodPage";
 import { foodTile } from "../../../domain/progressOverview";
 import { ChartCard, CountBars, Empty, Grid, SectionHead, Stat, Stats } from "./kit";
 

@@ -1,14 +1,14 @@
 // Progress → Reading in Praxis's own look: where the plan stands and the charts first (the rounds on a timeline,
 // books finished a month, reading sessions a week), then the plan and the habit to work with, set apart at the foot:
 // now reading, a line worth keeping, every round with its tools and search, and the book form. Those are Arete's own
-// (arete/src/renderer/src/pages/ReadingPage.tsx), dressed in Praxis's look, so none of what they do is lost.
+// (progress/arete/pages/ReadingPage.tsx), dressed in Praxis's look, so none of what they do is lost.
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toLocalDate, weekStartOf } from "../../../../arete/src/shared/logic";
 import { habitStatus } from "../../../../arete/src/shared/habits";
-import { api, errorText, keys, useInvalidate, useSettings } from "../../../../arete/src/renderer/src/api";
-import { BookEditor, KeepLine, NowReading, PlanCard, TrackCard, type Editing } from "../../../../arete/src/renderer/src/pages/ReadingPage";
-import { StrengthRow, TodayCard } from "../../../../arete/src/renderer/src/pages/HabitsPage";
+import { api, errorText, keys, useInvalidate, useSettings } from "../arete/api";
+import { BookEditor, KeepLine, NowReading, PlanCard, TrackCard, type Editing } from "../arete/pages/ReadingPage";
+import { StrengthRow, TodayCard } from "../arete/pages/HabitsPage";
 import { booksByMonth, readingTimeline, sessionsByWeek } from "../../../domain/progressOverview";
 import { ChartCard, CountBars, Empty, GoalsPanel, Grid, SectionHead, Stat, Stats } from "./kit";
 
