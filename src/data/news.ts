@@ -4,6 +4,9 @@
 export interface News { v: string; title: string; lines: string[] }
 
 export const NEWS: News[] = [
+  { v: "6.14.1", title: "Catching up keeps time on clock-change days", lines: [
+    "On the mornings the clocks change, catching up no longer reads a repeat's time an hour off.",
+  ] },
   { v: "6.14.0", title: "Your body steers the plan", lines: [
     "Set a weight goal and Food shows today's calories and protein against a daily target, worked out from where you are now.",
     "The record now says how much of the plan you finish after a short night, and on days you train.",
