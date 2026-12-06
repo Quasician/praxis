@@ -121,7 +121,7 @@ export function insights(days: RecordDay[], weak: Weak | null, config: Config | 
       detail: `Typical day over your last ${recent.length} planned days.` });
   }
   if (weak) out.push({ id: "late",
-    text: `Blocks that start after ${clock(weak.from)} get done ${pct(weak.rate)} of the time; earlier ones, ${pct(weak.before)}.`,
+    text: `Planned tasks that start after ${clock(weak.from)} get done ${pct(weak.rate)} of the time; earlier ones, ${pct(weak.before)}.`,
     detail: `${Math.round(weak.rate * weak.n)} of ${weak.n} later blocks, ${Math.round(weak.before * weak.nBefore)} of ${weak.nBefore} earlier ones.` });
   // Weekdays: only ones seen at least three times, and only when the best and worst are far apart.
   const by = new Map<number, [number, number, number]>();
@@ -134,10 +134,10 @@ export function insights(days: RecordDay[], weak: Weak | null, config: Config | 
   const com = recent.filter((d) => d.committed > 0);
   if (com.length >= CAPACITY_DAYS) {
     const kept = com.filter((d) => d.committedDone >= d.committed).length;
-    out.push({ id: "commit", text: `You kept every commitment on ${kept} of ${com.length} days.`, detail: `${com.reduce((s, d) => s + d.committedDone, 0)} of ${com.reduce((s, d) => s + d.committed, 0)} commitments done.` });
+    out.push({ id: "commit", text: `You did all your must-dos on ${kept} of ${com.length} days.`, detail: `${com.reduce((s, d) => s + d.committedDone, 0)} of ${com.reduce((s, d) => s + d.committed, 0)} must-dos done.` });
   }
   const slipped = Object.values(config?.taskMemory || {}).filter((m) => (m.moves || 0) >= 3).length;
-  if (slipped >= 2) out.push({ id: "slips", text: `${slipped} open tasks have been moved to a later day three or more times.`, detail: "They are in Needs a decision." });
+  if (slipped >= 2) out.push({ id: "slips", text: `${slipped} open tasks have been moved to a later day three or more times.`, detail: "They wait under Needs you, to decide on." });
   return out;
 }
 
@@ -179,7 +179,7 @@ export function bodyInsights(days: RecordDay[], body: TrainingDay[]): Insight[] 
   if (short.length >= BODY_MIN_DAYS && rested.length >= BODY_MIN_DAYS && a != null && b != null && Math.abs(b - a) >= BODY_MIN_GAP) {
     out.push({ id: "sleep",
       text: b > a ? `After a short night you finish ${pct(a)} of the plan; after a good one, ${pct(b)}.` : `Short nights don't hold you back: you finish ${pct(a)} of the plan after one, ${pct(b)} after a good night.`,
-      detail: `${short.length} days after under ${span(SHORT_SLEEP)} asleep (or well under your usual), ${rested.length} after more.${b > a ? " After a short night, today's commitments stop sooner." : ""}` });
+      detail: `${short.length} days after under ${span(SHORT_SLEEP)} asleep (or well under your usual), ${rested.length} after more.${b > a ? " After a short night, today's must-dos stop sooner." : ""}` });
   }
   const tr = bd.filter((d) => d.trained), rest = bd.filter((d) => !d.trained);
   const c = finished(tr), e = finished(rest);
@@ -216,9 +216,9 @@ export function adjustment(days: RecordDay[], cfg: Pick<PlannerSettings, "commit
   const typical = median(com.map((d) => d.committedDone));
   if (kept < .4 && cfg.commitCount > 1) {
     const to = Math.max(1, Math.min(cfg.commitCount - 1, Math.round(typical) || 1));
-    return { id: "fewer", commitCount: to, text: `Commit to ${to} a day instead of ${cfg.commitCount}.`, why: `You kept every commitment on ${Math.round(kept * com.length)} of the last ${com.length} days, and a typical day finishes ${Math.round(typical)}.` };
+    return { id: "fewer", commitCount: to, text: `Pick ${to} must-dos a day instead of ${cfg.commitCount}.`, why: `You did all your must-dos on ${Math.round(kept * com.length)} of the last ${com.length} days, and a typical day finishes ${Math.round(typical)}.` };
   }
-  if (kept >= .9 && cfg.commitCount < 5) return { id: "more", commitCount: cfg.commitCount + 1, text: `Commit to ${cfg.commitCount + 1} a day instead of ${cfg.commitCount}.`, why: `You kept every commitment on ${Math.round(kept * com.length)} of the last ${com.length} days.` };
+  if (kept >= .9 && cfg.commitCount < 5) return { id: "more", commitCount: cfg.commitCount + 1, text: `Pick ${cfg.commitCount + 1} must-dos a day instead of ${cfg.commitCount}.`, why: `You did all your must-dos on ${Math.round(kept * com.length)} of the last ${com.length} days.` };
   return null;
 }
 export type { PlannedItem };

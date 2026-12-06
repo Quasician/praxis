@@ -1,7 +1,7 @@
 // 5.0 one thing asking at a time, and the short what's-new card.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { pickAsk, pickNudge, GENTLE_GAP } from "../src/domain/asks";
+import { needLabel, needsYou, pickAsk, pickNudge, GENTLE_GAP, ASK_ORDER } from "../src/domain/asks";
 import { NEWS, newer, newsSince } from "../src/data/news";
 
 test("in the app: the most important ask shows, the rest wait; nothing while a ritual is open", () => {
@@ -10,6 +10,23 @@ test("in the app: the most important ask shows, the rest wait; nothing while a r
   assert.deepEqual(pickAsk({ "whats-new": true }), { now: "whats-new", waiting: 0 });
   assert.deepEqual(pickAsk({ "check-in": true }, true), { now: null, waiting: 1 });
   assert.deepEqual(pickAsk({}), { now: null, waiting: 0 });
+});
+
+test("one list for what needs you: everything due, most important first, the one you picked open", () => {
+  assert.deepEqual(needsYou({ "whats-new": true, decide: true, "check-in": true }), { list: ["check-in", "decide", "whats-new"], open: "check-in" });
+  assert.deepEqual(needsYou({ "whats-new": true, decide: true, "check-in": true }, "decide"), { list: ["check-in", "decide", "whats-new"], open: "decide" });
+  assert.deepEqual(needsYou({ "check-in": true }, "decide"), { list: ["check-in"], open: "check-in" }, "a pick that's answered falls back to the first");
+  assert.deepEqual(needsYou({ "check-in": true, stale: true }, null, true), { list: [], open: null }, "nothing while a routine is open");
+  assert.deepEqual(needsYou({}), { list: [], open: null });
+});
+
+test("what needs you is said in plain words, with no app jargon", () => {
+  const words = ASK_ORDER.flatMap((k) => [needLabel(k, 1, "6.15.0"), needLabel(k, 3, "6.15.0")]);
+  assert.equal(needLabel("decide", 1), "1 task to decide on");
+  assert.equal(needLabel("decide", 4), "4 tasks to decide on");
+  assert.equal(needLabel("check-in", 2), "How did 2 tasks go?");
+  assert.equal(needLabel("whats-new", 1, "6.15.0"), "What's new in 6.15.0");
+  for (const w of words) assert.doesNotMatch(w, /\b(block|commit|star|record|gate|ritual|triage|overload|stale)/i, w);
 });
 
 test("on the desktop: one reminder at a time, gentle ones spaced out, nothing while the gate is up", () => {

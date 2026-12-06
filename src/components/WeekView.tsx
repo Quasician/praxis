@@ -168,7 +168,7 @@ function LookBack() {
       <div className="recap-top">
         <span className="lb-title">Your week</span>
         <span className="recap-big"><b>{done}</b> done{lastWeek.length > 0 && <span className={`recap-diff ${diff >= 0 ? "up" : "down"}`}>{diff >= 0 ? `+${diff}` : diff} vs last week</span>}</span>
-        {committed > 0 && <span className="recap-stat"><b>{committedDone}/{committed}</b> commitments kept</span>}
+        {committed > 0 && <span className="recap-stat"><b>{committedDone}/{committed}</b> must-dos kept</span>}
         {streakDays > 0 && <span className="recap-stat"><b>{streakDays}</b>-day streak</span>}
         {body.map((x) => <span key={x.key} className="recap-stat" data-recap={x.key}><b>{x.b}</b> {x.rest}</span>)}
         {best && best.plannedDone + best.extra > 0 && <span className="recap-stat">best day <b>{fromYmd(best.day).toLocaleDateString([], { weekday: "long" })}</b></span>}

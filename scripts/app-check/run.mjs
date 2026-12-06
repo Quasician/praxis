@@ -162,12 +162,14 @@ try {
     await page.reload(); await tick(3000);
     await page.click('[data-view="day"]'); await tick(800);
     const asks = async () => ({ ci: await page.locator(".cv-left #check-in").count(), wn: await page.locator(".cv-left #whats-new").count(),
-      ol: await page.locator(".cv-left #overload").count(), st: await page.locator(".cv-left #stale").count() });
-    const any = (x) => x.ci + x.wn + x.ol + x.st;
+      ol: await page.locator(".cv-left #overload").count(), st: await page.locator(".cv-left #stale").count(), dc: await page.locator(".cv-left #decide-card").count() });
+    const any = (x) => x.ci + x.wn + x.ol + x.st + x.dc;
     let a = await waitFor(async () => { const x = await asks(); return any(x) ? x : null; }, "an ask in the Today pane");
     if (any(a) > 1) throw new Error("two asks at once");
     let noted = false, sawOverload = false;
-    while (a.ci || a.ol || a.st) {   // answer what's waiting, and the next one takes its turn
+    while (a.ci || a.ol || a.st || a.dc) {   // answer what's waiting, and the next one takes its turn
+      // Tasks to decide on wait in the list (they're answered in their own panel): skip ahead to what's new.
+      if (a.dc) { await page.click('.cv-left #ny-list [data-ask="whats-new"]'); await tick(500); a = await asks(); continue; }
       // The day over its limit, and stale tasks, take their turns in the same spot.
       // Praxis spread it by itself: OK the note; leftovers with no room this week stay on today.
       if (a.ol) {
@@ -179,7 +181,15 @@ try {
         await tick(1000); a = await waitFor(async () => { const x = await asks(); return any(x) ? x : null; }, "the next ask"); continue;
       }
       if (a.st) { await page.click(".cv-left #stale-today"); await tick(1000); a = await waitFor(async () => { const x = await asks(); return any(x) ? x : null; }, "the next ask"); continue; }
-      if (!/\d+ more thing/.test(await page.locator(".cv-left #check-in .ci-more").textContent())) throw new Error("the check-in doesn't say something else is waiting");
+      // 6.15 one list for what needs you: the rest wait in a row above, in plain words, and any of them opens on a click.
+      const items = await page.$$eval(".cv-left #needs-you #ny-list .ny-item", (els) => els.map((e) => ({ ask: e.dataset.ask, text: e.textContent })));
+      if (items.length < 2) throw new Error("the list doesn't show what else is waiting");
+      if (items.some((i) => /block|commit|ritual|triage|stale|overload/i.test(i.text))) throw new Error(`jargon in the list: ${items.map((i) => i.text).join(" · ")}`);
+      if (SHOTS) await page.locator(".cv-left #needs-you").screenshot({ path: path.join(SHOTS, "needs-you.png") });
+      const other = items.find((i) => i.ask !== "check-in");
+      await page.click(`.cv-left #ny-list [data-ask="${other.ask}"]`); await tick(500);
+      if ((await page.locator(".cv-left #needs-you").getAttribute("data-open")) !== other.ask) throw new Error("clicking another item doesn't open it");
+      await page.click('.cv-left #ny-list [data-ask="check-in"]'); await tick(500);
       // "Didn't happen" asks for the first step for next time; the first one gets a note, the rest go without.
       while (await page.locator(".cv-left #check-in .ci-skipped").count()) {
         await page.locator(".cv-left #check-in .ci-skipped").first().click(); await tick(800);

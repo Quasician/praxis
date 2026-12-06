@@ -68,7 +68,6 @@ export function TopBar() {
           <span><b>{todayList.length}</b> today</span>
           {overdue.length > 0 && <span className="overdue"><b>{overdue.length}</b> overdue</span>}
           {timedLeft > 0 && <span><b>{timedLeft}</b> still scheduled</span>}
-          {trayIds.size > 0 && <button id="summary-triage" className="sum-tray" title="Review tasks that need a decision" onClick={() => openDialog("triage")}>⚑ <b>{trayIds.size}</b> need a decision</button>}
         </>}
       </div>
       <div className="actions">

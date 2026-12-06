@@ -316,7 +316,7 @@ function refreshTrayMenu() {
     { label: "Capture clipboard to Inbox", accelerator: CAPTURE, click: () => { capture().catch(() => undefined); } },
     { label: "Capture clipboard to notes", accelerator: CAPTURE_NOTE, click: () => { captureNote().catch(() => undefined); } },
     { label: "Show a test reminder", click: () => showNudge(testNudge(), true) },
-    { label: "Close the block gate", click: () => guard?.closeGate() },
+    { label: "Close the start screen", click: () => guard?.closeGate() },
     { label: "Wallpaper…", click: () => trigger("wallpaper") },
     { label: "Edge horizon (top of the screen)", type: "checkbox", checked: readPrefs().edgeStrip !== false, click: (item) => { writePrefs({ edgeStrip: item.checked }); if (item.checked) startStrip(); else stopStrip(); } },
     { label: "Full screen", accelerator: "F11", type: "checkbox", checked: !!win?.isFullScreen(), click: () => { showWindow(); toggleFullScreen(); } },
