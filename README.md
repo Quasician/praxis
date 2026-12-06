@@ -190,6 +190,8 @@ What Arete's side changes in the rest of Praxis:
 
 - **The whole day on Your day (6.7).** Along the bottom of Your day's sky: last night's sleep and when you woke, the day's meals (the grocery menu's plan with a dashed edge until you log the meal, then what you ate), the workouts you did at the times you did them and for as long, and tonight's bedtime. Breakfast never sits before half an hour after you woke. A session you logged without a time sits beside the heading instead. Hover any of them for the details.
 
+- **Calorie and protein targets (6.13).** With a weight goal set (Progress › Body), Progress › Food shows today's calories and protein against a target, and the Food tile says how today stands. The calories are what you burn less what your goal's pace needs, re-worked each day from where your trend weight is now, so a slow week asks a little more of the weeks left. What you burn is measured from your logged meals against your weight once about two weeks are logged; until then it's a rough guess from your weight, and the line under the numbers says which. The pace is never faster than 1% of your weight a week (half that when gaining), and calories never go below 1,500 or more than 1,000 under what you burn. Protein is 1.8 g per kg of your goal weight while losing, of your weight now otherwise.
+
 ## The block gate and the focus lock
 
 - **The gate.** When a planned block starts, every screen is covered by a card until you choose: **Start** (a focus timer runs to the end of the block), **Move it** (15, 30 or 60 minutes later today) or **Skip it** (with a reason, kept in your record). It closes by itself when the block's time is over. Your other screens show a quiet note; the choice is on the screen your mouse is on.

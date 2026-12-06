@@ -13,7 +13,7 @@ import { buildOps, callOp, OpRefused, OP_KINDS, SHELL_CHANNELS } from '../src/ma
 import type { Engine, Host } from '../src/main/host.ts'
 import { IPC_ARGS } from '../src/shared/ipcArgs.ts'
 import { buildAreteToday } from '../src/main/today.ts'
-import { toLocalDate } from '../src/shared/logic.ts'
+import { addDays, toLocalDate } from '../src/shared/logic.ts'
 import { TRAINING_DAYS, type AreteDay, type BridgeTraining, type BridgeWeek } from '../src/shared/bridge.ts'
 import type { Habit } from '../src/shared/habits.ts'
 import type { ReadingView } from '../src/shared/reading.ts'
@@ -72,6 +72,23 @@ test('operations run in plain Node: data in and out, settings, and what the host
   const s = (await callOp(ops, 'updateSettings', [{ units: 'kg', openAtLogin: false }])) as { units: string }
   assert.equal(s.units, 'kg')
   assert.deepEqual(seen.atLogin, [false], 'starting with the computer is the host’s to apply')
+  store.close()
+})
+
+test('foodTargets: nothing without a goal, then targets from the trend weight once a goal is set', async () => {
+  const { ops, store } = await engine()
+  const none = (await callOp(ops, 'foodTargets', [])) as { targets: unknown; hasGoal: boolean }
+  assert.equal(none.hasGoal, false)
+  assert.equal(none.targets, null)
+  const today = toLocalDate(new Date())
+  await callOp(ops, 'addWeight', [{ date: today, kg: 90 }])
+  await callOp(ops, 'updateSettings', [{ weightGoal: { targetKg: 84, by: addDays(today, 84) } }])
+  const v = (await callOp(ops, 'foodTargets', [])) as { targets: { kcal: number; proteinG: number; basis: string; aim: string } | null; hasGoal: boolean }
+  assert.equal(v.hasGoal, true)
+  assert.equal(v.targets?.aim, 'lose')
+  assert.equal(v.targets?.basis, 'rough')
+  assert.equal(v.targets?.proteinG, 150)
+  assert.ok(v.targets && v.targets.kcal > 1500 && v.targets.kcal < 2790)
   store.close()
 })
 
