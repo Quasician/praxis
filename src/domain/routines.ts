@@ -1,8 +1,8 @@
-// 5.17 Missed routines go to the weekend; the week doesn't move. A split like "Lifting: Upper A" (Mondays), "Lifting:
+// 5.17 A skipped routine goes to the weekend; the week doesn't move. A split like "Lifting: Upper A" (Mondays), "Lifting:
 // Lower A" (Tuesdays), "Lifting: Upper B" (Thursdays) and "Lifting: Lower B" (Fridays) keeps its days and its order. One
-// that's missed (or skipped) moves to the coming weekend: Saturday, or Sunday when Saturday already has one of the split.
-// If its own next day comes first (missed on the weekend itself), it just waits for that day. Before, a missed repeat came
-// back the next day, stacked on that day's own session, and the rest of the week ran a day late.
+// you skip moves to the coming weekend: Saturday, or Sunday when Saturday already has a session (6.13: of any routine,
+// so training is never doubled up). If neither is free, or its own next day comes first, it just waits for that day.
+// 6.13: one left on a past day without a word from you is caught up instead (domain/catchup.ts): it waits for its next turn.
 // A routine is a @habit task that repeats on fixed weekdays and is named "<group>: <base> <variant>" (the routine is the
 // name on a "Hevy routine: …" line in its description, else the part after the colon). Pure, so it can be tested.
 import { addDays, fromYmd, parseDue, startOfToday, ymd } from "../lib/dates";
@@ -61,8 +61,9 @@ function moveOf(m: Routine, today: string, load: Map<string, number>): RoutineMo
   // The coming weekend's days, from today on (the missed day itself excluded).
   let sat = fromYmd(today);
   while (sat.getDay() !== 6 && sat.getDay() !== 0) sat = addDays(sat, 1);
-  const weekend = (sat.getDay() === 6 ? [sat, addDays(sat, 1)] : [sat]).map(ymd).filter(after);
-  const target = weekend.reduce<string | null>((best, d) => (best === null || (load.get(d) ?? 0) < (load.get(best) ?? 0) ? d : best), null);
+  // 6.13: never doubled up: only a weekend day with no training on it yet (any routine, lifting or rowing) takes one.
+  const weekend = (sat.getDay() === 6 ? [sat, addDays(sat, 1)] : [sat]).map(ymd).filter((d) => after(d) && !(load.get(d) ?? 0));
+  const target = weekend[0] ?? null;
   let own = fromYmd(today);
   for (let i = 0; i < 8 && (!m.weekdays.includes(own.getDay()) || !after(ymd(own))); i++) own = addDays(own, 1);
   const ownDay = target === null || ymd(own) <= target;
@@ -71,24 +72,11 @@ function moveOf(m: Routine, today: string, load: Map<string, number>): RoutineMo
   return { id: m.task.id, name: m.name.name, day: m.day, from: m.due, to: dueOn(to, m.due), ownDay };
 }
 
-/** How many routines of `group` each day holds now. */
-function loadOf(all: Routine[], group: string, skip: Set<string>): Map<string, number> {
+/** How many routines (of any group: a lift and a row are both training) each day holds now. */
+function loadOf(all: Routine[], skip: Set<string>): Map<string, number> {
   const load = new Map<string, number>();
-  for (const r of all) if (r.name.group === group && !skip.has(r.task.id)) load.set(r.day, (load.get(r.day) ?? 0) + 1);
+  for (const r of all) if (!skip.has(r.task.id)) load.set(r.day, (load.get(r.day) ?? 0) + 1);
   return load;
-}
-
-/** Every routine left on a past day, and where it goes: the coming weekend (or its own next day, if that's sooner). */
-export function routineMoves(active: Task[], now = new Date()): RoutineMove[] {
-  const today = ymd(startOfToday(now));
-  const all = active.flatMap((t) => { const r = asRoutine(t); return r ? [r] : []; });
-  const missed = all.filter((r) => r.day < today).sort((a, b) => a.day.localeCompare(b.day));
-  const loads = new Map<string, Map<string, number>>();
-  return missed.map((m) => {
-    let load = loads.get(m.name.group);
-    if (!load) { load = loadOf(all, m.name.group, new Set(missed.map((x) => x.task.id))); loads.set(m.name.group, load); }
-    return moveOf(m, today, load);
-  });
 }
 
 /** Where a routine skipped today (or left on a past day) goes, or null when it isn't a routine or isn't due yet. */
@@ -96,10 +84,10 @@ export function routineMoveFor(task: Task, active: Task[], now = new Date()): Ro
   const m = asRoutine(task);
   if (!m || m.day > ymd(now)) return null;
   const all = [m, ...active.filter((t) => t.id !== task.id).flatMap((t) => { const r = asRoutine(t); return r ? [r] : []; })];
-  return moveOf(m, ymd(startOfToday(now)), loadOf(all, m.name.group, new Set([task.id])));
+  return moveOf(m, ymd(startOfToday(now)), loadOf(all, new Set([task.id])));
 }
 
-/** Whether a task is a routine left on a past day (it goes to the weekend, so it isn't planned today). */
+/** Whether a task is a routine left on a past day (catching up gives it its next turn, so it isn't planned today). */
 export function willMove(task: Task, now = new Date()): boolean {
   const m = asRoutine(task);
   return !!m && m.day < ymd(startOfToday(now));

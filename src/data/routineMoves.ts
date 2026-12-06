@@ -1,10 +1,9 @@
-// 5.17 Missed routines go to the weekend (domain/routines.ts); the rest of the week stays put. Praxis does it by itself
-// once it sees one (a lift left on a past day), and when you skip one. Today's record keeps what moved, for the note at
-// the top of Today and its undo.
+// 5.17 A skipped routine goes to the weekend (domain/routines.ts); the rest of the week stays put. Today's record keeps
+// what moved, for the toast's undo. 6.13: one left on a past day is caught up instead (data/catchup.ts).
 import { itemUpdate, syncOrThrow } from "../lib/api";
 import { parseDue, sameDay, startOfToday, ymd } from "../lib/dates";
 import type { Config, DayRecord, Due, Task } from "../lib/types";
-import { routineMoveFor, routineMoves, type RoutineMove } from "../domain/routines";
+import { routineMoveFor, type RoutineMove } from "../domain/routines";
 import { dayLabel } from "../domain/week";
 import { patchTask, reconcileSoon, updateConfigFresh } from "./actions";
 import { queryClient, qk } from "./queries";
@@ -44,17 +43,6 @@ const unclaim = (moves: RoutineMove[]) => {
 /** "Upper A → Sat, Dec 5" (or "→ its next day, Mon, Dec 7" when that comes before the weekend). */
 export const moveText = (m: RoutineMove) => `${m.name} → ${m.ownDay ? "its next day, " : ""}${dayLabel(m.to.date.slice(0, 10))}`;
 
-/** Moves every routine left on a past day. Returns how many moved. */
-export async function moveMissed(active: Task[]): Promise<number> {
-  const found = routineMoves(active);
-  if (!found.length) return 0;
-  const moves = await claim(found, false);
-  if (!moves.length) return 0;
-  try { await setDues(moves.map((m): [string, Due] => [m.id, m.to])); }
-  catch (e) { await unclaim(moves).catch(() => undefined); toast(`Couldn't move a missed routine: ${(e as Error).message}`); return 0; }
-  return moves.length;
-}
-
 /** Skipping a routine moves it to the weekend instead of closing it. False when it isn't one (skip as usual). */
 export async function skipToWeekend(task: Task): Promise<boolean> {
   const m = routineMoveFor(task, queryClient.getQueryData<Task[]>(qk.active) || []);
@@ -77,5 +65,3 @@ export async function undoMoves(k?: string) {
   const keys = new Set(list.map(moveKey));
   await updateConfigFresh((c) => { const r = rec(c, day); return r.routines ? put(c, day, { ...r, routines: { ...r.routines, moved: r.routines.moved.map((m) => (keys.has(moveKey(m)) ? { ...m, undone: true } : m)) } }) : c; });
 }
-
-export const seeMoves = () => { const day = ymd(new Date()); return updateConfigFresh((c) => { const r = rec(c, day); return r.routines ? put(c, day, { ...r, routines: { ...r.routines, seen: true } }) : c; }); };

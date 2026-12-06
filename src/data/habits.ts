@@ -6,7 +6,7 @@ import { plain } from "../lib/text";
 import type { Config, Energy, Task } from "../lib/types";
 import { plannerCfg } from "../domain/planner";
 import { spreadTasks } from "../domain/week";
-import { willMove } from "../domain/routines";
+import { catchUpPlan } from "../domain/catchup";
 import { areteTiny } from "../domain/arete";
 import { areteNow } from "./arete";
 import { completeTask, reconcileSoon, updateConfig } from "./actions";
@@ -123,12 +123,13 @@ export function daysAway(config: Config | undefined) {
   return Math.round((+startOfToday() - +new Date(config.lastOpen + "T00:00:00")) / 864e5);
 }
 
-/** Clear the pile: one-off tasks spread over the week (or parked), missed repeats start again today. */
+/** Clear the pile: one-off tasks spread over the week (or parked); 6.13: missed repeats caught up (domain/catchup.ts). */
 export async function freshStart(tasks: Task[], mode: "spread" | "someday") {
   const cfg = plannerCfg(cfgNow());
-  // 5.17: a missed routine goes to the weekend instead of coming back on today.
-  const oneOff = tasks.filter((t) => !t.due?.is_recurring), repeats = tasks.filter((t) => t.due?.is_recurring && !willMove(t));
-  const cmds = repeats.map((t) => itemUpdate({ id: t.id, due: dueFor(t, today()) }));
+  // 6.13: a repeat that comes round often waits for its next turn (training too); a rare one comes back on today.
+  const plan = catchUpPlan(tasks), oneOff = plan.oneOff;
+  const cmds = [...plan.wait.map((w) => itemUpdate({ id: w.task.id, due: w.to })), ...plan.today.map((t) => itemUpdate({ id: t.id, due: dueFor(t, today()) }))];
+  const repeats = plan.today;
   if (mode === "someday") cmds.push(...oneOff.map((t) => itemUpdate({ id: t.id, due: null, labels: [...new Set([...(t.labels || []), SOMEDAY_LABEL])] })));
   else {
     const days = Array.from({ length: 7 }, (_, i) => addDays(startOfToday(), i + 1));
@@ -138,6 +139,6 @@ export async function freshStart(tasks: Task[], mode: "spread" | "someday") {
   }
   let rejected = 0;
   for (let i = 0; i < cmds.length; i += 90) rejected += (await sync(cmds.slice(i, i + 90))).length;
-  toast(rejected ? `Mostly done; Todoist rejected ${rejected}.` : `Fresh start: ${oneOff.length} ${mode === "spread" ? "spread over the next week" : "parked in Someday"}${repeats.length ? `, ${repeats.length} repeating task${repeats.length === 1 ? "" : "s"} back on today` : ""}.`);
+  toast(rejected ? `Mostly done; Todoist rejected ${rejected}.` : `Fresh start: ${oneOff.length} ${mode === "spread" ? "spread over the next week" : "parked in Someday"}${plan.wait.length ? `, ${plan.wait.length} missed repeat${plan.wait.length === 1 ? "" : "s"} waiting for ${plan.wait.length === 1 ? "its" : "their"} next turn` : ""}${repeats.length ? `, ${repeats.length} repeating task${repeats.length === 1 ? "" : "s"} back on today` : ""}.`);
   reconcileSoon(0);
 }

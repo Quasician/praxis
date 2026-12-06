@@ -175,6 +175,17 @@ test("fitTasks: deep tasks first, under 80% before full, one deep task per work 
   assert.equal(ymd(two[0]), MON);
 });
 
+test("fitTasks (6.13): never past the day's limit, which counts timed tasks too", (t) => {
+  clock(t);
+  const wide = { ...cfg, dayStart: "06:00", dayEnd: "22:00", dayLimit: 120 };
+  const mon = [new Date(2026, 10, 30)];
+  const lift = on(`${MON}T16:30:00`, { id: "lift", ...mins(60) });
+  const a = task("a", mins(45)), b = task("b", mins(30));
+  const r = fitTasks(wide, [a, b], mon, [lift], []);
+  assert.deepEqual([r.placed.map(([x]) => x.id), r.homeless.map((x) => x.id)], [["a"], ["b"]], "60 timed + 45 = 105; another 30 would pass 120");
+  assert.equal(fitTasks({ ...wide, dayLimit: 0 }, [a, b], mon, [lift], []).placed.length, 2, "no limit: free time decides");
+});
+
 test("draftWeek: when room runs out, overdue tasks come first, then milestone steps by nearest target, then quiet areas", (t) => {
   clock(t);
   const ms = (id: string, deadline: string) => task(id, { labels: ["milestone"], deadline: { date: deadline } });

@@ -3,8 +3,10 @@
 // first, and wait while a ritual (morning, shutdown, review…) is open. On the desktop, reminders take turns the same way
 // (electron/main.ts): one at a time, gentle ones spaced out, nothing while the block gate is up.
 
-export type AskKind = "check-in" | "overload" | "routine-note" | "stale" | "heal-note" | "whats-new";
-export const ASK_ORDER: AskKind[] = ["check-in", "overload", "routine-note", "stale", "heal-note", "whats-new"];
+// 6.13: the Catch up card (data/catchup.ts) took the place of the leftovers note and the missed-routines note, and comes
+// before the day's own spreading: what was left behind is sorted first.
+export type AskKind = "check-in" | "catch-up" | "overload" | "stale" | "whats-new";
+export const ASK_ORDER: AskKind[] = ["check-in", "catch-up", "overload", "stale", "whats-new"];
 
 /** Which ask shows now (null: none, or held while a ritual is open), and how many wait behind it. */
 export function pickAsk(due: Partial<Record<AskKind, boolean>>, hold = false): { now: AskKind | null; waiting: number } {

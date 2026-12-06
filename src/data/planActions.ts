@@ -9,7 +9,8 @@ import { buildPlan, plannerCfg, stillToPlan, type PlanItem } from "../domain/pla
 import { effectiveFill, learn, recordPlan } from "../domain/progress";
 import { bands, capacity, recordDays, weakHours } from "../domain/record";
 import { willpower } from "../lib/tasks";
-import { ymd } from "../lib/dates";
+import { minOfDay, toMin, ymd } from "../lib/dates";
+import { sickOn } from "../domain/sick";
 import { unfitToMove } from "../domain/load";
 import { fitTasks, restOfWeek } from "../domain/week";
 import { addLeftovers } from "./spread";
@@ -67,6 +68,23 @@ async function activeTasks(): Promise<Task[]> {
   try {
     return await queryClient.fetchQuery({ queryKey: qk.active, queryFn: async () => (await fetchAll<Task>("/tasks")).filter((t) => !t.checked && !t.is_deleted) });
   } catch { return cached || []; }
+}
+
+/**
+ * The first plan of the day, proposed by itself once a day (not on a sick day, nor late in the evening): with the morning
+ * commit when that's on, else a toast. 6.13: on a morning with a Catch up card, it waits for the card.
+ */
+export async function autoPlan() {
+  const config = queryClient.getQueryData<Config>(qk.config);
+  const cfg = plannerCfg(config), today = ymd(new Date());
+  if (!config || !cfg.auto || cfg.lastAuto === today || sickOn(config, today)) return;   // 5.18: no plan on a sick day
+  if (minOfDay(new Date()) > toMin(cfg.dayEnd) - 30) return;
+  const plan = await computePlan();
+  await updateConfig((c) => ({ ...c, planner: { ...(c.planner || {}), lastAuto: today } }));
+  if (!plan.items.length) return;
+  useUi.getState().setPlan({ ...plan, active: true });
+  if (cfg.morningCommit) useUi.getState().openDialog("morning");
+  else toast("Here's a plan for the rest of today. Accept it, adjust it, or discard it.");
 }
 
 export async function computePlan(reshuffle = false) {

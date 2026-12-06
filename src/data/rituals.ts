@@ -11,7 +11,7 @@ import { useNow } from "../components/useNow";
 export interface Due { name: DialogName; label: string; short: string }
 export const RITUAL_TITLES: Partial<Record<DialogName, string>> = {
   morning: "Morning commit", shutdown: "Shut down the day", review: "Weekly review", letter: "Sunday letter",
-  triage: "Needs a decision", backlog: "Clean up the backlog", fresh: "Fresh start", heal: "Yesterday's leftovers",
+  triage: "Needs a decision", backlog: "Clean up the backlog", fresh: "Fresh start",
 };
 
 export function useDueRituals(): Due[] {

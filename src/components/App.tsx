@@ -3,15 +3,14 @@ import { useVaultTries } from "../data/vault";
 import { useMirrorContexts } from "../data/mirror";
 import { watchUsage } from "../data/usage";
 import { ApiError } from "../lib/api";
-import { minOfDay, toMin, ymd } from "../lib/dates";
+import { ymd } from "../lib/dates";
 import { willpower } from "../lib/tasks";
 import type { Task } from "../lib/types";
-import { plannerCfg } from "../domain/planner";
 import { observeTasks } from "../domain/triage";
 import { movedAway } from "../domain/focuslock";
 import { plain as plainText } from "../lib/text";
 import { ensureConfig, updateConfig } from "../data/actions";
-import { acceptPlan, computePlan, proposePlan } from "../data/planActions";
+import { acceptPlan, autoPlan, proposePlan } from "../data/planActions";
 import { queryClient, qk, refreshAll, startTodoistWatch, useActive } from "../data/queries";
 import { useDayTrace } from "../data/trace";
 import { CommandBar } from "./CommandBar";
@@ -48,13 +47,11 @@ import { WeekView, useWeeklyAuto } from "./WeekView";
 import { useTrayDial } from "./Glance";
 import { WallpaperDialog } from "./WallpaperDialog";
 import { startPending } from "../data/pending";
-import { HealAskDialog } from "./HealNote";
 import { LetterDialog, useRewards } from "./Rewards";
 import { ReviewDialog } from "./ReviewDialog";
 import { CanvasView, usePhase } from "./Canvas";
 import { isLit } from "../canvas/backdrop";
-import { morningHeal } from "../data/heal";
-import { sickOn } from "../domain/sick";
+import { catchUp, catchUpDue, catchUpNoteDue } from "../data/catchup";
 
 export function App() {
   const { status, connected, todayQ } = useData();
@@ -113,7 +110,6 @@ function Shell() {
       <RemindersDialog />
       <ConstellationDialog />
       <WallpaperDialog />
-      <HealAskDialog />
       <LetterDialog />
       <ReviewDialog />
       <Celebration />
@@ -153,25 +149,19 @@ function useBackgroundJobs() {
     autoChecked.current = true;
     (async () => {
       const config = await ensureConfig();
-      const cfg = plannerCfg(config);
       const today = ymd(new Date());
       // Back after days away to a pile of overdue tasks? Offer a fresh start first (it opens the morning commit after).
       const fresh = shouldFreshStart(config, todayQ.data || []);
       useUi.setState({ awayDays: daysAway(config) });
       if (config.lastOpen !== today) await updateConfig((c) => ({ ...c, lastOpen: today }));
       if (fresh && !weeklyStarted) { useUi.getState().openDialog("fresh"); await updateConfig((c) => ({ ...c, planner: { ...(c.planner || {}), lastAuto: today } })); return; }
-      // Skipped yesterday's shutdown? Re-home the leftovers (asks once, the first time).
-      const healed = await morningHeal(config, todayQ.data || []).catch(() => "none" as const);
-      if (healed === "ask") { useUi.getState().openDialog("heal"); return; }
-      if (!cfg.auto || cfg.lastAuto === today || weeklyStarted || sickOn(config, today)) return;   // 5.18: no plan on a sick day
-      if (minOfDay(new Date()) > toMin(cfg.dayEnd) - 30) return;
-      const plan = await computePlan();
-      await updateConfig((c) => ({ ...c, planner: { ...(c.planner || {}), lastAuto: today } }));
-      if (plan.items.length) {
-        useUi.getState().setPlan({ ...plan, active: true });
-        if (cfg.morningCommit) useUi.getState().openDialog("morning");
-        else toast("Here's a plan for the rest of today. Accept it, adjust it, or discard it.");
+      // 6.13: fallen behind? Catch up first (missed repeats wait for their next turn), with one card that says what moved.
+      // The day's plan waits for that card: it's proposed once the card is answered (components/CatchUp.tsx).
+      if (catchUpDue(config, todayQ.data || []).length) {
+        await catchUp(todayQ.data || []).catch(() => 0);
+        if (catchUpNoteDue(queryClient.getQueryData<typeof config>(qk.config))) { if (!weeklyStarted) useUi.setState({ morningAfterCatchUp: true }); return; }
       }
+      if (!weeklyStarted) await autoPlan();
     })().catch((e) => console.warn("Auto-plan skipped:", e));
   }, [todayQ.isSuccess, configQ.isSuccess, projectsQ.isSuccess, weeklyStarted]);
 
