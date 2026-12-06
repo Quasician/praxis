@@ -1,4 +1,4 @@
-// Time away (Praxis 6.4). A date range you're away, set in Praxis: the habits you chose rest for those days. Each gets
+// Time away. A date range you're away, set in Praxis: the habits you chose rest for those days. Each gets
 // one pause over the range, so the days aren't scheduled: no misses, no dip in strength, and the miss streak and "don't
 // miss twice" carry on as if the days weren't there (as a sick day does for one day). Praxis owns the range and tells
 // the engine; changing it takes the old pauses away and adds the new ones (keeping the days already away).

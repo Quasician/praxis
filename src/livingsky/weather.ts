@@ -1,4 +1,4 @@
-// Real weather for the wallpaper (3.5; the living sky since 5.1), from the US National Weather Service (api.weather.gov).
+// Real weather for the wallpaper (the living sky), from the US National Weather Service (api.weather.gov).
 // Its data is open and free to use; each request names the app in a User-Agent header. Nothing to sign up for.
 // This file only turns the service's answers into a few kinds of weather and symbols; the desktop app does the fetching.
 
@@ -6,12 +6,12 @@
 export type Weather = "clear" | "cloudy" | "mist" | "rain" | "snow";
 
 export interface WeatherReading { kind: Weather; wind: number; tempC: number | null; text: string; at: string; source: "station" | "forecast"; station?: string;
-  /** 3.9: the forecast's highest and lowest for the rest of today (the desktop app adds what it has already seen since midnight). */
+  /** The forecast's highest and lowest for the rest of today (the desktop app adds what it has already seen since midnight). */
   hiC?: number | null; loC?: number | null;
-  /** 3.9: the symbol for the conditions now, and how many of today's remaining forecast hours look like each symbol. */
+  /** The symbol for the conditions now, and how many of today's remaining forecast hours look like each symbol. */
   icon?: SkyIcon; icons?: Partial<Record<SkyIcon, number>> }
 
-/** 3.9: the weather symbols the wallpaper can show next to the temperature. */
+/** The weather symbols the wallpaper can show next to the temperature. */
 export type SkyIcon = "sun" | "partly" | "cloud" | "fog" | "rain" | "storm" | "snow";
 /** The symbol for a weather.gov description ("Mostly Sunny", "Chance Light Rain", "Patchy Fog"…). */
 export function iconOf(text: string): SkyIcon {
@@ -34,7 +34,7 @@ export function dayIcon(...counts: (Partial<Record<SkyIcon, number>> | null | un
   return best;
 }
 
-/** 3.9: the highest and lowest temperature the hourly forecast still expects today (periods of forecastHourly). */
+/** The highest and lowest temperature the hourly forecast still expects today (periods of forecastHourly). */
 export function todayRange(periods: Record<string, unknown>[] | undefined, now = new Date()): { hiC: number | null; loC: number | null; icons: Partial<Record<SkyIcon, number>> } {
   const day = now.toDateString();
   const today = (periods || []).filter((p) => typeof p?.startTime === "string" && new Date(p.startTime as string).toDateString() === day);

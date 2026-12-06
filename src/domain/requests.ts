@@ -64,7 +64,7 @@ export const SortBody = loose({
 
 /** A call to one of Arete's operations (POST /api/arete/op/<name>): its arguments, which the engine checks against the operation's own schema. */
 export const AreteOpBody = loose({ args: v.optional(v.array(v.unknown()), []) });
-/** 6.1: Arete's keys, handed over by the Arete that stepped aside, with the one-time token Praxis asked with. */
+/** Arete's keys, handed over by the Arete that stepped aside, with the one-time token Praxis asked with. */
 export const AreteKeysBody = loose({
   token: v.pipe(v.string(), v.maxLength(200)),
   keys: v.record(v.picklist(["hevy", "concept2", "anthropic", "withingsClientId", "withingsSecret", "withingsToken", "garmin"]), v.pipe(v.string(), v.maxLength(5000))),

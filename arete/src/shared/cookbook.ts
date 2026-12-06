@@ -1,4 +1,4 @@
-// 6.12: the cookbook, inside Praxis. Its recipes reach the app through Todoist, the one place both the grocery
+// The cookbook, inside Praxis. Its recipes reach the app through Todoist, the one place both the grocery
 // autopilot and Praxis can reach: one open task labelled @arete-cookbook, one comment per recipe, written like this
 // (readable in Todoist too; the latest comment for a name wins, so a recipe is changed by commenting it again):
 //

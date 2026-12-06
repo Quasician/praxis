@@ -84,7 +84,7 @@ export function buildOps(e: Engine): Ops {
   let menuCache: { at: number; meals: PlannedMeal[] } | null = null
   let cookCache: { at: number; tasks: CookTask[] } | null = null
   let bookCache: { at: number; recipes: Recipe[] } | null = null
-  // 0.24: the reading plan, read from Todoist at most every ten minutes (or when you ask).
+  // The reading plan, read from Todoist at most every ten minutes (or when you ask).
   let readingCache: { at: number; view: ReadingView; open: Set<string>; session: { id: string; labels: string[] } | null } | null = null
   const ops: Partial<Ops> = {}
   const op = <K extends OpName>(name: K, fn: Ops[K]): void => {
@@ -93,7 +93,7 @@ export function buildOps(e: Engine): Ops {
 
   op('appInfo', () => ({ version: host.version, packaged: host.packaged }))
   // When Praxis last wrote its bridge file, so the window can say when it has gone quiet.
-  // 0.34: habit ticks told directly (the combined app), kept until the habit sync closes their tasks in Todoist.
+  // Habit ticks told directly (the combined app), kept until the habit sync closes their tasks in Todoist.
   const ticks = tickStore(host.dataDir)
   const habitOfTask = (taskId: string) => settings.habits.find((h) => h.active && !h.queued && (h.todoistTaskIds ?? []).includes(taskId))
   /** Ticks whose habit the sync hasn't handled today (logged a Todoist tick, closed or skipped its task). */
@@ -171,7 +171,7 @@ export function buildOps(e: Engine): Ops {
   })
   op('listNights', (from: string, to: string) => repo.listNights(from, to))
   op('addMeal', (input: NewMeal) => repo.addMeal(input))
-  // 0.15: the menu the grocery autopilot put in Todoist, read at most every 10 minutes.
+  // The menu the grocery autopilot put in Todoist, read at most every 10 minutes.
   op('plannedMeals', async (date: string) => {
     const token = settings.getSecret('todoist')
     if (!token) return []
@@ -180,7 +180,7 @@ export function buildOps(e: Engine): Ops {
       const tasks = await td.menuTasks()
       const meals: PlannedMeal[] = []
       for (const t of tasks) {
-        // 0.19: what you already said about each meal lives in the menu task's comments.
+        // What you already said about each meal lives in the menu task's comments.
         const said = parseFeedback(await td.comments(t.id).catch(() => []))
         for (const m of parseMenu(t.description ?? '')) {
           const f = said.get(`${m.date}|${m.slot}`)
@@ -191,7 +191,7 @@ export function buildOps(e: Engine): Ops {
     }
     return menuCache.meals.filter((m) => m.date === date)
   })
-  // 0.36: the whole week's plan from today on, each meal with the cook task that makes it (its instructions).
+  // The whole week's plan from today on, each meal with the cook task that makes it (its instructions).
   op('mealPlan', async (from: string) => {
     const token = settings.getSecret('todoist')
     if (!token) return []
@@ -201,7 +201,7 @@ export function buildOps(e: Engine): Ops {
     }
     return mealPlanDays(menuCache?.meals ?? [], cookCache.tasks, from)
   })
-  // 6.12: the cookbook, from the @arete-cookbook task's comments (one recipe each). Read again after 10 minutes.
+  // The cookbook, from the @arete-cookbook task's comments (one recipe each). Read again after 10 minutes.
   op('cookbook', async () => {
     const token = settings.getSecret('todoist')
     if (!token) return []
@@ -210,7 +210,7 @@ export function buildOps(e: Engine): Ops {
     }
     return bookCache.recipes
   })
-  // 0.19: ate, skipped, more of this, not again: one comment on the menu task, for the grocery autopilot.
+  // Ate, skipped, more of this, not again: one comment on the menu task, for the grocery autopilot.
   op('mealFeedback', async (input: { taskId: string; date: string; slot: string; description: string; verdict: Verdict }) => {
     const token = settings.getSecret('todoist')
     if (!token) throw new Error('Add a Todoist token in Settings first.')
@@ -227,7 +227,7 @@ export function buildOps(e: Engine): Ops {
     planned.feedback = f
     return planned
   })
-  // 0.20: a reason (too bland, great leftovers…), on or off, the same way.
+  // A reason (too bland, great leftovers…), on or off, the same way.
   op('mealReason', async (input: { taskId: string; date: string; slot: string; reason: Reason; on: boolean }) => {
     const token = settings.getSecret('todoist')
     if (!token) throw new Error('Add a Todoist token in Settings first.')
@@ -243,7 +243,7 @@ export function buildOps(e: Engine): Ops {
   })
   op('deleteMeal', (id: number) => repo.deleteMeal(id))
 
-  // 0.26: your Obsidian vault. Inside Praxis, Praxis's own setting is the only one.
+  // Your Obsidian vault. Inside Praxis, Praxis's own setting is the only one.
   const vaultFor = (): string | null => {
     if (host.vaultPath) {
       const hosted = host.vaultPath()
@@ -259,7 +259,7 @@ export function buildOps(e: Engine): Ops {
     return [...p.rounds.flatMap((r) => r.books), ...p.offPlan, ...p.finished].find((b) => b.id === taskId)?.title ?? null
   }
 
-  // 0.24: the Reading tab.
+  // The Reading tab.
   op('readingPlan', async (fresh?: boolean): Promise<ReadingView> => {
     const token = settings.getSecret('todoist')
     const vault = vaultFor()
@@ -286,7 +286,7 @@ export function buildOps(e: Engine): Ops {
     readingCache = { at: Date.now(), view, open: new Set(open.map((t) => t.id)), session: s ? { id: s.id, labels: s.labels ?? [] } : null }
     return { ...view, vault }
   })
-  // 0.26: a line worth keeping goes into the book's note in your vault.
+  // A line worth keeping goes into the book's note in your vault.
   op('keepLine', async (input: { taskId: string; text: string; page?: string }) => {
     const vault = vaultFor()
     if (!vault) throw new Error('Set your Obsidian vault first.')
@@ -306,7 +306,7 @@ export function buildOps(e: Engine): Ops {
     if (!title) throw new Error('That book is no longer in your reading list. Refresh and try again.')
     await host.openExternal(obsidianLink(vault, ensureBookNote(vault, title, toLocalDate(new Date()))))
   })
-  // 0.25: adding books and changing the plan. Each edit reads the plan fresh from Todoist, works out what changes, and
+  // Adding books and changing the plan. Each edit reads the plan fresh from Todoist, works out what changes, and
   // sends only that (a new book, the descriptions whose round numbers or pairings moved, the dates that moved).
   op('editReading', async (edit: PlanEdit, opts?: EditOptions): Promise<{ changed: number; summary: string }> => {
     const token = settings.getSecret('todoist')
@@ -367,7 +367,7 @@ export function buildOps(e: Engine): Ops {
     if (!readingCache?.open.has(taskId)) throw new Error('That book is no longer open in Todoist.')
     const title = titleOf(taskId)
     await new Todoist(token).closeTask(taskId)
-    // 0.26: its note (if it has one) gets the day you finished.
+    // Its note (if it has one) gets the day you finished.
     try {
       const vault = vaultFor()
       if (vault && title) markFinished(vault, title, toLocalDate(new Date()))
@@ -401,7 +401,7 @@ export function buildOps(e: Engine): Ops {
     return activity
   })
 
-  // 0.27: restart a lapsed habit (today or a later day), or retire it on purpose.
+  // Restart a lapsed habit (today or a later day), or retire it on purpose.
   op('keepHabit', async (habitId: string, action: 'restart' | 'retire', from?: string) => {
     if (action !== 'restart' && action !== 'retire') throw new Error('Invalid action')
     await keepHabit(settings, repo, String(habitId), action, typeof from === 'string' ? from : undefined)
@@ -409,14 +409,14 @@ export function buildOps(e: Engine): Ops {
     return settings.public()
   })
 
-  // 0.32: a sick day, taken or taken back (Praxis's record leads and tells the engine).
+  // A sick day, taken or taken back (Praxis's record leads and tells the engine).
   op('setSickDay', (on: boolean) => {
     applySickDay(settings, on === true, toLocalDate(new Date()), new Date().toISOString(), 'arete')
     void runHabitSync(e)
     return settings.public()
   })
 
-  // Praxis 6.4: time away, told by Praxis (which owns it): the chosen habits rest over the range, the old range's rest goes.
+  // Time away, told by Praxis (which owns it): the chosen habits rest over the range, the old range's rest goes.
   op('setAway', (away: Away | null) => {
     if (away !== null && !validAway(away)) throw new Error('That time away isn’t a date range Arete can use.')
     const next = setAway(settings.habits, settings.away, away, toLocalDate(new Date()))
@@ -451,7 +451,7 @@ export function buildOps(e: Engine): Ops {
 
   op('syncNow', () => runSync(e))
 
-  // 0.34, the combined app: what Praxis tells the engine instead of writing a file.
+  // The combined app: what Praxis tells the engine instead of writing a file.
   // A tick: done or its tiny version is logged at once (so it shows straight away); the habit sync closes the task.
   op('tickHabitTask', (taskId: string, how: 'done' | 'tiny' | 'skip') => {
     const h = habitOfTask(taskId)
@@ -494,7 +494,7 @@ export function buildOps(e: Engine): Ops {
     return { started: true }
   })
 
-  // 6.9: your goals as constellations in Praxis's Sky. The reading plan comes from its ten-minute cache; a failure there
+  // Your goals as constellations in Praxis's Sky. The reading plan comes from its ten-minute cache; a failure there
   // (no Todoist, offline) only leaves it out.
   op('skyGoals', async () => {
     const today = toLocalDate(new Date())

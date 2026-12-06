@@ -1,4 +1,4 @@
-// 3.9: the weather symbol next to the temperature on the wallpaper. Thin line drawings in white, so the wallpaper treats them
+// The weather symbol next to the temperature on the wallpaper. Thin line drawings in white, so the wallpaper treats them
 // like the rest of the lettering (soft shadow, contrast guard). Drawn on a canvas of their own, since outlines are cut with
 // "destination-out", and then copied onto the lettering.
 import type { SkyIcon } from "./weather";

@@ -34,7 +34,7 @@ const title = (b: Block) => (b.task ? plain(b.task.content) : b.event?.title || 
 // ---------- the edge horizon ----------
 
 /** The strip window's page (?strip=1). The desktop app sizes it: a few pixels tall, or taller while you hover the top edge.
- *  4.5: overlapping blocks share the line in lanes (each a slice of its height) instead of painting over each other,
+ *  Overlapping blocks share the line in lanes (each a slice of its height) instead of painting over each other,
  *  and the hover card names every block that's on now, next, or under the pointer. */
 export function EdgeStrip() {
   useAppearance();

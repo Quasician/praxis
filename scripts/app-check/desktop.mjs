@@ -77,7 +77,7 @@ try {
     console.log(`    (gate windows: ${JSON.stringify(flags)})`);
     if (process.platform !== "linux" && !flags.every((f) => f.top && !f.closable)) throw new Error("the gate isn't always on top, or can be closed");
     if (isWin) {
-      // 5.0.1: another window taking the screen (as Alt+Tab would) doesn't get rid of the gate: it comes back in front.
+      // Another window taking the screen (as Alt+Tab would) doesn't get rid of the gate: it comes back in front.
       const np = spawn("notepad.exe", [], { detached: true, stdio: "ignore" });
       try {
         const pid = await app.evaluate(() => process.pid);
@@ -126,7 +126,7 @@ try {
     });
   }
 
-  // 5.16: the windows the desktop app opens (the gate, the reminders) recorded no errors and nothing blocked by the CSP.
+  // The windows the desktop app opens (the gate, the reminders) recorded no errors and nothing blocked by the CSP.
   await check("no errors were recorded in errors.log", async () => {
     const d = await api("/api/diagnostics");
     if (d.errors?.count) throw new Error(d.errors.last.slice(-3).join(" | "));
@@ -136,7 +136,7 @@ try {
   console.log(`  ✗ the desktop app: ${e.message}`);
 } finally {
   try { const log = fs.readFileSync(path.join(dir, "praxis.log"), "utf8"); if (fail) console.log("\n--- praxis.log ---\n" + log.split("\n").slice(-40).join("\n")); } catch { /* no log */ }
-  // Quitting works whatever is up (5.0.1: a gate or lock card used to cancel it); a quit that hangs fails the check, with what was still open.
+  // Quitting works whatever is up (a gate or lock card used to cancel it); a quit that hangs fails the check, with what was still open.
   const open = await Promise.race([app?.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().map((w) => `${w.getTitle()} ${w.getURL().split("?")[1]?.slice(0, 20) || ""} visible=${w.isVisible()} closable=${w.isClosable()}`)).catch((e) => [String(e)]), new Promise((r) => setTimeout(() => r(["(no answer)"]), 5000))]);
   const quit = app?.close().then(() => true).catch(() => true);
   if (quit && !(await Promise.race([quit, new Promise((r) => setTimeout(() => r(false), 20000))]))) {

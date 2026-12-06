@@ -22,7 +22,7 @@ export function useDueRituals(): Due[] {
     if (!config) return [];
     const out: Due[] = [];
     const today = ymd(now);
-    if (sickOn(config, today)) return [];   // 5.18: a sick day asks nothing of you
+    if (sickOn(config, today)) return [];   // A sick day asks nothing of you
     if (cfg.morningCommit && !config.history?.[today]?.committedAt && now.getHours() >= 5 && now.getHours() < 12 && minOfDay(now) < toMin(cfg.shutdownAt))
       out.push({ name: "morning", label: "Commit to today", short: "Morning" });
     if (minOfDay(now) >= toMin(cfg.shutdownAt) && cfg.lastShutdown !== today) out.push({ name: "shutdown", label: "Shut down the day", short: "Shutdown" });

@@ -29,7 +29,7 @@ export function healDue(config: Config | undefined, today: Task[], now = new Dat
   // Only for someone who shuts down their days (at least once before), and only the morning after a missed one.
   if (!cfg.lastShutdown || h.healedOn === day || cfg.lastShutdown === yesterday || cfg.lastShutdown === day) return [];
   if (daysAway(config) >= AWAY_DAYS) return [];
-  // 5.17: a missed routine goes to the weekend instead. 6.7.1: a cook day stays on its day (domain/load.ts).
+  // A missed routine goes to the weekend instead. A cook day stays on its day (domain/load.ts).
   return overdueNow(today).filter((t) => !willMove(t, now) && !pinnedToDay(t));
 }
 

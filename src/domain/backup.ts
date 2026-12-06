@@ -1,4 +1,4 @@
-// 5.14: nightly copies of your data to a folder you choose. Pure rules (names, which copies to keep, when one is due);
+// Nightly copies of your data to a folder you choose. Pure rules (names, which copies to keep, when one is due);
 // server/backup.ts does the copying. Arete has the same rules in its src/shared/backup.ts.
 
 /** Each copy is a folder named by when it was made, in local time, so it sorts and reads well in Explorer. */

@@ -9,7 +9,7 @@ import { MIGRATIONS } from './schema.ts'
 export class Store {
   readonly orm: SQLJsDatabase
   private saveTimer: NodeJS.Timeout | null = null
-  /** 0.30: while a backup is restored, nothing is saved (Arete restarts on the restored file). */
+  /** While a backup is restored, nothing is saved (Arete restarts on the restored file). */
   private held = false
 
   private constructor(
@@ -78,14 +78,14 @@ export class Store {
     fs.renameSync(tmp, this.file)
   }
 
-  /** 0.30: stops all saving while a backup is restored, or lets it save again (and saves what changed meanwhile). */
+  /** Stops all saving while a backup is restored, or lets it save again (and saves what changed meanwhile). */
   hold(on: boolean): void {
     if (on) this.saveNow()
     this.held = on
     if (!on) this.saveNow()
   }
 
-  /** 0.30: whether a database file (a backup's) is whole and this Arete can open it: null if so, else the problem. */
+  /** Whether a database file (a backup's) is whole and this Arete can open it: null if so, else the problem. */
   check(data: Uint8Array): string | null {
     return checkDatabase(this.SQL, data)
   }

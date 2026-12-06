@@ -7,7 +7,7 @@ import { completeTask, updateConfigFresh } from "./actions";
 
 /**
  * Records how a block went (and how long it took, when you said). Done completes the task in Todoist.
- * 5.1.1: the two happen side by side. Ticking the task off used to wait for the record to save, so a settings save that
+ * The two happen side by side. Ticking the task off used to wait for the record to save, so a settings save that
  * failed (or never finished) left the task open, and a reminder's Done looked like it did nothing. If the record can't be
  * saved the task is still ticked off, and the error still reaches the caller.
  */

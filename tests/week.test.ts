@@ -1,4 +1,4 @@
-// 5.1.7: accepting the week says what happened; from Friday on, the plan starts tomorrow.
+// Accepting the week says what happened; from Friday on, the plan starts tomorrow.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { acceptedText } from "../src/components/WeekView";

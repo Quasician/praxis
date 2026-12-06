@@ -34,7 +34,7 @@ export function seedAreas(projects: Project[]): Area[] {
 }
 
 /**
- * 5.1.5: new Todoist projects join an area by themselves when their name fits one (Training → Health, Finances → Money).
+ * New Todoist projects join an area by themselves when their name fits one (Training → Health, Finances → Money).
  * Each project is considered once (`seen`), so taking a project out of an area later sticks. With no `seen` list yet,
  * every project that isn't in an area counts as new. Returns the updated areas and what was placed where.
  */

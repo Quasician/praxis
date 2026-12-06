@@ -16,7 +16,7 @@ import type { SyncReport } from '../shared/types.ts'
 
 export async function runSync(e: Engine): Promise<SyncReport> {
   const { repo, settings, host } = e
-  // 0.34: moved into Praxis, which syncs now; this copy stays quiet so nothing is written twice.
+  // Moved into Praxis, which syncs now; this copy stays quiet so nothing is written twice.
   if (host.quiet?.()) return { results: {} }
   const report = await syncAll(settings, repo)
   for (const [source, st] of Object.entries(report.results)) log('sync', source, st.ok ? 'ok' : 'FAILED', st.message)
@@ -52,7 +52,7 @@ export async function runSync(e: Engine): Promise<SyncReport> {
   } catch {
     // Announcing is a bonus; never let it break syncing.
   }
-  // 0.28: the week so far, on the weekly review task in Todoist, for the Sunday recap on your phone.
+  // The week so far, on the weekly review task in Todoist, for the Sunday recap on your phone.
   await syncWeekSummary(settings, repo).catch((err) => log('week summary failed', err))
   host.changed(report)
   return report

@@ -30,11 +30,11 @@ export interface Habit {
   queueOrder?: number
   /** Recurring Todoist tasks (labelled @habit) this habit comes from. */
   todoistTaskIds?: string[]
-  /** 0.27: restarted after a lapse: through this day only the minimum is asked for. */
+  /** Restarted after a lapse: through this day only the minimum is asked for. */
   restartUntil?: string | null
-  /** 0.27: the day you retired it on purpose (it's paused with its history kept), or null. */
+  /** The day you retired it on purpose (it's paused with its history kept), or null. */
   retiredOn?: string | null
-  /** 0.27: its Todoist tasks' repeat rules from before it was retired, by task id, so bringing it back restores them. */
+  /** Its Todoist tasks' repeat rules from before it was retired, by task id, so bringing it back restores them. */
   retiredRules?: Record<string, string> | null
 }
 
@@ -137,9 +137,9 @@ export interface HabitStatus {
   /** Scheduled days and kept days in the last 14 days (up to yesterday). */
   scheduled14: number
   kept14: number
-  /** 0.27: the planned days missed in a row up to yesterday, oldest first (empty once today's is done). */
+  /** The planned days missed in a row up to yesterday, oldest first (empty once today's is done). */
   missDates: string[]
-  /** 0.27: the last day it was done at all (planned or not), or null. */
+  /** The last day it was done at all (planned or not), or null. */
   lastDone: string | null
 }
 
@@ -231,7 +231,7 @@ export function habitStatus(habit: Habit, activities: Activity[], today: string)
     repetitions,
     stage,
     formedOn,
-    // 0.27: a formed habit is flagged at two misses in a row, long before its strength has visibly dropped.
+    // A formed habit is flagged at two misses in a row, long before its strength has visibly dropped.
     needsAttention: !!formedOn && (strength < ATTENTION_STRENGTH || (!doneToday && missStreak >= SLIP_MISSES)),
     missDates: doneToday ? [] : missDates,
     lastDone,
@@ -333,7 +333,7 @@ export function retireHabit(status: HabitStatus, today: string): Habit {
 }
 
 /**
- * 0.27: the notes that go with keeping habits, once each: a habit that lapsed (one question: restart small or retire),
+ * The notes that go with keeping habits, once each: a habit that lapsed (one question: restart small or retire),
  * and the morning a restart you set for later begins.
  */
 export function keepingNudges(statuses: HabitStatus[], today: string): { id: string; title: string; body: string }[] {
@@ -380,7 +380,7 @@ export const HOLD_DAYS = 14
 export interface QueueAdvice {
   /** True when it's a good time to start the next queued habit. */
   ready: boolean
-  /** 0.27: an existing habit needs keeping first, so nothing new starts (not just "better to wait"). */
+  /** An existing habit needs keeping first, so nothing new starts (not just "better to wait"). */
   blocked?: boolean
   /** The newest active habit, which the advice is about. */
   newest: HabitStatus | null
@@ -539,7 +539,7 @@ export function validHabit(h: unknown): h is Habit {
 /** Pauses or resumes a habit, keeping its history either side of the pause. */
 export function setActive(habit: Habit, active: boolean, today: string): Habit {
   if (habit.active === active) return habit
-  if (active && habit.retiredOn) habit = { ...habit, retiredOn: null }   // 0.27: back from retirement
+  if (active && habit.retiredOn) habit = { ...habit, retiredOn: null }   // Back from retirement
   const pauses = [...(habit.pauses ?? [])]
   if (!active) pauses.push({ from: today, to: null })
   else {
@@ -551,7 +551,7 @@ export function setActive(habit: Habit, active: boolean, today: string): Habit {
 }
 
 /**
- * 0.32: a sick day. Every running habit gets a one-day pause on `date`, so the day isn't scheduled: no miss, no dip
+ * A sick day. Every running habit gets a one-day pause on `date`, so the day isn't scheduled: no miss, no dip
  * in strength, and the miss streak and "don't miss twice" carry on as if the day weren't there. Habits already paused
  * that day, retired or still queued are left as they are.
  */

@@ -1,4 +1,4 @@
-// 5.1.5: new Todoist projects join an area by name, once.
+// New Todoist projects join an area by name, once.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { adoptProjects } from "../src/domain/areas";

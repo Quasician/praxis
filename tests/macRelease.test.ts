@@ -62,7 +62,7 @@ test('versions compare part by part, as numbers', () => {
   assert.equal(isNewer('0.33.0', '0.33.10'), false)
 })
 
-// 6.5: the Mac copy updates itself from the release's zip, checked against GitHub's sha256 of it.
+// The Mac copy updates itself from the release's zip, checked against GitHub's sha256 of it.
 const SHA = 'ab'.repeat(32)
 const zipAsset = (over: Record<string, unknown> = {}) => ({
   name: 'Praxis-0.34.0-arm64.zip',

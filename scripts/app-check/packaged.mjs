@@ -3,7 +3,7 @@
 // still starts with them (asar integrity, app.asar only) and serves its pages with the Content Security Policy, and that
 // it can't be turned into a plain Node runtime.
 // Run: npm run build && npx electron-builder --win --dir --publish never && npm run check:packaged
-//      (on Linux: --linux --dir, under xvfb-run; on a Mac, 5.19: --mac --dir, which checks release/mac-arm64/Praxis.app).
+//      (on Linux: --linux --dir, under xvfb-run; on a Mac, --mac --dir, which checks release/mac-arm64/Praxis.app).
 import fuses from "@electron/fuses";
 import { spawn, spawnSync } from "child_process";
 import fs from "fs";

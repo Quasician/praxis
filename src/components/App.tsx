@@ -69,7 +69,7 @@ function Shell() {
   useDesktopBridge();
   useVaultTries();   // 5.11
   useAreteBridge();
-  useAwayTell();   // 6.4: Arete rests the habits you chose while you are away
+  useAwayTell();   // Arete rests the habits you chose while you are away
   useTrayDial();
   useDoneHotkey();
   useShortcuts();
@@ -109,11 +109,11 @@ function useBackgroundJobs() {
   const { todayQ, projectsQ, configQ, eventsQ, connected } = useData();
   const activeQ = useActive(connected); // full task list every 10 minutes (catches postponements made on your phone)
   const weeklyStarted = useWeeklyAuto();
-  // 4.6: keep the day in step with Todoist, also while the window is hidden.
+  // Keep the day in step with Todoist, also while the window is hidden.
   useEffect(() => (connected ? startTodoistWatch() : undefined), [connected]);
-  useDayTrace(connected);   // 5.0: where today's blocks sat, so the day shows what happened
+  useDayTrace(connected);   // Where today's blocks sat, so the day shows what happened
 
-  // 5.1.8: a block moved to later (here, in Todoist or on your phone) takes its focus timer and lock with it.
+  // A block moved to later (here, in Todoist or on your phone) takes its focus timer and lock with it.
   const focus = configQ.data?.focus;
   useEffect(() => {
     if (!focus) return;
@@ -124,7 +124,7 @@ function useBackgroundJobs() {
   }, [focus?.taskId, focus?.startedAt, todayQ.dataUpdatedAt, activeQ.dataUpdatedAt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // First-run settings (areas guessed from project names).
-  // 5.1.5: runs again whenever Todoist's project list changes, so a new project finds its area.
+  // Runs again whenever Todoist's project list changes, so a new project finds its area.
   useEffect(() => { if (configQ.isSuccess && projectsQ.isSuccess) ensureConfig().catch(() => undefined); }, [configQ.isSuccess, projectsQ.isSuccess, projectsQ.dataUpdatedAt]);
 
   // Propose a plan the first time Praxis opens each day.
@@ -144,7 +144,7 @@ function useBackgroundJobs() {
       // Skipped yesterday's shutdown? Re-home the leftovers (asks once, the first time).
       const healed = await morningHeal(config, todayQ.data || []).catch(() => "none" as const);
       if (healed === "ask") { useUi.getState().openDialog("heal"); return; }
-      if (!cfg.auto || cfg.lastAuto === today || weeklyStarted || sickOn(config, today)) return;   // 5.18: no plan on a sick day
+      if (!cfg.auto || cfg.lastAuto === today || weeklyStarted || sickOn(config, today)) return;   // No plan on a sick day
       if (minOfDay(new Date()) > toMin(cfg.dayEnd) - 30) return;
       const plan = await computePlan();
       await updateConfig((c) => ({ ...c, planner: { ...(c.planner || {}), lastAuto: today } }));
@@ -193,7 +193,7 @@ function useShortcuts() {
       const ui = useUi.getState();
       const el = document.activeElement as HTMLElement | null;
       const typing = (el && /INPUT|TEXTAREA|SELECT/.test(el.tagName)) || !!document.querySelector("dialog[open], .ritual-panel");
-      // 5.0: the command bar: Ctrl+K anywhere, or / when you're not typing.
+      // The command bar: Ctrl+K anywhere, or / when you're not typing.
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); useUi.setState({ cmdOpen: true }); return; }
       if (e.key === "Escape") {
         if (ui.cmdOpen) { useUi.setState({ cmdOpen: false }); return; }

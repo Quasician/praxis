@@ -44,7 +44,7 @@ const isLower = (a: Activity) => a.kind === 'lift' && /lower|leg/i.test(a.title 
 const isIntervals = (a: Activity) => a.kind === 'row' && /hiit|interval|sprint/i.test(`${a.title ?? ''} ${a.detail.workoutType ?? ''}`)
 
 /**
- * 0.30: one session that counts as hard on its own: a lower-body lift, rowing intervals, a hike, or two hours or more.
+ * One session that counts as hard on its own: a lower-body lift, rowing intervals, a hike, or two hours or more.
  * The same rules as `hardDay`, session by session, for the training history Praxis plans the week with.
  */
 export function isHardSession(a: Activity): boolean {

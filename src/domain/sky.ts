@@ -5,7 +5,7 @@
 //   • Bigger steps (longer duration) are brighter stars.
 //   • Finished projects drift up into the Milky Way; finished loose tasks are stardust.
 // Todoist only serves ~3 months of completed tasks, so the sky keeps its own record of every star (in the config).
-// 6.9: your goals for the body (strength goals, the weight goal, the reading plan, habits still forming, sleep) join
+// Your goals for the body (strength goals, the weight goal, the reading plan, habits still forming, sleep) join
 // them, in a region of their own. Arete's engine works them out fresh each time (`skyGoals`); they are never saved here.
 import { isMilestone } from "../lib/tasks";
 import type { Area, Task } from "../lib/types";
@@ -13,11 +13,11 @@ import { dimOf, quietDays, standing, type Standing } from "./review";
 import { forecast, isBehind, whenText } from "./forecast";
 import type { SkyGoal, SkyGoalKind } from "../../arete/src/shared/skyGoals";
 
-/** lit (6.9): a goal's star that is lit but has no day to it (a tenth of a habit's strength). */
+/** lit: a goal's star that is lit but has no day to it (a tenth of a habit's strength). */
 export interface SkyStep { id: string; title: string; min: number; done?: string; lit?: boolean }
-/** A goal's own parts (6.9): what it is, its line, and whether it's behind the pace it set itself. */
+/** A goal's own parts: what it is, its line, and whether it's behind the pace it set itself. */
 export interface SkyGoalInfo { kind: SkyGoalKind; line: string; behind: boolean }
-/** rest (4.0): set down in a weekly review (when). kept (4.0): the last time a review chose to keep going, which restarts its clock. */
+/** rest: set down in a weekly review (when). kept: the last time a review chose to keep going, which restarts its clock. */
 export interface SkyConstellation { name: string; area?: string; steps: SkyStep[]; since: string; finished?: string; target?: string | null; seed?: string; legend?: string; rest?: string; kept?: string; goal?: SkyGoalInfo }
 export interface SkyRecord { cons: Record<string, SkyConstellation>; dust: Record<string, number> }
 
@@ -165,9 +165,9 @@ export interface ConstellationView {
   stars: StarView[]; links: { a: number; b: number; lit: boolean }[];
   lit: number; total: number; daysLeft: number | null; late: boolean; finished?: string | undefined; target: string | null; legend?: string | undefined;
   dim: number; standing: Standing; quiet: number;
-  /** 6.9: one of your goals rather than a project (its kind, line and whether it's behind). */
+  /** One of your goals rather than a project (its kind, line and whether it's behind). */
   goal?: SkyGoalInfo | undefined;
-  pace: { when: string; behind: boolean } | null;      // 4.2: when it finishes at this pace (null: not enough stars yet)      // 4.0: how faded it is (0 = bright), and how many days since a star was lit
+  pace: { when: string; behind: boolean } | null;      // When it finishes at this pace (null: not enough stars yet)      // How faded it is (0 = bright), and how many days since a star was lit
   nextStep: StarView | null;
   /** The line under the name ("2 of 4 · due Dec 10"), and how much of the label fits without touching a neighbour. */
   sub: string; label: LabelMode;
@@ -193,8 +193,8 @@ export interface LayoutOpts {
   nextIds: Map<string, string>;   // milestone id -> its next open step (Todoist order)
   todayIds: Set<string>;          // steps due today
   seenAt: number;                 // stars lit after this get the "just lit" animation
-  allAreas?: boolean;             // 3.8: every area gets its region, even with nothing in the sky yet
-  /** 6.9: Arete's goals, drawn beside the projects in a region of their own. */
+  allAreas?: boolean;             // Every area gets its region, even with nothing in the sky yet
+  /** Arete's goals, drawn beside the projects in a region of their own. */
   goals?: SkyGoal[] | undefined;
   /** Sky units per screen pixel: labels and halos are drawn this many units per pixel, so their size depends on it. */
   labelScale?: number;

@@ -64,7 +64,7 @@ test("the record keeps gate choices and early unlocks; unlocking marks the runni
   assert.deepEqual(c.history?.[day]?.unlocked?.map((u) => [u.id, u.what]), [["b", "Firefox"]]);
 });
 
-// 5.1.8: only deep work locks.
+// Only deep work locks.
 
 test("lock: only a deep task's focus timer locks; chores, light and unlabelled tasks don't", () => {
   const t = (labels: string[]) => ({ id: "x", content: "x", labels } as never);

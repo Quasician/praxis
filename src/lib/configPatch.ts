@@ -1,4 +1,4 @@
-// 5.6: settings saves send only what changed. Pure; shared by the window (src/data/actions.ts) and the server.
+// Settings saves send only what changed. Pure; shared by the window (src/data/actions.ts) and the server.
 type Cfg = Record<string, unknown>;
 /** The top-level parts that differ: what to set, and what was removed. Pure (shared by the window and the server). */
 export interface ConfigPatch { set: Cfg; unset: string[] }

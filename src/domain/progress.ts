@@ -107,7 +107,7 @@ export function effectiveFill(cfg: PlannerSettings, config: Config | undefined, 
 export function habitStreak(config: Config | undefined, completed: Task[]) {
   const h = config?.history || {};
   const done = completionSet(completed);
-  const sick = new Set([...sickDays(config), ...awayDays(config)]);   // 5.18: a sick day (6.4: a day away) is stepped over: it neither counts nor is a miss
+  const sick = new Set([...sickDays(config), ...awayDays(config)]);   // A sick day (a day away) is stepped over: it neither counts nor is a miss
   const counts = (day: string) => {
     const r = h[day];
     if (!r) return false;
@@ -132,12 +132,12 @@ export function habitStreak(config: Config | undefined, completed: Task[]) {
 }
 
 /**
- * Days (ending today or yesterday) closed with the shutdown, or committed in the morning. 5.2: never miss twice here
+ * Days (ending today or yesterday) closed with the shutdown, or committed in the morning. Never miss twice here
  * too: one missed day doesn't end the run, two in a row do.
  */
 export function streak(config: Config | undefined, key: "shutdown" | "committedAt") {
   const h = config?.history || {};
-  const sick = new Set([...sickDays(config), ...awayDays(config)]);   // 5.18, 6.4: stepped over, like a day that didn't happen
+  const sick = new Set([...sickDays(config), ...awayDays(config)]);   // Stepped over, like a day that didn't happen
   let n = 0, misses = 0;
   let d = startOfToday();
   if (!h[ymd(d)]?.[key]) d = addDays(d, -1);

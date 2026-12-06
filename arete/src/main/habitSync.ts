@@ -85,7 +85,7 @@ export function syncHabitTasks(
         }
       }
 
-      // 3b. 0.29: ticked in Praxis, which hands its habit ticks to Arete instead of closing the task itself.
+      // 3b. Ticked in Praxis, which hands its habit ticks to Arete instead of closing the task itself.
       //     Done: log it (its tiny version counts as the minimum) and close the task. Skip: close it, log nothing.
       for (const t of ticksToApply(settings.habits, praxis?.habitTicks ?? [], (id) => !!repo.habitTask(id, today))) {
         const h = t.habit
@@ -101,9 +101,9 @@ export function syncHabitTasks(
         log('praxis tick applied', h.id, today, t.how)
       }
 
-      // 3c. 0.32: a sick day. Today's habit tasks are skipped (closed, nothing logged) so they come back on their next
+      // 3c. A sick day. Today's habit tasks are skipped (closed, nothing logged) so they come back on their next
       //     day instead of waiting overdue. Only today's own occurrence, and only once: one already handled is left alone.
-      //     Praxis 6.4: the same for each habit resting while you're away.
+      //     The same for each habit resting while you're away.
       const sick = isSickDay(settings.sick, today)
       for (const h of settings.habits.filter((x) => linked(x) && !x.queued && (sick || restsOn(settings.away, x.id, today)))) {
         if (repo.habitTask(h.id, today)) continue
@@ -140,7 +140,7 @@ export function syncHabitTasks(
       // 6. Sunday: last full week's review, once.
       const habits = settings.habits.filter((h) => h.active)
       const thisWeek = weekStartOf(today)
-      // 0.15: when Praxis is running it shows the habit review inside its own weekly review, so no second task.
+      // When Praxis is running it shows the habit review inside its own weekly review, so no second task.
       if (addDays(thisWeek, 6) === today && habits.length && settings.lastReviewWeek !== thisWeek && praxis) {
         settings.setLastReviewWeek(thisWeek)
       } else if (addDays(thisWeek, 6) === today && habits.length && settings.lastReviewWeek !== thisWeek) {

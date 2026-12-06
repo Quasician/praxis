@@ -76,7 +76,7 @@ export interface ReadingView {
   plan: ReadingPlan | null
   /** The recurring reading task that isn't a habit yet (offered as one), or null. */
   sessionTask: { id: string; content: string; due: string | null } | null
-  /** 0.26: your Obsidian vault's folder when one is set and there (book notes go in it), else null. */
+  /** Your Obsidian vault's folder when one is set and there (book notes go in it), else null. */
   vault?: string | null
 }
 

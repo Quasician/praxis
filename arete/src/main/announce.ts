@@ -38,7 +38,7 @@ export function announceWins({ settings, repo, host }: Engine): void {
 
   // Never miss twice: the day after a missed habit, one gentle note with the minimum version (from 7 in the morning).
   if (new Date().getHours() >= 7) {
-    // 0.27: keeping habits first (a lapse needs a decision; a restart morning is the one day it matters most).
+    // Keeping habits first (a lapse needs a decision; a restart morning is the one day it matters most).
     const nudges = [...keepingNudges(statuses, today), ...dontMissTwiceNudges(statuses, today)].filter((n) => !settings.wasNotified(n.id))
     for (const n of nudges.slice(0, 3)) host.notify(n.title, n.body)
     settings.markNotified(nudges.map((n) => n.id))

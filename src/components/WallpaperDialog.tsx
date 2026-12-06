@@ -1,4 +1,4 @@
-// 3.4: your mottos on a living scene, as the Windows wallpaper (the living sky since 5.1; the city before it). Opt-in; turning it off puts your slideshow back.
+// Your mottos on a living scene, as the Windows wallpaper (the living sky; the city before it). Opt-in; turning it off puts your slideshow back.
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { toast, useUi } from "../state/ui";

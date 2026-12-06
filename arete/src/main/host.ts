@@ -34,7 +34,7 @@ export interface Host {
    */
   vaultPath?(): string | null
   /**
-   * 0.34: Arete has moved into Praxis, which now owns the outside writes (Todoist, Hevy, the vault): no syncs, no habit
+   * Arete has moved into Praxis, which now owns the outside writes (Todoist, Hevy, the vault): no syncs, no habit
    * pass, no changes from the window. Absent means never quiet.
    */
   quiet?(): boolean

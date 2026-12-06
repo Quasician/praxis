@@ -3,7 +3,7 @@
 //   • One window, no browser bars; closing it keeps Praxis in the system tray (the menu bar on a Mac)
 //   • Ctrl+Shift+Space (⇧⌘Space on a Mac) from anywhere → quick add
 //   • Opens at login (toggle in the tray menu)
-//   • Updates itself from GitHub Releases in the background (on a Mac since 6.5, with its own updater: it's unsigned)
+//   • Updates itself from GitHub Releases in the background (on a Mac, with its own updater: it's unsigned)
 import { app, BrowserWindow, clipboard, dialog, globalShortcut, Menu, nativeImage, nativeTheme, net, Notification, powerMonitor, safeStorage, screen, Tray } from "electron";
 import { autoUpdater } from "electron-updater";
 import fs from "fs";
@@ -47,7 +47,7 @@ const log = (...a: unknown[]) => { try { fs.appendFileSync(path.join(app.getPath
 if (process.env.PRAXIS_USER_DATA) app.setPath("userData", process.env.PRAXIS_USER_DATA);
 
 // ---------- errors nobody caught ----------
-// 5.16: they land in errors.log (scrubbed, kept on this computer, counted in Copy diagnostics) and Praxis keeps running.
+// They land in errors.log (scrubbed, kept on this computer, counted in Copy diagnostics) and Praxis keeps running.
 // praxis.log only notes that one happened: its tail goes into diagnostics, so the details stay in the scrubbed file.
 let errorLog: ReturnType<typeof createErrorLog> | null = null;
 const errorsTo = () => (errorLog ??= createErrorLog(app.getPath("userData")));
@@ -71,7 +71,7 @@ if (!app.requestSingleInstanceLock()) {
   // Launching Praxis again (taskbar jump list, Start menu) reuses this window.
   app.on("second-instance", (_e, argv) => { if (!runArgs(argv)) showWindow(); });
   app.whenReady().then(start).catch((e) => { log("startup failed", e?.stack || e); dialog.showErrorBox("Praxis couldn't start", String(e)); app.quit(); });
-  // 5.0.1: the gate and the lock card refuse to close, which used to cancel a quit (from the tray, or to install an update) while one was up.
+  // The gate and the lock card refuse to close, which used to cancel a quit (from the tray, or to install an update) while one was up.
   app.on("before-quit", () => { quitting = true; guard?.stop(); });
   app.on("will-quit", () => { globalShortcut.unregisterAll(); wallpaper?.stop(); guard?.stop(); });
   app.on("window-all-closed", () => { /* stay in the tray */ });
@@ -86,7 +86,7 @@ async function start() {
     desktop: { nudge: (action, key) => onNudgeAction(action, key),
       gate: (action, body) => guard?.gateAction(action, body), lock: (action) => guard?.lockAction(action), test: () => showNudge(testNudge(), true), miniFit, trayDial, taskbarDark: () => nativeTheme.shouldUseDarkColorsForSystemIntegratedUI ?? nativeTheme.shouldUseDarkColors,
       wallpaper: (action, arg) => wallpaperAction(action, arg),
-      // 5.14: backups. A restore restarts Praxis so every window opens on the restored data.
+      // Backups. A restore restarts Praxis so every window opens on the restored data.
       pickFolder: async (title, current) => {
         const r = await dialog.showOpenDialog(win!, { title, defaultPath: current, properties: ["openDirectory", "createDirectory"] });
         return r.canceled ? null : r.filePaths[0] || null;
@@ -327,13 +327,13 @@ function refreshTrayMenu() {
     { type: "separator" },
     { label: "Quit Praxis", click: () => { quitting = true; app.quit(); } },
   ]);
-  // 5.0.1: the block gate takes the screen back from anything else, but not from this menu (it's the way out of a stuck gate).
+  // The block gate takes the screen back from anything else, but not from this menu (it's the way out of a stuck gate).
   menu.on("menu-will-show", () => guard?.hold(60_000));
   menu.on("menu-will-close", () => guard?.hold(0));
   tray?.setContextMenu(menu);
 }
 
-// ---------- the wallpaper: your mottos on the living sky (3.4; the sky since 5.1) ----------
+// ---------- the wallpaper: your mottos on the living sky ----------
 let wallpaper: ReturnType<typeof createWallpaper>;
 async function wallpaperAction(action: string, arg?: string) {
   switch (action) {
@@ -437,9 +437,9 @@ const quickAdd = () => trigger("quick-add");
 /** Ctrl+Alt+D anywhere (⌥⇧⌘D on a Mac, whose ⌥⌘D is the Dock's): mark the Now task done without bringing Praxis forward. */
 const NOW_DONE = KEYS.nowDone.accelerator;
 const nowDone = () => win?.webContents.executeJavaScript('window.dispatchEvent(new Event("praxis:now-done"))').catch(() => undefined);
-/** Ctrl+Alt+Q anywhere (3.6): whatever text is on the clipboard becomes a task in your Todoist Inbox, without switching windows. */
+/** Ctrl+Alt+Q anywhere: whatever text is on the clipboard becomes a task in your Todoist Inbox, without switching windows. */
 const CAPTURE = KEYS.capture.accelerator;
-/** Ctrl+Alt+N anywhere (5.11): the clipboard (a video link, a thought) becomes a note in your Obsidian vault's Inbox, not a task. */
+/** Ctrl+Alt+N anywhere: the clipboard (a video link, a thought) becomes a note in your Obsidian vault's Inbox, not a task. */
 const CAPTURE_NOTE = KEYS.captureNote.accelerator;
 async function captureNote() {
   const text = String(await clipboard.readText() || "").trim();
@@ -498,7 +498,7 @@ function startNudger() {
       const cfg = readConfig();
       const r = reminderCfg(cfg.reminders as never);
       const planner = (cfg.planner || {}) as { shutdownAt?: string; dayEnd?: string; lastShutdown?: string | null };
-      // 5.18: a sick day: no reminders, no block gate.
+      // A sick day: no reminders, no block gate.
       if (sickOn(cfg as never, ymdOf(now))) return;
       const slots = await todaySlots();
       const list = dueNudges({
@@ -511,7 +511,7 @@ function startNudger() {
       const due = snoozed.findIndex((x) => x.at <= now.getTime());
       const snz = due >= 0 ? snoozed.splice(due, 1)[0].nudge : null;
       if (snz) list.unshift(snz);
-      // 5.0: one reminder at a time. Looking at Praxis already: the gentle ones are answered in the app. While the block
+      // One reminder at a time. Looking at Praxis already: the gentle ones are answered in the app. While the block
       // gate is up, the rest wait; gentle ones are spaced out (a reminder that waits too long simply lapses).
       const looking = !!win?.isVisible() && win.isFocused();
       const { show, settle } = pickNudge(list, { looking, gateOpen: !!guard?.gateOpen(), sinceLast: Date.now() - lastShownAt });
@@ -520,7 +520,7 @@ function startNudger() {
       if (!show) return;
       for (const k of show.key.split("|")) sent.add(k);   // a reminder can cover several blocks that start together
       lastShownAt = Date.now();
-      // 4.7: a block starting opens the full-screen gate instead (unless it's off for this block).
+      // A block starting opens the full-screen gate instead (unless it's off for this block).
       if (show.kind === "start" && guard?.maybeGate(show, slots.find((x) => x.id === show.taskId))) closeNudge();
       else showNudge(show, false);
     } catch (e) { log("nudge tick failed", (e as Error)?.message || e); }
@@ -528,7 +528,7 @@ function startNudger() {
   setTimeout(tick, 5000);
   setInterval(tick, 20_000);
   // Coming back from sleep: check straight away.
-  // Coming back from sleep: catch up with Todoist (4.6) before checking, so a block you ticked on your phone isn't nudged.
+  // Coming back from sleep: catch up with Todoist before checking, so a block you ticked on your phone isn't nudged.
   powerMonitor.on("resume", () => { activeSince = Date.now(); emit("resume"); setTimeout(tick, 5000); });
   powerMonitor.on("unlock-screen", () => { activeSince = Date.now(); emit("resume"); setTimeout(tick, 5000); });
 }
@@ -569,7 +569,7 @@ function showNudge(n: Nudge, test: boolean) {
     nudgeWin.loadURL(url);
     nudgeWin.once("ready-to-show", () => nudgeWin?.showInactive());
   }
-  // 4.3.1: no glow on the taskbar button. A button asking for attention keeps an auto-hidden taskbar on screen
+  // No glow on the taskbar button. A button asking for attention keeps an auto-hidden taskbar on screen
   // until it is answered, and the card already sits above everything.
   log("nudge", n.kind, n.key);
 }
@@ -636,7 +636,7 @@ function runArgs(argv: string[]) {
   return !!hit;
 }
 function setupJumpList() {
-  // 5.19: on a Mac the same entries are in the Dock icon's menu (right-click Praxis in the Dock).
+  // On a Mac the same entries are in the Dock icon's menu (right-click Praxis in the Dock).
   if (isMac) { app.dock?.setMenu(Menu.buildFromTemplate(JUMP.map((j) => ({ label: j.title, click: j.run })))); return; }
   if (process.platform !== "win32") return;
   try {
@@ -650,7 +650,7 @@ function registerQuickAdd() {
   if (!globalShortcut.register(CAPTURE_NOTE, () => { captureNote().catch(() => undefined); })) log("couldn't register", CAPTURE_NOTE, "(another app may be using it)");
 }
 
-// ---------- the Mac's menu bar (5.19) ----------
+// ---------- the Mac's menu bar ----------
 // Windows has no menu (the window is the whole app). A Mac always shows one at the top of the screen, and it is what makes
 // Cmd+C, Cmd+V, Cmd+Z, Cmd+A, Cmd+W and Cmd+Q work, so Praxis gets the standard one, plus its own few entries.
 function setupMacMenus() {
@@ -697,7 +697,7 @@ let manualCheck = false;
 function setupUpdates() {
   if (!app.isPackaged || process.env.PRAXIS_NO_UPDATES) return; // the release checks run the installed app without updating it
   if (isMac) {
-    // 6.5: Praxis's own updater (unsigned, so not electron-updater's), on the same schedule. Chosen "Later", the new
+    // Praxis's own updater (unsigned, so not electron-updater's), on the same schedule. Chosen "Later", the new
     // copy goes in when you quit.
     app.on("will-quit", () => { if (macReady && !macSwapping) { macSwapping = true; startSwap(macReady, false, path.join(app.getPath("userData"), "praxis.log")); } });
     checkForUpdates(false);
@@ -741,7 +741,7 @@ function checkForUpdates(manual: boolean) {
   autoUpdater.checkForUpdates().catch((e) => log("update check failed", e?.message || e));
 }
 
-// ---------- the Mac's updates (5.19, self-updating since 6.5) ----------
+// ---------- the Mac's updates (self-updating) ----------
 // Praxis reads the latest release on GitHub. When it's newer and carries the Mac zip, Praxis downloads and checks it in
 // the background (electron/macUpdate.ts), then, like Windows: sitting in the menu bar it updates and reopens right away;
 // in use, it asks "Restart now" or "Later" (and updates when you quit). When it can't (opened straight from the disk

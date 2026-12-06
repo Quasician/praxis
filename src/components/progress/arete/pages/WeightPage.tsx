@@ -151,7 +151,7 @@ function WithingsImportCard({ connected, lastSync }: { connected: boolean; lastS
     }
   }
 
-  // 0.10.1: once Withings is connected, weigh-ins arrive by themselves; the export import stays as a backup, tucked away.
+  // Once Withings is connected, weigh-ins arrive by themselves; the export import stays as a backup, tucked away.
   if (connected) {
     return (
       <details className="card" id="withings-card">

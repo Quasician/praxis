@@ -54,7 +54,7 @@ export function TopBar() {
   const status = todayQ.isError ? "Couldn't sync — retrying soon" : todayQ.isFetching && !todayQ.data ? "Syncing…" : synced;
 
   return (
-    <header className="topbar">{/* in the canvas (5.0) the same bar sits on the sky; Day, Week and Sky are zoom levels, Progress pulls in from the right */}
+    <header className="topbar">{/* in the canvas the same bar sits on the sky; Day, Week and Sky are zoom levels, Progress pulls in from the right */}
       <div className="dateblock">
         <div id="weekday" className="weekday">{now.toLocaleDateString([], { weekday: "long" })}<span id="version-tag" className="version-tag" title={`Praxis ${VERSION}`}>v{VERSION}</span></div>
         <div id="fulldate" className="fulldate">{now.toLocaleDateString([], { month: "long", day: "numeric", year: "numeric" })}</div>
@@ -128,7 +128,7 @@ export function TopBar() {
   );
 }
 
-/** 5.6: something Praxis depends on isn't working: say what, and open the connections panel. */
+/** Something Praxis depends on isn't working: say what, and open the connections panel. */
 function ConnectionsChip() {
   const { rows } = useConnections();
   const bad = rows.filter((r) => r.state === "error");
@@ -140,7 +140,7 @@ function ConnectionsChip() {
   );
 }
 
-/** 5.18: today is a sick day: say so, offer to move what's still due today, and take it back. */
+/** Today is a sick day: say so, offer to move what's still due today, and take it back. */
 function SickChip() {
   const { config, today } = useData();
   const now = useNow();
@@ -157,7 +157,7 @@ function SickChip() {
   );
 }
 
-/** 6.4: away today (or soon): say until when, and open Time away to change it or come back early. */
+/** Away today (or soon): say until when, and open Time away to change it or come back early. */
 function AwayChip() {
   const { cfg } = useData();
   const { openDialog } = useUi();
@@ -175,7 +175,7 @@ function AwayChip() {
   );
 }
 /**
- * 5.19: your other computer made a newer copy of your data than anything here (home from a trip, or a Mac just set up):
+ * Your other computer made a newer copy of your data than anything here (home from a trip, or a Mac just set up):
  * one chip that opens Settings → Backups, where it's offered. Asked again every ten minutes.
  */
 function NewerCopyChip() {
@@ -199,7 +199,7 @@ function NewerCopyChip() {
   );
 }
 
-/** After an update: "Updated to 1.0.1 · What's new" opens a short card of what changed (5.0: in the app, not a link out). */
+/** After an update: "Updated to 1.0.1 · What's new" opens a short card of what changed (in the app, not a link out). */
 function UpdatedChip() {
   const { config } = useData();
   const seen = config?.lastSeenVersion as string | undefined;
