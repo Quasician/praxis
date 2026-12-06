@@ -5,6 +5,7 @@ import { useActive, useCompleted } from "../data/queries";
 import { bands, capacity, CAPACITY_DAYS, insights, recordDays, span, timedBlocks, weakHours, WEAK_MIN_BLOCKS } from "../domain/record";
 import { useUi } from "../state/ui";
 import { useData } from "../data/useData";
+import { useArete } from "../data/arete";
 import { useState } from "react";
 import { behindProjects } from "../domain/forecast";
 
@@ -20,7 +21,8 @@ export function ProgressView({ heading = "The numbers" }: { heading?: string } =
   // The record in hours and by time of day.
   const record = recordDays(config, completed, activeQ.data || []);
   const bs = bands(config, completed), weak = weakHours(bs);
-  const says = insights(record, weak, config);
+  const body = useArete(connected).data?.training?.days;
+  const says = insights(record, weak, config, body);
   const cap = capacity(record, cfg);
   const bandMax = Math.max(1, ...bs.map((b) => b.planned));
   const behind = behindProjects(config?.sky);

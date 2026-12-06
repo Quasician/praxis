@@ -1,4 +1,8 @@
 import { useEffect, useMemo, useRef } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { evening } from "../domain/evening";
+import { useArete } from "../data/arete";
+import { areteOp, useAreteEngine } from "../data/areteEngine";
 import { completedAt } from "../domain/areas";
 import { nextDate } from "../domain/triage";
 import { dayCapacity, spreadTasks } from "../domain/week";
@@ -12,7 +16,7 @@ import { useData } from "../data/useData";
 import { toast, useUi } from "../state/ui";
 import { Dialog } from "./common";
 import { RitualSky } from "./Rituals";
-import { unstarToday } from "../data/habits";
+import { doTiny, unstarToday } from "../data/habits";
 import { useNow } from "./useNow";
 import { useDueRituals } from "../data/rituals";
 
@@ -119,6 +123,8 @@ function ShutdownBody() {
           : <p className="sd-empty" id="sd-clear">Nothing left over. Every task from today has a home.</p>}
       </section>
 
+      <Tonight tomorrow={tomorrow} />
+
       <section className="sd-section" id="sd-tomorrow">
         <h3>Tomorrow <span className="sd-sub">{tomorrow.toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" })}</span></h3>
         <div className={`cap ${load > capacity ? "over" : load > capacity * 0.8 ? "full" : ""}`} title={`${fmtSpan(load)} planned of ${fmtSpan(capacity)} free`}><i style={{ width: `${Math.min(100, capacity ? (load / capacity) * 100 : 100)}%` }} /></div>
@@ -159,5 +165,49 @@ function LeftoverRow({ t }: { t: Task }) {
         </>}
       </div>
     </li>
+  );
+}
+
+/**
+ * The body at shutdown, from Arete's side: habits still open today (with their tiny version, one click), food against
+ * the day's targets, when to be asleep, and tomorrow's training. Nothing when the engine is off or has nothing to say.
+ */
+function Tonight({ tomorrow }: { tomorrow: Date }) {
+  const engine = useAreteEngine();
+  const on = engine.mode !== "off";
+  const { connected, today } = useData();
+  const now = useNow();
+  const a = useArete(connected && on).data;
+  const q = useQuery({
+    queryKey: ["areteEvening", ymd(now), engine.changes], enabled: on, staleTime: 60_000, retry: false,
+    queryFn: async () => { const [food, settings] = await Promise.all([areteOp("foodTargets"), areteOp("getSettings")]); return { food, settings }; },
+  });
+  if (!on || !a?.engine) return null;
+  const s = q.data?.settings;
+  const e = evening({
+    now: minOfDay(now), habits: a.arete?.habits ?? [],
+    food: q.data ? { eaten: q.data.food.today, targets: q.data.food.targets } : null,
+    bedtime: s?.bedtimeGoal ?? null, wake: s?.wakeGoal ?? null, sleepGoal: s?.sleepGoalMinutes ?? null,
+    tomorrow: a.training?.plan[(tomorrow.getDay() + 6) % 7] ?? [],
+  });
+  if (!e.habits && !e.food && !e.bed && !e.training) return null;
+  const taskOf = (id: string | null) => (id ? today.find((t) => t.id === id) : undefined);
+  return (
+    <section className="sd-section" id="sd-tonight">
+      <h3>Body and tonight</h3>
+      <ul className="sd-body">
+        {e.habits && <li id="sd-habits" className={e.habits.open.length ? "" : "ok"}>
+          <b>Habits: {e.habits.done} of {e.habits.due} done today.</b>
+          {e.habits.open.length > 0 && <ul className="sd-habits">{e.habits.open.map((h) => {
+            const t = taskOf(h.taskId);
+            return <li key={h.id} data-habit={h.id}>{h.name}{h.missTwice && <span className="sd-late" title="Missed last time: a tiny version keeps it alive">don't miss twice</span>}
+              {t && <button type="button" className="ghost-btn" title={h.minimum} onClick={() => void doTiny(t)}>✓ Tiny version</button>}</li>;
+          })}</ul>}
+        </li>}
+        {e.food && <li id="sd-food" className={e.food.tone ?? ""}>{e.food.text}</li>}
+        {e.bed && <li id="sd-bed" className={e.bed.tone ?? ""}>{e.bed.text}</li>}
+        {e.training && <li id="sd-training">{e.training.text}</li>}
+      </ul>
+    </section>
   );
 }

@@ -190,7 +190,9 @@ What Arete's side changes in the rest of Praxis:
 
 - **The whole day on Your day (6.7).** Along the bottom of Your day's sky: last night's sleep and when you woke, the day's meals (the grocery menu's plan with a dashed edge until you log the meal, then what you ate), the workouts you did at the times you did them and for as long, and tonight's bedtime. Breakfast never sits before half an hour after you woke. A session you logged without a time sits beside the heading instead. Hover any of them for the details.
 
-- **Calorie and protein targets (6.13).** With a weight goal set (Progress › Body), Progress › Food shows today's calories and protein against a target, and the Food tile says how today stands. The calories are what you burn less what your goal's pace needs, re-worked each day from where your trend weight is now, so a slow week asks a little more of the weeks left. What you burn is measured from your logged meals against your weight once about two weeks are logged; until then it's a rough guess from your weight, and the line under the numbers says which. The pace is never faster than 1% of your weight a week (half that when gaining), and calories never go below 1,500 or more than 1,000 under what you burn. Protein is 1.8 g per kg of your goal weight while losing, of your weight now otherwise.
+- **Calorie and protein targets (6.14).** With a weight goal set (Progress › Body), Progress › Food shows today's calories and protein against a target, and the Food tile says how today stands. The calories are what you burn less what your goal's pace needs, re-worked each day from where your trend weight is now, so a slow week asks a little more of the weeks left. What you burn is measured from your logged meals against your weight once about two weeks are logged; until then it's a rough guess from your weight, and the line under the numbers says which. The pace is never faster than 1% of your weight a week (half that when gaining), and calories never go below 1,500 or more than 1,000 under what you burn. Protein is 1.8 g per kg of your goal weight while losing, of your weight now otherwise.
+
+- **Sleep and training in the record (6.14).** What the record says (Progress › Planning, Your day's record, the weekly review) now looks across Arete's side too: how much of the plan you finish after a short night (under 6 hours, or well under your usual) against a good one, and on days you train against days you don't. Each line needs at least four days on both sides and a gap of 15 points or more. When short nights cost you and last night was one, the morning plan's commitments stop at what you usually finish on such days, and the morning commit says why.
 
 ## The block gate and the focus lock
 
@@ -320,6 +322,8 @@ It takes two minutes:
    tasks: Done, Tomorrow or Skip). **Spread over the week** puts them on the first days with room, so
    tomorrow doesn't overflow; **All to tomorrow** does what it says.
 3. **Tomorrow:** what's on it, your calendar, and whether it fits in your free time.
+
+**Body and tonight (6.14).** Between the leftovers and tomorrow, the shutdown shows Arete's side of the evening: your habits done today and the ones still open (a tiny version in one click, a don't-miss-twice one first), what you ate against the day's calorie and protein targets, when to be asleep (the earlier of your bedtime goal and enough time for your sleep goal before your wake-up goal) and how long until you should start winding down, and tomorrow's training from your weekly plan.
 
 Then **Close the day**. Nothing stays overdue by accident, so the Friday plan has less to clean up.
 

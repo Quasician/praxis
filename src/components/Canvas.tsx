@@ -288,7 +288,8 @@ function RecordPanel() {
   const ready = !!config && !!completed;
   const days = useMemo(() => (ready ? recordDays(config, completed!, active || []) : []), [ready, config, completed, active]);
   const weak = useMemo(() => (ready ? weakHours(bands(config, completed!)) : null), [ready, config, completed]);
-  const says = insights(days, weak, config).filter((s) => s.id !== "slips").slice(0, 3);
+  const body = useArete(connected).data?.training?.days;
+  const says = insights(days, weak, config, body).filter((s) => s.id !== "slips").slice(0, 3);
   const cap = capacity(days, cfg);
   const week = ready ? dayStats(config, completed!, 7) : [];
   const stalled = reviewProjects(config?.sky).stalled.length;

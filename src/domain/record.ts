@@ -6,6 +6,7 @@ import { DEFAULT_BLOCK } from "../lib/tasks";
 import type { Config, PlannedItem, PlannerSettings, Task } from "../lib/types";
 import { actualMinutes } from "./actuals";
 import { isWorkDay } from "./away";
+import type { TrainingDay } from "./training";
 
 const key = (id: string, day: string) => `${id}@${day}`;
 /** The middle value; NaN for no values. */
@@ -107,10 +108,11 @@ export const span = (min: number) => fmtSpan(Math.round(min));
 const clock = (min: number) => { const h = Math.floor(min / 60) % 24; return `${h % 12 || 12} ${h < 12 ? "AM" : "PM"}`; };
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
-export interface Insight { id: "load" | "late" | "weekday" | "commit" | "slips"; text: string; detail: string }
+export interface Insight { id: "load" | "late" | "weekday" | "commit" | "slips" | "sleep" | "trained"; text: string; detail: string }
 /** What the record says, most useful first. Each line needs enough days behind it; with too few it isn't said at all. */
-export function insights(days: RecordDay[], weak: Weak | null, config: Config | undefined): Insight[] {
+export function insights(days: RecordDay[], weak: Weak | null, config: Config | undefined, body: TrainingDay[] = []): Insight[] {
   const out: Insight[] = [];
+  out.push(...bodyInsights(days, body));
   const recent = days.slice(-28);
   if (recent.length >= CAPACITY_DAYS) {
     const p = median(recent.map((d) => d.plannedMin)), f = median(recent.map((d) => d.doneMin));
@@ -137,6 +139,72 @@ export function insights(days: RecordDay[], weak: Weak | null, config: Config | 
   const slipped = Object.values(config?.taskMemory || {}).filter((m) => (m.moves || 0) >= 3).length;
   if (slipped >= 2) out.push({ id: "slips", text: `${slipped} open tasks have been moved to a later day three or more times.`, detail: "They are in Needs a decision." });
   return out;
+}
+
+// ---------- the body in the record ----------
+
+/** Under six hours asleep, or well under your usual night (as training.ts reads a short night). */
+export const SHORT_SLEEP = 360;
+export const SHORT_SHARE = 0.85;
+/** Days needed on each side before Praxis compares them, and the gap in finish rate worth saying. */
+export const BODY_MIN_DAYS = 4;
+export const BODY_MIN_GAP = 0.15;
+
+export interface BodyDay { day: RecordDay; sleep: number | null; short: boolean | null; trained: boolean }
+/** Each planned day with that morning's sleep (short or not, against your usual) and whether you trained. */
+export function bodyDays(days: RecordDay[], body: TrainingDay[]): BodyDay[] {
+  const by = new Map(body.map((b) => [b.date, b]));
+  const slept = body.flatMap((b) => (b.sleepMinutes != null ? [b.sleepMinutes] : []));
+  const usual = slept.length >= 7 ? median(slept) : null;
+  const last = body[body.length - 1]?.date;   // today: not over yet
+  return days.flatMap((d) => {
+    const b = by.get(d.day);
+    if (!b || d.day === last) return [];
+    const sleep = b.sleepMinutes;
+    const short = sleep == null ? null : sleep < SHORT_SLEEP || (usual != null && sleep < usual * SHORT_SHARE);
+    return [{ day: d, sleep, short, trained: b.sessions.length > 0 }];
+  });
+}
+/** Share of planned minutes finished over some days; null with nothing planned. */
+const finished = (ds: BodyDay[]) => { const p = ds.reduce((s, d) => s + d.day.plannedMin, 0); return p > 0 ? ds.reduce((s, d) => s + Math.min(d.day.doneMin, d.day.plannedMin), 0) / p : null; };
+
+/**
+ * What sleep and training do to the plan: how much of it you finish after a short night against other nights, and on days
+ * you train against days you don't. Each is said only with BODY_MIN_DAYS on both sides and a gap of BODY_MIN_GAP or more.
+ */
+export function bodyInsights(days: RecordDay[], body: TrainingDay[]): Insight[] {
+  const bd = bodyDays(days, body), out: Insight[] = [];
+  const short = bd.filter((d) => d.short === true), rested = bd.filter((d) => d.short === false);
+  const a = finished(short), b = finished(rested);
+  if (short.length >= BODY_MIN_DAYS && rested.length >= BODY_MIN_DAYS && a != null && b != null && Math.abs(b - a) >= BODY_MIN_GAP) {
+    out.push({ id: "sleep",
+      text: b > a ? `After a short night you finish ${pct(a)} of the plan; after a good one, ${pct(b)}.` : `Short nights don't hold you back: you finish ${pct(a)} of the plan after one, ${pct(b)} after a good night.`,
+      detail: `${short.length} days after under ${span(SHORT_SLEEP)} asleep (or well under your usual), ${rested.length} after more.${b > a ? " After a short night, today's commitments stop sooner." : ""}` });
+  }
+  const tr = bd.filter((d) => d.trained), rest = bd.filter((d) => !d.trained);
+  const c = finished(tr), e = finished(rest);
+  if (tr.length >= BODY_MIN_DAYS && rest.length >= BODY_MIN_DAYS && c != null && e != null && Math.abs(c - e) >= BODY_MIN_GAP) {
+    out.push({ id: "trained",
+      text: c > e ? `On days you train you finish ${pct(c)} of the plan; on days you don't, ${pct(e)}.` : `On days you train you finish ${pct(c)} of the plan, against ${pct(e)} on days you don't: plan lighter around a session.`,
+      detail: `${tr.length} planned days with a session, ${rest.length} without.` });
+  }
+  return out;
+}
+
+/**
+ * What you usually finish after a short night, when last night was one and the record shows short nights cost you: the
+ * median of the planned minutes done on such days (never below 45 minutes). Null otherwise; then `capacity` stands.
+ */
+export function shortNightCapacity(days: RecordDay[], body: TrainingDay[], today: string): { min: number; days: number; slept: number } | null {
+  const night = body.find((b) => b.date === today)?.sleepMinutes;
+  if (night == null) return null;
+  const bd = bodyDays(days, body);
+  const usual = (() => { const s = body.flatMap((b) => (b.sleepMinutes != null ? [b.sleepMinutes] : [])); return s.length >= 7 ? median(s) : null; })();
+  if (!(night < SHORT_SLEEP || (usual != null && night < usual * SHORT_SHARE))) return null;
+  const short = bd.filter((d) => d.short === true && d.day.day !== today), rested = bd.filter((d) => d.short === false);
+  const a = finished(short), b = finished(rested);
+  if (short.length < BODY_MIN_DAYS || rested.length < BODY_MIN_DAYS || a == null || b == null || b - a < BODY_MIN_GAP) return null;
+  return { min: Math.max(45, Math.round(median(short.map((d) => d.day.doneMin)) / 5) * 5), days: short.length, slept: night };
 }
 
 /** One change worth trying next week, from the record (or nothing). */

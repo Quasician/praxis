@@ -157,8 +157,8 @@ function MorningBody() {
         <div className={`mc-capacity${over ? " over" : ""}`} id="mc-capacity">
           <span className="mc-cap-bar" aria-hidden="true"><i style={{ width: `${Math.min(100, (committedMin / Math.max(cap, committedMin)) * 100)}%` }} /><b style={{ left: `${Math.min(100, (cap / Math.max(cap, committedMin)) * 100)}%` }} /></span>
           <span className="mc-cap-text">{over
-            ? <>Your commitments add up to <b>{fmtSpan(committedMin)}</b>. On a day like this you usually finish about <b>{fmtSpan(cap)}</b>.</>
-            : <>Commitments: <b>{fmtSpan(committedMin)}</b> of the roughly <b>{fmtSpan(cap)}</b> you usually finish on a day like this.</>}</span>
+            ? <>Your commitments add up to <b>{fmtSpan(committedMin)}</b>. {plan.capacityWhy ? <>{plan.capacityWhy[0]?.toUpperCase()}{plan.capacityWhy.slice(1)} you usually finish about <b>{fmtSpan(cap)}</b>.</> : <>On a day like this you usually finish about <b>{fmtSpan(cap)}</b>.</>}</>
+            : <>Commitments: <b>{fmtSpan(committedMin)}</b> of the roughly <b>{fmtSpan(cap)}</b> you usually finish {plan.capacityWhy ?? "on a day like this"}.</>}</span>
           {over && <button type="button" id="mc-trim" className="ghost-btn" onClick={trim}>Trim to fit</button>}
         </div>
       )}

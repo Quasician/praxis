@@ -14,7 +14,7 @@ import { answerBlock } from "./actuals";
 import { updateConfigFresh } from "./actions";
 import { queryClient } from "./queries";
 import { useData } from "./useData";
-import { parseAreteTraining } from "../domain/training";
+import { parseAreteTraining, type AreteTraining } from "../domain/training";
 import { writtenAtOf } from "../domain/bridgeQuiet";
 import { useNow } from "../components/useNow";
 import { sickTell } from "../domain/sick";
@@ -46,6 +46,8 @@ export function useArete(enabled = true) {
 }
 /** The same, outside React (for tiny versions). */
 export const areteNow = (): AreteToday | null => queryClient.getQueryData<{ arete: AreteToday | null }>(AK)?.arete || null;
+/** The last four weeks of sleep and training, outside React (for the planner's short-night capacity). */
+export const areteTrainingNow = (): AreteTraining | null => queryClient.getQueryData<{ training: AreteTraining | null }>(AK)?.training || null;
 
 export function useAreteBridge() {
   const { connected, today, config, cfg } = useData();

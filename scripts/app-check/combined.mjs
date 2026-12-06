@@ -266,7 +266,7 @@ try {
     await page.waitForSelector('#canvas[data-zoom="progress"] #pv-main[data-section="body"]');
     await page.click('[data-view="day"]'); await tick(300);
   });
-  await check("6.13: with a weight goal, Food shows today against a calorie and protein target, and says where they come from", async () => {
+  await check("6.14: with a weight goal, Food shows today against a calorie and protein target, and says where they come from", async () => {
     await page.click('[data-view="progress"]'); await tick(1000);
     await waitFor(async () => / of [\d,]+ kcal today/.test(await page.locator('[data-tile="food"]').innerText().catch(() => "")), "the target on the Food tile");
     await page.click('[data-section="food"]');
@@ -275,6 +275,16 @@ try {
     if (!/^Losing [\d.]+ lb a week to [\d.]+ lb: /.test(why)) throw new Error(`the targets line says: ${why}`);
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "combined-food-targets.png") });
     await page.click('[data-view="day"]'); await tick(300);
+  });
+  await check("6.14: the shutdown covers the body: food against its target, when to be asleep, tomorrow's training", async () => {
+    await page.click('[data-view="day"]'); await tick(500);
+    await page.keyboard.press("s");
+    await page.waitForSelector("#shutdown-dialog #sd-tonight #sd-bed");
+    const text = await page.locator("#sd-tonight").innerText();
+    if (!/Asleep by \d+(:\d\d)? (AM|PM)|past \d+(:\d\d)? (AM|PM)/.test(text)) throw new Error(`no bedtime line: ${text}`);
+    if (!/target/.test(await page.locator("#sd-food").innerText())) throw new Error("the food line doesn't use the target");
+    if (SHOTS) await page.locator("#sd-tonight").screenshot({ path: path.join(SHOTS, "combined-shutdown-tonight.png") });
+    await page.keyboard.press("Escape"); await tick(300);
   });
     await check("no errors in the page", async () => { if (pageErrors.length) throw new Error(pageErrors.slice(0, 3).join(" | ")); });
   await check("no errors were recorded in errors.log", async () => {

@@ -517,7 +517,7 @@ export function buildOps(e: Engine): Ops {
       sleepGoalMinutes: pub.sleepGoalMinutes
     })
   })
-  // 6.13: calorie and protein targets from the weight goal. The burn is measured over the weeks before today (today
+  // Calorie and protein targets from the weight goal. The burn is measured over the weeks before today (today
   // isn't eaten yet), from logged meals against the weight trend; without enough of those it is a rough guess.
   op('foodTargets', () => {
     const today = toLocalDate(new Date())

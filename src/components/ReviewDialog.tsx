@@ -60,7 +60,8 @@ function ReviewBody() {
   const days = useMemo(() => recordDays(config, completed, active, 56, true), [config, completed, active]);
   const week = days.filter((d) => d.day > ymd(addDays(startOfToday(), -7)));
   const weak = useMemo(() => weakHours(bands(config, completed)), [config, completed]);
-  const says = useMemo(() => insights(days, weak, config), [days, weak, config]);
+  const body = arete?.training?.days;
+  const says = useMemo(() => insights(days, weak, config, body), [days, weak, config, body]);
   const adj = useMemo(() => adjustment(days, cfg), [days, cfg]);
   // The list is fixed once the sky is up to date, so a project you just decided on stays where it was, with its answer beside it.
   const { sky, ready } = useSkyRecord();
