@@ -4,6 +4,13 @@
 export interface News { v: string; title: string; lines: string[] }
 
 export const NEWS: News[] = [
+  { v: "6.17.0", title: "Plainer words, one set of icons", lines: [
+    "Screens talk about your task, not about how Praxis is built: no key names, label names or priority codes.",
+    "Progress says less: no paragraph under every heading, and the rules behind habits are in Help › How it works.",
+    "Icons are one sharp set, the same on Windows and the Mac. The sparkles mean Claude does it; the star is a must-do.",
+    "Food asks you to connect Claude only when it isn't connected, with a link to Connections.",
+    "Todoist no longer asks for a key in Connections: Praxis already has it.",
+  ] },
   { v: "6.16.0", title: "A quieter, more readable Praxis", lines: [
     "Small grey text is darker and nothing is smaller than 12px, so times, hints and chart labels are easier to read.",
     "Progress is one look: Habits, Training, Food, Reading and Connections match the rest of Praxis, by day and by night.",
