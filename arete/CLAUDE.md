@@ -3,8 +3,8 @@
 Arete measures training, food, sleep, weight and habits. **It is part of Praxis now** (6.x): it has no window, installer
 or updater of its own any more (deleted in step 9 of the merge, Dec 2026). What is here is its engine (`src/main`,
 hosted by Praxis's server through `../server/arete.ts`), its pure rules (`src/shared`), its screens (`src/renderer`,
-shown in Praxis's Progress tab), tests and Lean proofs. The README describes its features; Praxis's README is the
-user-facing description now. See `../docs/adr/0004-arete-in-this-repo.md`. It has no `package.json` of its own: its
+shown in Praxis's Progress tab), tests and Lean proofs. Praxis's README ("Arete inside Praxis") is the user-facing
+description of its features; keep it current when you change one. See `../docs/adr/0004-arete-in-this-repo.md`. It has no `package.json` of its own: its
 packages, type check, lint, tests and CI are the repo root's. Run every command below from the repo root.
 
 ## Commands
@@ -98,8 +98,8 @@ starts with). Other changes to those files, and everything else, don't touch Lea
 2. Install Lean if it isn't there, at the version in `../lean/lean-toolchain` (the CI step shows how: download
    `lean-<v>-linux.tar.zst` from the lean4 releases and put its `bin/` on `PATH`; without `zstd`, Python's
    `zstandard` unpacks it). There are no Lean packages to fetch.
-3. `cd ../lean && lake build` (a few seconds) until every proof checks.
-4. `lake exe arete-vectors > ../arete/tests/lean-vectors.json`, then `cd ../arete && npm test`. Never edit that file by hand; if two
+3. `cd lean && lake build` (a few seconds) until every proof checks.
+4. `lake exe arete-vectors > ../arete/tests/lean-vectors.json`, then `cd .. && npm test -- arete`. Never edit that file by hand; if two
    branches conflict on it, take either side and regenerate it.
 5. Keep the matching properties in `tests/properties.test.ts` true or update them, as for any rule change.
 
@@ -110,6 +110,6 @@ theorem only once they agree. Mention in the PR which theorems you touched.
 ## Releases and PRs
 
 - **Nothing in this folder is released on its own.** It ships inside Praxis: a change here that users notice goes out
-  in a Praxis release (see `../CLAUDE.md`). Quasician/arete is archived; don't bump `version` in `arete/package.json`.
-- Add tests in `tests/` for every new rule in `src/shared/`, and run `npm test`, `npm run lint` and `npm run typecheck`
+  in a Praxis release (see `../CLAUDE.md`). Quasician/arete is archived.
+- Add tests in `tests/` for every new rule in `src/shared/`, and run `npm run verify` (from the repo root)
   before pushing.
