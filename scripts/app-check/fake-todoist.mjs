@@ -44,6 +44,19 @@ export function startFakeTodoist(port, now = new Date(), opts = {}) {
     T({ id: "cook0", content: "Cook: Lemon trout", labels: ["cook-day"], description: "Trout, lemon, 400°F for 12 minutes. · Order 2026-01-01, Week 1", due: { date: plus(0) } }),
   ];
 
+  // 6.7 a reading plan (Arete's Reading, Progress's overview): a Reading project, its books round by round, some read.
+  // Kept apart from `tasks` like the kitchen; only asked for by project.
+  const reading = { open: [], done: [] };
+  if (opts.reading) {
+    projects.push({ id: "reading", name: "Reading List", color: "taupe" });
+    const titles = ["The Hobbit", "Thinking, Fast and Slow", "Dune", "Atomic Habits", "Piranesi", "The Mythical Man-Month", "Middlemarch", "Deep Work", "Station Eleven", "Gödel, Escher, Bach", "Le Guin: Earthsea", "The Design of Everyday Things"];
+    titles.forEach((title, i) => {
+      const round = Math.floor(i / 3) + 1, start = plus((round - 2) * 21 - 10), by = plus((round - 1) * 21 + 11);
+      const t = T({ id: `book${i}`, content: title, project_id: "reading", labels: [i % 2 ? "nonfiction" : "fiction"], description: `Round ${round} of 4`, due: { date: start }, deadline: { date: by } });
+      if (i < 4) reading.done.push({ ...t, completed_at: at(40 - i * 9, 21) }); else reading.open.push(t);
+    });
+  }
+
   // 5.0 the desktop check: no made-up week, just the projects (it adds its own block).
   if (opts.bare) { tasks = []; completed.length = 0; }
   const sent = [];
@@ -72,6 +85,8 @@ export function startFakeTodoist(port, now = new Date(), opts = {}) {
       if (p === "/comments") return res.end(page([]));
       if (p === "/tasks/filter" && u.searchParams.get("query") === "@habit") return res.end(page(tasks.filter((t) => t.labels.includes("habit"))));
       if (p === "/tasks/filter") return res.end(page(tasks.filter((t) => t.due)));
+      if (p === "/tasks/completed/by_completion_date" && u.searchParams.get("project_id") === "reading") return res.end(JSON.stringify({ items: reading.done, next_cursor: null }));
+      if (p === "/tasks" && u.searchParams.get("project_id") === "reading") return res.end(page(reading.open));
       if (p === "/tasks/completed/by_completion_date") return res.end(JSON.stringify({ items: completed, next_cursor: null }));
       if (p === "/tasks" && u.searchParams.get("ids")) { const ids = new Set(u.searchParams.get("ids").split(",")); return res.end(page(tasks.filter((t) => ids.has(t.id)))); }
       if (p === "/tasks") return res.end(page(u.searchParams.get("project_id") ? tasks.filter((t) => t.project_id === u.searchParams.get("project_id")) : tasks));
