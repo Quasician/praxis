@@ -123,3 +123,60 @@ test("everything comes out in time order", () => {
   }, DAY);
   assert.deepEqual(items.map((i) => i.kind), ["sleep", "meal", "workout", "meal", "bed"]);
 });
+
+test("every meal has its word and its usual time", () => {
+  const slots = ["breakfast", "lunch", "snack", "dinner"];
+  const { items } = dayLife({ ...empty, planned: slots.map((slot) => ({ slot, description: "X", kcal: null })) }, DAY);
+  assert.deepEqual(items.map((i) => [i.label, i.start]), [["Breakfast · X", 480], ["Lunch · X", 750], ["Snack · X", 930], ["Dinner · X", 1110]]);
+  assert.deepEqual(MEAL_AT, { breakfast: 480, lunch: 750, snack: 930, dinner: 1110 });
+  assert.equal(dayLife({ ...empty, planned: [{ slot: "brunch", description: "X", kcal: null }] }, DAY).items.length, 0);
+});
+
+test("every training kind is a workout with its word; other practices aren't", () => {
+  const kinds = ["lift", "row", "climb", "hike", "run", "walk", "other", "stretch", "meditate", "read"];
+  const { items } = dayLife({ ...empty, sessions: kinds.map((kind, i) => ({ kind, source: "garmin", startedAt: at(7 + i), durationSec: 1800, title: null })) }, DAY);
+  assert.deepEqual(items.map((i) => i.label), ["Lift · 30m", "Row · 30m", "Climb · 30m", "Hike · 30m", "Run · 30m", "Walk · 30m", "Workout · 30m"]);
+});
+
+test("clock times are whole times only, and noon reads PM", () => {
+  assert.equal(clockMin("x07:30"), null);
+  assert.equal(clockMin("07:30x"), null);
+  assert.equal(clockMin(""), null);
+  const { items } = dayLife({ ...empty, sessions: [{ kind: "lift", source: "hevy", startedAt: at(12, 5), durationSec: 1800, title: null }] }, DAY);
+  assert.match(items[0]?.title ?? "", /started 12:05 PM/);
+  const midnight = dayLife({ ...empty, night: { minutes: 30, start: "00:15", end: "00:45" } }, DAY).items[0];
+  assert.equal(midnight?.title, "Slept 30m · asleep 12:15 AM · woke 12:45 AM");
+});
+
+test("a name exactly as long as the strip allows isn't cut; a longer one is cut at a word's end", () => {
+  const just = "a".repeat(28);
+  assert.equal(dayLife({ ...empty, meals: [{ slot: "lunch", description: just, kcal: null }] }, DAY).items[0]?.label, `Lunch · ${just}`);
+  const cut = dayLife({ ...empty, meals: [{ slot: "lunch", description: `${"b".repeat(26)} cc`, kcal: null }] }, DAY).items[0]?.label;
+  assert.equal(cut, `Lunch · ${"b".repeat(26)}…`);
+});
+
+test("a late wake doesn't move anything but breakfast", () => {
+  const { items } = dayLife({ ...empty, night: { minutes: 480, end: "10:00" }, planned: [{ slot: "lunch", description: "Soup", kcal: null }] }, DAY);
+  assert.equal(items.find((i) => i.kind === "meal")?.start, MEAL_AT.lunch);
+});
+
+test("each thing whole: keys, ends, states and tooltips", () => {
+  const { items, untimed } = dayLife({
+    meals: [{ slot: "snack", description: "Apple", kcal: null }, { slot: "snack", description: "Nuts", kcal: 200 }],
+    planned: [],
+    sessions: [
+      { kind: "walk", source: "manual", startedAt: at(13), durationSec: 1200, title: null },
+      { kind: "run", source: "manual", startedAt: null, durationSec: null, title: null },
+    ],
+    night: { minutes: 400, start: null, end: null },
+    bedtime: "12:00",
+  }, DAY);
+  assert.deepEqual(items, [
+    { key: "sleep", kind: "sleep", state: "done", start: 0, end: 0, label: "Slept 6h 40m", title: "Slept 6h 40m" },
+    { key: "w0", kind: "workout", state: "done", start: 780, end: 810, label: "Walk · 20m", title: "Walk · 20m · started 1:00 PM" },
+    { key: "meal:snack:0", kind: "meal", state: "done", start: 930, end: 960, label: "Snack · Apple", title: "Snack: Apple" },
+    { key: "meal:snack:1", kind: "meal", state: "done", start: 975, end: 1005, label: "Snack · Nuts", title: "Snack: Nuts · 200 kcal" },
+    { key: "bed", kind: "bed", state: "planned", start: 720, end: 720, label: "Bed 12:00 PM", title: "Tonight's bedtime: asleep by 12:00 PM" },
+  ].sort((a, b) => a.start - b.start));
+  assert.deepEqual(untimed, [{ key: "w1", label: "Run" }]);
+});
