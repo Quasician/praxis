@@ -2044,3 +2044,57 @@ dialog.settings-dialog { width: min(980px, calc(100vw - 40px)); max-width: none;
 .away-form .away-habits { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px 10px; display: flex; flex-direction: column; gap: 6px; }
 .away-form .away-habits legend { font-size: 12px; color: var(--ink-2); padding: 0 4px; }
 .away-form .away-habits label { display: flex; align-items: center; gap: 8px; font-size: 13.5px; }
+
+/* ---------- Progress: the overview (6.7) ---------- */
+.pvo-head h2 { font: 650 24px/1.2 var(--display); margin: 0 0 4px; color: var(--ink); }
+.pvo-head p { margin: 0 0 16px; font-size: 13px; color: var(--ink-2); }
+.pvo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 14px; }
+.pvo-tile { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.pvo-tile.empty { background: color-mix(in srgb, var(--panel) 70%, transparent); }
+.pvo-open { display: flex; align-items: center; justify-content: space-between; gap: 8px; border: 0; background: none; padding: 0 0 2px; margin: 0; font: inherit; color: var(--ink-2); cursor: pointer; text-align: left; }
+.pvo-name { font-size: 13px; font-weight: 600; letter-spacing: .01em; }
+.pvo-go { font-size: 18px; line-height: 1; color: var(--ink-3); transition: transform .15s; }
+.pvo-open:hover .pvo-name { color: var(--accent); }
+.pvo-open:hover .pvo-go { color: var(--accent); transform: translateX(2px); }
+.pvo-big { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.pvo-big b { font: 650 30px/1.15 var(--display); color: var(--ink); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.pvo-big span { font-size: 13px; color: var(--ink-2); }
+.pvo-sub { margin: 0; font-size: 12.5px; color: var(--ink-2); min-height: 1.3em; }
+.pvo-empty { margin: 6px 0 0; font-size: 13px; color: var(--ink-3); }
+.pvo-chart { margin-top: 10px; }
+.pvo-readout { font-size: 11.5px; color: var(--ink-3); min-height: 1.4em; display: flex; align-items: center; gap: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pvo-readout b { color: var(--ink); font-weight: 600; }
+.pvo-key { display: inline-block; width: 8px; height: 8px; border-radius: 2px; background: var(--done); margin-left: 4px; }
+.pvo-plot { position: relative; height: 64px; margin-top: 4px; border-bottom: 1px solid var(--line); }
+.pvo-bars { display: flex; align-items: stretch; gap: 2px; height: 100%; }
+.pvo-bar { flex: 1; min-width: 0; display: flex; align-items: flex-end; justify-content: center; border-radius: 3px; }
+.pvo-bar i { width: 100%; max-width: 12px; border-radius: 3px 3px 0 0; background: color-mix(in srgb, var(--done) 45%, var(--panel)); }
+.pvo-bar i.strong { background: var(--done); }
+.pvo-bar.on { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.pvo-bar.on i { outline: 2px solid var(--panel); }
+.pvo-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.pvo-line { fill: none; stroke: var(--accent); stroke-width: 2px; stroke-linejoin: round; stroke-linecap: round; }
+.pvo-goal { position: absolute; left: 0; right: 0; border-top: 1.5px dashed color-mix(in srgb, var(--ink-3) 80%, transparent); pointer-events: none; }
+.pvo-hits { position: absolute; inset: 0; display: flex; }
+.pvo-hits span { flex: 1; }
+.pvo-dot { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--panel); pointer-events: none; }
+.pvo-habits { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+.pvo-habits li { display: grid; grid-template-columns: minmax(0, 1fr) 42% 36px; align-items: center; gap: 10px; font-size: 12.5px; }
+.pvo-habit-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
+.pvo-habit-name em { font-style: normal; color: var(--done); font-weight: 700; margin-right: 5px; }
+.pvo-meter { height: 8px; border-radius: 99px; background: var(--line-2); overflow: hidden; }
+.pvo-meter i { display: block; height: 100%; border-radius: 99px; background: color-mix(in srgb, var(--done) 55%, var(--panel)); }
+.pvo-meter i.strong { background: var(--done); }
+.pvo-num { text-align: right; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.pvo-habits .pvo-more { display: block; color: var(--ink-3); font-size: 12px; }
+.pvo-books { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 8px; }
+.pvo-round { display: flex; gap: 3px; }
+.pvo-key.now { background: color-mix(in srgb, var(--accent) 22%, var(--panel)); border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent); box-sizing: border-box; }
+.pvo-books i { width: 14px; height: 22px; border-radius: 2px 3px 3px 2px; background: var(--line-2); border: 1px solid var(--line); box-sizing: border-box; }
+.pvo-books i.now { background: color-mix(in srgb, var(--accent) 22%, var(--panel)); border-color: color-mix(in srgb, var(--accent) 50%, transparent); }
+.pvo-books i.done { background: var(--done); border-color: var(--done); }
+.pvo-grid { grid-auto-flow: row dense; }
+.pvo-tile[data-tile="habits"] { grid-row: span 2; }
+.pvo { container-type: inline-size; }
+/* Seven tiles: Habits is two rows tall, so four columns and two come out even; with three, Planning takes two. */
+@container (min-width: 1018px) and (max-width: 1361px) { .pvo-tile[data-tile="planning"] { grid-column: span 2; } }

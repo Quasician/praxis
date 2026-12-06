@@ -28,7 +28,7 @@ const areteQueries = new QueryClient({ defaultOptions: { queries: { staleTime: 3
 const THEME: Record<Phase, ThemeName> = { night: "night", dawn: "dawn", day: "day", gold: "golden", dusk: "dusk" };
 
 /** The Arete sections of Progress, and the page of Arete's each one is. */
-export type AreteSection = Exclude<ProgressSection, "planning">;
+export type AreteSection = Exclude<ProgressSection, "planning" | "overview">;
 const PAGE: Record<AreteSection, Page> = {
   habits: "habits", training: "training", sleep: "sleep", body: "body", food: "food", reading: "reading", connections: "settings",
 };
