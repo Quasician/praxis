@@ -36,6 +36,8 @@ export interface DragState {
   unschedule: boolean;
 }
 
+export interface TaskPop { kind: "edit" | "menu"; task: Task; x: number; y: number }
+
 export interface PlanState { active: boolean; items: PlanItem[]; unplaced: Candidate[]; freeMin: number; seed: number; fillWhy?: string;
   /** From the record: what you usually finish on a day like today (over how many days), why when it's lower, and where your weak hours start. */
   capacityMin?: number | null; capacityDays?: number; capacityWhy?: string | null; weakFrom?: number | null; weakAll?: boolean }
@@ -59,6 +61,8 @@ interface UiState {
   dump: DumpState; setDump: (d: Partial<DumpState>) => void;
   cheer: { n: number; msg: string; kind?: CheerKind }; celebrate: (msg: string, kind?: CheerKind) => void;
   nowTaskId: string | null; setNowTask: (id: string | null) => void;
+  /** A task's editor (a click) or its quick menu (a right-click), opened where the pointer was. */
+  taskPop: TaskPop | null; openTaskPop: (p: TaskPop | null) => void;
   awayDays: number;
   /** the morning commit waits for the Catch up card, then opens once it's answered. */
   morningAfterCatchUp: boolean;
@@ -77,6 +81,7 @@ let toastTimer: ReturnType<typeof setTimeout> | undefined;
 
 export const useUi = create<UiState>((set) => ({
   view: "day", setView: (view) => set({ view }),
+  taskPop: null, openTaskPop: (taskPop) => set({ taskPop }),
   tab: "today", setTab: (tab) => set({ tab, project: null }),
   project: null, setProject: (project) => set({ project }),
   toast: null,

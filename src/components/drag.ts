@@ -83,12 +83,17 @@ function autoScroll() {
   requestAnimationFrame(autoScroll);
 }
 
+let dragEndedAt = 0;
+/** A drag just ended: the click that follows its pointerup isn't a click on the task. */
+export const draggedJustNow = () => Date.now() - dragEndedAt < 300;
+
 function cleanup() {
   document.removeEventListener("pointermove", onMove);
   document.removeEventListener("pointerup", onEnd);
   document.removeEventListener("pointercancel", cancelDrag);
   document.body.classList.remove("dragging", "resizing", "moving");
   pending = null;
+  if (useUi.getState().drag) dragEndedAt = Date.now();
   useUi.getState().setDrag(null);
 }
 

@@ -1,3 +1,5 @@
+import { onTaskClick, onTaskMenu } from "./TaskPop";
+import { shownLabels } from "../domain/taskEdit";
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { usePending } from "../data/pending";
 import { fmtDayShort, fmtDuration, fmtTime, durationMinutes, parseDue, sameDay } from "../lib/dates";
@@ -168,7 +170,8 @@ function TaskRow({ t, ctx }: { t: Task; ctx: Ctx }) {
 
   return (
     <li className={`task p${t.priority || 1} ${t.parent_id ? "sub" : ""} ${done ? "done" : ""} ${lifting ? "lifting" : ""} ${pending ? "pending" : ""}`} data-id={t.id} onPointerDown={onPointerDown}
-        title={pending ? "Waiting to reach Todoist" : undefined}>
+        onClick={(e) => onTaskClick(e, t)} onContextMenu={(e) => onTaskMenu(e, t)}
+        title={pending ? "Waiting to reach Todoist" : "Click to edit, right-click for more"}>
       <button className="check" title="Complete" aria-label="Complete task" onClick={complete}>
         <svg viewBox="0 0 24 24" width="12" height="12"><path fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" d="M5 12.5l4.5 4.5L19 7.5" /></svg>
       </button>
@@ -182,10 +185,9 @@ function TaskRow({ t, ctx }: { t: Task; ctx: Ctx }) {
           {due?.recurring && <span title="Repeats">↻</span>}
           {dur ? <span>{fmtDuration(dur)}</span> : null}
           {proj && ctx !== "inbox" && <span className="proj"><i style={{ background: colorOf(proj.color) }} />{proj.name}</span>}
-          {(t.labels || []).map((l) => <span key={l}>@{l}</span>)}
+          {shownLabels(t.labels).map((l) => <span key={l}>@{l}</span>)}
         </div>
       </div>
-      <a className="open-link" href={`https://app.todoist.com/app/task/${encodeURIComponent(t.id)}`} target="_blank" rel="noopener" title="Open in Todoist">↗</a>
     </li>
   );
 }

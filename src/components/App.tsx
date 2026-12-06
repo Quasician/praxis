@@ -14,6 +14,7 @@ import { acceptPlan, autoPlan, planDay, proposePlan } from "../data/planActions"
 import { queryClient, qk, refreshAll, startTodoistWatch, useActive } from "../data/queries";
 import { useDayTrace } from "../data/trace";
 import { CommandBar } from "./CommandBar";
+import { TaskPop } from "./TaskPop";
 import { SettingsDialog } from "./SettingsDialog";
 import { AwayDialog } from "./AwayDialog";
 import { useData } from "../data/useData";
@@ -88,6 +89,7 @@ function Shell() {
       <WallpaperDialog />
       <SundayDialog />
       <Celebration />
+      <TaskPop />
       <Toast />
       <DragGhost />
     </div>
