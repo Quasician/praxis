@@ -4,8 +4,8 @@ Praxis is a Windows desktop planner (Electron + React + TypeScript) on top of th
 [Arete](https://github.com/Quasician/arete). The README says how every feature works for the user and CHANGELOG.md
 says what changed in each version; read the part for the area you're changing before you change it.
 
-**Arete's code lives in this repo too, in `arete/`,** with its full history, its own `package.json`, tests, Lean proofs
-and `arete/CLAUDE.md` (read that before changing anything there, and run its commands from `arete/`). The two apps are
+**Arete's code lives in this repo too, in `arete/`,** with its full history, tests, Lean proofs and `arete/CLAUDE.md`
+(read that before changing anything there). It shares the root's `package.json`, type check, lint and tests. The two apps are
 one now (`docs/adr/0004-arete-in-this-repo.md`): Arete has no app of its own any more, and Quasician/arete is archived.
 Praxis's server hosts Arete's engine (`arete/src/main`, through `server/arete.ts`), and Progress shows Arete's pages.
 `PRAXIS_COMBINED=off` leaves the engine out (not even loaded), for checking Praxis on its own.
@@ -25,13 +25,13 @@ npm run check:app      # after build: the built app against a fake Todoist, clic
 xvfb-run -a npm run check:desktop   # after build: the real Electron app (block gate; focus lock on Windows only)
 npm run check:packaged # after `npx electron-builder --linux dir` (or `--win --dir`): the packaged app's fuses, and it starts
 npm run mutate         # Stryker mutation testing on src/domain (~15 min); `-- --mutate src/domain/week.ts` for one file
+npm run mutate:arete   # the same on arete/src/shared (~40 min); `-- --mutate src/shared/habits.ts` for one file
 ```
 
 CI (`.github/workflows/check.yml`) runs all of these in that order on every push, after `npm audit`, plus a Windows
-job that builds the wallpaper helper and runs `check:desktop` there. The same `build` job then runs Arete's audit, lint,
-tests and type check in `arete/`, and the `proofs` job checks both sets of Lean proofs (Arete's screens are checked in
-`check:app`'s combined part). `npm run verify` runs Arete's own verify as well once `arete/node_modules` exists
-(`cd arete && ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci`). **Run `npm run verify` before pushing:** it runs
+job that builds the wallpaper helper and runs `check:desktop` there. The type check, lint and tests cover Arete's code
+in `arete/` too (one `package.json`, one lockfile), and the `proofs` job checks both sets of Lean proofs (Arete's
+screens are checked in `check:app`'s combined part). **Run `npm run verify` before pushing:** it runs
 the same steps in the same order (and the Lean proofs when `lake` is installed) and stops at the first failure.
 `npm run verify -- --quick` runs only typecheck, lint, tests and the audit. `check:app` needs `npx playwright install
 chromium` once.
@@ -44,7 +44,8 @@ Mutation testing is not part of `verify` or the push checks: it runs weekly in C
 by hand. When you add or change a rule in `src/domain`, run it on that file and look at the survivors; a surviving mutant
 is a change to the rule no test notices. `docs/mutation-testing.md` has the baseline and how to read the report.
 
-Run some test files only with `npm test -- arete week` (files whose names contain any of the words).
+Run some test files only with `npm test -- habits week` (files whose names contain any of the words, in `tests/` and
+`arete/tests/`; `npm test -- arete` runs all of Arete's). Arete's tests run from `arete/` with Node's own type stripping.
 
 **Tests run in Los Angeles time.** `scripts/test.mjs` and `scripts/app-check/run.mjs` force
 `TZ=America/Los_Angeles`, so dates and times in tests are Pacific (PDT in summer, PST in winter). Write expected
@@ -79,7 +80,7 @@ times with that in mind, and remember DST when a test crosses March or November.
   numbers and the other sections are Arete's own pages from `arete/src/renderer`, loaded lazily, calling the engine
   through a `window.arete` made of `areteOp` (`areteWindow.ts`), with their own query cache and Arete's stylesheet
   nested under `.arete-scope` at build time (`vite.config.ts`, `src/lib/scopeCss.ts`). Their packages (React, react-query,
-  zustand, echarts) come from the root; keep echarts in step with `arete/package.json` too.
+  zustand, echarts) come from the root's one `package.json`.
 - `electron/`: the desktop shell: window, tray, hotkeys, updater (`main.ts`), the block gate and focus lock
   (`focus.ts`), the wallpaper and its Windows helper (`wallpaper.ts`, `wallpaper-native.cs`), weather.
 - `scripts/`: the test runner, the Node build, and `app-check/` (the release checks and their fake Todoist).
@@ -91,9 +92,8 @@ times with that in mind, and remember DST when a test crosses March or November.
   placing part of `fitTasks`/`spreadTasks`) and the day limit (`overload`). See `lean/README.md` and the rule below.
 - `docs/adr/`: decisions worth knowing (history in SQLite, the bridge contract, nightly backups, Arete in this repo).
 - `arete/`: Arete, whole: `src/shared` (its pure rules), `src/main` (database, syncs, keys, its operations), `src/renderer`
-  (its UI), `tests/`, `scripts/`; its Lean proofs are in `lean/Arete/`. Root lint, tests and mutation runs leave it alone; it has its own. The root
-  type check and build reach the engine files `server/arete.ts` imports, with the root's packages (drizzle-orm, sql.js,
-  fflate: keep their versions in step with `arete/package.json`).
+  (its UI), `tests/`, `scripts/`; its Lean proofs are in `lean/Arete/`. It has no `package.json` of its own: the root's
+  type check, lint and tests cover it (`npm run mutate:arete` for its mutation run), with the root's packages.
 
 ## Rules that matter
 

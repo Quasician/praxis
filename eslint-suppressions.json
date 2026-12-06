@@ -1,4 +1,39 @@
 {
+  "arete/src/main/sync/hevyRoutines.ts": {
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 2
+    }
+  },
+  "arete/src/main/todoist.ts": {
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 1
+    }
+  },
+  "arete/src/renderer/src/pages/GoalsPage.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "arete/src/renderer/src/pages/SettingsPage.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "arete/src/renderer/src/pages/SleepPage.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 4
+    }
+  },
+  "arete/src/renderer/src/theme.ts": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "arete/tests/progression.test.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
   "electron/focus.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 3
@@ -6,7 +41,7 @@
   },
   "electron/main.ts": {
     "@typescript-eslint/no-floating-promises": {
-      "count": 23
+      "count": 22
     },
     "@typescript-eslint/no-misused-promises": {
       "count": 7
@@ -202,7 +237,7 @@
       "count": 1
     },
     "@typescript-eslint/no-misused-promises": {
-      "count": 8
+      "count": 7
     }
   },
   "src/data/commands.ts": {

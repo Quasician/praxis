@@ -1,6 +1,6 @@
 // Lint turns rules from CLAUDE.md into errors. It is deliberately short: no style rules, only the ones that catch
-// real bugs (unawaited promises, unchecked `any`) and keep src/domain pure, which is what keeps the property tests
-// and the Lean proofs about it meaningful.
+// real bugs (unawaited promises, unchecked `any`) and keep src/domain and arete/src/shared pure, which is what keeps
+// the property tests and the Lean proofs about them meaningful.
 import { builtinModules } from "node:module";
 import tseslint from "typescript-eslint";
 import reactHooks from "eslint-plugin-react-hooks";
@@ -15,8 +15,18 @@ const notPure = [
   "**/lib/api",
 ];
 
+// Arete's rules (arete/src/shared) may import only arete/src/shared: no engine, database, charts or UI.
+const notPureArete = [
+  ...builtinModules.flatMap((m) => [m, `${m}/*`]),
+  "node:*",
+  "electron", "electron/*", "electron-updater",
+  "react", "react-dom", "react/*", "react-dom/*", "@tanstack/*", "zustand", "zustand/*", "echarts", "echarts/*",
+  "drizzle-orm", "drizzle-orm/*", "sql.js", "fflate",
+  "**/main/**", "**/renderer/**",
+];
+
 export default tseslint.config(
-  { ignores: ["arete/**", ".stryker-tmp/**", "reports/**", "dist/**", "release/**", "native-build/**", "lean/**", "node_modules/**", "**/*.js", "**/*.mjs", "**/*.cjs"] },
+  { ignores: [".stryker-tmp/**", "reports/**", "dist/**", "release/**", "native-build/**", "lean/**", "node_modules/**", "**/*.js", "**/*.mjs", "**/*.cjs"] },
   {
     files: ["**/*.ts", "**/*.tsx"],
     languageOptions: {
@@ -36,12 +46,12 @@ export default tseslint.config(
     },
   },
   {
-    // The server is where untyped JSON (Todoist, Claude, files) comes in: an `any` must not spread from there.
-    files: ["server/**/*.ts"],
+    // The server and Arete's engine are where untyped JSON (Todoist, Claude, Hevy, Garmin, Withings, files) comes in: an `any` must not spread from there.
+    files: ["server/**/*.ts", "arete/src/main/**/*.ts"],
     rules: { "@typescript-eslint/no-unsafe-assignment": "error" },
   },
   {
-    files: ["src/**/*.ts", "src/**/*.tsx"],
+    files: ["src/**/*.ts", "src/**/*.tsx", "arete/src/renderer/**/*.ts", "arete/src/renderer/**/*.tsx"],
     plugins: { "react-hooks": reactHooks },
     rules: {
       "react-hooks/rules-of-hooks": "error",
@@ -54,6 +64,15 @@ export default tseslint.config(
     rules: {
       "no-restricted-imports": ["error", {
         patterns: [{ group: notPure, message: "src/domain is pure logic: no I/O, no React, no server. Pass data in instead." }],
+      }],
+    },
+  },
+  {
+    // Arete's pure rules, the same way.
+    files: ["arete/src/shared/**/*.ts"],
+    rules: {
+      "no-restricted-imports": ["error", {
+        patterns: [{ group: notPureArete, message: "arete/src/shared is pure logic: no I/O, no engine, no UI. Pass data in instead." }],
       }],
     },
   },

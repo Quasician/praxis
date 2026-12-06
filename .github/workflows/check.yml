@@ -24,9 +24,6 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            arete/package-lock.json
       - run: npm ci
       # What ships must have no high or critical advisory. Build tooling is only reported, as a warning.
       - name: Audit what ships
@@ -38,29 +35,6 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
-      # Arete's code (its engine, rules and screens, no window of its own) lives in arete/ with its own package.json.
-      # Its audit, lint, tests and type check run here, in this required job, so a change that breaks Arete can't merge.
-      # Its screens are checked inside Praxis's app checks (check:app, the combined part).
-      - name: "Arete: install"
-        working-directory: arete
-        run: npm ci
-        env:
-          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
-      - name: "Arete: audit what ships"
-        working-directory: arete
-        run: npm audit --omit=dev --audit-level=high
-      - name: "Arete: audit build tooling (report only)"
-        working-directory: arete
-        run: npm audit || echo "::warning::npm audit lists advisories in Arete's build tooling; see this step's log."
-      - name: "Arete: lint"
-        working-directory: arete
-        run: npm run lint
-      - name: "Arete: tests"
-        working-directory: arete
-        run: npm test
-      - name: "Arete: type check"
-        working-directory: arete
-        run: npm run typecheck
       # The release checks: the built app against a stand-in Todoist, clicked through in a real browser.
       - run: npx playwright install --with-deps chromium
       - run: npm run check:app

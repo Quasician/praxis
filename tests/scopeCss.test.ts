@@ -50,11 +50,3 @@ test("Arete's real stylesheet keeps no rule for the whole window once scoped", (
   assert.ok(!/:root|(^|[\s,}])html[\s,{]|(^|[\s,}])body\s*[,{]|#root/.test(body));
   assert.ok(!body.includes("@keyframes"));
 });
-
-test("the packages Arete's engine and screens use from the root are the versions Arete asks for", () => {
-  const all = (f: string) => { const p = JSON.parse(fs.readFileSync(f, "utf8")); return { ...p.dependencies, ...p.devDependencies } as Record<string, string>; };
-  const root = all("package.json"), arete = all("arete/package.json");
-  for (const name of ["drizzle-orm", "sql.js", "fflate", "@types/sql.js", "echarts", "react", "react-dom", "@tanstack/react-query", "zustand"]) {
-    assert.equal(root[name], arete[name], `${name}: the root has ${root[name]}, arete/ ${arete[name]}`);
-  }
-});

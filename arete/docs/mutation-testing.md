@@ -1,6 +1,6 @@
 # Mutation testing
 
-`npm run mutate` runs [Stryker](https://stryker-mutator.io/) on `src/shared`. Stryker makes one small change to the
+`npm run mutate:arete` (from the repo root) runs [Stryker](https://stryker-mutator.io/) on `src/shared`. Stryker makes one small change to the
 code at a time (a "mutant"): `<` becomes `<=`, `&&` becomes `||`, a condition becomes `true`, a line disappears. It
 then runs the tests against each one. A mutant is **caught** when a test fails, and it **survives** when every test
 still passes. A survivor is a change to a rule that no test notices. A mutant that no test even runs is
@@ -11,9 +11,9 @@ if a test checks what it does, not merely runs it.
 
 ## Running it
 
-- `npm run mutate` runs everything: about 7,300 mutants, about 37 minutes on 4 cores. Each test file starts Node with
+- `npm run mutate:arete` runs everything: about 7,300 mutants, about 37 minutes on 4 cores. Each test file starts Node with
   type stripping, which is what makes it slower than Praxis.
-- `npm run mutate -- --mutate src/shared/habits.ts` runs one file in a few minutes. Use this after changing a rule.
+- `npm run mutate:arete -- --mutate src/shared/habits.ts` runs one file in a few minutes. Use this after changing a rule.
 - The report is written to `reports/mutation/index.html`: open it to see each survivor in place. The JSON next to it
   feeds `node scripts/mutation-summary.mjs reports/mutation/mutation.json --functions --survivors`, which prints the
   tables below and lists every survivor.

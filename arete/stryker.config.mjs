@@ -2,7 +2,9 @@
 // deleted line, and runs the tests against each. A mutant the tests don't notice ("survived") marks a rule the tests
 // don't pin down. Run by hand or weekly in CI (.github/workflows/mutation.yml), not on every push: a full run takes a
 // while. The report lands in reports/mutation/ (HTML and JSON); docs/mutation-testing.md says how to read it.
-// `npm run mutate -- --mutate src/shared/habits.ts` runs one file.
+// Run from the repo root: `npm run mutate:arete`, or `npm run mutate:arete -- --mutate src/shared/habits.ts` for one
+// file. The tests run from arete/, with the root's packages, in Los Angeles time as in `npm test`.
+process.env.TZ = "America/Los_Angeles";
 
 /** @type {import("@stryker-mutator/api/core").PartialStrykerOptions} */
 export default {
