@@ -2,6 +2,10 @@
 
 What changed in each version of Praxis, newest first. How to use Praxis today is in the [README](README.md).
 
+## 6.4: The sky travels with you
+
+- **The sky follows your time zone.** Sunrise, sunset, the tint across the app, the Horizon and the wallpaper's sun, moon and stars were always drawn for the Bay Area; now they're drawn for a city in your computer's time zone (or a place its offset suggests). Pacific time is still the Bay Area. Nothing to set.
+
 ## 6.3: Simpler settings
 
 - **Six sections instead of ten.** Connections (with Calendars, Claude and What you use), Look (with the wallpaper), Planner, Reminders and focus, Arete in Praxis, and App and backups.
