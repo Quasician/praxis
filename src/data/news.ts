@@ -4,11 +4,14 @@
 export interface News { v: string; title: string; lines: string[] }
 
 export const NEWS: News[] = [
-  { v: "6.9.0", title: "Your goals in the Sky", lines: [
+  { v: "6.9.0", title: "Your goals in the Sky, and recipes in Food", lines: [
     "The Sky now shows your goals next to your projects, in a region called Body and mind.",
     "Strength and weight goals get a star for each step to the target. Your reading plan gets a star per book.",
     "Each habit still forming gets a star per tenth of the way. Sleep shows the last two weeks of nights.",
     "Click a goal to see its steps, then Open in Progress to go to where it's kept.",
+    "Each meal in Food's plan links to its recipe in the cookbook, ingredients and steps open.",
+    "The cookbook opens in a Praxis window of its own: sign in to Claude there once.",
+    "Yesterday's meals stay in view, in Earlier this grocery week.",
   ] },
   { v: "6.8.0", title: "Progress at a glance, and cook days stay put", lines: [
     "Progress opens on an overview: one tile per section, each with its number and a small chart of the last weeks.",
