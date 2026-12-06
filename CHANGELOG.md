@@ -3,6 +3,13 @@
 What changed in each version of Praxis, newest first. How to use Praxis today is in the [README](README.md).
 
 
+## 6.17: Plainer words, one set of icons
+
+- **Copy about your task, not the machinery.** Nothing on screen names Arete, a kind of key, a Todoist label or priority code, or where Praxis is running. "Day started. First: Viewings." replaces three sentences; Connections says "Signed in", "Using a key" or "Not set"; the weekly review's headings no longer say where their numbers come from.
+- **Progress says less.** Habits and Food have no line under the heading, and Reading, Sleep and Body keep one short one. The cards lose their paragraphs on how the rules work (the research note under Forming, the rules under Up next and Habits from Todoist); those are in the README, which Help › How it works opens.
+- **One icon set.** Every icon is drawn from one set (Lucide) in place of characters like ★ ✦ ↻ ✓ ×, so they are sharp and look the same on Windows and the Mac. Each means one thing everywhere: the sparkles are "Claude does this", the star a must-do, the diamond a project's next step, the two arrows a task that repeats, the arrow up and right a link that leaves Praxis. The sparkles are gone from Plan my day and from "Updated to…", where Claude does nothing. No emoji in toasts.
+- **Food and Connections.** Food's banner about Claude shows only when Claude isn't connected, and links to Connections. The Todoist row in Connections no longer offers a key field that could never work: Praxis uses its own Todoist connection.
+
 ## 6.16: A quieter, more readable Praxis
 
 - **Easier to read.** The faintest text (times, hints, axis labels, counts) is darker in the light look and lighter in the dark one: it was 3.2 to 1 against a panel and is now 5 to 1. Nothing is smaller than 12px. Type sits on six sizes and corners on four, so panels and buttons look the same from screen to screen. In Sky, the small line under a project's name has a backing, so it reads over mountains and clouds.
