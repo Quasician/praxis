@@ -130,6 +130,8 @@ export interface PlanMeal extends PlannedMeal {
 
 export interface PlanDay {
   date: string
+  /** 6.8: before `from`, kept because its grocery week is still on. */
+  past?: boolean
   meals: PlanMeal[]
   /** Cook-day tasks due this day that no meal names (putting groceries away, roasting a tray). */
   prep: CookNote[]
@@ -159,7 +161,8 @@ const note = (t: CookTask): CookNote => ({
 })
 
 /**
- * 0.36: the week's meal plan, one day per row from `from` on (earlier days drop off), meals in the order you eat them.
+ * 0.36: the week's meal plan, one day per row, meals in the order you eat them. 6.8: a grocery week (one menu task) still
+ * running on `from` keeps its earlier days too, marked `past`, so yesterday's meals stay in view; weeks that ended drop off.
  * Each meal carries the cook task that makes it (matched by the dish's name, not the date, since cook tasks get moved),
  * and a meal already on an earlier day says so. Cook tasks that make no meal show as prep on the day they're due.
  */
@@ -176,6 +179,12 @@ export function mealPlanDays(meals: PlannedMeal[], tasks: CookTask[], from: stri
   }
   const firstDay = new Map<string, string>()
   const byDate = new Map<string, PlanMeal[]>()
+  const weekEnd = new Map<string, string>()
+  for (const m of meals) {
+    const w = m.taskId ?? ''
+    if ((weekEnd.get(w) ?? '') < m.date) weekEnd.set(w, m.date)
+  }
+  meals = meals.filter((m) => (weekEnd.get(m.taskId ?? '') ?? '') >= from)
   const sorted = [...meals].sort((a, b) => a.date.localeCompare(b.date) || SLOT_ORDER[a.slot] - SLOT_ORDER[b.slot])
   for (const m of sorted) {
     const key = `${m.slot}|${norm(m.description)}`
@@ -190,8 +199,13 @@ export function mealPlanDays(meals: PlannedMeal[], tasks: CookTask[], from: stri
     if (used.has(t.id) || !t.due) continue
     prepOn.set(t.due, [...(prepOn.get(t.due) ?? []), note(t)])
   }
-  const dates = [...new Set([...byDate.keys(), ...[...prepOn.keys()].filter((d) => byDate.size > 0 && d <= ([...byDate.keys()].pop() ?? ''))])]
-    .filter((d) => d >= from)
-    .sort()
-  return dates.map((date) => ({ date, meals: byDate.get(date) ?? [], prep: prepOn.get(date) ?? [] }))
+  const mealDates = [...byDate.keys()]
+  const first = mealDates[0] ?? ''
+  const last = mealDates[mealDates.length - 1] ?? ''
+  const dates = [...new Set([...mealDates, ...[...prepOn.keys()].filter((d) => d >= first && d <= last)])].sort()
+  return dates.map((date) => ({ date, ...(date < from ? { past: true } : {}), meals: byDate.get(date) ?? [], prep: prepOn.get(date) ?? [] }))
 }
+
+/** 6.8: the cookbook's link name for a recipe (its #recipe-… opens that recipe): "Baked Cod, Quinoa & Avocado" → "recipe-baked-cod-quinoa-and-avocado". */
+export const recipeAnchor = (name: string): string =>
+  `recipe-${name.toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}`

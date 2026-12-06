@@ -15,6 +15,7 @@ import { pickNudge } from "../src/domain/asks";
 import { createWallpaper } from "./wallpaper";
 import { createFocusGuard } from "./focus";
 import { openExternal } from "./open";
+import { inAppPage, inAppPageMayGo } from "../src/domain/links";
 import { createErrorLog } from "../server/errorlog";
 import { pageOf } from "../src/domain/errorlog";
 import { desktopKeys, desktopOs } from "../src/domain/desktopKeys";
@@ -37,7 +38,7 @@ let restoreState: (() => void) | null = null;
 // ---------- small persisted desktop settings ----------
 const prefsFile = () => path.join(app.getPath("userData"), "desktop.json");
 type Bounds = { x: number; y: number; width: number; height: number };
-type Prefs = { openAtLogin?: boolean; toldAboutTray?: boolean; bounds?: Bounds; maximized?: boolean; fullscreen?: boolean; zoom?: number; miniBounds?: Bounds; edgeStrip?: boolean };
+type Prefs = { openAtLogin?: boolean; toldAboutTray?: boolean; bounds?: Bounds; maximized?: boolean; fullscreen?: boolean; zoom?: number; miniBounds?: Bounds; pageBounds?: Bounds; edgeStrip?: boolean };
 const readPrefs = (): Prefs => { try { return JSON.parse(fs.readFileSync(prefsFile(), "utf8")); } catch { return {}; } };
 const writePrefs = (p: Prefs) => { try { fs.writeFileSync(prefsFile(), JSON.stringify({ ...readPrefs(), ...p }, null, 2)); } catch { /* ignore */ } };
 const log = (...a: unknown[]) => { try { fs.appendFileSync(path.join(app.getPath("userData"), "praxis.log"), `${new Date().toISOString()} ${a.map(String).join(" ")}\n`); } catch { /* ignore */ } };
@@ -184,10 +185,16 @@ function createWindow() {
   // Links (Todoist, Google Calendar…) open in your normal browser, never inside Praxis.
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith(baseUrl) && new URL(url).searchParams.has("mini")) { openMini(); return { action: "deny" }; }
+    // 6.8 Claude pages (the cookbook) open in a Praxis window of their own.
+    if (inAppPage(url)) { openClaudePage(url); return { action: "deny" }; }
     openExternal(url, log);
     return { action: "deny" };
   });
-  win.webContents.on("will-navigate", (e, url) => { if (!url.startsWith(baseUrl)) { e.preventDefault(); openExternal(url, log); } });
+  win.webContents.on("will-navigate", (e, url) => {
+    if (url.startsWith(baseUrl)) return;
+    e.preventDefault();
+    if (inAppPage(url)) openClaudePage(url); else void openExternal(url, log);
+  });
 
   // Closing the window keeps Praxis running in the tray (so the hotkey and reminders keep working).
   win.on("close", (e) => {
@@ -200,6 +207,41 @@ function createWindow() {
       writePrefs({ toldAboutTray: true });
     }
   });
+}
+
+// ---------- 6.8 Claude pages (the cookbook) in a window of Praxis's own ----------
+// Signed in to Claude once, in this window's own lasting session (separate from Praxis's page); it stays on Claude and
+// its sign-in pages, and any other link (a shopping link in the cookbook) opens in your browser as usual.
+let pageWin: BrowserWindow | null = null;
+function openClaudePage(url: string) {
+  if (pageWin && !pageWin.isDestroyed()) {
+    void pageWin.loadURL(url).catch(() => undefined);
+    if (pageWin.isMinimized()) pageWin.restore();
+    pageWin.show(); pageWin.focus();
+    return;
+  }
+  const saved = readPrefs().pageBounds;
+  pageWin = new BrowserWindow({
+    width: 1100, height: 900, minWidth: 420, minHeight: 400, ...(saved ?? {}),
+    title: "Cookbook", icon: asset("icon-256.png"), autoHideMenuBar: true,
+    backgroundColor: nativeTheme.shouldUseDarkColors ? "#14170F" : "#F4F5F0",
+    webPreferences: { contextIsolation: true, sandbox: true, partition: "persist:claude-pages" },
+  });
+  pageWin.removeMenu();
+  // Claude's sign-in (Google's especially) refuses a browser that says it's Electron: say only what Chrome says.
+  pageWin.webContents.setUserAgent(pageWin.webContents.getUserAgent().replace(/\s(Electron|praxis|Praxis)\/\S+/g, ""));
+  const leave = (u: string) => { if (inAppPage(u) || inAppPageMayGo(u)) return false; void openExternal(u, log); return true; };
+  pageWin.webContents.setWindowOpenHandler(({ url: u }) => {
+    if (inAppPage(u) || inAppPageMayGo(u)) void pageWin?.loadURL(u).catch(() => undefined);
+    else void openExternal(u, log);
+    return { action: "deny" };
+  });
+  pageWin.webContents.on("will-navigate", (e, u) => { if (leave(u)) e.preventDefault(); });
+  pageWin.webContents.on("will-redirect", (e, u) => { if (!inAppPage(u) && !inAppPageMayGo(u)) e.preventDefault(); });
+  const keep = () => { if (pageWin && !pageWin.isDestroyed() && !pageWin.isMaximized() && !pageWin.isMinimized()) writePrefs({ pageBounds: pageWin.getBounds() }); };
+  pageWin.on("moved", keep); pageWin.on("resized", keep);
+  pageWin.on("closed", () => { pageWin = null; });
+  void pageWin.loadURL(url).catch(() => undefined);
 }
 
 // ---------- the Now pop-out: a small always-on-top window ----------
