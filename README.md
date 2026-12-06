@@ -252,6 +252,12 @@ The smallest possible day should still count.
   counts nor breaks a streak. A chip in the top bar says it's a sick day and offers **Not sick after all**, which
   brings the plan back (moved tasks stay where they went). With Arete, it sets today's habits aside too, and a sick
   day taken in Arete clears your day here (the chip then offers to move today's tasks).
+- **Time away (6.6).** Going on a trip? **⋯ → Time away…** and pick your first and last day. Every day in it plans
+  as a day off (no work hours), and your streaks step over those days the way they do a sick day. The same dialog
+  lists your Arete habits, all ticked: the ticked ones rest while you're away (no misses, no dip in strength, and
+  their Todoist tasks are skipped each day). A chip in the top bar says **Going away** in the week before and
+  **Away until …** while you're away; click it to change the dates or say **I'm back**. The days you were already
+  away stay away.
 - **Tiny versions.** Claude writes a 2–5 minute version of your habits and Deep tasks ("Put on rowing shoes and
   row 5 minutes"). On low days the Now card offers **✓ Tiny**. For a repeating task it counts as done; a one-off
   stays open, but the day still counts.

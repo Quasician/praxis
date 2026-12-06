@@ -2,6 +2,10 @@
 
 What changed in each version of Praxis, newest first. How to use Praxis today is in the [README](README.md).
 
+## 6.6: Time away
+
+- **Time away.** ⋯ → Time away… takes a date range: every day in it plans as a day off, without work hours, and your streaks step over those days as they do a sick day. The Arete habits you leave ticked rest meanwhile (no misses, no dip in strength, their Todoist tasks skipped each day). A chip says Going away in the week before and Away until … during; click it to change the dates or come back early, and the days you were already away stay away. No new settings.
+
 ## 6.5: Arete is simply part of Praxis
 
 - **Always on.** Arete's habits, training, sleep, body, food and reading are part of Praxis wherever it runs: the look-only mode, Move in, Hand back and Settings › Arete in Praxis are gone, and Settings has five sections.

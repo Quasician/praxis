@@ -4,6 +4,11 @@
 export interface News { v: string; title: string; lines: string[] }
 
 export const NEWS: News[] = [
+  { v: "6.6.0", title: "Time away", lines: [
+    "Going away? ⋯ › Time away… takes the first and last day: those days plan as days off, with no work hours.",
+    "Your streaks wait for you, and the habits you leave ticked rest: no misses and no dip in strength while you're away.",
+    "A chip at the top says when you're away until; click it to change the dates or say I'm back.",
+  ] },
   { v: "6.5.0", title: "Arete is simply part of Praxis", lines: [
     "Arete's side is always on now: no look-only mode, no moving in, and Settings no longer has an Arete in Praxis section.",
     "If an old Arete app is still on a computer, Praxis takes over from it by itself and copies its data the first time.",
