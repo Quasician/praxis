@@ -3,6 +3,10 @@
 What changed in each version of Praxis, newest first. How to use Praxis today is in the [README](README.md).
 
 
+## 6.11: Your day shows the whole day
+
+- **The rest of your day along Your day's sky.** Last night's sleep and when you woke, the day's meals, the workouts you actually did, and tonight's bedtime now sit along the bottom of Your day's sky at their times. Meals from the grocery menu have a dashed edge until you log them, then show what you ate; breakfast never sits before half an hour after you woke. Workouts from Hevy, Concept2 and Garmin sit at the time you did them, as long as they took; a session logged without a time sits beside the heading. Hover any of them for details.
+
 ## 6.10: Every Progress section, charts first
 
 - **Praxis's own look, charts first.** Sleep, Body, Reading, Training, Food and Habits now read the same way. Their numbers and charts come first, then the details, then what you can set, in a dashed panel at the bottom (the Goals link at the top takes you there). Every metric, chart and tool they had is still there.
