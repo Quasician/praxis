@@ -21,3 +21,26 @@ export function safeExternalUrl(raw: unknown): string | null {
   if (u.protocol === "mailto:") return url;
   return null;
 }
+
+/** 6.8 Claude pages (artifacts such as the cookbook) that open in a Praxis window instead of the browser. */
+const CLAUDE_PAGE = /^\/(artifact|public\/artifacts)\/[A-Za-z0-9_-]+\/?$/;
+
+/** The link, if it's a Claude page Praxis opens in its own window; null otherwise. */
+export function inAppPage(raw: unknown): string | null {
+  const url = safeExternalUrl(raw);
+  if (!url) return null;
+  try {
+    const u = new URL(url);
+    return u.protocol === "https:" && u.hostname === "claude.ai" && !u.port && CLAUDE_PAGE.test(u.pathname) ? url : null;
+  } catch { return null; }
+}
+
+/** Where that window may go itself: Claude, and the sign-in pages Claude sends you to. Anything else opens in the browser. */
+const PAGE_HOSTS = /^(claude\.ai|[a-z0-9-]+\.claude\.ai|accounts\.google\.com|accounts\.youtube\.com|appleid\.apple\.com)$/;
+export function inAppPageMayGo(raw: unknown): boolean {
+  if (typeof raw !== "string") return false;
+  try {
+    const u = new URL(raw);
+    return u.protocol === "https:" && !u.username && !u.password && !u.port && PAGE_HOSTS.test(u.hostname);
+  } catch { return false; }
+}

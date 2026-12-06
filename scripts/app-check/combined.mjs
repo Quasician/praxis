@@ -172,9 +172,15 @@ try {
     if (await page.locator("#pv-main .arete-scope .page").count()) throw new Error("Reading still shows Arete's page");
     // 6.4 Food shows the week's meal plan; a meal opens its cooking instructions on focus.
     await page.click('[data-section="food"]');
-    await waitFor(async () => (await page.locator("#meal-plan .plan-day").count()) === 3, "the meal plan's three days");
-    await page.locator('#meal-plan .plan-day').first().locator('[data-slot="dinner"] .plan-meal-head').focus();
+    await waitFor(async () => (await page.locator("#meal-plan > .plan-days > .plan-day").count()) === 3, "the meal plan's three days ahead");
+    // 6.8 Yesterday, from the same grocery week, waits in a fold.
+    await page.click("#plan-earlier > summary");
+    if (!/Yesterday/.test(await page.locator("#plan-earlier").innerText()) || !/Pepper soup/.test(await page.locator("#plan-earlier").innerText())) throw new Error("yesterday's meals aren't in the fold");
+    await page.locator('#meal-plan > .plan-days > .plan-day').first().locator('[data-slot="dinner"] .plan-meal-head').focus();
     await waitFor(async () => /12 minutes/.test(await page.locator("#meal-plan .plan-how").innerText().catch(() => "")), "the trout's cooking instructions");
+    // 6.8 It links to the recipe in the cookbook.
+    const recipe = await page.locator("#meal-plan .plan-how .plan-recipe").getAttribute("href");
+    if (!/^https:\/\/claude\.ai\/artifact\/[\w-]+#recipe-lemon-trout$/.test(recipe ?? "")) throw new Error(`the recipe link is ${recipe}`);
     if (/Order 2026/.test(await page.locator("#meal-plan").innerText())) throw new Error("the autopilot's order tag shows in the plan");
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "combined-food-plan.png") });
     await page.click('[data-section="connections"]'); await page.waitForSelector("#pv-arete-connections .page");
