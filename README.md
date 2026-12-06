@@ -25,8 +25,6 @@ From then on:
 - **Right-click Praxis on the taskbar** for Quick add, Brain dump, Shut down the day and Check for updates.
 - **Fullscreen and zoom:** `F11` toggles fullscreen; `Ctrl +` / `Ctrl −` / `Ctrl 0` zoom. Praxis remembers
   both, plus the window's size and position.
-- **Wide screens:** on an ultrawide (2200 px wide or more, e.g. a 5K2K monitor) the Day view shows your
-  areas in a third column, and the timeline grows to fill the screen's height.
 - **Opens at login** (turn it off in the tray menu).
 - **Closing the window keeps Praxis in the system tray**, so the hotkey keeps working. Quit from the tray icon.
 - **Ctrl+Shift+Space** from anywhere opens Praxis with the quick-add box focused.
@@ -337,10 +335,11 @@ Press `W` (or click **Week**). On **Friday after work** Praxis opens a draft of 
 
 ## Areas and milestones
 
-Switch to **Sky** (top of the window, or press `A`) for the bigger picture: click an area's part of the sky to open it.
+Switch to **Sky** (top of the window, or press `A`) for the bigger picture: click an area's name in the sky, or
+**Areas in detail**, to open the areas panel.
 
 - **Areas** group your Todoist projects into parts of your life (Career, Health, Hobbies, Home…).
-  Praxis guesses them from your project names the first time; change them with **Edit areas**.
+  Praxis guesses them from your project names the first time; change them with **Edit areas** in that panel.
   They're saved in `praxis.config.json` in this folder (kept out of git).
 - Each area shows **time and tasks done this week**, a **7-day activity strip**, and a nudge when
   it has **gone quiet** for a week or more.

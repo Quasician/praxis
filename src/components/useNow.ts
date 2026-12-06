@@ -22,16 +22,3 @@ export function useMedia(query: string): boolean {
   return match;
 }
 
-/** Taller hours on tall screens, so the whole day (6 AM – midnight) uses the height you have. Sets --hour. */
-export function useHourHeight(): number {
-  const calc = () => Math.max(64, Math.min(120, Math.floor((window.innerHeight - 230) / 18)));
-  const [h, setH] = useState(calc);
-  useEffect(() => {
-    const on = () => setH(calc());
-    window.addEventListener("resize", on);
-    return () => window.removeEventListener("resize", on);
-  }, []);
-  useEffect(() => { document.documentElement.style.setProperty("--hour", `${h}px`); }, [h]);
-  document.documentElement.style.setProperty("--hour", `${h}px`); // before this render's positions are computed
-  return h;
-}

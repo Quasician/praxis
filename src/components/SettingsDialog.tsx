@@ -126,7 +126,6 @@ function Body() {
 
 function Look() {
   const { config } = useData();
-  const setView = useUi((s) => s.setView);
   const ui = config?.ui || {};
   const set = (patch: Record<string, unknown>) => updateConfig((c) => ({ ...c, ui: { ...(c.ui || {}), ...patch } })).catch(() => undefined);
   return (
@@ -139,11 +138,7 @@ function Look() {
         </div>
       </div>
       <label className="switch-row"><input type="checkbox" id="warm-evenings" checked={ui.warmEvenings !== false} onChange={(e) => set({ warmEvenings: e.target.checked })} /> <span>Warmer colors after 8 PM</span></label>
-      <Fold id="set-layout" title="Layout" hint="one canvas or four tabs, the day's direction, focus mode">
-        <label className="switch-row"><input type="checkbox" id="canvas-layout" checked={ui.canvas !== false} onChange={(e) => { set({ canvas: e.target.checked }); if (useUi.getState().view === "progress") setView("day"); }} /> <span>One canvas (off: the four tabs)</span></label>
-        <label className="switch-row"><input type="checkbox" id="horizon-layout" checked={ui.dayLayout !== "classic"} onChange={(e) => set({ dayLayout: e.target.checked ? "horizon" : "classic" })} /> <span>Day as a horizon, left to right (off: top to bottom)</span></label>
-        <label className="switch-row"><input type="checkbox" id="focus-mode" checked={!!ui.focus} onChange={(e) => set({ focus: e.target.checked })} /> <span>Focus mode (F): only what's next</span></label>
-      </Fold>
+      <label className="switch-row"><input type="checkbox" id="focus-mode" checked={!!ui.focus} onChange={(e) => set({ focus: e.target.checked })} /> <span>Focus mode (F): only what's next</span></label>
       <Fold id="set-wallpaper" opens="wallpaper" title="Desktop wallpaper" hint="your mottos on the living sky"><WallpaperBody /></Fold>
     </div>
   );
