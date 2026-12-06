@@ -18,7 +18,6 @@ if a test checks what it does, not merely runs it.
   tables below and lists every survivor.
 - CI runs the full set every Monday and on demand (Actions → Mutation → Run workflow, optionally with one file). The
   scores go in the run's summary and the HTML report is attached as an artifact. No score fails a run yet.
-- `src/domain/bridgeContract.ts` is left out because it is Arete's file, and it is mutation-tested there.
 
 ## Reading the scores
 

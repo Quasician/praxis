@@ -37,8 +37,6 @@ jobs:
       # Lint: src/domain stays pure (no I/O), no unawaited promises, no `any` (eslint.config.mjs).
       - run: npm run lint
       - run: npm test
-      # The bridge format is defined once, in Arete's code (arete/): fail when Praxis's copy differs from it.
-      - run: npm run bridge:check
       - run: npm run build
       # Arete's code (its engine, rules and screens, no window of its own) lives in arete/ with its own package.json.
       # Its audit, lint, tests and type check run here, in this required job, so a change that breaks Arete can't merge.
@@ -97,8 +95,8 @@ jobs:
       - run: npm run check:mac-update
         timeout-minutes: 10
 
-  # The Lean proofs in lean/ (the scheduling core) and arete/lean/ (habit strength, double progression): every proof
-  # must check, and each tests/lean-vectors.json must be what the models print now. Runs alongside the build; `npm test`
+  # The Lean proofs in lean/ (Praxis's scheduling core, and Arete's habit strength and double progression): every proof
+  # must check, and each lean-vectors.json must be what the models print now. Runs alongside the build; `npm test`
   # in the build job checks the TypeScript against the files.
   proofs:
     runs-on: ubuntu-latest
@@ -117,17 +115,11 @@ jobs:
         run: |
           lake exe vectors > ../tests/lean-vectors.json
           git diff --exit-code -- ../tests/lean-vectors.json || (echo "Run: cd lean && lake exe vectors > ../tests/lean-vectors.json" && exit 1)
-      # One Lean is installed above, so both sets of proofs must name the same version.
-      - name: "Arete: same Lean version"
-        run: cmp lean/lean-toolchain arete/lean/lean-toolchain
-      - name: "Arete: check the proofs"
-        working-directory: arete/lean
-        run: lake build
       - name: "Arete: worked examples are up to date"
-        working-directory: arete/lean
+        working-directory: lean
         run: |
-          lake exe vectors > ../tests/lean-vectors.json
-          git diff --exit-code -- ../tests/lean-vectors.json || (echo "Run: cd arete/lean && lake exe vectors > ../tests/lean-vectors.json" && exit 1)
+          lake exe arete-vectors > ../arete/tests/lean-vectors.json
+          git diff --exit-code -- ../arete/tests/lean-vectors.json || (echo "Run: cd lean && lake exe arete-vectors > ../arete/tests/lean-vectors.json" && exit 1)
 
   # The wallpaper's helper only runs on Windows: build it and check it is a windowed program that answers.
   windows-helper:

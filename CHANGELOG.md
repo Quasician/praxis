@@ -2,6 +2,14 @@
 
 What changed in each version of Praxis, newest first. How to use Praxis today is in the [README](README.md).
 
+## 6.5: Arete is simply part of Praxis
+
+- **Always on.** Arete's habits, training, sleep, body, food and reading are part of Praxis wherever it runs: the look-only mode, Move in, Hand back and Settings › Arete in Praxis are gone, and Settings has five sections.
+- **An old Arete app steps aside by itself.** Where one is still installed (say on your Mac), Praxis asks it to step aside each time it starts, copies its data the first time (never its keys) when Praxis has none of Arete's yet, and takes the keys it hands over. You can uninstall it.
+- **The Mac app updates itself.** Praxis downloads the new version in the background, checks it against GitHub's checksum and its signature, and swaps it in: right away when it's only in the menu bar, otherwise after Restart now (or when you quit). If it can't (opened from the disk image or Downloads), it says a new version is out, as before. Installing this version is the last download by hand.
+- **The week's meal plan in Food.** Progress › Food lists the grocery plan's meals a day per row from today on; focus or click a meal for its cooking notes (from its Cook: task in Groceries & Meals). A second portion says which day it was made.
+- Under the hood: the files the two apps used to swap each day, Arete's own window, installer and updater are gone, and the two sets of Lean proofs are one project.
+
 ## 6.4: The sky travels with you
 
 - **The sky follows your time zone.** Sunrise, sunset, the tint across the app, the Horizon and the wallpaper's sun, moon and stars were always drawn for the Bay Area; now they're drawn for a city in your computer's time zone (or a place its offset suggests). Pacific time is still the Bay Area. Nothing to set.

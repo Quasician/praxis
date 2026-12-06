@@ -2,7 +2,7 @@
 // which in Arete is its preload's bridge to the main process; here every call goes to Arete's engine in Praxis's
 // server instead (POST /api/arete/op/<name>, src/data/areteEngine.ts). This file must be imported before any of those
 // screens, because Arete's api.ts reads `window.arete` once when it loads.
-import type { AreteApi, SyncReport, UpdateStatus } from "../../../arete/src/shared/types";
+import type { AreteApi, SyncReport } from "../../../arete/src/shared/types";
 import { OP_KINDS, type OpName } from "../../../arete/src/shared/ipcArgs";
 import { areteOp, engineOn } from "../../data/areteEngine";
 import { endSickDay, takeSickDay } from "../../data/sick";
@@ -17,26 +17,12 @@ export function areteSynced(): void {
   for (const cb of synced) cb(report);
 }
 
-/** What the parts that belong to Arete's own window (its updater, backups, diagnostics) answer here. */
+/** What the parts that belonged to Arete's own window answer here. */
 const elsewhere = (what: string) => Promise.reject(new Error(`${what} is in Praxis's Settings now.`));
 const shell: Partial<AreteApi> = {
-  getUpdateStatus: () => Promise.resolve<UpdateStatus>({ state: "unavailable" }),
-  checkForUpdates: () => Promise.resolve<UpdateStatus>({ state: "unavailable" }),
-  installUpdate: () => elsewhere("Updating"),
-  onUpdateStatus: () => () => undefined,
   importWithings: () => elsewhere("Importing a Withings file"),
-  copyDiagnostics: () => elsewhere("Copy diagnostics"),
-  getBackups: () => elsewhere("Backups"),
-  setBackupFolder: () => elsewhere("Backups"),
-  chooseBackupFolder: () => elsewhere("Backups"),
-  backUpNow: () => elsewhere("Backups"),
-  keepThisData: () => elsewhere("Backups"),
-  restoreBackup: () => elsewhere("Restoring"),
-  // Arete's "moved into Praxis" banner belongs to its own window; inside Praxis there is nothing to hand back.
-  ownerState: () => Promise.resolve({ quiet: false, since: null }),
-  useAreteAgain: () => Promise.resolve({ quiet: false, since: null }),
   // One sick day: Arete's Sick today button takes Praxis's (the plan cleared, today's tasks moved on), which tells the
-  // engine when it's on, and the installed Arete through the bridge file when look-only.
+  // engine.
   setSickDay: async (on) => {
     await (on ? takeSickDay(queryClient.getQueryData<Task[]>(qk.today) ?? []) : endSickDay());
     return engineOn() ? areteOp("setSickDay", on) : areteOp("getSettings");

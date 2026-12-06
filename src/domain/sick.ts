@@ -2,7 +2,7 @@
 // the coming days (with an undo), reminders and the block gate stay quiet, and the day neither counts nor breaks a streak.
 // Arete sets today's habits aside the same way. Each app's bridge file carries the day's mark with when it last changed,
 // and whichever changed last wins (`latestSick`, in the bridge contract), so taking it back in either app sticks.
-import { latestSick, type SickMark } from "./bridgeContract";
+import { latestSick, type SickMark } from "../../arete/src/shared/bridgeContract";
 import { parseDue, ymd } from "../lib/dates";
 import type { Config, DayRecord, SickDay, Task } from "../lib/types";
 

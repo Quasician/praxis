@@ -86,16 +86,12 @@ const PlanEdit = v.variant('op', [
 /** Every channel's arguments, as a tuple. */
 export const IPC_ARGS = {
   appInfo: none,
-  praxisSeen: none,
   dayView: none,
   weekReview: none,
   trainingHistory: none,
   tickHabitTask: v.tuple([taskId, v.picklist(['done', 'tiny', 'skip'])]),
   undoHabitTick: v.tuple([taskId]),
   syncIfStale: none,
-  getUpdateStatus: none,
-  checkForUpdates: none,
-  installUpdate: none,
   getSettings: none,
   updateSettings: v.tuple([SettingsPatch]),
   setSecret: v.tuple([v.picklist(SECRET_NAMES), v.nullable(text(5000))]),
@@ -142,26 +138,15 @@ export const IPC_ARGS = {
   previewProgression: none,
   applyProgression: none,
   syncNow: none,
-  copyDiagnostics: none,
   logWindowError: v.tuple([v.pipe(v.unknown(), v.transform((m) => String(m).slice(0, 2000)))]),
   // backupIpc.ts
-  getBackups: none,
-  setBackupFolder: v.tuple([v.nullable(text(1000))]),
-  chooseBackupFolder: none,
-  backUpNow: none,
-  keepThisData: none,
-  ownerState: none,
-  useAreteAgain: none,
-  restoreBackup: v.tuple([text(300), text(40)])
 } as const satisfies Record<string, v.GenericSchema>
 
 export type IpcChannel = keyof typeof IPC_ARGS
 
 /** Channels the desktop shell answers itself (ipc.ts, backupIpc.ts), not the engine: they need Arete's own window. */
 export const SHELL_CHANNELS = [
-  'getUpdateStatus', 'checkForUpdates', 'installUpdate', 'importWithings', 'copyDiagnostics',
-  'getBackups', 'setBackupFolder', 'chooseBackupFolder', 'backUpNow', 'keepThisData', 'restoreBackup',
-  'ownerState', 'useAreteAgain'
+  'importWithings'
 ] as const satisfies readonly IpcChannel[]
 
 /** The engine's operations (src/main/ops.ts): every channel but the shell's. */
@@ -174,7 +159,6 @@ export type OpName = Exclude<IpcChannel, (typeof SHELL_CHANNELS)[number]>
  */
 export const OP_KINDS = {
   appInfo: 'read',
-  praxisSeen: 'read',
   dayView: 'read',
   weekReview: 'read',
   trainingHistory: 'read',

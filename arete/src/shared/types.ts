@@ -333,7 +333,6 @@ export type UpdateStatus =
 export interface AreteApi {
   appInfo(): Promise<AppInfo>
   /** When Praxis last wrote its bridge file (any day), or null when there's no file. */
-  praxisSeen(): Promise<{ writtenAt: string | null }>
   /** Today as Praxis shows it: habits with their task ids, today's sessions, readiness, program week, routine targets. */
   dayView(): Promise<AreteDay>
   /** The habit review (and the body) for the last full week, this week on Sundays; null with no active habits. */
@@ -384,12 +383,6 @@ export interface AreteApi {
   /** 0.20: a one-tap reason for a planned meal, on or off. */
   mealReason(input: { taskId: string; date: string; slot: string; reason: import('./menu.ts').Reason; on: boolean }): Promise<import('./menu.ts').PlannedMeal>
 
-  getUpdateStatus(): Promise<UpdateStatus>
-  checkForUpdates(): Promise<UpdateStatus>
-  /** Quits, installs the downloaded update and reopens Arete. On a Mac, opens the new version's download instead. */
-  installUpdate(): Promise<void>
-  onUpdateStatus(callback: (status: UpdateStatus) => void): () => void
-
   /** 0.24: the reading plan from Todoist (cached ten minutes unless fresh). */
   readingPlan(fresh?: boolean): Promise<import('./reading.ts').ReadingView>
   /** 0.26: keeps a passage in the book's note in your Obsidian vault (made from your template the first time). */
@@ -425,24 +418,7 @@ export interface AreteApi {
   /** Writes the next targets into the Hevy routines now. */
   applyProgression(): Promise<Change[]>
 
-  /** Puts the version, settings (nothing private) and recent log on the clipboard, for help with problems. */
-  copyDiagnostics(): Promise<boolean>
 
-  /** 0.30: the backup folder, the last copy and the copies there are. */
-  getBackups(): Promise<import('./backup.ts').BackupState>
-  /** Sets the backup folder (and makes a copy at once), or turns backups off with null. */
-  setBackupFolder(folder: string | null): Promise<import('./backup.ts').BackupState>
-  /** Picks the backup folder in Windows' folder picker (and makes a copy at once). */
-  chooseBackupFolder(): Promise<import('./backup.ts').BackupState>
-  backUpNow(): Promise<import('./backup.ts').BackupState>
-  /** 0.33: keep this computer's data over the newer copy your other computer made (it stops being offered). */
-  keepThisData(): Promise<import('./backup.ts').BackupState>
-  /** Replaces the database and settings with a copy's (confirm must be "restore"), then restarts Arete. */
-  restoreBackup(name: string, confirm: string): Promise<{ restarting: true }>
-  /** 0.34: whether Arete has moved into Praxis (quiet: it changes nothing), and since when. */
-  ownerState(): Promise<{ quiet: boolean; since: string | null }>
-  /** 0.34: takes the outside writes back from Praxis ("Use Arete again"). */
-  useAreteAgain(): Promise<{ quiet: boolean; since: string | null }>
   /** Records an error from the window in Arete's log. */
   logWindowError(message: string): Promise<void>
 

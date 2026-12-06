@@ -28,3 +28,9 @@ is the point. Readers stay tolerant at runtime; the strictness lives in the test
 
 Update 2026-12-05: Arete's code now lives in this repo under `arete/` (see `0004-arete-in-this-repo.md`), so the check compares the two files on disk
 and a format change is one pull request.
+
+## Update, 2026-12-06
+
+There are no bridge files any more: Arete is part of Praxis (ADR 0004), and Praxis asks its engine. The contract stays
+as the one definition of the shape those answers take, in `arete/src/shared/bridgeContract.ts`, which Praxis imports
+directly; Praxis's copy and `npm run bridge:check`/`bridge:sync` are gone.

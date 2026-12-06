@@ -3,9 +3,8 @@
 //   arete-today.json   written by Arete, read by Praxis
 //   praxis-today.json  written by Praxis, read by Arete
 //
-// THE CANONICAL COPY IS Quasician/arete src/shared/bridgeContract.ts. Praxis keeps a byte-identical copy at
-// src/domain/bridgeContract.ts, and its CI fails when that copy differs from Arete's main branch. To change the
-// format, change it here in Arete first, then run `npm run bridge:sync` in Praxis.
+// Since Arete became part of Praxis there are no files: Praxis asks Arete's engine (dayView, weekReview,
+// trainingHistory) and reads the answers in this same shape, importing this file directly (src/domain/arete.ts).
 //
 // Rules for changing it: add fields rather than renaming or removing them, make a new field optional unless every
 // writer already sends it, and keep readers tolerant of missing fields. Each app's contract test checks that what it

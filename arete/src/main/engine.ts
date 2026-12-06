@@ -5,7 +5,6 @@ import type { Engine } from './host.ts'
 import { syncAll } from './sync/index.ts'
 import { syncHabitTasks } from './habitSync.ts'
 import { announceWins } from './announce.ts'
-import { readPraxisToday, scheduleBridgeWrite } from './bridge.ts'
 import { refreshRoutines } from './routines.ts'
 import { tickStore } from './ticks.ts'
 import { garminConnected, syncGarmin } from './garmin.ts'
@@ -56,7 +55,6 @@ export async function runSync(e: Engine): Promise<SyncReport> {
   // 0.28: the week so far, on the weekly review task in Todoist, for the Sunday recap on your phone.
   await syncWeekSummary(settings, repo).catch((err) => log('week summary failed', err))
   host.changed(report)
-  scheduleBridgeWrite()
   return report
 }
 
@@ -64,9 +62,9 @@ export async function runSync(e: Engine): Promise<SyncReport> {
 export async function runHabitSync(e: Engine, notifyWindow = true): Promise<string | null> {
   const { repo, settings, host } = e
   if (host.quiet?.() || !settings.getSecret('todoist') || !settings.habitTasks) return null
-  // Ticks from a separate Praxis's file and the ones told to the engine directly, applied the same way.
+  // The ticks Praxis told the engine of.
   const ticks = tickStore(host.dataDir)
-  const error = await syncHabitTasks(settings, repo, new Date(), (now) => withEngineTicks(readPraxisToday(now), ticks.list(toLocalDate(now))))
+  const error = await syncHabitTasks(settings, repo, new Date(), (now) => withEngineTicks(null, ticks.list(toLocalDate(now))))
   log('todoist habits', error ? `FAILED ${error}` : 'ok')
   settings.recordSync('todoist', {
     at: new Date().toISOString(),
@@ -74,7 +72,6 @@ export async function runHabitSync(e: Engine, notifyWindow = true): Promise<stri
     message: error ?? 'Habits are in step with Todoist'
   })
   if (notifyWindow) host.changed({ results: {} })
-  scheduleBridgeWrite()
   return error
 }
 
@@ -115,7 +112,6 @@ export async function morningLook(e: Engine, now = new Date()): Promise<void> {
     const message = await syncGarmin(settings, repo, now)
     settings.recordSync('garmin', { at: now.toISOString(), ok: true, message })
     host.changed({ results: {} })
-    scheduleBridgeWrite()
   } catch (err) {
     log('garmin morning look FAILED', err)
   } finally {
