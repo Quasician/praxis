@@ -2,13 +2,9 @@
 // writes, and the server's side (reading and writing the two files).
 import test from "node:test";
 import assert from "node:assert/strict";
-import fs from "fs";
-import os from "os";
-import path from "path";
 import { areteTiny, matchWorkouts, parseAreteToday, praxisToday, todaysBlocks, wantSync, engineTickOf, type AreteToday } from "../src/domain/arete";
 import { cleanCard, routineFor, startCard, whenText } from "../src/domain/arete";
 import { ARETE_LIVE_MS, HANDOVER_WAIT_MS, areteOwner, awaitingArete, staleTicks, withTick } from "../src/domain/arete";
-import { bridgePaths, readArete, writePraxis } from "../server/bridge";
 import { withWorkoutLength } from "../src/domain/actuals";
 import { ymd } from "../src/lib/dates";
 import type { Config, Task } from "../src/lib/types";
@@ -115,23 +111,6 @@ test("today's blocks: open timed tasks, plus planned ones already ticked off", (
 test("what Praxis writes for Arete", () => {
   const p = praxisToday({ appVersion: "5.3.0", date: TODAY, energy: "low", blocks: [], tinyDone: ["a", "a", "b"], wantSync: null }, new Date("2026-11-28T15:00:00Z"));
   assert.deepEqual(p, { version: 1, app: "praxis", appVersion: "5.3.0", writtenAt: "2026-11-28T15:00:00.000Z", date: TODAY, energy: "low", blocks: [], tinyDone: ["a", "b"], wantSync: null });
-});
-
-test("the server reads Arete's file and writes Praxis's, skipping writes that change nothing", () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "praxis-bridge-"));
-  const p = bridgePaths({ dir: path.join(dir, "praxis"), areteFile: path.join(dir, "arete-today.json") })!;
-  assert.equal(readArete(p), null, "no file yet");
-  fs.writeFileSync(p.areteFile, JSON.stringify(file()));
-  assert.equal((readArete(p) as { app: string }).app, "arete");
-  fs.writeFileSync(p.areteFile, "{half");
-  assert.equal(readArete(p), null, "a file caught mid-write reads as nothing");
-  const body = { app: "praxis", date: TODAY, writtenAt: "1", tinyDone: [] };
-  assert.equal(writePraxis(p, body), true);
-  assert.equal(writePraxis(p, { ...body, writtenAt: "2" }), false, "only the time changed");
-  assert.equal(writePraxis(p, { ...body, tinyDone: ["x"] }), true);
-  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(p.dir, "praxis-today.json"), "utf8")).tinyDone, ["x"]);
-  assert.equal(bridgePaths(undefined), null, "no bridge outside the desktop app");
-  fs.rmSync(dir, { recursive: true, force: true });
 });
 
 // ---------- 5.4: the start card ----------

@@ -76,7 +76,7 @@ Run one test file: `node --test --experimental-transform-types --no-warnings tes
   reads tolerant of missing fields, and never edit Praxis's copy (`../src/domain/bridgeContract.ts`) by hand: run
   `npm run bridge:sync` at the repo's root in the same pull request (its `bridge:check` fails until the copy matches).
 - **One writer at a time.** An installed Arete 0.34 or later (released from Quasician/arete) steps aside once Praxis
-  claims its writes (`<Praxis data>/bridge/praxis-claim.json`); the pure rules are `src/shared/owner.ts`, Praxis's side
+  claims its writes (`<Praxis data>/bridge/praxis-claim.json`, written at every start); the pure rules are `src/shared/owner.ts`, Praxis's side
   is `../server/areteOwner.ts`. The engine stops its syncs whenever its host says `quiet()`.
 - **The pure logic is type-checked more strictly.** `tsconfig.strict.json` adds `noUncheckedIndexedAccess` and
   `exactOptionalPropertyTypes` for `src/shared`. An index, a regex group or `xs[0]` may be undefined there: handle it

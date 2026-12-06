@@ -1,5 +1,5 @@
-// 5.18 Sick days in the window: take one (the plan is cleared, today's one-off tasks move to the coming days, Arete hears of
-// it through the bridge file), take it back, or follow one taken in Arete. The rules are in domain/sick.ts.
+// 5.18 Sick days in the window: take one (the plan is cleared, today's one-off tasks move to the coming days, Arete's
+// engine sets today's habits aside), or take it back. The rules are in domain/sick.ts.
 import { addDays, startOfToday, ymd } from "../lib/dates";
 import { plain } from "../lib/text";
 import type { Config, Task } from "../lib/types";
@@ -56,21 +56,10 @@ export async function endSickDay() {
   toast("Not sick after all. Your plan for today is back.");
 }
 
-/**
- * The combined app: Praxis's day record owns the sick day, and Arete's engine is told (it sets today's habits aside and
- * skips their tasks). Without the engine, Arete hears of it through the bridge file as before.
- */
+/** Praxis's day record owns the sick day, and Arete's engine is told (it sets today's habits aside and skips their tasks). */
 function tellAreteSick(on: boolean) {
   if (!engineOn()) return;
   areteOp("setSickDay", on)
     .then(() => queryClient.invalidateQueries({ queryKey: ["arete"] }))
     .catch(() => toast("Arete didn't hear of the sick day. Take it again to retry."));
-}
-
-/** Arete took (or took back) today's sick day: follow it, with Arete's time, but leave the tasks for you to move. */
-export async function followAreteSick(on: boolean, at: string) {
-  const day = ymd(new Date());
-  if (on) { useUi.getState().closeDialog("morning"); useUi.getState().clearPlan(); }
-  await updateConfigFresh((c) => withSick(c, day, on, at));
-  toast(on ? "Sick day, from Arete. Today's plan is cleared." : "Arete says you're not sick after all. Your plan for today is back.");
 }
