@@ -47,9 +47,13 @@ Praxis runs on an Apple Silicon Mac too, from the same code.
 
 What's different on a Mac:
 
-- **No self-updating.** An unsigned Mac app can't replace itself, so Praxis checks for a new release on the same schedule
-  and asks once per version: **Download** opens the new `.dmg`; drag it into Applications over the old one. **Praxis →
-  Check for Updates…** in the menu bar checks now.
+- **It updates itself (6.5), its own way.** Apple's updater only takes signed apps, so Praxis checks GitHub on the same
+  schedule, downloads the new version in the background, checks it against GitHub's checksum and that it is Praxis at
+  that version with its signature intact, then swaps it in: right away if Praxis is only in the menu bar, otherwise it
+  asks **Restart now** or **Later** (and updates when you quit). No **Open Anyway** again. It falls back to the old
+  notice (**Download** the `.dmg` and drag it over the old one) when it can't: if Praxis was opened straight from the
+  disk image or Downloads instead of Applications, or your account can't change Applications. **Praxis → Check for
+  Updates…** in the menu bar checks now. Updating to 6.5 itself is the last download by hand.
 - **The menu bar, not the tray.** Praxis's icon and menu sit in the menu bar at the top of the screen. Closing the
   window keeps Praxis running; click it in the Dock to bring it back, **⌘Q** to quit. Right-click it in the Dock for
   Quick add, Brain dump, Shut down the day and Check for updates.
@@ -179,7 +183,7 @@ What that changes:
 - **Sync now (6.2).** Settings › Connections and Progress › Connections each have Sync now: no waiting for the hourly sync.
 - **Keys move over by themselves (6.1).** After moving in, Arete 0.35 or later hands its Hevy, Concept2, Garmin, Withings and Claude keys to Praxis within a minute, only over this computer, only the ones Praxis doesn't have, kept encrypted. Todoist's is never handed over.
 
-Nothing changes without Arete: Praxis works exactly as before.
+- **Simply part of Praxis (6.5).** Arete's side is always on: no look-only mode, no moving in, and no Arete section in Settings. An old Arete app still installed on a computer steps aside each time Praxis starts; the first time, Praxis copies its data (never its keys) if it has none of Arete's yet, and takes the keys it hands over. Then you can uninstall it. The 5.16, 5.20 and 6.0 notes above describe how it worked before.
 
 ## The block gate and the focus lock
 

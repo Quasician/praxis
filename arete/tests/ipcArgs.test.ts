@@ -25,7 +25,6 @@ const no = (channel: string, ...args: unknown[]) => {
 
 test('the calls the window makes are accepted', () => {
   ok('appInfo')
-  ok('praxisSeen')
   ok('getWeek', '2026-11-30')
   ok('listActivities', '2026-11-01', '2026-11-30')
   ok('addActivity', { kind: 'row', date: '2026-11-30', title: null, durationSec: 1800, distanceM: 6000 })
@@ -45,8 +44,6 @@ test('the calls the window makes are accepted', () => {
   ok('keepHabit', 'h1', 'restart', '2026-12-07')
   ok('keepHabit', 'h1', 'retire')
   ok('startHabit', 'h1', { days: [1, 3, 5], time: '07:30', startDate: '2026-12-01', fullMinutes: 30 })
-  ok('setBackupFolder', null)
-  ok('restoreBackup', 'arete-2026-11-30.zip', 'restore')
   ok('logWindowError', 'TypeError: x is undefined')
   // A form field left odd gives NaN: let through, so the repo can say "Invalid weight" in plain words.
   ok('addWeight', { date: '2026-11-30', kg: NaN, fatPct: null })

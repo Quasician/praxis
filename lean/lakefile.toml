@@ -1,9 +1,18 @@
 name = "praxis-proofs"
-defaultTargets = ["Praxis", "vectors"]
+defaultTargets = ["Praxis", "Arete", "vectors", "arete-vectors"]
 
+# Praxis's scheduling core.
 [[lean_lib]]
 name = "Praxis"
 
 [[lean_exe]]
 name = "vectors"
 root = "Vectors"
+
+# Arete's habit strength and double progression.
+[[lean_lib]]
+name = "Arete"
+
+[[lean_exe]]
+name = "arete-vectors"
+root = "AreteVectors"

@@ -17,7 +17,6 @@ import type { Repo } from './repo.ts'
 import type { Settings } from './settings.ts'
 import type { TickSource } from '../shared/bridge.ts'
 import { Todoist } from './todoist.ts'
-import { readPraxisToday } from './bridge.ts'
 import { minutesForTick, skippedInPraxis, ticksToApply } from '../shared/bridge.ts'
 import { log } from './log.ts'
 import { isSickDay } from '../shared/sickDay.ts'
@@ -38,7 +37,7 @@ export function syncHabitTasks(
   settings: Settings,
   repo: Repo,
   now = new Date(),
-  readPraxis: (now: Date) => TickSource | null = readPraxisToday
+  readPraxis: (now: Date) => TickSource | null = () => null
 ): Promise<string | null> {
   if (running) return running
   running = (async () => {

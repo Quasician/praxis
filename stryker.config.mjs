@@ -12,7 +12,6 @@ export default {
   mutate: [
     "src/domain/**/*.ts",
     // A byte-identical copy of Arete's contract (mutation-tested there), not Praxis's own logic.
-    "!src/domain/bridgeContract.ts",
   ],
   // Stryker copies the repo to a sandbox, mutates it, then bundles the tests there as `npm test` does.
   buildCommand: "node scripts/bundle-tests.mjs dist-tests",

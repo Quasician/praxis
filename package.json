@@ -1,7 +1,7 @@
 {
   "name": "praxis",
   "productName": "Praxis",
-  "version": "6.4.0",
+  "version": "6.5.0",
   "description": "Turn ideas into action: a desktop planner on top of Todoist.",
   "author": "Quasician",
   "private": true,
@@ -21,8 +21,6 @@
     "lint": "eslint . --pass-on-unpruned-suppressions",
     "test": "node scripts/test.mjs",
     "mutate": "stryker run",
-    "bridge:check": "node scripts/bridge-contract.mjs",
-    "bridge:sync": "node scripts/bridge-contract.mjs --write",
     "check:app": "node scripts/app-check/run.mjs && node scripts/app-check/combined.mjs",
     "serve": "npm run build && node dist/server/standalone.cjs",
     "start": "npm run build && electron .",
@@ -31,6 +29,7 @@
     "dist:mac": "npm run build && electron-builder --mac --publish never",
     "check:desktop": "node scripts/app-check/desktop.mjs",
     "check:packaged": "node scripts/app-check/packaged.mjs",
+    "check:mac-update": "node scripts/app-check/mac-update.mjs",
     "verify": "node scripts/verify.mjs"
   },
   "build": {

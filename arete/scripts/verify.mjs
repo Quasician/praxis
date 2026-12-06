@@ -1,6 +1,6 @@
 // `npm run verify`: every check CI runs, in CI's order, so a change is checked the same way before it is pushed.
 // `npm run verify -- --quick` stops after the tests, the type check and the audit (no build, no proofs).
-// Stops at the first failure. The Lean proofs (no `lake`) are skipped with a note.
+// Stops at the first failure. Its Lean proofs are in the repo's one Lean project and checked by the root's verify.
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 
@@ -30,15 +30,7 @@ if (quick) run('Type check', 'npm', ['run', 'typecheck'])
 else {
   // Arete has no window of its own any more: its screens are checked inside Praxis's app checks.
   run('Type check', 'npm', ['run', 'typecheck'])
-  if (has('lake')) {
-    run('Lean proofs', 'lake', ['build'], { cwd: 'lean' })
-    console.log('\n▶ Lean worked examples')
-    const now = spawnSync('lake', ['exe', 'vectors'], { cwd: 'lean', shell: win, maxBuffer: 1 << 28 })
-    if (now.status !== 0 || now.stdout.toString() !== fs.readFileSync('tests/lean-vectors.json', 'utf8')) {
-      console.error('✗ tests/lean-vectors.json is out of date. Run: cd lean && lake exe vectors > ../tests/lean-vectors.json')
-      process.exit(1)
-    }
-  } else skipped.push('Lean proofs (lake is not installed; see lean/README.md)')
+  // Its Lean proofs live in the repo's one Lean project (../lean); the root's `npm run verify` checks them.
 }
 
 console.log(`\n✓ verify passed${quick ? ' (quick)' : ''}.`)

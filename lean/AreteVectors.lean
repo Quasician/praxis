@@ -1,6 +1,6 @@
 /-
 Prints worked examples from the Lean models as JSON, for `tests/lean-vectors.test.ts` to check the TypeScript
-against: `lake exe vectors > ../tests/lean-vectors.json`.
+against: `lake exe arete-vectors > ../arete/tests/lean-vectors.json`.
 -/
 import Arete
 open Arete

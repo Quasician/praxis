@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fc from "fast-check";
 import { likelyHard, parseAreteTraining, parseTraining, plannedKinds, programLine, shortNightPattern, trainingWeek, type AreteTraining, type TrainingDay } from "../src/domain/training";
-import { exampleAreteToday } from "../src/domain/bridgeContract";
+import { exampleAreteToday } from "../arete/src/shared/bridgeContract";
 import { addDays, fromYmd, ymd } from "../src/lib/dates";
 
 const TODAY = "2026-11-27";   // a Friday: planning Saturday through Sunday Dec 6

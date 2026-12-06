@@ -1,8 +1,8 @@
-// The bridge contract (src/domain/bridgeContract.ts, a copy of Arete's src/shared/bridgeContract.ts) from Praxis's
+// The bridge contract (Arete's arete/src/shared/bridgeContract.ts) from Praxis's
 // side: what Praxis writes fits it exactly, and Praxis's reader keeps every field of Arete's example file that it uses.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { checkAreteToday, checkPraxisToday, exampleAreteToday, examplePraxisToday, readerGaps, type AreteTodayFile, type PraxisTodayFile } from "../src/domain/bridgeContract";
+import { checkAreteToday, checkPraxisToday, exampleAreteToday, examplePraxisToday, readerGaps, type AreteTodayFile, type PraxisTodayFile } from "../arete/src/shared/bridgeContract";
 import { parseAreteToday, praxisToday, type AreteToday } from "../src/domain/arete";
 
 const TODAY = "2026-11-28";

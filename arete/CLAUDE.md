@@ -57,7 +57,8 @@ Run one test file: `node --test --experimental-transform-types --no-warnings tes
 - `tests/` — one `*.test.ts` per shared module, importing source with `.ts` extensions.
   `tests/properties.test.ts` holds fast-check property tests for the core rules (habit strength, one workout
   counts once, double progression): when you change one of those rules, keep its properties true or update them.
-- `lean/` — Lean proofs about models of habit strength and double progression (see `lean/README.md`);
+- `../lean/Arete/` — Lean proofs about models of habit strength and double progression, in the repo's one Lean
+  project (see `../lean/README.md`);
   `tests/lean-vectors.test.ts` checks the TypeScript against thousands of worked examples the models print
   (`tests/lean-vectors.json`). CI's `proofs` job rebuilds the proofs and fails if that file is out of date.
 
@@ -69,12 +70,10 @@ Run one test file: `node --test --experimental-transform-types --no-warnings tes
   refused, never saved in the clear.
 - **Database migrations are append-only.** Add a new string to the end of `MIGRATIONS` in `src/main/schema.ts`;
   never edit or reorder an existing one. `PRAGMA user_version` tracks which ran, and users' databases depend on it.
-- **The Praxis bridge is a contract with another app.** `src/shared/bridgeContract.ts` defines both files' fields
-  once (a schema, its types and a full example of each file); `src/shared/bridge.ts` builds and reads them. Change a
-  field in the contract first: `tests/bridgeContract.test.ts` fails when what Arete writes has a field the contract
-  doesn't, or when the reader drops a field of Praxis's file. Add fields rather than renaming or removing them, keep
-  reads tolerant of missing fields, and never edit Praxis's copy (`../src/domain/bridgeContract.ts`) by hand: run
-  `npm run bridge:sync` at the repo's root in the same pull request (its `bridge:check` fails until the copy matches).
+- **What Praxis reads has one shape.** `src/shared/bridgeContract.ts` (the old bridge file's contract) defines what
+  `dayView`, `weekReview` and `trainingHistory` answer: a schema, its types and a full example. `src/shared/bridge.ts`
+  builds it, and Praxis imports the contract directly (`../src/domain/arete.ts`). Change a field in the contract first:
+  `tests/bridgeContract.test.ts` here and Praxis's fail when one side has a field the contract doesn't.
 - **One writer at a time.** An installed Arete 0.34 or later (released from Quasician/arete) steps aside once Praxis
   claims its writes (`<Praxis data>/bridge/praxis-claim.json`, written at every start); the pure rules are `src/shared/owner.ts`, Praxis's side
   is `../server/areteOwner.ts`. The engine stops its syncs whenever its host says `quiet()`.
@@ -101,12 +100,12 @@ alters what `habitStatus` (`src/shared/habits.ts`) computes for strength, repeti
 `progressExercise` (`src/shared/progression.ts`) returns (including the constants they use and the words its `why`
 starts with). Other changes to those files, and everything else, don't touch Lean.
 
-1. Change the TypeScript, and the matching model: `lean/Arete/Strength.lean` or `lean/Arete/Progression.lean`.
-2. Install Lean if it isn't there, at the version in `lean/lean-toolchain` (the CI step shows how: download
+1. Change the TypeScript, and the matching model: `../lean/Arete/Strength.lean` or `../lean/Arete/Progression.lean`.
+2. Install Lean if it isn't there, at the version in `../lean/lean-toolchain` (the CI step shows how: download
    `lean-<v>-linux.tar.zst` from the lean4 releases and put its `bin/` on `PATH`; without `zstd`, Python's
    `zstandard` unpacks it). There are no Lean packages to fetch.
-3. `cd lean && lake build` (a few seconds) until every proof checks.
-4. `lake exe vectors > ../tests/lean-vectors.json`, then `cd .. && npm test`. Never edit that file by hand; if two
+3. `cd ../lean && lake build` (a few seconds) until every proof checks.
+4. `lake exe arete-vectors > ../arete/tests/lean-vectors.json`, then `cd ../arete && npm test`. Never edit that file by hand; if two
    branches conflict on it, take either side and regenerate it.
 5. Keep the matching properties in `tests/properties.test.ts` true or update them, as for any rule change.
 
