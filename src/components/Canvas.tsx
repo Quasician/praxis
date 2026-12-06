@@ -14,7 +14,7 @@ import { colorOf } from "../lib/text";
 import { useActive, useCompleted } from "../data/queries";
 import { useData } from "../data/useData";
 import { useUi } from "../state/ui";
-import { useNow } from "./useNow";
+import { useMedia, useNow } from "./useNow";
 import { TopBar } from "./TopBar";
 import { TasksPane } from "./TasksPane";
 import { HorizonPane } from "./Horizon";
@@ -71,7 +71,7 @@ export function CanvasView() {
       <div className="cv-mid">
         {zoom === "day" && <aside className="cv-left" aria-label="Today">{<TasksPane />}</aside>}
         {zoom === "progress" ? <ProgressZoom phase={phase} engine={engine} /> : <ConstellationLayer lit={lit} labels={zoom === "sky"} onArea={() => setDrawer("areas")} />}
-        {zoom === "day" && <aside className="cv-right" aria-label="The record"><RecordPanel /></aside>}
+        {zoom === "day" && <RecordSlot />}
       </div>
       {(zoom === "day" || zoom === "week") && <div className={`cv-bottom ${zoom}`}>{zoom === "day" ? <HorizonPane compact /> : <WeekView />}</div>}
       {zoom === "sky" && (
@@ -234,6 +234,48 @@ function ConstellationLayer({ lit, labels, onArea }: { lit: boolean; labels: boo
 }
 
 // ---------- the record panel ----------
+/** 6.7: on a laptop (or any window under about 1800 by 960) the record folds to a chip at the top right of the sky, so
+ *  the sky keeps its room; a click opens the whole panel over it. A bigger window shows the panel as before. */
+export const RECORD_FOLD = "(max-width: 1799px), (max-height: 959px)";
+function RecordSlot() {
+  const folded = useMedia(RECORD_FOLD);
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLElement>(null);
+  useEffect(() => { if (!folded) setOpen(false); }, [folded]);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape" && !document.querySelector("dialog[open], .ritual-panel")) setOpen(false); };
+    document.addEventListener("pointerdown", away); document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("pointerdown", away); document.removeEventListener("keydown", esc); };
+  }, [open]);
+  if (!folded) return <aside className="cv-right" aria-label="The record"><RecordPanel /></aside>;
+  return (
+    <aside className={`cv-right folded${open ? " open" : ""}`} aria-label="The record" ref={box}>
+      <RecordChip open={open} onClick={() => setOpen(!open)} />
+      {open && <div className="rec-pop" id="cv-record-pop"><RecordPanel /></div>}
+    </aside>
+  );
+}
+
+/** The folded record: the last seven days as seven little bars, and how much of the planned work got done. */
+function RecordChip({ open, onClick }: { open: boolean; onClick: () => void }) {
+  const { config, connected } = useData();
+  const completed = useCompleted(connected).data;
+  const week = useMemo(() => (config && completed ? dayStats(config, completed, 7) : []), [config, completed]);
+  const planned = week.reduce((n, d) => n + d.planned, 0), done = week.reduce((n, d) => n + d.plannedDone, 0);
+  return (
+    <button type="button" className="rec-chip" id="cv-record-chip" aria-expanded={open} aria-controls="cv-record-pop" onClick={onClick}
+      title={planned ? `${done} of ${planned} planned blocks done in the last 7 days` : "What the record says"}>
+      <span className="rec-chip-bars" aria-hidden="true">
+        {week.map((d) => <i key={d.day} style={{ height: `${d.planned ? Math.max(12, (d.plannedDone / d.planned) * 100) : 12}%` }} className={d.planned ? "" : "none"} />)}
+      </span>
+      <span className="rec-chip-text"><b>The record</b>{planned > 0 && <span>{Math.round((done / planned) * 100)}% done, last 7 days</span>}</span>
+      <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d={open ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6"} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+    </button>
+  );
+}
+
 const LETTERS = ["S", "M", "T", "W", "T", "F", "S"];
 function RecordPanel() {
   const { config, cfg, connected } = useData();
