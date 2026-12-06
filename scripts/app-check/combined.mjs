@@ -157,6 +157,14 @@ try {
       if (/Arete's engine is off|couldn't read that request|no operation called/i.test(text)) throw new Error(`${s}: ${text.slice(0, 160)}`);
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `combined-progress-${s}.png`) });
     }
+    // 6.4 Food shows the week's meal plan; a meal opens its cooking instructions on focus.
+    await page.click('[data-section="food"]');
+    await waitFor(async () => (await page.locator("#meal-plan .plan-day").count()) === 3, "the meal plan's three days");
+    await page.locator('#meal-plan .plan-day').first().locator('[data-slot="dinner"] .plan-meal-head').focus();
+    await waitFor(async () => /12 minutes/.test(await page.locator("#meal-plan .plan-how").innerText().catch(() => "")), "the trout's cooking instructions");
+    if (/Order 2026/.test(await page.locator("#meal-plan").innerText())) throw new Error("the autopilot's order tag shows in the plan");
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "combined-food-plan.png") });
+    await page.click('[data-section="connections"]'); await page.waitForSelector("#pv-arete-connections .page");
     if (!(await page.locator("#pv-arete-connections").innerText()).includes("Hevy")) throw new Error("Connections lacks Hevy's key");
     // Sync now runs Arete's syncs from Connections (here Todoist's habits, the one with a key) and says how each went.
     await page.click('[data-section="connections"]'); await page.waitForSelector("#pv-sync-now");
