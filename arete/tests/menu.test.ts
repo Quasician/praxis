@@ -45,3 +45,35 @@ test('0.20 reasons: one tap on, one tap off, same words as the cookbook', async 
   assert.deepEqual(f.get('2026-12-05|dinner')?.reasons, ['Loved the sauce'])
   assert.equal(REASONS.length, 6)
 })
+
+test('0.36 the week plan: days from today on, meals in eating order, each with the cook task that makes it', async () => {
+  const { mealPlanDays, cookDishes, cookSteps } = await import('../src/shared/menu.ts')
+  const meals = parseMenu(`2026-12-04 | dinner | Lemon Trout | 600 | 40
+2026-12-05 | dinner | Bean & Squash Chili | 550 | 30
+2026-12-05 | breakfast | Oat Bowl | 400 | 20
+2026-12-05 | lunch | Pepper Tray Bowl | 500 | 25
+2026-12-06 | dinner | Spinach, Leek & Goat Cheese Quiche | 480 | 30
+2026-12-07 | dinner | Bean & Squash Chili | 550 | 30`)
+  const tasks = [
+    { id: 'a', content: 'Cook: Bean and Squash Chili (2 portions)', description: 'Beans, squash, cumin. Simmer 40 min. · Order 2026-12-03, Week 1', due: '2026-12-05' },
+    { id: 'b', content: 'Cook: Lemon Trout + bake Spinach, Leek & Goat Cheese Quiche', description: 'Trout 12 min at 400°F. Quiche: 4 eggs, 45 min.', due: '2026-12-04' },
+    { id: 'c', content: 'Groceries arrive: put away + roast a pepper tray', description: 'Peppers, onion, 425°F 25 min. · Order 2026-12-03, Week 1', due: '2026-12-05' }
+  ]
+  assert.deepEqual(cookDishes(tasks[1]!.content), ['lemon trout', 'spinach leek and goat cheese quiche'])
+  assert.equal(cookSteps(tasks[0]!.description), 'Beans, squash, cumin. Simmer 40 min.')
+  const days = mealPlanDays(meals, tasks, '2026-12-05')
+  assert.deepEqual(days.map((d) => d.date), ['2026-12-05', '2026-12-06', '2026-12-07'])
+  const fri = days[0]!
+  assert.deepEqual(fri.meals.map((m) => m.slot), ['breakfast', 'lunch', 'dinner'])
+  assert.equal(fri.meals[2]!.cook?.taskId, 'a')
+  assert.equal(fri.meals[2]!.cook?.title, 'Bean and Squash Chili (2 portions)')
+  assert.equal(fri.meals[0]!.cook, undefined)
+  // The groceries task makes no meal: it shows as prep on its day, its notes kept.
+  assert.deepEqual(fri.prep.map((p) => [p.taskId, p.steps]), [['c', 'Peppers, onion, 425°F 25 min.']])
+  // Matched by name though it's due another day; the quiche shares the trout's task.
+  assert.equal(days[1]!.meals[0]!.cook?.taskId, 'b')
+  // The second chili says which day it was made.
+  assert.equal(days[2]!.meals[0]!.madeOn, '2026-12-05')
+  assert.equal(days[2]!.meals[0]!.cook?.taskId, 'a')
+  assert.deepEqual(mealPlanDays([], tasks, '2026-12-05'), [])
+})

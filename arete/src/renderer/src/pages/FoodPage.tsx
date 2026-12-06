@@ -1,10 +1,10 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { addDays, toLocalDate } from '@shared/logic'
 import { MEAL_SLOTS, type Meal, type MealSlot, type Portion } from '@shared/types'
 import { api, errorText, keys, useClaudeStatus, useInvalidate } from '../api'
 import { longDate } from '../format'
-import { plannedEaten, plannedToOffer, REASONS, type PlannedMeal, type Reason, type Verdict } from '@shared/menu'
+import { plannedEaten, plannedToOffer, REASONS, type PlanDay, type PlanMeal, type PlannedMeal, type Reason, type Verdict } from '@shared/menu'
 
 const SLOT_LABEL: Record<MealSlot, string> = {
   breakfast: 'Breakfast',
@@ -58,6 +58,8 @@ export function FoodPage() {
       {list.error && <p className="error">{errorText(list.error)}</p>}
 
       <FromPlan date={date} meals={meals} />
+
+      <MealPlan today={today} />
 
       <div className="meal-grid">
         {MEAL_SLOTS.map((slot) => (
@@ -201,6 +203,104 @@ function FromPlan({ date, meals }: { date: string; meals: Meal[] }) {
       {offer.length > 0 && <p className="subtle">Ate something else, or a different amount? Log it below instead.</p>}
       {error && <p className="error">{error}</p>}
     </section>
+  )
+}
+
+const shortDay = (ymd: string) => new Date(`${ymd}T12:00:00`).toLocaleDateString([], { weekday: 'short' })
+const dayTitle = (ymd: string, today: string) =>
+  ymd === today ? 'Today' : ymd === addDays(today, 1) ? 'Tomorrow' : new Date(`${ymd}T12:00:00`).toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' })
+
+/**
+ * 0.36: the week's meal plan, a row per day from today on. Each meal opens its cooking instructions when you focus or
+ * pick it: the notes of the @cook-day task that makes it, matched by the dish's name. Hidden when there's no plan.
+ */
+function MealPlan({ today }: { today: string }) {
+  const plan = useQuery({ queryKey: ['mealPlan', today], queryFn: () => api.mealPlan(today), staleTime: 5 * 60_000 })
+  const [open, setOpen] = useState<string | null>(null)
+  const days: PlanDay[] = plan.data ?? []
+  if (!days.length) return null
+  return (
+    <section className="card meal-plan" id="meal-plan">
+      <div className="row between">
+        <h2>This week's meal plan</h2>
+        <a className="subtle" href={COOKBOOK_URL} target="_blank" rel="noreferrer">
+          Full recipes in the cookbook
+        </a>
+      </div>
+      <p className="subtle">Pick a meal to see how to cook it.</p>
+      <ol className="plan-days">
+        {days.map((d) => (
+          <li key={d.date} className={`plan-day ${d.date === today ? 'today' : ''}`} data-date={d.date}>
+            <h3>{dayTitle(d.date, today)}</h3>
+            <ul className="plan-day-meals">
+              {d.meals.map((m) => {
+                const key = `${m.date}|${m.slot}`
+                return (
+                  <PlanMealRow
+                    key={key}
+                    meal={m}
+                    open={open === key}
+                    onOpen={() => setOpen(key)}
+                    onToggle={() => setOpen(open === key ? null : key)}
+                    onClose={() => setOpen(null)}
+                  />
+                )
+              })}
+              {d.prep.map((p) => (
+                <li key={`prep-${p.taskId}`} className="plan-prep">
+                  <span className="plan-slot">Prep</span>
+                  <span className="plan-what">
+                    {p.title}
+                    {p.steps && <span className="plan-steps">{p.steps}</span>}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </li>
+        ))}
+      </ol>
+    </section>
+  )
+}
+
+function PlanMealRow({ meal, open, onOpen, onToggle, onClose }: { meal: PlanMeal; open: boolean; onOpen: () => void; onToggle: () => void; onClose: () => void }) {
+  const wasOpen = useRef(false)
+  const macros = [meal.kcal != null ? `${meal.kcal} kcal` : '', meal.proteinG != null ? `${meal.proteinG} g protein` : ''].filter(Boolean).join(' · ')
+  const id = `plan-how-${meal.date}-${meal.slot}`
+  return (
+    <li className={`plan-meal ${open ? 'open' : ''}`} data-slot={meal.slot}>
+      <button
+        type="button"
+        className="plan-meal-head"
+        aria-expanded={open}
+        aria-controls={id}
+        onFocus={onOpen}
+        // A click focuses first (which opens it): remember whether it was open before, so a second click closes it.
+        onMouseDown={() => { wasOpen.current = open }}
+        onClick={(e) => {
+          if (e.detail === 0) onToggle() // Enter or Space
+          else if (wasOpen.current) onClose()
+          else onOpen()
+        }}
+      >
+        <span className="plan-slot">{SLOT_LABEL[meal.slot]}</span>
+        <span className="plan-what">{meal.description}</span>
+        <span className="subtle">{macros}</span>
+      </button>
+      {open && (
+        <div className="plan-how" id={id}>
+          {meal.madeOn && <p className="subtle">Made on {shortDay(meal.madeOn)}: reheat a portion.</p>}
+          {meal.cook ? (
+            <>
+              <p className="plan-cook-title">{meal.cook.title}</p>
+              {meal.cook.steps ? <p className="plan-steps">{meal.cook.steps}</p> : <p className="subtle">No notes on this cook task.</p>}
+            </>
+          ) : (
+            !meal.madeOn && <p className="subtle">Nothing to cook ahead for this one: the recipe is in the cookbook.</p>
+          )}
+        </div>
+      )}
+    </li>
   )
 }
 

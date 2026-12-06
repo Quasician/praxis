@@ -28,7 +28,7 @@ import { MEAL_SLOTS, TYPED_SECRETS, type MealSlot } from '../shared/types.ts'
 import { Todoist } from './todoist.ts'
 import { parseBook, readingPlan, readingSessionTask, READING_PROJECT, type Book, type BookTask, type ReadingView } from '../shared/reading.ts'
 import { findDuplicate, planChanges, PlanEditError, type EditOptions, type PlanEdit, type TaskChange } from '../shared/readingEdit.ts'
-import { feedbackLine, parseFeedback, parseMenu, reasonLine, REASONS, VERDICTS, type PlannedMeal, type Reason, type Verdict } from '../shared/menu.ts'
+import { feedbackLine, mealPlanDays, parseFeedback, parseMenu, type CookTask, reasonLine, REASONS, VERDICTS, type PlannedMeal, type Reason, type Verdict } from '../shared/menu.ts'
 
 
 export { SHELL_CHANNELS, OP_KINDS, type OpName } from '../shared/ipcArgs.ts'
@@ -76,6 +76,7 @@ export async function callOp(ops: Ops, name: string, args: unknown[], opts: { lo
 export function buildOps(e: Engine): Ops {
   const { repo, settings, host } = e
   let menuCache: { at: number; meals: PlannedMeal[] } | null = null
+  let cookCache: { at: number; tasks: CookTask[] } | null = null
   // 0.24: the reading plan, read from Todoist at most every ten minutes (or when you ask).
   let readingCache: { at: number; view: ReadingView; open: Set<string>; session: { id: string; labels: string[] } | null } | null = null
   const ops: Partial<Ops> = {}
@@ -182,6 +183,16 @@ export function buildOps(e: Engine): Ops {
       menuCache = { at: Date.now(), meals }
     }
     return menuCache.meals.filter((m) => m.date === date)
+  })
+  // 0.36: the whole week's plan from today on, each meal with the cook task that makes it (its instructions).
+  op('mealPlan', async (from: string) => {
+    const token = settings.getSecret('todoist')
+    if (!token) return []
+    await (ops.plannedMeals as Ops['plannedMeals'])(from) // fills menuCache (meals and what you've said about them)
+    if (!cookCache || Date.now() - cookCache.at > 10 * 60_000) {
+      cookCache = { at: Date.now(), tasks: await new Todoist(token).cookTasks() }
+    }
+    return mealPlanDays(menuCache?.meals ?? [], cookCache.tasks, from)
   })
   // 0.19: ate, skipped, more of this, not again: one comment on the menu task, for the grocery autopilot.
   op('mealFeedback', async (input: { taskId: string; date: string; slot: string; description: string; verdict: Verdict }) => {
