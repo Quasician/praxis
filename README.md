@@ -71,7 +71,7 @@ What's different on a Mac:
 | `Enter` | Accept the proposed plan |
 | `D` / `W` / `A` | Day / Week / Sky (your areas) view |
 | `B` | Brain dump |
-| `M` | Morning commit |
+| `M` | Start the day (the morning routine) |
 | `S` | Shut down the day |
 | `G` | Progress |
 | `?` | All keyboard shortcuts (and the version you're on) |
@@ -114,10 +114,16 @@ Change any of this in **⋯ → Settings › Planner**. Settings has five sectio
 focus, App and backups); each shows what you'd change, and the options you set once and leave are
 folded underneath (click one open, or search and the matching ones open by themselves).
 
-## Nothing gets lost: "Needs a decision"
+## One list for what needs you (6.15)
 
-Overdue tasks don't pile up silently. A task moves into the **Needs a decision** tray (pinned at the
-top of the Today list, with a counter in the header) when it is:
+Everything that wants an answer from you sits in one list at the top of Today, most important first: how a planned
+task went, what Praxis moved while you were behind, a day that was too full, a task that keeps getting pushed back,
+tasks to decide on, and what's new after an update. The first one is open; the rest wait in a row above it, in plain
+words, and a click on any of them answers it first. Nothing asks while a routine is open.
+
+## Nothing gets lost: tasks to decide on
+
+Overdue tasks don't pile up silently. A task waits under **Needs you** as one to decide on when it is:
 
 - **2+ days overdue**, or
 - has **slipped 3+ times** (pushed to a later date while already due, including from your phone).
@@ -230,18 +236,24 @@ Events that duplicate a Todoist task at the same time (from Todoist's own calend
 
 Praxis is built around one number: how much of what you plan actually gets done.
 
-- **Morning commit (`M`, or it opens on your first visit each day).** You get today's plan with **3 committed** tasks
-  (★, at most one Deep) and the rest as **bonus**. Swap any in or out, pick **the one that matters**, then **Commit**.
-  A day you can win beats a day you can't.
+- **Two routines (6.15): the morning and Sunday.** Everything that used to be its own ritual is a step in one of them.
+  - **Start the day (`M`, **Plan my day** or `P` before you've picked, or it opens on your first visit each day).** Back
+    after days away to a pile of tasks, it starts with **Welcome back** (spread them over the next week or park them in
+    Someday). Then you get today's plan with **3 must-dos** (★, at most one Deep) and the rest as **bonus**. Swap any
+    in or out, pick **the one that matters**, then **Start**. A day you can win beats a day you can't.
+  - **Your Sunday (⋯ → Your Sunday…, or the marker in the top bar when the review or the letter is waiting).** One step
+    after another in one panel: **Look back** (the weekly review), **Your letter**, **Plan the week** (next week's board
+    opens beside the panel; drag and Accept there) and **Tidy up** (Claude's backlog clean-up). Skip any step, or go
+    back to one.
 - **Plans fill 60% of your free time**, not 80%. If you finished 80%+ of last week's commitments, plans get fuller.
   Under 50%, they get lighter. (Planner settings: *Fill free time*, *Commit to N tasks*, and the switches.)
 - **The Now card** at the top of the Day view shows one task: what's happening now, else your next commitment.
   **▶ Start** runs a 25-minute timer, **✓** finishes, **↷** shows the next. In the desktop app, **⧉** pops it out
   into a small always-on-top window.
-- **First steps.** Big or vague tasks stall because there's no obvious first move. In **Needs a decision**, ✦ *Suggest
+- **First steps.** Big or vague tasks stall because there's no obvious first move. In the tasks to decide on, ✦ *Suggest
   first steps* has Claude write a concrete 10–15 minute starting action for each stuck task. *Use it* turns the task
   into a milestone with that step on today. Brain dumps suggest first steps for big tasks too.
-- **Clean up backlog with Claude** (⋯ menu): Claude reviews every open task and suggests Keep, Someday, Merge or
+- **Tidy up with Claude** (the last step of Your Sunday): Claude reviews every open task and suggests Keep, Someday, Merge or
   Drop. You review, change anything, then apply. Dropped and merged tasks are completed and tagged @dropped, so
   nothing is lost.
 - **Progress (`G`)** shows planned vs. done for the last 28 days, week by week, by effort, by area, and your shutdown streak.
@@ -282,7 +294,7 @@ The smallest possible day should still count.
   settings** changes it later). One **Catch up** card at the top of Today says what was missed and when each comes
   round again, what's still to do today and where things went, with one **Undo** for all of it. The day's plan and the
   morning commit wait until you've said OK, so only one thing asks at a time.
-- **Fresh start.** Come back after a couple of days away to a pile of overdue tasks, and Praxis offers one button:
+- **Welcome back.** Come back after a couple of days away to a pile of overdue tasks, and the morning starts with one button:
   spread them over the next week (or park them in Someday). Missed repeating tasks are caught up the same way.
 - **Skipping a routine (5.17).** A split keeps its days and its order: `Lifting: Upper A` on Mondays,
   `Lifting: Lower A` on Tuesdays, `Lifting: Upper B` on Thursdays, `Lifting: Lower B` on Fridays (each a `@habit` task

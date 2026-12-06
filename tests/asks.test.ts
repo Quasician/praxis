@@ -22,6 +22,14 @@ test("one list for what needs you: everything due, most important first, the one
 
 test("what needs you is said in plain words, with no app jargon", () => {
   const words = ASK_ORDER.flatMap((k) => [needLabel(k, 1, "6.15.0"), needLabel(k, 3, "6.15.0")]);
+  assert.deepEqual(Object.fromEntries(ASK_ORDER.map((k) => [k, [needLabel(k), needLabel(k, 2, "6.15.0")]])), {
+    "check-in": ["How did it go?", "How did 2 tasks go?"],
+    "catch-up": ["What Praxis moved while you were behind", "What Praxis moved while you were behind"],
+    overload: ["Today was too full", "Today was too full"],
+    stale: ["A task keeps getting pushed back", "2 tasks keep getting pushed back"],
+    decide: ["1 task to decide on", "2 tasks to decide on"],
+    "whats-new": ["What's new", "What's new in 6.15.0"],
+  });
   assert.equal(needLabel("decide", 1), "1 task to decide on");
   assert.equal(needLabel("decide", 4), "4 tasks to decide on");
   assert.equal(needLabel("check-in", 2), "How did 2 tasks go?");

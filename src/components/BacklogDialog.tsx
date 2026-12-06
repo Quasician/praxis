@@ -8,26 +8,22 @@ import { reconcileSoon } from "../data/actions";
 import { queryClient, qk, useActive, useStatus } from "../data/queries";
 import { useData } from "../data/useData";
 import { toast, useUi } from "../state/ui";
-import { Dialog } from "./common";
+import { useStepDone } from "./routineStep";
 
 type Action = "keep" | "someday" | "merge" | "drop";
 interface Decision { action: Action; mergeInto?: string; reason: string }
 const CHUNK = 60;
 const LABEL: Record<Action, string> = { keep: "Keep", someday: "Someday", merge: "Merge", drop: "Drop" };
 
-export function BacklogDialog() {
-  return <Dialog name="backlog" id="backlog-dialog" className="backlog-dialog"><BacklogBody /></Dialog>;
-}
-
 /** Tasks worth reviewing: open, top-level, not repeating, not milestones, not already parked. */
 export const backlogOf = (active: Task[]) => active.filter((t) => !t.parent_id && !t.due?.is_recurring && !isMilestone(t) && !hasLabel(t, SOMEDAY_LABEL));
 
-function BacklogBody() {
+export function BacklogBody() {
   const { connected, projects } = useData();
   const openDialogClaude = () => useUi.getState().openDialog("claude");
   const status = useStatus();
   const activeQ = useActive(connected);
-  const close = useUi((s) => s.closeDialog);
+  const close = useStepDone();
   const tasks = useMemo(() => backlogOf(activeQ.data || []), [activeQ.data]);
   const byId = useMemo(() => new Map(tasks.map((t) => [t.id, t])), [tasks]);
   const [decisions, setDecisions] = useState<Map<string, Decision> | null>(null);
