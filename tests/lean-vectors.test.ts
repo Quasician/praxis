@@ -100,17 +100,18 @@ test("the day limit matches the proved Lean model, for each reason a task stays"
   assert.ok(vectors.overload.length > 1000);
   t.mock.timers.enable({ apis: ["Date"], now: new Date(2026, 10, 28, 10, 0) });
   const today = ymd(new Date());
-  // A task that stays is repeating, due by a deadline today, or timed earlier today: each reason in turn.
+  // A task that stays is repeating, due by a deadline today, timed earlier today or a cook day: each reason in turn.
   const stays: Partial<Task>[] = [
     { due: { date: today, is_recurring: true, string: "every day" } as Task["due"] },
     { deadline: { date: today } as Task["deadline"] },
     { due: { date: `${today}T08:00:00` } as Task["due"] },
+    { labels: ["cook-day"] },
   ];
-  for (const shift of [0, 1, 2]) {
+  for (const shift of [0, 1, 2, 3]) {
     for (const row of vectors.overload) {
       const [limit, shapes, want] = row;
       const tasks = shapes.map(([dur, pri, keep], i): Task => ({ id: `t${i}`, content: `t${i}`, project_id: "p", priority: pri,
-        labels: [], due: { date: today }, duration: { amount: dur, unit: "minute" }, ...(keep ? stays[(i + shift) % 3] : {}) } as Task));
+        labels: [], due: { date: today }, duration: { amount: dur, unit: "minute" }, ...(keep ? stays[(i + shift) % stays.length] : {}) } as Task));
       const got = overload(tasks, limit, new Date());
       const label = JSON.stringify(row);
       if (!want) { assert.equal(got, null, label); continue; }

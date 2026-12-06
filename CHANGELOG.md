@@ -2,6 +2,11 @@
 
 What changed in each version of Praxis, newest first. How to use Praxis today is in the [README](README.md).
 
+## 6.8: Progress at a glance, and cook days stay put
+
+- **Progress opens on an overview.** One tile each for Habits, Training, Sleep, Body, Food, Reading and Planning, each leading with its number (done today, sessions this week, hours a night, weight trend, kcal a day, books read, share of the plan done) and a small chart of the last weeks. Hover for a day; click a tile to open its section. Weigh-ins taken only in the evening still draw a trend.
+- **Cook days stay on their day.** A @cook-day task (groceries arriving, a cook day) is no longer moved by Praxis on its own: not when a day is over its limit, not when it didn't fit the plan, not the morning after a skipped shutdown. Before, Friday's groceries task was spread to Saturday and then to Sunday. Left undone, it stays where it was, overdue, until you tick it or move it yourself.
+
 ## 6.7: Day fits your laptop
 
 - **Today's list runs the full height.** On Day the list goes from under the top bar to the bottom of the window, with the sky and Your day beside it. On a 13-inch laptop (1440 by 900) you saw none of today's tasks before; now you see five or more (seven on a 1080p screen, where you also saw none).
