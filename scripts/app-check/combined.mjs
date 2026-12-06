@@ -207,6 +207,14 @@ try {
     await waitFor(async () => { await tick(16_000); return (await page.locator("#cv-morning .rec-stats").count()) > 0; }, "This morning on Day", 40000);
     if (!/trend|kcal|slept/.test(await page.locator("#cv-morning").innerText())) throw new Error("This morning says nothing");
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "combined-this-morning.png") });
+    // 6.7 Your day shows the rest of the day: meals eaten and planned, the session logged without a time, the bedtime.
+    await waitFor(async () => /oatmeal with berries/.test(await page.locator("#hz-life").innerText().catch(() => "")), "the breakfast on Your day", 40000);
+    const life = await page.locator("#hz-life").innerText();
+    if (!/made-up lunch/.test(life)) throw new Error("the lunch isn't on Your day");
+    if ((await page.locator('#hz-life .life-chip.meal.planned', { hasText: "Lemon trout" }).count()) !== 1) throw new Error("the menu's dinner isn't on Your day as planned");
+    if (!/Bed 10:30 PM/.test(life)) throw new Error("tonight's bedtime isn't on Your day");
+    if (!/Row · 1h 5m/.test(await page.locator("#tl-allday").innerText())) throw new Error("the row logged without a time isn't beside Your day");
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "combined-your-day.png") });
     await page.click('[data-view="week"]'); await tick(1500);
     await waitFor(async () => (await page.locator('#lookback [data-recap="sessions"]').count()) > 0, "sessions in the week recap");
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "combined-week-recap.png") });

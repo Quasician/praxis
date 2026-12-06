@@ -185,6 +185,8 @@ What that changes:
 
 - **Simply part of Praxis (6.5).** Arete's side is always on: no look-only mode, no moving in, and no Arete section in Settings. An old Arete app still installed on a computer steps aside each time Praxis starts; the first time, Praxis copies its data (never its keys) if it has none of Arete's yet, and takes the keys it hands over. Then you can uninstall it. The 5.16, 5.20 and 6.0 notes above describe how it worked before.
 
+- **The whole day on Your day (6.7).** Along the bottom of Your day's sky: last night's sleep and when you woke, the day's meals (the grocery menu's plan with a dashed edge until you log the meal, then what you ate), the workouts you did at the times you did them and for as long, and tonight's bedtime. Breakfast never sits before half an hour after you woke. A session you logged without a time sits beside the heading instead. Hover any of them for the details.
+
 ## The block gate and the focus lock
 
 - **The gate.** When a planned block starts, every screen is covered by a card until you choose: **Start** (a focus timer runs to the end of the block), **Move it** (15, 30 or 60 minutes later today) or **Skip it** (with a reason, kept in your record). It closes by itself when the block's time is over. Your other screens show a quiet note; the choice is on the screen your mouse is on.

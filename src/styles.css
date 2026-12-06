@@ -1307,6 +1307,20 @@ body.mini-body #root { height: 100%; }
 .hz-band.work { background: color-mix(in srgb, var(--accent) 2.5%, transparent); box-shadow: inset 0 2px 0 color-mix(in srgb, var(--accent) 26%, transparent); }
 .hz-band.off { background: repeating-linear-gradient(135deg, transparent 0 9px, color-mix(in srgb, var(--ink) 3%, transparent) 9px 10px); }
 .hz-past { position: absolute; left: 0; pointer-events: none; z-index: 1; background: color-mix(in srgb, var(--panel) 50%, transparent); }
+/* 6.7 The rest of the day along the horizon: last night, meals, workouts done, tonight's bedtime. */
+.hz-life { position: absolute; left: 0; top: 0; right: 0; height: 0; z-index: 1; }
+.life-chip { position: absolute; height: 20px; box-sizing: border-box; display: flex; align-items: center; gap: 5px; padding: 0 8px; border-radius: 999px;
+  font-size: 11.5px; font-weight: 600; white-space: nowrap; overflow: hidden; color: var(--ink); cursor: default;
+  background: color-mix(in srgb, var(--panel) 82%, transparent); border: 1px solid color-mix(in srgb, var(--c, var(--ink-3)) 55%, transparent); }
+.life-chip svg { flex: none; color: var(--c, var(--ink-3)); }
+.life-chip span { overflow: hidden; text-overflow: ellipsis; }
+.life-chip.planned { border-style: dashed; background: color-mix(in srgb, var(--panel) 60%, transparent); color: var(--ink-2); }
+.life-chip.meal { --c: #d9893b; }
+.life-chip.workout { --c: #4fa06a; background: linear-gradient(to right, transparent var(--len-l), color-mix(in srgb, var(--c) 26%, var(--panel)) var(--len-l), color-mix(in srgb, var(--c) 26%, var(--panel)) calc(var(--len-l) + var(--len)), color-mix(in srgb, var(--panel) 82%, transparent) calc(var(--len-l) + var(--len))); }
+.life-chip.sleep { --c: #8f9be0; background: color-mix(in srgb, #262c52 80%, transparent); color: #e6ecff; border-color: transparent; }
+.life-chip.bed { --c: #8f9be0; }
+.life-untimed { --c: #4fa06a; }
+.cv .life-chip { height: 18px; font-size: 11px; }
 .hz-now.tl-now { top: 0 !important; width: 2px; left: 0; background: linear-gradient(to bottom, var(--star), color-mix(in srgb, var(--star) 20%, transparent)); z-index: 3; pointer-events: none; transform: translateX(-1px); }
 .hz-now.tl-now::before { display: none; }
 /* Blocks hang below the sky at their times; a short block's label runs on past its bar. */
