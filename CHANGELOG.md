@@ -9,6 +9,7 @@ What changed in each version of Praxis, newest first. How to use Praxis today is
 - **Set things up in the app.** An empty Progress tile does the setup: Habits takes a name and makes the habit's task in Todoist, Reading takes a first book and makes the Reading project, and Food, Body, Sleep and Training have Log, Weigh in and Connect buttons.
 - **One list for what needs you.** Check-ins, what moved while you were behind, a too-full day, a task that keeps slipping, tasks to decide on and what's new sit in one list at the top of Today, in plain words (planned tasks, must-dos, What Praxis has learned, Start the day, Welcome back).
 - **A shorter ⋯ menu.** Fourteen items became eight: Take a sick day is in **Sick day or time away**, Disconnect Todoist is in Settings › App and backups beside Copy diagnostics, and Shortcuts is at the menu's foot.
+- **Fixed:** a reminder that came up just as Praxis quit to install an update could keep it from quitting, so the update waited (seen on the Mac).
 
 ## 6.14.1: Catching up keeps time on clock-change days
 
