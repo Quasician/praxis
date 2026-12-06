@@ -21,7 +21,6 @@ function areteCss(): Plugin {
 export default defineConfig({
   plugins: [areteCss(), react()],
   // Arete's screens (Progress in the combined app) import its pure rules as @shared/…, as they do in Arete.
-  // Their packages come from the root (one React, one query library), whether or not arete/node_modules is there.
   resolve: { alias: { "@shared": path.resolve("arete/src/shared") }, dedupe: ["react", "react-dom", "@tanstack/react-query", "zustand", "echarts", "zrender"] },
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   base: "./",

@@ -50,3 +50,12 @@ The same day the file bridge and the switch's in-between modes went too. Praxis 
 on wherever the app hosts it (`PRAXIS_COMBINED=off` leaves it out, for checking Praxis on its own). What stays, while
 an old Arete app may still be installed on one of the owner's computers, is the hand-over: Praxis's claim at every
 start (so that Arete steps aside), a first-start copy of that Arete's data when Praxis has none, and the key hand-over.
+
+## Update, 2026-12-06: one package.json
+
+`arete/` no longer has its own `package.json`, lockfile, tsconfigs or eslint config. Its packages are the root's, the
+root's type check covers `arete/src` and `arete/tests` (and `arete/src/shared` strictly), the root's eslint config
+holds Arete's layout rules, and `npm test` runs Arete's tests after Praxis's (from `arete/`, with Node's own type
+stripping, since they read files relative to that folder). Its mutation run is `npm run mutate:arete`, still with its
+own Stryker config for the same reason. CI no longer installs or checks `arete/` separately, and Dependabot watches
+one `package.json`.
