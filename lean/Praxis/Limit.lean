@@ -7,7 +7,7 @@ than your daily limit, which tasks Praxis offers to move off the day.
 * The day's load is every task's minutes added up. A limit of 0 switches it off; at or under the limit there is
   nothing to say.
 * Some tasks stay (`keep`): a repeating task (its date is its rhythm), one due by a deadline today, one whose time
-  today has already come. A p1 (priority 4 in Todoist's numbers) stays too. The rest can move.
+  today has already come, one tied to its day (a @cook-day task). A p1 (priority 4 in Todoist's numbers) stays too. The rest can move.
 * The tasks that can move are ranked lowest priority first (no priority counts as 1), the longest first within a
   priority, keeping their order otherwise (a stable sort). Praxis takes them in that order until the day fits.
 
