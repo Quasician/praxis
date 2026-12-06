@@ -40,7 +40,7 @@ function describeError(err: unknown, service: string): string {
   if (err instanceof WithingsError || err instanceof GarminError) return err.message
   if (err instanceof HttpError) {
     if (err.status === 401 || err.status === 403) return `${service} rejected the key. Check it in Settings.`
-    if (err.status === 429) return `${service} asked us to slow down. Arete will try again later.`
+    if (err.status === 429) return `${service} asked us to slow down. Praxis will try again later.`
     return `${service} returned an error (${err.status}).`
   }
   if (err instanceof Error && err.name === 'TimeoutError') return `${service} didn't respond in time.`

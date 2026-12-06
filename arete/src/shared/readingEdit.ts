@@ -220,7 +220,7 @@ export function planChanges(
   const find = (id: string) => {
     const d = ds.find((x) => x.id === id)
     if (!d) throw new PlanEditError('That book is no longer in the plan. Refresh and try again.')
-    if (d.finished) throw new PlanEditError(`“${d.title}” is finished; Arete leaves finished books as they are.`)
+    if (d.finished) throw new PlanEditError(`“${d.title}” is finished, and finished books stay as they are.`)
     return d
   }
   let summary = ''

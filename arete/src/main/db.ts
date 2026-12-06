@@ -37,7 +37,7 @@ export class Store {
     const version = Number(this.raw.exec('PRAGMA user_version')[0]?.values[0]?.[0] ?? 0)
     if (version > MIGRATIONS.length) {
       throw new Error(
-        `This database was created by a newer version of Arete (schema ${version}). Update Arete to open it.`
+        `This data was saved by a newer version of Praxis (schema ${version}). Update Praxis to open it.`
       )
     }
     if (version === MIGRATIONS.length) return
@@ -104,7 +104,7 @@ export function checkDatabase(SQL: SqlJsStatic, data: Uint8Array): string | null
     const ok = db.exec('PRAGMA integrity_check')[0]?.values[0]?.[0]
     if (ok !== 'ok') return 'The database in that backup is damaged.'
     const version = Number(db.exec('PRAGMA user_version')[0]?.values[0]?.[0] ?? 0)
-    if (version > MIGRATIONS.length) return 'That backup was made by a newer Arete. Update Arete first.'
+    if (version > MIGRATIONS.length) return 'That backup was made by a newer Praxis. Update Praxis first.'
     if (!db.exec("SELECT name FROM sqlite_master WHERE type = 'table'").length) return 'The database in that backup is empty.'
     return null
   } catch {

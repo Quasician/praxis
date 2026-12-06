@@ -91,3 +91,38 @@ test("the faintest text still reads: 4.5 to 1 on a panel and on the page, light 
     }
   }
 });
+
+// ---------- copy ----------
+/** The folders whose copy has been through the pass ("copy is about the user's task"). A later pass adds its folder. */
+const COPY_DIRS = ["src/components/progress", ...["SettingsDialog", "PlannerSettings", "RemindersDialog", "WallpaperDialog", "BackupSettings",
+  "VaultSettings", "WindowsSettings", "CalendarsDialog", "Setup"].map((name) => `src/components/${name}.tsx`)];
+/** Words about how Praxis is made or where it runs. Each is fine in code and comments; none belongs in what the user reads. */
+const MADE_OF = [/\bArete\b/, /@(?:habit|ctx|someday|milestone)\b/, /\bthis (?:PC|Mac)\b/, /\bbrowser tab\b/i, /\bdesktop app\b/i, /\bAPI (?:key|token)\b/i,
+  /\b(?:tell|chat with) Claude\b/i];
+/** The same, where the word is also an everyday name in code: looked for only in sentences and in text between tags. */
+const MADE_OF_IN_SENTENCES = [/\b(?:engine|bridge|server)\b/i, /\bp[1-4]s?\b/];
+/** What may stay, and why. */
+const COPY_ALLOWED = [
+  /labelled <code>@habit<\/code>/, // the one place that says which Todoist label makes a task a habit (Habits › Habits from Todoist)
+  /Personal API Key/, // Garmin's own name for the menu the user has to find
+  /Copy API token/, // and Todoist's name for its button
+  /label like <b>@ctx-money<\/b>/, // the one place that says how to set a task's context by hand (Settings › Planner)
+];
+const sources = (dir: string): string[] => dir.endsWith(".tsx") ? [dir] : fs.readdirSync(dir, { withFileTypes: true })
+  .flatMap((e) => (e.isDirectory() ? sources(`${dir}/${e.name}`) : /\.tsx?$/.test(e.name) ? [`${dir}/${e.name}`] : []));
+const uncommented = (src: string) => src.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/(^|[^:"'`\\])\/\/[^\n]*/g, "$1").replace(/^import [^\n]*$/gm, "");
+
+test("copy is about the user's task, never about how Praxis is made", () => {
+  const found: string[] = [];
+  for (const file of COPY_DIRS.flatMap(sources)) {
+    const code = uncommented(fs.readFileSync(file, "utf8"));
+    code.split("\n").forEach((line, i) => {
+      if (COPY_ALLOWED.some((ok) => ok.test(line))) return;
+      const said = [...line.matchAll(/>([^<>{}]*[A-Za-z][^<>{}]*)</g), ...line.matchAll(/(["'`])((?:\\.|(?!\1)[^\\])*)\1/g)]
+        .map((m) => m[2] ?? m[1] ?? "").filter((s) => /[A-Za-z]{2,} [A-Za-z]{2,}/.test(s));
+      for (const word of MADE_OF) if (word.test(line)) found.push(`${file}:${i + 1} ${word.source}: ${line.trim().slice(0, 120)}`);
+      for (const word of MADE_OF_IN_SENTENCES) if (said.some((s) => word.test(s))) found.push(`${file}:${i + 1} ${word.source}: ${line.trim().slice(0, 120)}`);
+    });
+  }
+  assert.deepEqual(found, []);
+});

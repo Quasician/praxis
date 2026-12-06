@@ -36,7 +36,7 @@ export function WindowsSettings({ s, set }: { s: PlannerSettings; set: (w: TimeW
   return (
     <div id="ps-windows">
       <h3 className="ps-h">Time windows</h3>
-      <p className="dialog-sub">Some things belong at a time of day. The plan puts each in its window and keeps the window clear for it. <b>Only here</b> means it's never planned anywhere else: with no room in the window, it waits for another day. A window can start before your day starts or end after it ends; that time opens for these tasks only.</p>
+      <p className="dialog-sub">Some things belong at a time of day, and the plan puts each in its window. <b>Only here</b> means it waits for another day when the window is full.</p>
 
       {!wins && (drafts.length ? <>
         <p className="dialog-sub">Drafted from your tasks. Keep the ones that fit; you can change the hours after.</p>

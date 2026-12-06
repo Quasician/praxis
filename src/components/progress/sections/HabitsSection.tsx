@@ -52,7 +52,7 @@ export function HabitsSection() {
               </div>
             ))}
           </div>
-        ) : <Empty>No habits yet. Give a recurring Todoist task the @habit label, or add one below.</Empty>}
+        ) : <Empty>No habits yet. Add one below.</Empty>}
       </ChartCard>
       <div className="arete-scope pvs-embed pvs-embed-page pvs-habits-page"><HabitsPage /></div>
     </div>

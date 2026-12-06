@@ -33,7 +33,7 @@ function ConnectionsSection() {
         <h3>Connections</h3>
         <button type="button" className="ghost-btn" id="conn-sync" disabled={busy} onClick={() => void sync()}>{busy ? "Syncing…" : "Sync now"}</button>
       </div>
-      <p className="dialog-sub">Whether everything Praxis and Arete depend on is working right now. Anything red also shows in the top bar.</p>
+      <p className="dialog-sub">Whether everything Praxis depends on is working right now.</p>
       <ul className="conn-list">
         {rows.map((r) => (
           <li key={r.id} className={`conn-row ${r.state}`} data-conn={r.id} data-state={r.state}>
@@ -59,7 +59,7 @@ function UsageSection() {
         <p className="dialog-sub">Praxis started keeping track{r.since ? ` on ${when(r.since)}` : " today"}. After two weeks this shows what you never open, so it can go. Only the days are kept, nothing about your tasks.</p>
       ) : (
         <>
-          <p className="dialog-sub">Days used in the last 30. Anything in “Not opened” is a candidate to remove: tell Claude which ones and they'll be taken out.</p>
+          <p className="dialog-sub">Days used in the last 30. Anything in “Not opened” is a candidate to remove.</p>
           <ul className="conn-list">
             {r.used.map((u) => <li key={u.key} className="conn-row ok" data-use={u.key}><span className="conn-dot" /><span className="conn-name">{u.name}</span><span className="conn-detail">{u.days30} {u.days30 === 1 ? "day" : "days"} · last {when(u.last)}</span></li>)}
           </ul>
@@ -155,7 +155,7 @@ function AppSection() {
         <button type="button" className="ghost-btn" id="settings-news" onClick={() => useUi.setState({ newsOpen: true })}>What's new</button>
         <button type="button" className="ghost-btn" onClick={() => open("help")}>Keyboard shortcuts</button>
         <button type="button" className="ghost-btn" id="settings-diagnostics" onClick={async () => {
-          try { toast(await copyDiagnostics() ? "Diagnostics copied. Paste them into your chat with Claude." : "Couldn't copy the diagnostics."); }
+          try { toast(await copyDiagnostics() ? "Diagnostics copied." : "Couldn't copy the diagnostics."); }
           catch (e) { toast(`Couldn't gather the diagnostics: ${(e as Error).message}`); }
         }}>Copy diagnostics</button>
         <button type="button" className="ghost-btn" id="disconnect-btn" onClick={async () => {

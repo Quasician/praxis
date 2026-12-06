@@ -658,7 +658,7 @@ function QueueCard({
       </p>
       {queued.length === 0 ? (
         <p className="subtle">
-          Nothing queued. Add a habit with <em>Up next</em> ticked, or give an undated Todoist task the @habit label.
+          Nothing queued. Add a habit with <em>Up next</em> ticked.
         </p>
       ) : (
         <>
@@ -849,14 +849,13 @@ function TodoistCard({ settings }: { settings: PublicSettings }) {
   const status = settings.lastSync.todoist
   return (
     <section className="card">
-      <h2>Habits in Todoist and Praxis</h2>
+      <h2>Habits from Todoist</h2>
       {!settings.secrets.todoist ? (
         <p className="subtle">
-          Add your Todoist token in{' '}
           <button className="link" onClick={() => setPage('settings')}>
-            Settings
+            Connect Todoist
           </button>{' '}
-          and every task labelled <code>@habit</code> becomes a habit here. Ticking it in Todoist or Praxis logs it.
+          and every task labelled <code>@habit</code> becomes a habit here.
         </p>
       ) : (
         <>
@@ -866,13 +865,12 @@ function TodoistCard({ settings }: { settings: PublicSettings }) {
               checked={settings.habitTasks}
               onChange={(e) => update.mutate({ habitTasks: e.target.checked })}
             />
-            Take habits from <code>@habit</code> tasks in Todoist
+            Take habits from Todoist tasks labelled <code>@habit</code>
           </label>
           <p className="subtle small">
-            Recurring <code>@habit</code> tasks are habits, with their days, time and length. Undated ones wait in Up
-            next. Tasks named alike before a colon, such as “Lifting: Upper 1” and “Lifting: Lower 1”, are one habit.
-            Ticking the task logs the habit; doing it here, or a synced workout, ticks the task. Change days and times in
-            Todoist; the cue and minimum version live here.
+            Repeating ones are habits with their days, time and length; undated ones wait in Up next. Tasks named alike
+            before a colon (“Lifting: Upper 1”, “Lifting: Lower 1”) are one habit. Ticking the task logs the habit, and
+            logging it here or a synced workout ticks the task.
           </p>
           {status && <p className={status.ok ? 'subtle small' : 'error small'}>{status.message}</p>}
         </>
@@ -893,11 +891,6 @@ function StarterCard({ settings, today }: { settings: PublicSettings; today: str
         A good start is two or three habits, each tied to a cue that already happens every day. These take their days
         from your weekly plan; edit the cues and times to match your mornings and evenings.
       </p>
-      {settings.secrets.todoist && (
-        <p className="subtle small">
-          Or label recurring tasks <code>@habit</code> in Todoist and they appear here on the next sync.
-        </p>
-      )}
       <ul className="suggestions">
         {starters.map((h) => (
           <li key={h.id}>
@@ -1054,8 +1047,7 @@ function HabitEditor({
         </div>
         {linked && (
           <p className="subtle small">
-            Name, days, time and length come from its Todoist task. Change them there. To pause it, remove the task's date;
-            to drop it, remove the @habit label.
+            Name, days, time and length come from its Todoist task, so change them there. To pause it, remove the task's date.
           </p>
         )}
         {!habit && (

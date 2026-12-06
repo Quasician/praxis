@@ -136,7 +136,7 @@ export async function claudeCodeStatus(fresh = false): Promise<ClaudeCodeStatus>
 /** One structured answer from Claude via Claude Code. */
 export async function askClaudeCode(system: string, user: string, schema: object): Promise<Record<string, unknown>> {
   const l = launcher()
-  if (!l) throw new Error("Claude Code isn't installed on this PC.")
+  if (!l) throw new Error("Claude Code isn't installed.")
   const sysFile = path.join(os.tmpdir(), `arete-system-${process.pid}-${Date.now()}.txt`)
   fs.writeFileSync(sysFile, system)
   try {

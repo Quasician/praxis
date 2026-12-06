@@ -53,7 +53,7 @@ export async function estimateMeal(meal: MealInput, apiKey: string | null): Prom
   const via = await estimateWith(apiKey)
   if (via === 'claude-code') return parseEstimate(JSON.stringify(await askClaudeCode(SYSTEM, ask(meal), SCHEMA)))
   if (via === 'api') return estimateWithKey(apiKey!, meal)
-  throw new Error('Sign in to Claude Code on this PC (or add an Anthropic API key in Settings) to estimate calories.')
+  throw new Error('Connect Claude in Connections to estimate calories.')
 }
 
 async function estimateWithKey(
@@ -80,7 +80,7 @@ async function estimateWithKey(
     }),
     signal: AbortSignal.timeout(30_000)
   })
-  if (res.status === 401 || res.status === 403) throw new Error('Anthropic rejected the API key. Check it in Settings.')
+  if (res.status === 401 || res.status === 403) throw new Error('Anthropic rejected the key. Check it in Connections.')
   if (res.status === 429) throw new Error('Anthropic is rate-limiting requests. Try again in a minute.')
   if (!res.ok) throw new Error(`The estimate failed (Anthropic returned ${res.status}).`)
   let body: unknown = null

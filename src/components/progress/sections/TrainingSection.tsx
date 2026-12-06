@@ -20,7 +20,7 @@ const GOALS = "pvs-training-goals";
 const NONE: Activity[] = [];
 const TABS: { value: TrainingTab; label: string; about: string; goals: string }[] = [
   { value: "log", label: "Log", about: "What you did, and your active minutes against your weekly goal.", goals: "Your weekly active minutes" },
-  { value: "strength", label: "Strength", about: "Your lifts over time, and the progression Arete writes into Hevy.", goals: "Strength goals and the block" },
+  { value: "strength", label: "Strength", about: "Your lifts over time, and the progression Praxis writes into Hevy.", goals: "Strength goals and the block" },
   { value: "cardio", label: "Cardio", about: "Rowing pace and your estimated VO2max from Concept2 tests.", goals: "" },
   { value: "plan", label: "Plan", about: "What you plan on each day, the training program, and how long a session usually takes.", goals: "Your plan" },
 ];

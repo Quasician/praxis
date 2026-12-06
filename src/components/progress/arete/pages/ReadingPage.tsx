@@ -157,8 +157,8 @@ export function KeepLine({ view }: { view: ReadingView }) {
       {!view.vault ? (
         <>
           <p className="subtle small">
-            Passages go into a note per book in your Obsidian vault. Set the vault in Praxis (Planner settings → Notes in Obsidian) and
-            Arete follows, or give its folder here.
+            Passages go into a note per book in your Obsidian vault. Set the vault in Planner settings → Notes in Obsidian,
+            or give its folder here.
           </p>
           <div className="row">
             <input aria-label="Vault folder" placeholder={isMac ? '~/Documents/Atelier' : 'G:\\Atelier'} value={folder} onChange={(e) => setFolder(e.target.value)} style={{ flex: 1 }} />
@@ -219,7 +219,7 @@ export function TrackCard({ view, pausedName }: { view: ReadingView | undefined;
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   if (!view) return null
-  if (!view.connected) return <section className="card"><h2>Reading habit</h2><p className="subtle">Add your Todoist token in Settings to bring in your reading.</p></section>
+  if (!view.connected) return <section className="card"><h2>Reading habit</h2><p className="subtle">Connect Todoist to bring in your reading.</p></section>
   if (pausedName)
     return <section className="card"><h2>Reading habit</h2><p className="subtle">“{pausedName}” is paused: its Todoist task has no repeating date right now. Give it one and it picks up where it left off.</p></section>
   const t = view.sessionTask
@@ -245,11 +245,11 @@ export function TrackCard({ view, pausedName }: { view: ReadingView | undefined;
             Track <strong>{t.content}</strong> as a habit: every session ticked here, in Todoist or in Praxis counts, with a
             strength that grows the way your other habits do.
           </p>
-          <p className="subtle small">This adds the @habit label to that task in Todoist. Its days and time stay as they are.</p>
+          <p className="subtle small">The task's days and time stay as they are.</p>
           <button className="button" disabled={busy} onClick={track}>{busy ? 'Adding…' : 'Track it as a habit'}</button>
         </>
       ) : (
-        <p className="subtle">No repeating reading task in Todoist yet. Add one (say “📚 Reading time, every wed, sat at 6:30am”) and it shows up here.</p>
+        <p className="subtle">No repeating reading task in Todoist yet. Add one (say “Reading time, every wed, sat at 6:30am”) and it shows up here.</p>
       )}
       {error && <p className="error small">{error}</p>}
     </section>
@@ -373,7 +373,7 @@ export function PlanCard({
     return (
       <section className="card">
         <h2>The plan</h2>
-        <p className="subtle">No Todoist project called “{view.project}” yet. Add a book and Arete makes it, one task per book.</p>
+        <p className="subtle">No Todoist project called “{view.project}” yet. Add a book and Praxis makes it, one task per book.</p>
         <button className="button" onClick={() => onEdit({})}>Add a book</button>
       </section>
     )

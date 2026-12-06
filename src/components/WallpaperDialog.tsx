@@ -37,8 +37,8 @@ export function WallpaperBody() {
   return (
     <div className="planner-form wallpaper-form" id="wallpaper-form">
       <h2>Your mottos on the living sky</h2>
-      <p className="dialog-sub">Your desktop becomes a living sky behind your mottos: the light follows the real sun and moon here, the real stars come out at night, the clouds follow the weather, your projects shine as gold constellations, your last year of finished things glows along the horizon, and the motto changes on the hour.</p>
-      {!desktop && <p className="dialog-note">This works in the Praxis desktop app.</p>}
+      <p className="dialog-sub">Your desktop becomes a living sky behind your mottos, with the real sun, stars and weather, and your projects as constellations.</p>
+      {!desktop && <p className="dialog-note">Not available in a browser.</p>}
       {desktop && isMac && <p className="dialog-note" id="wp-mac">The living-sky wallpaper is Windows only for now. Everything else in Praxis works on your Mac.</p>}
       {desktop && !isMac && st && (
         <>
@@ -51,7 +51,7 @@ export function WallpaperBody() {
           <label className="switch-row"><input type="checkbox" id="wp-live" checked={!!st.live} disabled={!!busy || !st.enabled}
             onChange={(e) => act(e.target.checked ? "live-on" : "live-off", e.target.checked ? "Starting the moving wallpaper…" : "Stopping it…")} />
             <span>Keep it live: a fresh sky every minute, with falling rain or snow</span></label>
-          {st.live && <p className="dialog-note" id="wp-live-note">The sky holds still while a full-screen app is in front, when the PC is locked, and on battery. Between minutes it is a still picture, so it never slows down switching windows. If it ever stops showing, Praxis keeps the still picture underneath.</p>}
+          {st.live && <p className="dialog-note" id="wp-live-note">The sky holds still while a full-screen app is in front, when the PC is locked, and on battery.</p>}
           <div className="form-row wp-folder"><span className="form-label">Mottos from</span>
             <span className="wp-path" id="wp-folder" title={folder}>{folder}</span>
             <button type="button" className="ghost-btn" id="wp-pick" disabled={!!busy} onClick={() => act("pick-folder", "Choosing…")}>Change…</button>

@@ -30,7 +30,7 @@ export function announceWins({ settings, repo, host }: Engine): void {
     if (!settings.wasNotified(id)) {
       host.notify(
         left <= 0 ? 'Your Garmin key has run out' : `Your Garmin key runs out in ${left} day${left === 1 ? '' : 's'}`,
-        'Make a new one in Garmin Connect (Settings, Personal API Key) and save it in Arete, or mornings go by training alone.'
+        'Make a new one in Garmin Connect (Settings, Personal API Key) and save it in Connections, or mornings go by training alone.'
       )
       settings.markNotified([id])
     }

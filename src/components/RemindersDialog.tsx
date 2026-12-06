@@ -43,8 +43,8 @@ export function RemindersBody() {
   return (
     <form id="reminders-form" className="planner-form reminders-form" onSubmit={(e) => { e.preventDefault(); save(); }}>
       <h2>Reminders and focus</h2>
-      <p className="dialog-sub">When you're deep in something, Praxis taps you on the shoulder: a small card at the top of the screen, on top of everything (full-screen apps too), without taking your keyboard.</p>
-      {!desktop && <p className="dialog-note">These work in the Praxis desktop app. In a browser tab you'll get ordinary notifications when a planned task starts.</p>}
+      <p className="dialog-sub">A small card at the top of the screen, above full-screen apps too, that never takes your keyboard.</p>
+      {!desktop && <p className="dialog-note">In a browser you get ordinary notifications when a planned task starts.</p>}
 
       <div className="rem-list">
         <label className="switch-row"><input type="checkbox" id="rem-blocks" checked={r.blocks} onChange={(e) => set("blocks", e.target.checked)} /> <span>When a planned task starts</span></label>
@@ -86,7 +86,7 @@ export function RemindersBody() {
         <input id="fl-sites" value={sites} disabled={!fl.lock} placeholder="reddit" onChange={(e) => setSites(e.target.value)} />
       </label>
       {isMac && desktop && <p className="dialog-note" id="fl-mac">On a Mac the start screen works, but locking apps and sites is Windows only for now.</p>}
-      <p className="dialog-note">Apps by program name (firefox is firefox.exe; steam covers Steam and its games). Sites by a word in the tab's title, in any browser. A locked app is minimised and covered while the timer runs; unlocking early takes a minute's wait and is remembered.{!desktop && " Works in the Praxis desktop app."}</p>
+      <p className="dialog-note">Apps by program name (firefox, steam). Sites by a word in the tab's title. Unlocking early takes a minute's wait.{!desktop && " Not available in a browser."}</p>
 
       <div className="dialog-actions">
         {desktop && <button type="button" className="ghost-btn" id="rem-test" onClick={test}>Show a test reminder</button>}

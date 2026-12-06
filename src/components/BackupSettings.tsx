@@ -46,12 +46,10 @@ export function BackupSettings() {
     <div id="backup-settings">
       <h3>Backups</h3>
       <p className="dialog-sub">
-        Every night (or the first time Praxis runs after 3 AM) Praxis copies <b>your settings</b> (areas, calendars, planner and
-        reminder settings) and <b>your history</b> (every day's record, weekly reviews and letters) to a folder you choose. A
-        OneDrive or Dropbox folder keeps them off this computer too: they'll be in that cloud as well, so pick one you trust.
-        Your Todoist token and Claude key are <b>not</b> copied; they stay on this computer.
+        Every night Praxis copies your settings and history to a folder you choose, never your keys. A OneDrive or Dropbox
+        folder keeps them off this computer too.
       </p>
-      <p className="dialog-sub">Kept: the newest copy from each of the last 7 days, 4 weeks and 6 months; older ones are removed. Praxis only touches its own "Praxis backups" folder inside the one you choose.</p>
+      <p className="dialog-sub">Kept: the newest copy from each of the last 7 days, 4 weeks and 6 months, in a “Praxis backups” folder inside the one you choose.</p>
 
       <div className="ol-row">
         <input type="text" id="backup-folder" aria-label="Backup folder" placeholder={isMac ? "~/Library/CloudStorage/OneDrive/Backups" : "C:\\Users\\you\\OneDrive\\Backups"} value={path} onChange={(e) => setPath(e.target.value)} style={{ flex: "1 1 240px" }} />
@@ -83,7 +81,7 @@ export function BackupSettings() {
       {st.backups.length > 0 && (
         <>
           <h4>Restore</h4>
-          <p className="dialog-sub">Puts your settings and history back the way they were in that copy. What's here now is saved first (in Praxis's data folder, under before-restore), then Praxis restarts.</p>
+          <p className="dialog-sub">Puts your settings and history back the way they were in that copy. What's here now is saved first, then Praxis restarts.</p>
           <ul className="conn-list" id="backup-list">
             {st.backups.map((b) => (
               <li key={b.name} className={`conn-row backup-row${pick === b.name ? " on" : ""}`} data-backup={b.name}>

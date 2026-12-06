@@ -344,7 +344,7 @@ export function keepingNudges(statuses: HabitStatus[], today: string): { id: str
     out.push({
       id: `lapse:${h.id}:${k.since}`,
       title: `${h.name} has gone quiet`,
-      body: `Nothing for ${k.quietDays} days. That happens. Restart it small, or retire it on purpose: one tap in Arete's Habits tab.`
+      body: `Nothing for ${k.quietDays} days. That happens. Restart it small, or retire it on purpose: one tap in Habits.`
     })
   }
   for (const s of statuses) {

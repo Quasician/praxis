@@ -75,7 +75,7 @@ test('a database from a newer Arete is refused rather than damaged', async () =>
   const db = new SQL.Database(fs.readFileSync(file))
   db.exec('PRAGMA user_version = 99')
   fs.writeFileSync(file, Buffer.from(db.export()))
-  await assert.rejects(Store.open(file, wasm), /newer version of Arete/)
+  await assert.rejects(Store.open(file, wasm), /newer version of Praxis/)
 })
 
 test('nights from Garmin: saved by morning, a later read of the same night replaces it', async () => {

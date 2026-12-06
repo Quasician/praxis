@@ -83,7 +83,7 @@ export function PlannerBody() {
       <Fold id="ps-more-plan" title="How plans fill your day" hint="room to breathe, the day limit, learning, leftovers">
         <label className="switch-row"><input type="checkbox" name="adaptive" checked={s.adaptive} onChange={(e) => set("adaptive", e.target.checked)} /> <span>Make plans lighter or fuller based on how much I finished last week</span></label>
         <label className="switch-row"><input type="checkbox" name="learn" checked={s.learn} onChange={(e) => set("learn", e.target.checked)} /> <span>Learn from my history: Deep work in my best hours, durations from how long things really take</span></label>
-        <label className="switch-row"><input type="checkbox" name="moveUnfit" id="ps-move-unfit" checked={s.moveUnfit !== false} onChange={(e) => set("moveUnfit", e.target.checked)} /> <span>When I accept a plan, move what didn't fit to a day this week with room, and ask me about what has none (daily repeats, p1s, deadlines today and bills stay)</span></label>
+        <label className="switch-row"><input type="checkbox" name="moveUnfit" id="ps-move-unfit" checked={s.moveUnfit !== false} onChange={(e) => set("moveUnfit", e.target.checked)} /> <span>When I accept a plan, move what didn't fit to a day this week with room, and ask me about what has none (daily repeats, top-priority tasks, deadlines today and bills stay)</span></label>
         <label className="switch-row"><input type="checkbox" name="selfHeal" id="ps-selfheal" checked={!!s.selfHeal} onChange={(e) => set("selfHeal", e.target.checked)} /> <span>When I fall behind, spread my leftover one-off tasks over the week for me (missed repeats always wait for their next turn; one Catch up card with an undo)</span></label>
         <div className="form-grid">
           <label>Break after work <span className="unit"><input type="number" name="afterWork" min={0} max={180} step={5} value={s.afterWork} onChange={(e) => set("afterWork", num(e.target.value, 0, 180, 30))} /> min</span></label>
@@ -98,7 +98,7 @@ export function PlannerBody() {
         </div>
       </Fold>
       <Fold id="ps-more-contexts" title="Contexts and playlists" hint="keep kinds of work together, best hours, Spotify">
-        <p className="dialog-sub">Switching between kinds of work is where a day leaks, so the plan keeps the same context together (money, home, creative, body…), leaves a short seam when it changes, and puts Deep work in your best hours. Set a task's context yourself with a label like <b>@ctx-money</b>.</p>
+        <p className="dialog-sub">The plan keeps the same kind of work together (money, home, creative, body…) and puts deep work in your best hours. To set a task's context yourself, give it a label like <b>@ctx-money</b>.</p>
         <label className="switch-row"><input type="checkbox" name="batch" id="ps-batch" checked={s.batch !== false} onChange={(e) => set("batch", e.target.checked)} /> <span>Keep the same context together in the plan</span></label>
         <div className="form-grid">
           <label>Contexts a day, at most <span className="unit"><input type="number" name="maxContexts" id="ps-max-contexts" min={0} max={8} value={s.maxContexts ?? 4} onChange={(e) => set("maxContexts", num(e.target.value, 0, 8, 4))} /> (0: no limit)</span></label>
@@ -106,7 +106,7 @@ export function PlannerBody() {
           <label>Best hours on work days <input type="text" name="peakWeekday" id="ps-peak-weekday" placeholder="15:30-18:00" value={s.peakWeekday ?? ""} onChange={(e) => set("peakWeekday", e.target.value)} /></label>
           <label>Best hours on days off <input type="text" name="peakWeekend" id="ps-peak-weekend" placeholder="08:30-12:00" value={s.peakWeekend ?? ""} onChange={(e) => set("peakWeekend", e.target.value)} /></label>
         </div>
-        <p className="dialog-sub">A playlist for each context opens when one of its blocks starts. In Spotify: Share → Copy link to playlist. Leave empty for none. Spotify opens on the playlist; press play if it doesn't start by itself.</p>
+        <p className="dialog-sub">A playlist for each context opens when one of its tasks starts. In Spotify: Share → Copy link to playlist.</p>
       <div className="form-grid ps-music">
         {CTX_KEYS.map((k) => (
           <label key={k}>{CONTEXTS[k].name} <span className="ps-hint">{CONTEXTS[k].hint}</span>
@@ -115,7 +115,7 @@ export function PlannerBody() {
         ))}
       </div>
       {/* 5.2.1 */}
-      <p className="dialog-sub">Playlists by activity win over the context's: a block whose name has one of the words (e.g. <b>walk</b>, or <b>row, lift</b>) opens that playlist instead.</p>
+      <p className="dialog-sub">A task whose name has one of these words (<b>walk</b>, or <b>row, lift</b>) opens this playlist instead.</p>
       <div className="ps-activity" id="ps-activity">
         {byActivity.map((r, i) => (
           <div className="ps-activity-row" key={i}>
@@ -143,7 +143,7 @@ export function PlannerBody() {
         <span className="muted small">Each one climbs the scale, so a good day plays a little tune.</span>
       </div>
         <label className="switch-row"><input type="checkbox" name="sundayLetter" id="ps-letter" checked={s.sundayLetter !== false} onChange={(e) => set("sundayLetter", e.target.checked)} /> <span>On Sundays, a short letter from Claude about my week, with one suggestion</span></label>
-        <label className="switch-row"><input type="checkbox" name="phoneMirror" id="ps-phone-mirror" checked={s.phoneMirror !== false} onChange={(e) => set("phoneMirror", e.target.checked)} /> <span>Show contexts and where I left off in Todoist, for my phone (as @ctx- labels and comments)</span></label>
+        <label className="switch-row"><input type="checkbox" name="phoneMirror" id="ps-phone-mirror" checked={s.phoneMirror !== false} onChange={(e) => set("phoneMirror", e.target.checked)} /> <span>Show contexts and where I left off in Todoist, for my phone</span></label>
       </Fold>
 
       <div className="dialog-actions">

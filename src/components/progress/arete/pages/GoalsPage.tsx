@@ -356,7 +356,7 @@ function ProgressionCard({ settings, today }: { settings: PublicSettings; today:
     <section className="card">
       <h2>Weekly progression in Hevy</h2>
       <p className="subtle small">
-        After each workout syncs, Arete sets the next targets in your Hevy routines: same weight and one more rep until
+        After each workout syncs, Praxis sets the next targets in your Hevy routines: same weight and one more rep until
         every working set reaches the top of its range, then one step heavier and back to the bottom. Goal lifts use{' '}
         {MAIN_RANGE[0]}–{MAIN_RANGE[1]} reps, everything else {ACCESSORY_RANGE[0]}–{ACCESSORY_RANGE[1]}; bodyweight
         exercises add a rep and holds add 5 seconds. Only weights and target reps change; exercises, order, notes, rest
@@ -408,11 +408,11 @@ function ProgressionCard({ settings, today }: { settings: PublicSettings; today:
           </button>
         )}
       </div>
-      {!settings.secrets.hevy && <p className="subtle small">Needs your Hevy API key in Settings.</p>}
+      {!settings.secrets.hevy && <p className="subtle small">Connect Hevy in Connections first.</p>}
       {steering && <RecoveryLine now={now} />}
       {error && (
         <p className="error small">
-          {error} If it keeps happening, use Copy diagnostics in Settings → App and paste it into your chat with Claude.
+          {error} If it keeps happening, use Copy diagnostics in Settings → App and backups.
         </p>
       )}
       {applied != null && <p className="ready-line">{applied ? `Updated ${applied} target${applied === 1 ? '' : 's'} in Hevy.` : 'Nothing to change.'}</p>}
