@@ -4,6 +4,8 @@ import { useMemo, useState, type ReactNode } from "react";
 import { updateConfig } from "../data/actions";
 import { useData } from "../data/useData";
 import { copyDiagnostics } from "../lib/diagnostics";
+import { api } from "../lib/api";
+import { queryClient, qk } from "../data/queries";
 import { VERSION } from "../lib/version";
 import { toast, useUi } from "../state/ui";
 import { ClaudeKey } from "./BrainDump";
@@ -156,6 +158,12 @@ function AppSection() {
           try { toast(await copyDiagnostics() ? "Diagnostics copied. Paste them into your chat with Claude." : "Couldn't copy the diagnostics."); }
           catch (e) { toast(`Couldn't gather the diagnostics: ${(e as Error).message}`); }
         }}>Copy diagnostics</button>
+        <button type="button" className="ghost-btn" id="disconnect-btn" onClick={async () => {
+          if (!confirm("Disconnect Todoist? Your tasks stay in Todoist; Praxis just forgets the token.")) return;
+          await api("/api/token", { method: "DELETE" });
+          queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== qk.status[0] });
+          void queryClient.refetchQueries({ queryKey: qk.status });
+        }}>Disconnect Todoist</button>
       </div>
     </div>
   );

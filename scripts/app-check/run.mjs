@@ -528,10 +528,31 @@ try {
     await page.waitForSelector("#newer-copy-chip", { state: "detached" });
     await page.keyboard.press("Escape"); await tick(300);
   });
+  await check("one + box: a task goes to Todoist, a project opens New project with the goal, several lines open the brain dump (6.15)", async () => {
+    await page.click('[data-view="day"]'); await tick(500);
+    const box = async (text) => {
+      await page.click("#add-btn"); await page.waitForSelector("#add-panel");
+      await page.fill("#add-text", text);
+      return page.getAttribute("#add-reads", "data-kind");
+    };
+    // Without Arete's engine a meal is just a task.
+    if (await box("lunch salad 600") !== "task") throw new Error("a meal was read as a log with the engine off");
+    await page.fill("#add-text", "call bank 3pm"); await page.press("#add-text", "Enter");
+    await waitFor(async () => (await page.locator("#add-panel").count()) === 0 && (await page.locator("#toast").innerText()).includes("Added"), "the task added");
+    if (await box("project: learn guitar") !== "project") throw new Error("a project wasn't read as one");
+    await page.press("#add-text", "Enter"); await page.waitForSelector("#constellation-dialog[open]");
+    if (await page.inputValue("#cons-goal") !== "learn guitar") throw new Error("New project didn't open with the goal");
+    await page.keyboard.press("Escape"); await tick(300);
+    await page.click("#add-btn"); await page.fill("#add-text", "buy milk\ncall mom");
+    if (await page.getAttribute("#add-reads", "data-kind") !== "dump") throw new Error("two lines weren't a brain dump");
+    await page.press("#add-text", "Enter"); await page.waitForSelector("#dump-dialog[open]");
+    await page.keyboard.press("Escape"); await tick(300);
+    if ((await page.locator("#menu > button, #menu > a").count()) > 8) throw new Error("the ⋯ menu grew again");
+  });
   await check("a sick day clears the day and moves today's tasks on, and Not sick after all brings the plan back (5.18)", async () => {
     await page.click('[data-view="day"]'); await tick(500);
     const before = fake.sent.length;
-    await page.click("#menu-btn"); await page.click("#sick-btn"); await tick(3000);
+    await page.click("#menu-btn"); await page.click("#away-btn"); await page.click("#sick-btn"); await tick(3000);
     await page.waitForSelector("#sick-chip");
     const c = await waitFor(async () => { const x = await config(); return x.history?.[today]?.sick?.on ? x : null; }, "the sick day in the settings");
     if (c.history[today].planned.length) throw new Error("the plan is still there on a sick day");

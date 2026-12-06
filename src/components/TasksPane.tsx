@@ -4,7 +4,9 @@ import { fmtDayShort, fmtDuration, fmtTime, durationMinutes, parseDue, sameDay }
 import { blockMinutes, sortTasks, splitToday } from "../lib/tasks";
 import { Inline, colorOf, plain } from "../lib/text";
 import type { Task } from "../lib/types";
-import { completeTask, quickAdd } from "../data/actions";
+import { completeTask } from "../data/actions";
+import { addAnything } from "../data/addAnything";
+import { useAddReader } from "./AddBox";
 import { useCommitted, useData } from "../data/useData";
 import { NowCard } from "./NowCard";
 import { AskSlot } from "./Asks";
@@ -190,6 +192,7 @@ function QuickAdd({ forToday }: { forToday: boolean }) {
   const ref = useRef<HTMLInputElement>(null);
   const focusTick = useUi((s) => s.quickAddFocus);
   const [busy, setBusy] = useState(false);
+  const read = useAddReader();
   useEffect(() => { if (focusTick) ref.current?.focus(); }, [focusTick]);
   return (
     <form id="quick-add" className="quick-add" autoComplete="off" onSubmit={async (e) => {
@@ -197,13 +200,15 @@ function QuickAdd({ forToday }: { forToday: boolean }) {
       const text = ref.current!.value.trim();
       if (!text) return;
       setBusy(true);
-      try { await quickAdd(text, forToday); ref.current!.value = ""; }
+      // 6.15 The same reader as the "+" box: "lunch salad 600" here logs the meal, several lines open the brain dump.
+      const added = read(text);
+      try { if (added) await addAnything(added, forToday); ref.current!.value = ""; }
       catch (err) { useUi.getState().showToast(`Couldn't add task: ${(err as Error).message}`); }
       finally { setBusy(false); setTimeout(() => ref.current?.focus(), 0); }
     }}>
       <span className="plus">+</span>
       <input id="quick-input" ref={ref} type="text" disabled={busy}
-             placeholder={forToday ? "Add a task for today — e.g. “Call landlord 3pm”" : "Add to Inbox — e.g. “Return boots friday”"} />
+             placeholder={forToday ? "Add anything for today: “Call landlord 3pm”, “lunch salad 600”" : "Add to Inbox — e.g. “Return boots friday”"} />
       <kbd>Q</kbd>
     </form>
   );
