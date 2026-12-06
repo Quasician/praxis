@@ -310,7 +310,6 @@ function refreshTrayMenu() {
     { label: "Open Praxis", click: showWindow },
     { label: "Quick add…", accelerator: QUICK_ADD, click: quickAdd },
     { label: "Brain dump…", click: () => trigger("brain-dump") },
-    { label: "Shut down the day…", click: () => trigger("shutdown") },
     { label: "Now (always on top)", click: () => openMini() },
     { label: "Mark Now done", accelerator: NOW_DONE, click: nowDone },
     { label: "Capture clipboard to Inbox", accelerator: CAPTURE, click: () => { capture().catch(() => undefined); } },
@@ -630,7 +629,6 @@ function onNudgeAction(action: string, key: string) {
 const JUMP = [
   { arg: "--quick-add", title: "Quick add", description: "Add a task", run: () => quickAdd() },
   { arg: "--brain-dump", title: "Brain dump", description: "Turn a messy list into tasks with Claude", run: () => trigger("brain-dump") },
-  { arg: "--shutdown", title: "Shut down the day", description: "Close out today", run: () => trigger("shutdown") },
   { arg: "--check-updates", title: "Check for updates", description: "Look for a new version of Praxis", run: () => { showWindow(); checkForUpdates(true); } },
 ];
 function runArgs(argv: string[]) {
@@ -669,7 +667,6 @@ function setupMacMenus() {
     { label: "File", submenu: [
       { label: "Quick Add…", accelerator: QUICK_ADD, click: quickAdd },
       { label: "Brain Dump…", click: () => trigger("brain-dump") },
-      { label: "Shut Down the Day…", click: () => trigger("shutdown") },
       { type: "separator" }, { role: "close" },
     ] },
     { role: "editMenu" },

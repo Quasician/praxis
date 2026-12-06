@@ -722,6 +722,12 @@ li:hover > .mini.ghost, .ms-steps li:hover .mini.ghost { opacity: 1; }
 .sd-section h3 .n { color: var(--ink-3); font-weight: 500; }
 .sd-bulk { margin-left: auto; display: flex; gap: 6px; }
 .sd-section h3 .ghost-btn { text-transform: none; letter-spacing: 0; font-weight: 500; }
+/* 6.15 Tonight: a quiet note at the top of Today in the evening, in place of the shutdown */
+.tonight-note { margin: 0 0 10px; padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, #6b6bb8 8%, var(--panel)); border: 1px solid color-mix(in srgb, #6b6bb8 22%, var(--line)); font-size: 13px; }
+.tonight-note > summary { list-style: none; cursor: pointer; }
+.tonight-note > summary::-webkit-details-marker { display: none; }
+.tonight-note > summary h3 { margin: 0; }
+.tonight-note[open] > summary h3 { margin-bottom: 6px; }
 .sd-time, .sd-sub { text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--ink-3); }
 .sd-empty { margin: 0; font-size: 13px; color: var(--ink-3); }
 .sd-done, .sd-open, .sd-tom, .sd-events { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13.5px; }
@@ -1567,7 +1573,7 @@ body { background-image: linear-gradient(180deg, color-mix(in srgb, var(--sky-no
 .cv[data-zoom="day"] .cv-right { grid-column: 5; grid-row: 2; margin: 0 0 14px 18px; width: clamp(300px, 20vw, 400px); }
 .cv[data-zoom="day"] > .cv-bottom { grid-column: 4 / 6; grid-row: 3; height: auto; padding: 0 0 20px; }
 /* One ask at a time never takes the list's room: past about a third of the window it scrolls inside itself. */
-.cv-left .tasks-pane > :is(.needs-you, .check-in, .overload, .stale, .whats-new, .catch-up) { flex: none; max-height: 34vh; overflow-y: auto; overscroll-behavior: contain; }
+.cv-left .tasks-pane > :is(.needs-you, .tonight-note, .check-in, .overload, .stale, .whats-new, .catch-up) { flex: none; max-height: 34vh; overflow-y: auto; overscroll-behavior: contain; }
 .cv-left .tasks-pane > .list { min-height: 160px; }
 /* A short window (a 13" laptop): the same list, set a little tighter, and a finished block's buttons on its own line. */
 @media (max-height: 959px) {
@@ -1753,7 +1759,18 @@ body { background-image: linear-gradient(180deg, color-mix(in srgb, var(--sky-no
 /* ---------- The ritual panel and its marker ---------- */
 .dialog.ritual-panel { position: fixed; z-index: 30; top: 84px; right: 16px; bottom: 16px; left: auto; margin: 0; width: min(720px, 46vw); max-width: none; max-height: none;
   display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 24px 60px rgba(0, 0, 0, .28); animation: rp-in .26s var(--ease); }
-.triage-dialog.ritual-panel, .backlog-dialog.ritual-panel { width: min(900px, 58vw); }
+.triage-dialog.ritual-panel, .sunday-dialog.ritual-panel { width: min(900px, 58vw); }
+.sunday-dialog.ritual-panel:has(#sunday[data-step="plan"]) { width: min(400px, 28vw); }
+/* 6.15 Two routines: the morning and Sunday, each one step after another */
+.routine { display: grid; gap: 14px; }
+.routine-steps { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.rs-step { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px 4px 5px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--ink-2); font-size: 12.5px; cursor: pointer; }
+span.rs-step { cursor: default; }
+.rs-step .rs-n { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: color-mix(in srgb, var(--ink-2) 12%, transparent); font-size: 11px; font-weight: 650; }
+.rs-step.on { border-color: var(--accent); color: var(--accent); }
+.rs-step.on .rs-n { background: var(--accent); color: #fff; }
+.rs-step.done .rs-n { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
+.routine-foot { display: flex; align-items: center; gap: 8px; padding-top: 6px; border-top: 1px solid var(--line); }
 @keyframes rp-in { from { transform: translateX(28px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .dialog.ritual-panel { animation: none; } }
 @media (max-width: 1100px) { .dialog.ritual-panel { width: auto; left: 16px; } }

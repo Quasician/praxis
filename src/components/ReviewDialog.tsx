@@ -8,7 +8,7 @@ import { keepGoing, saveReview, setCommitCount, setDown, shrink, wake } from "..
 import { useActive, useCompleted, useStatus } from "../data/queries";
 import { useData } from "../data/useData";
 import { toast, useUi } from "../state/ui";
-import { Dialog } from "./common";
+import { useStepDone } from "./routineStep";
 import { useSkyRecord } from "./SkyView";
 import { useArete } from "../data/arete";
 import { bodyPhrases } from "../domain/arete";
@@ -39,16 +39,12 @@ function ReviewCardBody({ open }: { open: () => void }) {
   );
 }
 
-export function ReviewDialog() {
-  return <Dialog name="review" id="review-dialog" className="review-dialog"><ReviewBody /></Dialog>;
-}
-
-function ReviewBody() {
+export function ReviewBody() {
   const { config, cfg, connected } = useData();
   const status = useStatus();
   const completed = useCompleted(connected).data || [];
   const active = useActive(connected).data || [];
-  const close = useUi((s) => s.closeDialog);
+  const close = useStepDone();
   const [decided, setDecided] = useState<Record<string, { d: Decision; note: string }>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [adjusted, setAdjusted] = useState<string | undefined>();
@@ -97,7 +93,7 @@ function ReviewBody() {
     <div className="review" id="review">
       <header>
         <p className="letter-date">{onTime ? `Week ending ${when}` : "The last seven days"}</p>
-        <h2>Weekly review</h2>
+        <h2>Look back on the week</h2>
       </header>
 
       <section id="review-week">

@@ -9,10 +9,16 @@ import type { Proposal } from "../domain/dump";
 export type CheerKind = "confetti" | "meteor" | "aurora" | "sunrise" | "sunset";
 
 export type View = "day" | "week" | "areas" | "progress";
-export type DialogName = "settings" | "triage" | "planner" | "calendars" | "areas" | "dump" | "claude" | "shutdown" | "help" | "morning" | "backlog" | "fresh" | "reminders" | "constellation" | "wallpaper" | "letter" | "review" | "away";
+export type DialogName = "settings" | "triage" | "planner" | "calendars" | "areas" | "dump" | "claude" | "shutdown" | "help" | "morning" | "backlog" | "fresh" | "reminders" | "constellation" | "wallpaper" | "letter" | "review" | "away" | "sunday";
 
-/** The rituals open in one docked panel at the side (one at a time), not as pop-ups over everything. */
-export const RITUALS: DialogName[] = ["morning", "shutdown", "review", "letter", "triage", "backlog", "fresh"];
+/** The routines open in one docked panel at the side (one at a time), not as pop-ups over everything. 6.15: two routines,
+ *  the morning and Sunday (the evening shutdown folded into the morning's catch-up); the tasks to decide on open there too. */
+export const RITUALS: DialogName[] = ["morning", "sunday", "triage"];
+/** 6.15 What used to be routines of their own are steps now: asking for one opens its routine at that step. */
+const STEP_OF: Partial<Record<DialogName, { in: DialogName; sunday?: "look" | "letter" | "plan" | "tidy"; fresh?: boolean }>> = {
+  review: { in: "sunday", sunday: "look" }, letter: { in: "sunday", sunday: "letter" }, backlog: { in: "sunday", sunday: "tidy" },
+  fresh: { in: "morning", fresh: true },
+};
 
 export interface Toast { id: number; msg: string; action?: { label: string; run: () => void } }
 
@@ -56,6 +62,9 @@ interface UiState {
   awayDays: number;
   /** the morning commit waits for the Catch up card, then opens once it's answered. */
   morningAfterCatchUp: boolean;
+  /** 6.15 Sunday's step, and whether the morning starts with welcome back (tasks piled up while you were away). */
+  sundayStep: "look" | "letter" | "plan" | "tidy";
+  freshStart: boolean;
 }
 
 /** The brain dump survives closing the dialog, so nothing typed or sorted is lost. */
@@ -77,17 +86,20 @@ export const useUi = create<UiState>((set) => ({
     toastTimer = setTimeout(() => set({ toast: null }), 5000);
   },
   hideToast: () => set({ toast: null }),
-  dialogs: { settings: false, triage: false, planner: false, calendars: false, areas: false, dump: false, claude: false, shutdown: false, help: false, morning: false, backlog: false, fresh: false, reminders: false, constellation: false, wallpaper: false, letter: false, review: false, away: false },
+  dialogs: { settings: false, triage: false, planner: false, calendars: false, areas: false, dump: false, claude: false, shutdown: false, help: false, morning: false, backlog: false, fresh: false, reminders: false, constellation: false, wallpaper: false, letter: false, review: false, away: false, sunday: false },
   openDialog: (d) => set((s) => {
     // The old settings dialogs live in the one settings page now; asking for one opens that section.
     const at = ({ planner: "planner", reminders: "reminders", wallpaper: "wallpaper", calendars: "calendars" } as Record<string, string>)[d];
     if (at) return { dialogs: { ...s.dialogs, settings: true }, settingsAt: at };
+    if (d === "shutdown") return {};   // 6.15 no evening routine (an old tray menu or command may still ask)
+    const step = STEP_OF[d];
+    if (step) d = step.in;
     const dialogs = { ...s.dialogs };
     if (RITUALS.includes(d)) for (const r of RITUALS) dialogs[r] = false;   // one ritual at a time
     dialogs[d] = true;
-    return { dialogs };
+    return { dialogs, ...(step?.sunday ? { sundayStep: step.sunday } : d === "sunday" && !s.dialogs.sunday ? { sundayStep: "look" as const } : {}), ...(step?.fresh ? { freshStart: true } : {}) };
   }),
-  closeDialog: (d) => set((s) => ({ dialogs: { ...s.dialogs, [d]: false } })),
+  closeDialog: (d) => set((s) => ({ dialogs: { ...s.dialogs, [d]: false }, ...(d === "morning" ? { freshStart: false } : {}) })),
   plan: EMPTY_PLAN,
   setPlan: (p) => set((s) => ({ plan: { ...s.plan, ...p } })),
   clearPlan: () => set((s) => ({ plan: { ...EMPTY_PLAN, seed: s.plan.seed } })),
@@ -99,6 +111,7 @@ export const useUi = create<UiState>((set) => ({
   nowTaskId: null, setNowTask: (nowTaskId) => set({ nowTaskId }),
   awayDays: 0,
   morningAfterCatchUp: false,
+  sundayStep: "look", freshStart: false,
 }));
 
 export const toast = (msg: string, action?: Toast["action"]) => useUi.getState().showToast(msg, action);

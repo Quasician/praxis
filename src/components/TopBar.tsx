@@ -6,7 +6,7 @@ import { refreshAll } from "../data/queries";
 import { useData } from "../data/useData";
 import { useUi, type View } from "../state/ui";
 import { useNow } from "./useNow";
-import { RitualMarker } from "./ShutdownDialog";
+import { RitualMarker } from "./Evening";
 import { StreakChip } from "./Habits";
 import { VERSION } from "../lib/version";
 import { WhatsNewCard } from "./Asks";
@@ -94,10 +94,7 @@ export function TopBar() {
           <div id="menu" className="menu" hidden={!menu}>
             <button id="settings-btn" className="menu-strong" onClick={() => { setMenu(false); openSettings(); }}>Settings… <span className="menu-hint">theme, planner, reminders, lock, wallpaper</span></button>
             <button id="cmd-btn" onClick={() => { setMenu(false); useUi.setState({ cmdOpen: true }); }}>Command bar… (/)</button>
-            <button id="letter-btn" onClick={() => { setMenu(false); openDialog("letter"); }}>Sunday letter…</button>
-            <button id="review-btn" onClick={() => { setMenu(false); openDialog("review"); }}>Weekly review…</button>
-            <button id="backlog-btn" onClick={() => { setMenu(false); openDialog("backlog"); }}>Clean up backlog with Claude…</button>
-            <button id="shutdown-btn" onClick={() => { setMenu(false); openDialog("shutdown"); }}>Shut down the day… (S)</button>
+            <button id="sunday-btn" title="Look back on the week, read your letter, plan next week and tidy up, one step after another" onClick={() => { setMenu(false); openDialog("sunday"); }}>Your Sunday…</button>
             <button id="away-btn" title="A sick day, or days you're away: they plan as days off and your streaks wait" onClick={() => { setMenu(false); openDialog("away"); }}>Sick day or time away…</button>
             <a href="https://app.todoist.com/app/today" target="_blank" rel="noopener">Open Todoist</a>
             <div className="menu-foot" id="menu-version">
