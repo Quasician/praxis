@@ -3,6 +3,13 @@
 What changed in each version of Praxis, newest first. How to use Praxis today is in the [README](README.md).
 
 
+## 6.16: A quieter, more readable Praxis
+
+- **Easier to read.** The faintest text (times, hints, axis labels, counts) is darker in the light look and lighter in the dark one: it was 3.2 to 1 against a panel and is now 5 to 1. Nothing is smaller than 12px. Type sits on six sizes and corners on four, so panels and buttons look the same from screen to screen. In Sky, the small line under a project's name has a backing, so it reads over mountains and clouds.
+- **Progress is one look.** Habits, Training, Food, Reading and Connections use Praxis's colours, corners and type, and go dark with the sky like every other panel. Their cards are as wide as the charts above them. Connections has a heading like the other sections.
+- **Training shows active minutes once.** The fuller chart (the guideline band, your goal, your 8-week average, recorded against typical lengths) is the wide chart on Log; the plain twelve-week bars above it are gone.
+- **Status only when it is news.** The version is no longer beside the title (it is in the ⋯ menu), and "Synced" no longer sits in the top bar: it speaks only when a sync fails, on the first sync, or when the last one is more than ten minutes old. Progress sections no longer carry a chip for every service that isn't connected, and Connections has no row of dots: a note appears only when a sync failed. The sun's glow and the reminder dot no longer pulse.
+
 ## 6.15: Simpler: edit in place, one + box, two routines
 
 - **Edit a task where it is.** Click a task to change its name, day, time, length, priority, project or repeat right there; right-click it for Today, Tomorrow, Next week and more. Praxis's own labels (@habit, contexts) no longer show in the list.

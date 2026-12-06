@@ -4,6 +4,13 @@
 export interface News { v: string; title: string; lines: string[] }
 
 export const NEWS: News[] = [
+  { v: "6.16.0", title: "A quieter, more readable Praxis", lines: [
+    "Small grey text is darker and nothing is smaller than 12px, so times, hints and chart labels are easier to read.",
+    "Progress is one look: Habits, Training, Food, Reading and Connections match the rest of Praxis, by day and by night.",
+    "Training shows active minutes once, on the fuller chart.",
+    "The top bar only speaks up when a sync fails; the version is in the ⋯ menu.",
+    "Progress no longer marks every service you haven't connected. A note appears only when a sync fails.",
+  ] },
   { v: "6.15.0", title: "Simpler: edit in place, one + box, two routines", lines: [
     "One + Add button (or the + key): “call bank 3pm” is a task, “lunch salad 600” logs lunch, “ran 30 min” a run.",
     "“project: learn guitar” starts a project, “habit: floss” makes a habit, several lines go to the brain dump.",
