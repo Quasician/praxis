@@ -100,13 +100,20 @@ export async function starOnPhone(task: Task | undefined) {
   });
 }
 
-/** At shutdown: the one goes back to its usual priority. */
+/** On a sick day: today's one goes back to its usual priority. */
 export async function unstarToday() {
   const rec = cfgNow()?.history?.[today()];
   if (!rec?.star) return;
   await sync([itemUpdate({ id: rec.star.id, priority: rec.star.prevPriority })]).catch(() => []);
   const day = today();
   await updateConfig((c) => { const h = { ...(c.history || {}) }; if (h[day]) { const { star: _s, ...rest } = h[day]; h[day] = rest; } return { ...c, history: h }; });
+}
+
+/** 6.15 With no evening shutdown, the first open of a new day puts an earlier day's one back to its usual priority. */
+export async function unstarPast() {
+  const day = today();
+  if (!Object.entries(cfgNow()?.history || {}).some(([d, rec]) => d !== day && rec.star)) return;
+  await starOnPhone(undefined);
 }
 
 // ---------- fresh start ----------

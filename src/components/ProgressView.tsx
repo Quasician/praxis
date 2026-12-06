@@ -93,7 +93,7 @@ export function ProgressView({ heading = "The numbers" }: { heading?: string } =
         <Tile id="pv-week" label="This week" value={thisPlanned ? `${thisDone} of ${thisPlanned}` : "—"}
           sub={`${thisPlanned ? `planned done (${pct(wr)})` : "nothing planned yet"}${lr !== null ? ` · last week ${pct(lr)}` : ""}${thisExtra ? ` · +${thisExtra} outside the plan` : ""}`}
           trend={wr !== null && lr !== null ? Math.sign(wr - lr) : 0} />
-        <Tile id="pv-streak" label="Streak (never miss twice)" value={`${streakDays} ${streakDays === 1 ? "day" : "days"}`} sub={`closed ${streak(config, "shutdown")} in a row · mornings ${streak(config, "committedAt")}`} />
+        <Tile id="pv-streak" label="Streak (never miss twice)" value={`${streakDays} ${streakDays === 1 ? "day" : "days"}`} sub={`days started ${streak(config, "committedAt")} in a row`} />
         <TimeSenseTile sense={timeSense(config?.samples)} />
       </div>
 

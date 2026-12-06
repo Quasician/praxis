@@ -10,7 +10,7 @@ import { useNow } from "../components/useNow";
 
 export interface Due { name: DialogName; label: string; short: string }
 export const RITUAL_TITLES: Partial<Record<DialogName, string>> = {
-  morning: "Start the day", sunday: "Your Sunday: look back, plan ahead", shutdown: "Shut down the day",
+  morning: "Start the day", sunday: "Your Sunday: look back, plan ahead",
   triage: "Decide what to do with these",
 };
 
@@ -25,7 +25,6 @@ export function useDueRituals(): Due[] {
     if (sickOn(config, today)) return [];   // A sick day asks nothing of you
     if (cfg.morningCommit && !config.history?.[today]?.committedAt && now.getHours() >= 5 && now.getHours() < 12 && minOfDay(now) < toMin(cfg.shutdownAt))
       out.push({ name: "morning", label: "Start the day", short: "Morning" });
-    if (minOfDay(now) >= toMin(cfg.shutdownAt) && cfg.lastShutdown !== today) out.push({ name: "shutdown", label: "Shut down the day", short: "Shutdown" });
     // 6.15 the review, the letter, planning the week and tidying up are one Sunday routine.
     const letters = Object.keys(config.letters || {}).sort(), last = letters.length ? config.letters![letters[letters.length - 1]] : null;
     if (reviewDue(config.reviews, now) || (last && !last.read && now.getTime() - Date.parse(last.at) < 2 * 864e5)) out.push({ name: "sunday", label: "Your Sunday", short: "Sunday" });

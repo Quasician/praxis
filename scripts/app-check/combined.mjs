@@ -282,15 +282,18 @@ try {
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "combined-food-targets.png") });
     await page.click('[data-view="day"]'); await tick(300);
   });
-  await check("6.14: the shutdown covers the body: food against its target, when to be asleep, tomorrow's training", async () => {
+  await check("6.15: in the evening a quiet note covers the body: food against its target, when to be asleep, tomorrow's training", async () => {
+    const c = await config();
+    await fetch(`${BASE}/api/config`, { method: "POST", headers: H, body: JSON.stringify({ ...c, planner: { ...(c.planner || {}), shutdownAt: "00:00" } }) });
+    await page.reload(); await tick(3000);
     await page.click('[data-view="day"]'); await tick(500);
-    await page.keyboard.press("s");
-    await page.waitForSelector("#shutdown-dialog #sd-tonight #sd-bed");
+    await page.waitForSelector(".cv-left #sd-tonight #sd-bed", { timeout: 15000 });
+    if (await page.locator(".ritual-panel").count()) throw new Error("the evening opened a routine");
     const text = await page.locator("#sd-tonight").innerText();
     if (!/Asleep by \d+(:\d\d)? (AM|PM)|past \d+(:\d\d)? (AM|PM)/.test(text)) throw new Error(`no bedtime line: ${text}`);
     if (!/target/.test(await page.locator("#sd-food").innerText())) throw new Error("the food line doesn't use the target");
-    if (SHOTS) await page.locator("#sd-tonight").screenshot({ path: path.join(SHOTS, "combined-shutdown-tonight.png") });
-    await page.keyboard.press("Escape"); await tick(300);
+    if (SHOTS) await page.locator("#sd-tonight").screenshot({ path: path.join(SHOTS, "combined-tonight.png") });
+    await fetch(`${BASE}/api/config`, { method: "POST", headers: H, body: JSON.stringify(c) });
   });
     await check("no errors in the page", async () => { if (pageErrors.length) throw new Error(pageErrors.slice(0, 3).join(" | ")); });
   await check("no errors were recorded in errors.log", async () => {

@@ -419,11 +419,12 @@ try {
     for (const gone of ["#review-btn", "#letter-btn", "#backlog-btn"]) if (await page.locator(gone).count()) throw new Error(`${gone} is still in the menu`);
     await page.click("#menu-btn"); await tick(300);
   });
-  await check("the shutdown opens with S and closes with Esc", async () => {
-    await page.keyboard.press("s"); await tick();
-    await page.waitForSelector('.ritual-panel[data-ritual="shutdown"]');
-    await page.keyboard.press("Escape"); await tick(500);
-    if (await page.locator(".ritual-panel").count()) throw new Error("the panel didn't close");
+  await check("no evening routine: S opens nothing and the menu has no shutdown (6.15)", async () => {
+    await page.keyboard.press("s"); await tick(800);
+    if (await page.locator(".ritual-panel").count()) throw new Error("S opened a panel");
+    await page.click("#menu-btn"); await tick(300);
+    if (await page.locator("#shutdown-btn").count()) throw new Error("the menu still offers the shutdown");
+    await page.click("#menu-btn"); await tick(300);
   });
   await check("the canvas zooms, and areas can be edited from the sky", async () => {
     await page.click('[data-view="week"]'); await tick(); await page.waitForSelector(".cv-bottom.week #week-view");
