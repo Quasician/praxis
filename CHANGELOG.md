@@ -3,6 +3,18 @@
 What changed in each version of Praxis, newest first. How to use Praxis today is in the [README](README.md).
 
 
+## 6.15: Simpler: edit in place, one + box, two routines
+
+- **Edit a task where it is.** Click a task to change its name, day, time, length, priority, project or repeat right there; right-click it for Today, Tomorrow, Next week and more. Praxis's own labels (@habit, contexts) no longer show in the list.
+- **Your tasks get the screen.** Week gives the days most of the window, and Day's "What Praxis has learned" folds to a chip when it has nothing new.
+- **One + for everything.** + Log, Brain dump and New project are one **+ Add** button in the top bar (the **+** key opens it too). Type in plain words: "call bank 3pm" is a task (Todoist reads the date and time), "lunch salad 600" or "breakfast: oats, 350 kcal, 20g protein" logs a meal (without a number Claude estimates it), "weighed 181.4" a weigh-in, "ran 30 min" or "lifted for an hour, legs" a session, "project: learn guitar" opens New project with the goal filled in, "habit: stretch every morning" makes a repeating @habit task, "note: …" goes to your Obsidian Inbox, and several lines open the brain dump. A line under the box says what Enter will do, with **Add as a task instead** for when it guessed wrong; plans like "dinner with Sam" or "run 30 min tomorrow" stay tasks. The Day's quick add reads the same way.
+- **Set things up in the app.** An empty Progress tile does the setup: Habits takes a name and makes the habit's task in Todoist, Reading takes a first book and makes the Reading project, and Food, Body, Sleep and Training have Log, Weigh in and Connect buttons.
+- **One list for what needs you.** Check-ins, what moved while you were behind, a too-full day, a task that keeps slipping, tasks to decide on and what's new sit in one list at the top of Today, in plain words (planned tasks, must-dos, What Praxis has learned, Start the day, Welcome back).
+- **Two routines instead of seven.** **Start the day** opens on *Welcome back* after days away, then plans the day and picks its must-dos in one panel; *Plan my day* (and `P`) opens it until they're picked. **Your Sunday** is one panel, step after step: Look back, Your letter, Plan the week, Tidy up, with *Skip this step* and *Back*. The weekly review, the Sunday letter and the backlog clean-up are its steps now.
+- **No evening routine.** The shutdown panel, its 9 PM reminder, its setting and the `S` key are gone: what's left over is sorted the next morning. In the evening a quiet **Tonight** note at the top of Today shows habits still open, food against the day's targets, when to be asleep and tomorrow's training. Yesterday's "one that matters" goes back to its usual priority the next morning, and the streak counts days started.
+- **A shorter ⋯ menu.** Fourteen items became a handful: Settings, the command bar, Your Sunday, **Sick day or time away** (Take a sick day is in there) and Open Todoist. Disconnect Todoist is in Settings › App and backups beside Copy diagnostics, and Shortcuts is at the menu's foot.
+- **Fixed:** a reminder that came up just as Praxis quit to install an update could keep it from quitting, so the update waited (seen on the Mac).
+
 ## 6.14.1: Catching up keeps time on clock-change days
 
 - **Fixed:** on the days the clocks change, catching up read a repeat's time an hour off. At 7:00 AM on the morning the clocks go forward, a 6:30 AM turn was still offered for today; on the morning they go back, a turn still ahead was moved to tomorrow. Times are now read on the clock.

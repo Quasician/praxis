@@ -512,6 +512,7 @@ function startNudger() {
       if (snz) list.unshift(snz);
       // One reminder at a time. Looking at Praxis already: the gentle ones are answered in the app. While the block
       // gate is up, the rest wait; gentle ones are spaced out (a reminder that waits too long simply lapses).
+      if (quitting) return;
       const looking = !!win?.isVisible() && win.isFocused();
       const { show, settle } = pickNudge(list, { looking, gateOpen: !!guard?.gateOpen(), sinceLast: Date.now() - lastShownAt });
       for (const n of settle) for (const k of n.key.split("|")) sent.add(k);
@@ -533,6 +534,8 @@ function startNudger() {
 }
 
 function showNudge(n: Nudge, test: boolean) {
+  // Quitting (to update, say): a reminder window opened now would keep Praxis from quitting.
+  if (quitting) return;
   const cfg = readConfig();
   const r = reminderCfg(cfg.reminders as never);
   lastNudgeAt = Date.now();
