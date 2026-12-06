@@ -4,7 +4,7 @@ import { addDays, toLocalDate } from '@shared/logic'
 import { MEAL_SLOTS, type Meal, type MealSlot, type Portion } from '@shared/types'
 import { api, errorText, keys, useClaudeStatus, useInvalidate } from '../api'
 import { longDate } from '../format'
-import { plannedEaten, plannedToOffer, REASONS, type PlanDay, type PlanMeal, type PlannedMeal, type Reason, type Verdict } from '@shared/menu'
+import { plannedEaten, plannedToOffer, REASONS, recipeAnchor, type PlanDay, type PlanMeal, type PlannedMeal, type Reason, type Verdict } from '@shared/menu'
 
 const SLOT_LABEL: Record<MealSlot, string> = {
   breakfast: 'Breakfast',
@@ -136,7 +136,9 @@ function FromPlan({ date, meals }: { date: string; meals: Meal[] }) {
           {offer.map((p) => (
             <li key={p.slot} data-slot={p.slot}>
               <span className="plan-slot">{SLOT_LABEL[p.slot]}</span>
-              <span className="plan-what">{p.description}</span>
+              <a className="plan-what" href={`${COOKBOOK_URL}#${recipeAnchor(p.description)}`} target="_blank" rel="noreferrer" title="Open the recipe">
+                {p.description}
+              </a>
               <span className="subtle">{macros(p)}</span>
               <span className="row">
                 <button className="button" disabled={busy === p.slot} onClick={() => void ate(p)}>
@@ -208,7 +210,7 @@ function FromPlan({ date, meals }: { date: string; meals: Meal[] }) {
 
 const shortDay = (ymd: string) => new Date(`${ymd}T12:00:00`).toLocaleDateString([], { weekday: 'short' })
 const dayTitle = (ymd: string, today: string) =>
-  ymd === today ? 'Today' : ymd === addDays(today, 1) ? 'Tomorrow' : new Date(`${ymd}T12:00:00`).toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' })
+  ymd === today ? 'Today' : ymd === addDays(today, 1) ? 'Tomorrow' : ymd === addDays(today, -1) ? 'Yesterday' : new Date(`${ymd}T12:00:00`).toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' })
 
 /**
  * 0.36: the week's meal plan, a row per day from today on. Each meal opens its cooking instructions when you focus or
@@ -219,6 +221,37 @@ function MealPlan({ today }: { today: string }) {
   const [open, setOpen] = useState<string | null>(null)
   const days: PlanDay[] = plan.data ?? []
   if (!days.length) return null
+  const past = days.filter((d) => d.past)
+  const ahead = days.filter((d) => !d.past)
+  const day = (d: PlanDay) => (
+    <li key={d.date} className={`plan-day ${d.date === today ? 'today' : ''} ${d.past ? 'past' : ''}`} data-date={d.date}>
+      <h3>{dayTitle(d.date, today)}</h3>
+      <ul className="plan-day-meals">
+        {d.meals.map((m) => {
+          const key = `${m.date}|${m.slot}`
+          return (
+            <PlanMealRow
+              key={key}
+              meal={m}
+              open={open === key}
+              onOpen={() => setOpen(key)}
+              onToggle={() => setOpen(open === key ? null : key)}
+              onClose={() => setOpen(null)}
+            />
+          )
+        })}
+        {d.prep.map((p) => (
+          <li key={`prep-${p.taskId}`} className="plan-prep">
+            <span className="plan-slot">Prep</span>
+            <span className="plan-what">
+              {p.title}
+              {p.steps && <span className="plan-steps">{p.steps}</span>}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </li>
+  )
   return (
     <section className="card meal-plan" id="meal-plan">
       <div className="row between">
@@ -228,37 +261,15 @@ function MealPlan({ today }: { today: string }) {
         </a>
       </div>
       <p className="subtle">Pick a meal to see how to cook it.</p>
-      <ol className="plan-days">
-        {days.map((d) => (
-          <li key={d.date} className={`plan-day ${d.date === today ? 'today' : ''}`} data-date={d.date}>
-            <h3>{dayTitle(d.date, today)}</h3>
-            <ul className="plan-day-meals">
-              {d.meals.map((m) => {
-                const key = `${m.date}|${m.slot}`
-                return (
-                  <PlanMealRow
-                    key={key}
-                    meal={m}
-                    open={open === key}
-                    onOpen={() => setOpen(key)}
-                    onToggle={() => setOpen(open === key ? null : key)}
-                    onClose={() => setOpen(null)}
-                  />
-                )
-              })}
-              {d.prep.map((p) => (
-                <li key={`prep-${p.taskId}`} className="plan-prep">
-                  <span className="plan-slot">Prep</span>
-                  <span className="plan-what">
-                    {p.title}
-                    {p.steps && <span className="plan-steps">{p.steps}</span>}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </li>
-        ))}
-      </ol>
+      {past.length > 0 && (
+        <details className="plan-earlier" id="plan-earlier">
+          <summary>
+            Earlier this grocery week ({past.length === 1 ? dayTitle(past[0]!.date, today) : `${past.length} days`})
+          </summary>
+          <ol className="plan-days">{past.map(day)}</ol>
+        </details>
+      )}
+      <ol className="plan-days">{ahead.map(day)}</ol>
     </section>
   )
 }
@@ -296,8 +307,11 @@ function PlanMealRow({ meal, open, onOpen, onToggle, onClose }: { meal: PlanMeal
               {meal.cook.steps ? <p className="plan-steps">{meal.cook.steps}</p> : <p className="subtle">No notes on this cook task.</p>}
             </>
           ) : (
-            !meal.madeOn && <p className="subtle">Nothing to cook ahead for this one: the recipe is in the cookbook.</p>
+            !meal.madeOn && <p className="subtle">Nothing to cook ahead for this one.</p>
           )}
+          <a className="plan-recipe" href={`${COOKBOOK_URL}#${recipeAnchor(meal.description)}`} target="_blank" rel="noreferrer">
+            Recipe: ingredients and steps in the cookbook →
+          </a>
         </div>
       )}
     </li>

@@ -40,7 +40,7 @@ export function startFakeTodoist(port, now = new Date(), opts = {}) {
   // own views don't change; only Arete's engine asks for them, by label.
   const plus = (n) => ymd(new Date(+d0 + n * DAY));
   const kitchen = [
-    T({ id: "menu0", content: "Menu – made-up week", labels: ["arete-menu"], description: [0, 1, 2].flatMap((n) => [`${plus(n)} | breakfast | Oat bowl | 400 | 20`, `${plus(n)} | dinner | ${n === 1 ? "Bean chili" : "Lemon trout"} | 600 | 40`]).join("\n") }),
+    T({ id: "menu0", content: "Menu – made-up week", labels: ["arete-menu"], description: [-1, 0, 1, 2].flatMap((n) => [`${plus(n)} | breakfast | Oat bowl | 400 | 20`, `${plus(n)} | dinner | ${n === 1 ? "Bean chili" : n === -1 ? "Pepper soup" : "Lemon trout"} | 600 | 40`]).join("\n") }),
     T({ id: "cook0", content: "Cook: Lemon trout", labels: ["cook-day"], description: "Trout, lemon, 400°F for 12 minutes. · Order 2026-01-01, Week 1", due: { date: plus(0) } }),
   ];
 
