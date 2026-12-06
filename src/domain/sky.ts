@@ -5,14 +5,20 @@
 //   • Bigger steps (longer duration) are brighter stars.
 //   • Finished projects drift up into the Milky Way; finished loose tasks are stardust.
 // Todoist only serves ~3 months of completed tasks, so the sky keeps its own record of every star (in the config).
+// 6.9: your goals for the body (strength goals, the weight goal, the reading plan, habits still forming, sleep) join
+// them, in a region of their own. Arete's engine works them out fresh each time (`skyGoals`); they are never saved here.
 import { isMilestone } from "../lib/tasks";
 import type { Area, Task } from "../lib/types";
 import { dimOf, quietDays, standing, type Standing } from "./review";
 import { forecast, isBehind, whenText } from "./forecast";
+import type { SkyGoal, SkyGoalKind } from "../../arete/src/shared/skyGoals";
 
-export interface SkyStep { id: string; title: string; min: number; done?: string }
+/** lit (6.9): a goal's star that is lit but has no day to it (a tenth of a habit's strength). */
+export interface SkyStep { id: string; title: string; min: number; done?: string; lit?: boolean }
+/** A goal's own parts (6.9): what it is, its line, and whether it's behind the pace it set itself. */
+export interface SkyGoalInfo { kind: SkyGoalKind; line: string; behind: boolean }
 /** rest (4.0): set down in a weekly review (when). kept (4.0): the last time a review chose to keep going, which restarts its clock. */
-export interface SkyConstellation { name: string; area?: string; steps: SkyStep[]; since: string; finished?: string; target?: string | null; seed?: string; legend?: string; rest?: string; kept?: string }
+export interface SkyConstellation { name: string; area?: string; steps: SkyStep[]; since: string; finished?: string; target?: string | null; seed?: string; legend?: string; rest?: string; kept?: string; goal?: SkyGoalInfo }
 export interface SkyRecord { cons: Record<string, SkyConstellation>; dust: Record<string, number> }
 
 export const EMPTY_SKY: SkyRecord = { cons: {}, dust: {} };
@@ -159,6 +165,8 @@ export interface ConstellationView {
   stars: StarView[]; links: { a: number; b: number; lit: boolean }[];
   lit: number; total: number; daysLeft: number | null; late: boolean; finished?: string | undefined; target: string | null; legend?: string | undefined;
   dim: number; standing: Standing; quiet: number;
+  /** 6.9: one of your goals rather than a project (its kind, line and whether it's behind). */
+  goal?: SkyGoalInfo | undefined;
   pace: { when: string; behind: boolean } | null;      // 4.2: when it finishes at this pace (null: not enough stars yet)      // 4.0: how faded it is (0 = bright), and how many days since a star was lit
   nextStep: StarView | null;
   /** The line under the name ("2 of 4 · due Dec 10"), and how much of the label fits without touching a neighbour. */
@@ -186,6 +194,8 @@ export interface LayoutOpts {
   todayIds: Set<string>;          // steps due today
   seenAt: number;                 // stars lit after this get the "just lit" animation
   allAreas?: boolean;             // 3.8: every area gets its region, even with nothing in the sky yet
+  /** 6.9: Arete's goals, drawn beside the projects in a region of their own. */
+  goals?: SkyGoal[] | undefined;
   /** Sky units per screen pixel: labels and halos are drawn this many units per pixel, so their size depends on it. */
   labelScale?: number;
   /**
@@ -196,11 +206,34 @@ export interface LayoutOpts {
   compact?: { top: number; floor: number } | undefined;
 }
 
+/** The region your goals sit in, to the right of your areas. */
+export const GOALS_REGION = { id: "praxis:goals", name: "Body and mind", color: "#f2b880" } as const;
+export const GOAL_KIND_NAMES: Record<SkyGoalKind, string> = { lift: "Strength goal", weight: "Weight goal", reading: "Reading plan", habit: "Habit forming", sleep: "Sleep" };
+
+/**
+ * Arete's goals as constellations, keyed like projects: a star per step, lit as you get there. A goal you've reached
+ * goes up into the Milky Way like a finished project.
+ */
+export function goalConstellations(goals: SkyGoal[], now = new Date()): Record<string, SkyConstellation> {
+  const out: Record<string, SkyConstellation> = {};
+  for (const g of goals) {
+    if (!g.stars.length) continue;
+    out[g.id] = {
+      name: g.name, area: GOALS_REGION.id, since: now.toISOString(), target: g.target,
+      steps: g.stars.map((st, i) => ({ id: `${g.id}#${i}`, title: st.title, min: 30, ...(st.on ? { done: st.on } : {}), ...(st.lit && !st.on ? { lit: true } : {}) })),
+      ...(g.reached ? { finished: g.reached } : {}),
+      goal: { kind: g.kind, line: g.line, behind: g.behind },
+    };
+  }
+  return out;
+}
+
 const days = (n: number) => (n === 1 ? "1 day" : `${n} days`);
 const shortDate = (iso: string) => new Date(iso.length <= 10 ? `${iso}T00:00:00` : iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 
 /** The line under a constellation's name. */
-export function subLine(c: Pick<ConstellationView, "lit" | "total" | "pace" | "standing" | "target" | "late" | "daysLeft" | "quiet">): string {
+export function subLine(c: Pick<ConstellationView, "lit" | "total" | "pace" | "standing" | "target" | "late" | "daysLeft" | "quiet"> & { goal?: SkyGoalInfo | undefined }): string {
+  if (c.goal) return c.goal.line + (c.target && c.daysLeft !== null && c.daysLeft >= 0 ? ` · by ${shortDate(c.target)}` : "");
   return `${c.lit} of ${c.total}`
     + (c.pace && c.standing !== "stalled" && c.standing !== "resting" ? ` · ${c.pace.when} at this pace` : "")
     + (c.target ? ` · ${c.late ? `${days(-(c.daysLeft ?? 0))} late` : c.daysLeft === 0 ? "due today" : `due ${shortDate(c.target)}`}` : "")
@@ -242,15 +275,26 @@ const FITS: [LabelMode, number][] = [["full", 1], ["full", 0.85], ["full", 0.72]
 export function layoutSky(sky: SkyRecord, o: LayoutOpts): SkyLayout {
   const now = o.now || new Date();
   const W = Math.max(600, o.width);
-  const live = Object.entries(sky.cons).filter(([, c]) => !c.finished && c.steps.length);
-  const done = Object.entries(sky.cons).filter(([, c]) => c.finished).sort((a, b) => (a[1].finished || "").localeCompare(b[1].finished || ""));
+  const cons = o.goals?.length ? { ...sky.cons, ...goalConstellations(o.goals, now) } : sky.cons;
+  const live = Object.entries(cons).filter(([, c]) => !c.finished && c.steps.length);
+  const done = Object.entries(cons).filter(([, c]) => c.finished).sort((a, b) => (a[1].finished || "").localeCompare(b[1].finished || ""));
 
   // Regions: the areas that have a project in the sky, in your area order; then everything else.
   const used = o.allAreas ? o.areas : o.areas.filter((a) => live.some(([, c]) => c.area === a.id));
-  const hasOther = live.some(([, c]) => !c.area || !o.areas.some((a) => a.id === c.area));
-  const regionList = [...used.map((a) => ({ id: a.id as string | undefined, name: a.name, color: o.colorOf(a.color) })), ...(hasOther ? [{ id: undefined, name: "Other", color: "#c9cfdc" }] : [])];
-  const regionW = (W - 80) / Math.max(1, regionList.length);
-  const regions = regionList.map((r, i) => ({ id: r.id, name: r.name, color: r.color, x: 40 + i * regionW, w: regionW }));
+  const isOther = (c: SkyConstellation) => c.area !== GOALS_REGION.id && (!c.area || !o.areas.some((a) => a.id === c.area));
+  const hasOther = live.some(([, c]) => isOther(c));
+  const hasGoals = live.some(([, c]) => c.area === GOALS_REGION.id);
+  const regionList = [...used.map((a) => ({ id: a.id as string | undefined, name: a.name, color: o.colorOf(a.color) })), ...(hasOther ? [{ id: undefined, name: "Other", color: "#c9cfdc" }] : []),
+    ...(hasGoals ? [{ id: GOALS_REGION.id as string | undefined, name: GOALS_REGION.name, color: GOALS_REGION.color }] : [])];
+  // Each area gets an equal share; your goals get one each, up to as many as the areas have between them (they keep to
+  // their own region).
+  const goalCount = live.filter(([, c]) => c.area === GOALS_REGION.id).length;
+  const shareOf = (id: string | undefined) => (id === GOALS_REGION.id ? Math.max(1, Math.min(goalCount, regionList.length - 1)) : 1);
+  const unit = (W - 80) / Math.max(1, regionList.reduce((n, r) => n + shareOf(r.id), 0));
+  const regionW = unit;
+  let at = 40;
+  const regions = regionList.map((r) => { const w = unit * shareOf(r.id); const out = { id: r.id, name: r.name, color: r.color, x: at, w }; at += w; return out; });
+  const goalsRegion = regions.find((r) => r.id === GOALS_REGION.id);
 
   const day0 = new Date(now); day0.setHours(0, 0, 0, 0);
   const daysTo = (t?: string | null) => (t ? Math.round((new Date(t.length <= 10 ? `${t}T00:00:00` : t).getTime() - day0.getTime()) / 864e5) : null);
@@ -262,7 +306,7 @@ export function layoutSky(sky: SkyRecord, o: LayoutOpts): SkyLayout {
     const minX = Math.min(...xs), minY = Math.min(...ys);
     const nextId = o.nextIds.get(id);
     const stars = c.steps.map((s, i): StarView => {
-      const lit = !!s.done;
+      const lit = !!s.done || !!s.lit;
       return {
         id: s.id, title: s.title, done: s.done, min: s.min, lit,
         x: ((pts[i]?.x ?? minX) - minX) * scale, y: ((pts[i]?.y ?? minY) - minY) * scale,
@@ -277,8 +321,10 @@ export function layoutSky(sky: SkyRecord, o: LayoutOpts): SkyLayout {
       id, name: c.name, color, areaName: o.areas.find((a) => a.id === c.area)?.name || "",
       x: 0, y: 0, w, h, stars, links: links.map(([a, b]) => ({ a, b, lit: !!(stars[a]?.lit && stars[b]?.lit) })),
       lit: stars.filter((s) => s.lit).length, total: stars.length, daysLeft: d, late: d !== null && d < 0,
-      pace: (() => { const f = forecast(c, now.getTime()); return f ? { when: whenText(f), behind: isBehind(f) } : null; })(),
-      dim: dimOf(c, now.getTime()), standing: standing(c, now.getTime()), quiet: quietDays(c, now.getTime()),
+      // A goal keeps its own pace (its line says it): no finish forecast, no fading, never quiet.
+      pace: c.goal ? null : (() => { const f = forecast(c, now.getTime()); return f ? { when: whenText(f), behind: isBehind(f) } : null; })(),
+      dim: c.goal ? 0 : dimOf(c, now.getTime()), standing: c.goal ? (c.finished ? "finished" : "moving") : standing(c, now.getTime()), quiet: c.goal ? 0 : quietDays(c, now.getTime()),
+      goal: c.goal,
       finished: c.finished, legend: c.legend, target: c.target ?? null, nextStep: stars.find((s) => s.next) || stars.find((s) => !s.lit) || null,
       sub: "", label: "full",
     };
@@ -292,7 +338,7 @@ export function layoutSky(sky: SkyRecord, o: LayoutOpts): SkyLayout {
 
   // Each region's projects, nearest deadline first; each wants a height (sooner is lower) and a side of its region.
   const all = regions.flatMap((r) => live
-    .filter(([, c]) => (r.id ? c.area === r.id : !c.area || !o.areas.some((a) => a.id === c.area)))
+    .filter(([, c]) => (r.id ? c.area === r.id : isOther(c)))
     .map(([id, c]) => ({ id, c, r, want: inBand(heightFor(daysTo(c.target))) }))
     .sort((a, b) => a.want - b.want)
     .map((it, i, list) => ({ ...it, side: list.length > 1 ? (i % 2 ? 0.58 : 0.08) : -1 })));
@@ -325,6 +371,8 @@ export function layoutSky(sky: SkyRecord, o: LayoutOpts): SkyLayout {
           const x = Math.min(xx, hiX);
           const box = { x, y, w: b0.w, h: b0.h };
           const mid = x + b0.w / 2;
+          // Goals never leave their region, and projects never wander into it.
+          if (goalsRegion && (it.r === goalsRegion) !== (mid >= goalsRegion.x && mid <= goalsRegion.x + goalsRegion.w)) continue;
           const score = Math.abs(y - wantY) + 0.5 * Math.abs(x - wantX) + (mid < it.r.x || mid > it.r.x + it.r.w ? 400 : 0);
           if (score >= bestScore || placed.some((p) => meet(p.box, box, gap))) continue;
           best = box; bestScore = score;
