@@ -3,6 +3,13 @@
 What changed in each version of Praxis, newest first. How to use Praxis today is in the [README](README.md).
 
 
+## 6.15: Add anything from one box, and one list for what needs you
+
+- **One + for everything.** + Log, Brain dump and New project are one **+ Add** button in the top bar (the **+** key opens it too). Type in plain words: "call bank 3pm" is a task (Todoist reads the date and time), "lunch salad 600" or "breakfast: oats, 350 kcal, 20g protein" logs a meal (without a number Claude estimates it), "weighed 181.4" a weigh-in, "ran 30 min" or "lifted for an hour, legs" a session, "project: learn guitar" opens New project with the goal filled in, "habit: stretch every morning" makes a repeating @habit task, "note: …" goes to your Obsidian Inbox, and several lines open the brain dump. A line under the box says what Enter will do, with **Add as a task instead** for when it guessed wrong; plans like "dinner with Sam" or "run 30 min tomorrow" stay tasks. The Day's quick add reads the same way.
+- **Set things up in the app.** An empty Progress tile does the setup: Habits takes a name and makes the habit's task in Todoist, Reading takes a first book and makes the Reading project, and Food, Body, Sleep and Training have Log, Weigh in and Connect buttons.
+- **One list for what needs you.** Check-ins, what moved while you were behind, a too-full day, a task that keeps slipping, tasks to decide on and what's new sit in one list at the top of Today, in plain words (planned tasks, must-dos, What Praxis has learned, Start the day, Welcome back).
+- **A shorter ⋯ menu.** Fourteen items became eight: Take a sick day is in **Sick day or time away**, Disconnect Todoist is in Settings › App and backups beside Copy diagnostics, and Shortcuts is at the menu's foot.
+
 ## 6.14.1: Catching up keeps time on clock-change days
 
 - **Fixed:** on the days the clocks change, catching up read a repeat's time an hour off. At 7:00 AM on the morning the clocks go forward, a 6:30 AM turn was still offered for today; on the morning they go back, a turn still ahead was moved to tomorrow. Times are now read on the clock.
