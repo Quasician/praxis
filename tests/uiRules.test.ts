@@ -130,3 +130,41 @@ test("copy is about the user's task, never about how Praxis is made", () => {
   }
   assert.deepEqual(found, []);
 });
+
+// ---------- icons ----------
+/** Characters that draw a picture: geometric shapes, symbols and dingbats, the less common arrows, emoji. A plain
+ *  arrow in a sentence ("Settings → Planner", "10:30 PM → 6:45 AM") and a Mac key's own sign are writing, not icons. */
+const PICTURES = /[↩-⇦⇨-⇿■-➿⤀-⧿⬀-⯿]|[\u{1F000}-\u{1FAFF}]/u;
+/** A cross or an arrow that is all a button or a chip says. */
+const LONE_MARK = />\s*[×✕←↑↓]\s*<\/(?:button|a)>|^\s*[×✕←↑→↓✓]\s*$/;
+/** What may stay, and why. */
+const ICONS_ALLOWED = [
+  /match: "read, reading, |match: "meditat\*, /, // a time window's own matching words: the emoji people put in task names
+];
+
+test("an icon is drawn one way: from the one set, never as a character, an emoji or a one-off shape", () => {
+  const found: string[] = [];
+  for (const file of COPY_DIRS.flatMap(sources).filter((f) => !COPY_SKIP.includes(f))) {
+    const code = uncommented(fs.readFileSync(file, "utf8"));
+    code.split("\n").forEach((line, i) => {
+      if (ICONS_ALLOWED.some((ok) => ok.test(line))) return;
+      const at = `${file}:${i + 1}: ${line.trim().slice(0, 120)}`;
+      if (PICTURES.test(line)) found.push(`a character as an icon, ${at}`);
+      if (LONE_MARK.test(line)) found.push(`a cross or an arrow on its own, ${at}`);
+      if (file !== "src/components/Icon.tsx" && /viewBox="0 0 24 24"/.test(line)) found.push(`an icon drawn by hand, ${at}`);
+    });
+  }
+  assert.deepEqual(found, [], "use <Icon name=…> (src/components/Icon.tsx), adding the shape from Lucide if the set lacks it");
+});
+
+test("every icon in the set is used, and the sparkles only where Claude does the work", () => {
+  const all = COPY_DIRS.flatMap(sources).map((f) => [f, uncommented(fs.readFileSync(f, "utf8"))] as const);
+  const set = fs.readFileSync("src/components/Icon.tsx", "utf8");
+  const names = [...set.matchAll(/^ {2}"?([a-z-]+)"?: </gm)].map((m) => m[1] ?? "");
+  assert.ok(names.length > 10, "the set's names were not found");
+  const used = all.filter(([f]) => f !== "src/components/Icon.tsx").map(([, code]) => code).join("\n");
+  for (const name of names) assert.ok(used.includes(`"${name}"`), `"${name}" is in the set and nothing draws it: take it out`);
+  for (const [file, code] of all) code.split("\n").forEach((line, i, lines) => {
+    if (line.includes('name="sparkles"')) assert.match(lines.slice(i, i + 2).join(" "), /Claude|suggest|First step/i, `${file}:${i + 1} draws the sparkles: they mean "Claude does this"`);
+  });
+});

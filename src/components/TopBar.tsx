@@ -23,6 +23,7 @@ import { sickOn } from "../domain/sick";
 import { endSickDay, moveForSickDay, sickToMove } from "../data/sick";
 import { ymd } from "../lib/dates";
 import { awayOn, currentStay, stayLabel } from "../domain/away";
+import { Icon } from "./Icon";
 
 const VIEWS: { id: View; label: string; title: string }[] = [
   { id: "day", label: "Day", title: "Plan your day (D)" },
@@ -86,11 +87,11 @@ export function TopBar() {
         <button id="add-btn" className="primary log-btn add-btn" title="Add anything: a task, a meal, a weigh-in, a session, a project… (+)" onClick={() => (addOpen ? useUi.setState({ addOpen: false }) : openAdd())}>+ Add</button>
         <AddBox />
         <button id="refresh-btn" className={`icon-btn ${todayQ.isFetching ? "spinning" : ""}`} title="Refresh (R)" aria-label="Refresh" onClick={() => refreshAll(true)}>
-          <svg viewBox="0 0 24 24" width="18" height="18"><path fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6" /></svg>
+          <Icon name="rotate-cw" size={18} />
         </button>
         <div className="menu-wrap">
           <button id="menu-btn" className="icon-btn" title="Settings" aria-label="Settings" onClick={(e) => { e.stopPropagation(); setMenu(!menu); }}>
-            <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="5" cy="12" r="1.8" fill="currentColor" /><circle cx="12" cy="12" r="1.8" fill="currentColor" /><circle cx="19" cy="12" r="1.8" fill="currentColor" /></svg>
+            <Icon name="ellipsis" size={18} bold />
           </button>
           <div id="menu" className="menu" hidden={!menu}>
             <button id="settings-btn" className="menu-strong" onClick={() => { setMenu(false); openSettings(); }}>Settings… <span className="menu-hint">theme, planner, reminders, lock, wallpaper</span></button>
@@ -117,7 +118,7 @@ function ConnectionsChip() {
   if (!bad.length) return null;
   return (
     <button type="button" className="conn-chip" id="conn-chip" title={bad.map((r) => `${r.name}: ${r.detail}`).join("\n")} onClick={() => openSettings("status")}>
-      ⚠ {bad.length === 1 ? `${bad[0].name} isn't working` : `${bad.length} connections aren't working`}
+      <Icon name="triangle-alert" /> {bad.length === 1 ? `${bad[0].name} isn't working` : `${bad.length} connections aren't working`}
     </button>
   );
 }
@@ -193,8 +194,8 @@ function UpdatedChip() {
     <>
       {fresh && (
         <span className="updated-chip" id="updated-chip">
-          <button type="button" className="link-like" onClick={() => useUi.setState({ newsOpen: !open })}>✦ Updated to {VERSION} · What's new</button>
-          <button aria-label="Dismiss" title="Dismiss" onClick={dismiss}>×</button>
+          <button type="button" className="link-like" onClick={() => useUi.setState({ newsOpen: !open })}>Updated to {VERSION} · What's new</button>
+          <button aria-label="Dismiss" title="Dismiss" onClick={dismiss}><Icon name="x" /></button>
         </span>
       )}
       {open && <div className="news-pop" id="news-pop" role="dialog" aria-label="What's new"><WhatsNewCard always onClose={() => useUi.setState({ newsOpen: false })} /></div>}

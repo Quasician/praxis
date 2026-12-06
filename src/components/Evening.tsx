@@ -11,6 +11,7 @@ import { useUi } from "../state/ui";
 import { doTiny } from "../data/habits";
 import { useNow } from "./useNow";
 import { useDueRituals } from "../data/rituals";
+import { Icon } from "./Icon";
 
 /** 4.3 The one marker in the top bar for whichever routine is waiting (the morning, Sunday). Click to open it in the
  *  routine panel. */
@@ -22,7 +23,7 @@ export function RitualMarker() {
   return (
     <button id="ritual-marker" className="ritual-marker" data-ritual={first.name}
       title={due.map((d) => d.label).join(" · ")} onClick={() => openDialog(first.name)}>
-      <span aria-hidden="true">◎</span> {first.label}{due.length > 1 ? <span className="rm-more">+{due.length - 1}</span> : null}
+      <Icon name="circle-dot" /> {first.label}{due.length > 1 ? <span className="rm-more">+{due.length - 1}</span> : null}
     </button>
   );
 }
@@ -69,7 +70,7 @@ function Tonight({ tomorrow }: { tomorrow: Date }) {
           {e.habits.open.length > 0 && <ul className="sd-habits">{e.habits.open.map((h) => {
             const t = taskOf(h.taskId);
             return <li key={h.id} data-habit={h.id}>{h.name}{h.missTwice && <span className="sd-late" title="Missed last time: a tiny version keeps it alive">don't miss twice</span>}
-              {t && <button type="button" className="ghost-btn" title={h.minimum} onClick={() => void doTiny(t)}>✓ Tiny version</button>}</li>;
+              {t && <button type="button" className="ghost-btn" title={h.minimum} onClick={() => void doTiny(t)}><Icon name="check" /> Tiny version</button>}</li>;
           })}</ul>}
         </li>}
         {e.food && <li id="sd-food" className={e.food.tone ?? ""}>{e.food.text}</li>}

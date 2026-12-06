@@ -156,7 +156,7 @@ export function WhatsNewCard({ always = false, onClose }: { always?: boolean; on
   const dismiss = () => { onClose?.(); updateConfig((c) => ({ ...c, lastSeenVersion: VERSION })).catch(() => undefined); };
   return (
     <div className="whats-new" id="whats-new" role="status">
-      <div className="wn-head"><span className="wn-kicker">✦ Updated to {VERSION}</span><span className="spacer" /><button type="button" className="ghost-btn" id="wn-ok" onClick={dismiss}>Got it</button></div>
+      <div className="wn-head"><span className="wn-kicker">Updated to {VERSION}</span><span className="spacer" /><button type="button" className="ghost-btn" id="wn-ok" onClick={dismiss}>Got it</button></div>
       {news.map((n) => (
         <div className="wn-version" key={n.v} data-v={n.v}>
           <strong className="wn-title">{n.title}</strong>{news.length > 1 && <span className="wn-v"> · {n.v}</span>}

@@ -8,6 +8,7 @@ import { useData } from "../data/useData";
 import { useArete } from "../data/arete";
 import { useState } from "react";
 import { behindProjects } from "../domain/forecast";
+import { Icon } from "./Icon";
 
 const CHARTS_KEY = "praxis.progress.charts";
 const pct = (r: number | null) => (r === null ? "—" : `${Math.round(r * 100)}%`);
@@ -108,7 +109,7 @@ export function ProgressView({ heading = "The numbers" }: { heading?: string } =
           <div className="pv-chart" role="img" aria-label="Planned and completed tasks per day for the last 28 days">
             {days.map((d) => {
               const date = fromYmd(d.day);
-              const tip = `${date.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })}: ${d.plannedDone} of ${d.planned} planned done${d.extra ? `, +${d.extra} not planned` : ""}${d.committed ? ` · ★ ${d.committedDone}/${d.committed}` : ""}`;
+              const tip = `${date.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })}: ${d.plannedDone} of ${d.planned} planned done${d.extra ? `, +${d.extra} not planned` : ""}${d.committed ? ` · must-dos ${d.committedDone}/${d.committed}` : ""}`;
               return (
                 <div key={d.day} className={`pv-col ${date.getDay() === 1 ? "monday" : ""}`} title={tip} data-day={d.day}>
                   <div className="pv-stack">
@@ -152,7 +153,7 @@ function Tile({ id, label, value, sub, trend = 0 }: { id: string; label: string;
   return (
     <div className="pv-tile" id={id}>
       <div className="pv-label">{label}</div>
-      <div className="pv-value">{value}{trend !== 0 && <span className={`pv-trend ${trend > 0 ? "up" : "down"}`} title={trend > 0 ? "Up from last week" : "Down from last week"}>{trend > 0 ? "▲" : "▼"}</span>}</div>
+      <div className="pv-value">{value}{trend !== 0 && <span className={`pv-trend ${trend > 0 ? "up" : "down"}`} title={trend > 0 ? "Up from last week" : "Down from last week"}><Icon name={trend > 0 ? "arrow-up" : "arrow-down"} /></span>}</div>
       <div className="pv-sub">{sub}</div>
     </div>
   );

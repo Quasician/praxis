@@ -139,6 +139,8 @@ kbd {
 }
 .icon-btn:hover { background: var(--panel); border-color: var(--line); color: var(--ink); }
 .icon-btn.spinning svg { animation: spin .8s linear infinite; }
+/* The one icon set (src/components/Icon.tsx): an icon is the size of the words beside it and sits on their line. */
+.ico { display: inline-block; width: 1em; height: 1em; vertical-align: -.125em; flex: none; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .menu-wrap { position: relative; }
 .menu {
@@ -1939,7 +1941,7 @@ dialog.settings-dialog { width: min(980px, calc(100vw - 40px)); max-width: none;
 .wallpaper-holder canvas.sky-precip { position: absolute; inset: auto; display: block; pointer-events: none; will-change: transform; object-fit: fill; }
 
 /* The week head when the draft changes nothing. */
-.week-set { display: inline-flex; align-items: center; padding: 7px 12px; border-radius: 8px; font-size: 13px; color: var(--ink-2); background: color-mix(in srgb, var(--done) 12%, transparent); border: 1px solid color-mix(in srgb, var(--done) 30%, transparent); }
+.week-set { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 8px; font-size: 13px; color: var(--ink-2); background: color-mix(in srgb, var(--done) 12%, transparent); border: 1px solid color-mix(in srgb, var(--done) 30%, transparent); }
 
 /* The gate's "Needs the browser" switch (deep blocks only). */
 .gate-free { display: inline-flex; align-items: center; gap: 10px; margin-top: 18px; font-size: 15px; color: var(--ink-2); cursor: pointer; }

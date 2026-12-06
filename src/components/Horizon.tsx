@@ -23,8 +23,10 @@ import { useTrace } from "../data/trace";
 import type { DoneBlock, Ghost, Mark } from "../domain/trace";
 import { useDayLife } from "../data/dayLife";
 import { LifeLane, UntimedLife } from "./LifeLane";
+import { Icon } from "./Icon";
 
 const ROW_H = 64;           // one row of blocks
+const ICON_SPACE = "\u2003 ";  // an icon and its gap, as words, for measuring a label: an em and a space
 const LABEL_MIN = 120;      // the least room a block's label gets
 const LABEL_MAX = 380;      // past this, a long title ends in "…" (the full title is in the tooltip)
 const HOURS_VISIBLE = 13;   // how much of the day fits on screen at once
@@ -122,11 +124,11 @@ export function HorizonPane() {
   const timeText = (b: Block) => b.event ? `${fmtMin(b.start)} – ${fmtMin(b.end)}${b.event.location ? ` · ${b.event.location}` : ""}` : `${fmtMin(b.start)} – ${fmtMin(b.end)} · ${fmtSpan(b.dur)}`;
   const items: Item[] = [
     ...blocks.map((b, i) => ({ key: b.task ? `t${b.task.id}` : `e${i}`, start: b.start, dur: b.dur, endAnchored: b.end <= nowMin,
-      label: labelPx(b.task ? plain(b.task.content) + (b.task.due?.is_recurring ? " ↻" : "") + (b.task && committedIds.has(b.task.id) ? "★ " : "") : b.event?.title || "", timeText(b)) - (b.event ? 30 : 0) })),
+      label: labelPx(b.task ? plain(b.task.content) + (b.task.due?.is_recurring ? ICON_SPACE : "") + (committedIds.has(b.task.id) ? ICON_SPACE : "") : b.event?.title || "", timeText(b)) - (b.event ? 30 : 0) })),
     // What happened: finished blocks in their place, ghosts where moved blocks were.
     ...trace.done.map((d) => ({ key: `d${d.id}`, start: d.s, dur: d.m, endAnchored: d.s + d.m <= nowMin, label: labelPx(plain(d.c), `${fmtMin(d.s)} – ${fmtMin(d.s + d.m)} · took 45m`) })),
     ...trace.ghosts.map((g) => ({ key: `g${g.id}@${g.s}`, start: g.s, dur: g.m, endAnchored: g.s + g.m <= nowMin, label: Math.min(labelPx(plain(g.c), "Moved to 12:30 PM"), 260) })),
-    ...(plan.active ? plan.items.map((it, i) => ({ key: `p${i}`, start: it.start, dur: it.dur, label: labelPx((it.committed ? "★ " : "") + plain(it.task.content), `${fmtMin(it.start)} – ${fmtMin(it.start + it.dur)} ${it.committed ? "" : "Bonus "}${it.source === "milestone" && it.milestone ? "◆ " + plain(it.milestone.content).slice(0, 24) : "Light"}` + "   ") - 30 })) : []),
+    ...(plan.active ? plan.items.map((it, i) => ({ key: `p${i}`, start: it.start, dur: it.dur, label: labelPx((it.committed ? ICON_SPACE : "") + plain(it.task.content), `${fmtMin(it.start)} – ${fmtMin(it.start + it.dur)} ${it.committed ? "" : "Bonus "}${it.source === "milestone" && it.milestone ? ICON_SPACE + plain(it.milestone.content).slice(0, 24) : "Light"}` + "   ") - 30 })) : []),
   ];
   const itemOf = new Map(items.map((it) => [it.key, it]));
   const { rows, count } = assignRows(items, hourW);
@@ -194,7 +196,6 @@ export function HorizonPane() {
           <UntimedLife life={life} />
         </span>
         <button id="plan-btn" className="plan-btn" title="Fill your free time, hardest tasks first (P)" onClick={() => void planDay()}>
-          <svg viewBox="0 0 24 24" width="15" height="15"><path fill="currentColor" d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8zM19 14l.9 2.6 2.6.9-2.6.9L19 21l-.9-2.6-2.6-.9 2.6-.9z" /></svg>
           Plan my day
         </button>
         <span className="hint">Drag tasks onto the day · drag a task's right edge to resize · drag it back to the list to unschedule</span>
@@ -227,11 +228,11 @@ export function HorizonPane() {
                    style={pos(it.start, it.dur, rows.get(`p${i}`) || 0, color(it.task), `p${i}`)} onPointerDown={(e) => onProposalDown(e, i)}>
                 <span className="blk-len" aria-hidden="true" />
                 <div className="blk-body">
-                  <div className="blk-title">{it.committed ? <span className="commit-star" title="Committed">★ </span> : null}{plain(it.task.content)}</div>
+                  <div className="blk-title">{it.committed ? <span className="commit-star" title="Committed"><Icon name="star" filled /> </span> : null}{plain(it.task.content)}</div>
                   <div className="blk-time">
                     {fmtMin(it.start)} – {fmtMin(it.start + it.dur)}{" "}
                     {!it.committed && <span className="pbadge bonus">Bonus</span>}
-                    {it.source === "milestone" && it.milestone ? <span className="pbadge ms">◆ {plain(it.milestone.content).slice(0, 24)}</span>
+                    {it.source === "milestone" && it.milestone ? <span className="pbadge ms"><Icon name="diamond" /> {plain(it.milestone.content).slice(0, 24)}</span>
                       : wp === 3 ? <span className="pbadge wp3">Deep</span> : wp === 1 ? <span className="pbadge wp1">Light</span> : null}
                   </div>
                 </div>
@@ -348,7 +349,7 @@ function HzTask({ b, color, past, lifting, short, style, onPointerDown, mark, wh
       <span className="blk-len" aria-hidden="true" />
       <button className="blk-check" title="Complete" aria-label="Complete task" onClick={() => completeTask(t)}><CheckIcon /></button>
       <div className="blk-body">
-        <div className="blk-title">{committed.has(t.id) && <span className={`commit-star ${committed.get(t.id)!.star ? "the-one" : ""}`}>★ </span>}{plain(t.content)}{rec ? <span className="rec" title="Repeats"> ↻</span> : null}</div>
+        <div className="blk-title">{committed.has(t.id) && <span className={`commit-star ${committed.get(t.id)!.star ? "the-one" : ""}`}><Icon name="star" filled /> </span>}{plain(t.content)}{rec ? <span className="rec" title="Repeats"> <Icon name="repeat" /></span> : null}</div>
         <div className="blk-time">{fmtMin(b.start)} – {fmtMin(b.end)} · {mark ? <span className={`pbadge mark ${mark}`}>{MARK_TEXT[mark]}</span> : fmtSpan(b.dur)}</div>
       </div>
       <div className="tl-resize" title="Drag to change length" />

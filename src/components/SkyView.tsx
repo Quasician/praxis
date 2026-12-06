@@ -10,6 +10,7 @@ import { doToday, updateConfig } from "../data/actions";
 import { useActive, useCompleted } from "../data/queries";
 import { useData } from "../data/useData";
 import { wake } from "../data/review";
+import { Icon } from "./Icon";
 
 const fmtDate = (iso?: string | null) => (iso ? new Date(iso.length <= 10 ? `${iso}T00:00:00` : iso).toLocaleDateString([], { month: "short", day: "numeric" }) : "");
 const dayWord = (n: number) => (n === 1 ? "1 day" : `${n} days`);
@@ -58,7 +59,7 @@ export function Picked({ c, active, right, onClose }: { c: ConstellationView; ac
   const next = c.nextStep && active.find((t) => t.id === c.nextStep!.id);
   return (
     <div className={`sky-card ${right ? "right" : ""}`} id="sky-card" onClick={(e) => e.stopPropagation()} style={{ "--c": c.color } as React.CSSProperties}>
-      <button className="sky-card-x" aria-label="Close" onClick={onClose}>×</button>
+      <button className="sky-card-x" aria-label="Close" onClick={onClose}><Icon name="x" /></button>
       <span className="sky-card-area">{c.finished ? "Finished" : c.areaName || "Project"}</span>
       <h3>{c.name}</h3>
       <p className="sky-card-sub">
@@ -91,7 +92,7 @@ function GoalCard({ c, right, onClose }: { c: ConstellationView; right: boolean;
   const g = c.goal!;
   return (
     <div className={`sky-card ${right ? "right" : ""}`} id="sky-card" data-goal={g.kind} onClick={(e) => e.stopPropagation()} style={{ "--c": c.color } as React.CSSProperties}>
-      <button className="sky-card-x" aria-label="Close" onClick={onClose}>×</button>
+      <button className="sky-card-x" aria-label="Close" onClick={onClose}><Icon name="x" /></button>
       <span className="sky-card-area">{c.finished ? "Reached" : GOAL_KIND_NAMES[g.kind]}</span>
       <h3>{c.name}</h3>
       <p className="sky-card-sub">

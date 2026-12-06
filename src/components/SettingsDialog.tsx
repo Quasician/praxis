@@ -18,6 +18,7 @@ import { BackupSettings } from "./BackupSettings";
 import { syncEverything, useConnections } from "../data/health";
 import { usageReport } from "../domain/usage";
 import { ymd } from "../lib/dates";
+import { Icon } from "./Icon";
 
 /** Whether each thing Praxis depends on is working. */
 function ConnectionsSection() {
@@ -111,7 +112,7 @@ function Body() {
       <div className="settings-head">
         <h2>Settings</h2>
         <input id="settings-search" className="settings-search" placeholder="Search settings (e.g. lock, theme, wind down)" value={q} onChange={(e) => setQ(e.target.value)} />
-        <button type="button" className="icon-btn" aria-label="Close" id="settings-close" onClick={close}>×</button>
+        <button type="button" className="icon-btn" aria-label="Close" id="settings-close" onClick={close}><Icon name="x" /></button>
       </div>
       <div className="settings-main">
         <nav className="settings-nav" aria-label="Sections">

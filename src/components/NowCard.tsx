@@ -15,6 +15,7 @@ import { useNow } from "./useNow";
 import { askNextMove } from "../data/constellation";
 import { addStep } from "../data/actions";
 import { ApiError, api } from "../lib/api";
+import { Icon } from "./Icon";
 
 export const FOCUS_MIN = 25;
 export const GUESSES = [10, 15, 25, 45, 60, 90];
@@ -103,7 +104,7 @@ export function NowCard({ mini = false }: { mini?: boolean }) {
     } catch (e) {
       const noClaude = e instanceof ApiError && e.status === 401;
       setMove({ text: `Open what you need for “${plain(task.content).slice(0, 60)}” and do just the first 2 minutes.`, fallback: true });
-      toast(noClaude ? "Connect Claude (⋯ → Claude…) for a move that fits this task." : `Couldn't reach Claude: ${(e as Error).message}`);
+      toast(noClaude ? "Connect Claude in Settings for a move that fits this task." : `Couldn't reach Claude: ${(e as Error).message}`);
     } finally { setStuckBusy(false); }
   };
   const keepMove = async () => { if (!move) return; try { await addStep(task.id, move.text); toast("Added as a step"); setMove(null); } catch (e) { toast(`Couldn't add it: ${(e as Error).message}`); } };
@@ -130,7 +131,7 @@ export function NowCard({ mini = false }: { mini?: boolean }) {
     <div className={`now-card ${mini ? "mini" : ""} ${running ? "running" : ""} ${running && left <= 0 ? "over" : ""}`} id={mini ? "now-mini" : "now-card"} data-id={task.id}>
       {!mini && <span className="now-sun" aria-hidden="true" />}
       <div className="now-main">
-        <span className="now-label">{running ? "Focusing" : "Now"}{c && <span className={`commit-star ${c.star ? "the-one" : ""}`}> ★</span>}{running && !mini && lockOn && <span className="now-lock" id="now-lock" title={`Locked until the timer ends: ${[...lc.apps, ...lc.sites].join(", ")}`}> · locked: {[...lc.apps, ...lc.sites].map(niceName).join(", ")}</span>}</span>
+        <span className="now-label">{running ? "Focusing" : "Now"}{c && <span className={`commit-star ${c.star ? "the-one" : ""}`}> <Icon name="star" filled /></span>}{running && !mini && lockOn && <span className="now-lock" id="now-lock" title={`Locked until the timer ends: ${[...lc.apps, ...lc.sites].join(", ")}`}> · locked: {[...lc.apps, ...lc.sites].map(niceName).join(", ")}</span>}</span>
         <span className="now-title" title={plain(task.content)}>{plain(task.content)}</span>
         {!running && nextIn !== null && <span className="now-next-in" id="now-next-in">Next task in {nextIn < 60 ? `${nextIn} min` : `${Math.floor(nextIn / 60)}h ${nextIn % 60}m`}</span>}
         {tiny && <span className="now-tiny" id="now-tiny-text" title="On a low day, this counts">Tiny: {tiny}</span>}
@@ -141,7 +142,7 @@ export function NowCard({ mini = false }: { mini?: boolean }) {
             <span className="now-move-actions">
               {!move.fallback && <button id="now-move-another" className="now-btn" disabled={stuckBusy} onClick={stuck}>{stuckBusy ? "…" : "Another"}</button>}
               {!mini && <button id="now-move-step" className="now-btn" onClick={keepMove}>Add as a step</button>}
-              <button className="now-btn" aria-label="Dismiss" onClick={() => setMove(null)}>×</button>
+              <button className="now-btn" aria-label="Dismiss" onClick={() => setMove(null)}><Icon name="x" /></button>
             </span>
           </div>
         )}
@@ -154,20 +155,20 @@ export function NowCard({ mini = false }: { mini?: boolean }) {
             <svg viewBox="0 0 54 54" aria-hidden="true"><circle className="track" cx="27" cy="27" r="23" /><circle className="fill" cx="27" cy="27" r="23" strokeDasharray={RING} strokeDashoffset={RING * Math.min(1, Math.max(0, elapsed / ((focus?.minutes || FOCUS_MIN) * 60)))} /></svg>
             <span className="now-clock" id="now-clock">{clock(left)}</span>
           </span>
-          <button id="now-done" className="now-btn done" title="Done" onClick={done}>✓</button>
+          <button id="now-done" className="now-btn done" title="Done" aria-label="Done" onClick={done}><Icon name="check" /></button>
           <button id="now-more" className="now-btn" title="5 more minutes" onClick={more}>+5</button>
-          <button id="now-stop" className="now-btn" title="Stop the timer" onClick={stop}>■</button>
+          <button id="now-stop" className="now-btn" title="Stop the timer" aria-label="Stop the timer" onClick={stop}><Icon name="square" filled /></button>
           <button id="now-stuck" className="now-btn stuck" title="Get one tiny next move" disabled={stuckBusy} onClick={stuck}>{stuckBusy ? "Thinking…" : "I'm stuck"}</button>
         </> : <>
-          <button id="now-start" className="now-btn start" title={`Start a ${FOCUS_MIN}-minute focus session`} onClick={start}>▶ Start</button>
-          <button id="now-done" className="now-btn done" title="Already done" onClick={done}>✓</button>
-          {tiny && <button id="now-tiny" className="now-btn tiny" title={`I did the tiny version: ${tiny}`} onClick={() => doTiny(task)}>✓ Tiny</button>}
+          <button id="now-start" className="now-btn start" title={`Start a ${FOCUS_MIN}-minute focus session`} onClick={start}><Icon name="play" filled /> Start</button>
+          <button id="now-done" className="now-btn done" title="Already done" aria-label="Already done" onClick={done}><Icon name="check" /></button>
+          {tiny && <button id="now-tiny" className="now-btn tiny" title={`I did the tiny version: ${tiny}`} onClick={() => doTiny(task)}><Icon name="check" /> Tiny</button>}
           {d?.hasTime && sameDay(d.d, new Date()) && minOfDay(new Date()) >= minOfDay(d.d) - 10 && minOfDay(new Date()) < minOfDay(d.d) + blockMinutes(task) && <button id="now-snooze" className="now-btn" title="Push this 10 minutes later" onClick={snooze}>+10m</button>}
-          {!focus && <button id="now-skip" className="now-btn" title="Not now: show the next one" onClick={skip}>↷</button>}
+          {!focus && <button id="now-skip" className="now-btn" title="Not now: show the next one" aria-label="Not now: show the next one" onClick={skip}><Icon name="skip-forward" /></button>}
           <button id="now-stuck" className="now-btn stuck" title="Get one tiny next move" disabled={stuckBusy} onClick={stuck}>{stuckBusy ? "Thinking…" : "I'm stuck"}</button>
         </>}
-        {!mini && isDesktop() && <button id="now-popout" className="now-btn" title="Keep this on top of other windows" onClick={() => window.open(`${location.origin}/?mini=1`, "praxis-now")}>⧉</button>}
-        {mini && <button className="now-btn close" title="Close" onClick={() => window.close()}>×</button>}
+        {!mini && isDesktop() && <button id="now-popout" className="now-btn" title="Keep this on top of other windows" aria-label="Keep this on top of other windows" onClick={() => window.open(`${location.origin}/?mini=1`, "praxis-now")}><Icon name="pin" /></button>}
+        {mini && <button className="now-btn close" title="Close" aria-label="Close" onClick={() => window.close()}><Icon name="x" /></button>}
       </div>
       {mini && guessRow}
     </div>

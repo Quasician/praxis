@@ -9,6 +9,7 @@ import { useActive, useCompleted } from "../data/queries";
 import { useData } from "../data/useData";
 import { toast, useUi } from "../state/ui";
 import { Dialog } from "./common";
+import { Icon } from "./Icon";
 
 const onToday = (t: Task) => { const d = parseDue(t.due); return !!(d && sameDay(d.d, new Date())); };
 
@@ -93,7 +94,7 @@ function Milestone({ x }: { x: MilestoneInfo }) {
     const undo = removeTask(m.id);
     try {
       await closeTask(m.id);
-      toast(`Milestone done: “${plain(m.content).slice(0, 50)}” 🎉`, { label: "Undo", run: async () => { await reopenTask(m.id); reconcileSoon(0); } });
+      toast(`Milestone done: “${plain(m.content).slice(0, 50)}”`, { label: "Undo", run: async () => { await reopenTask(m.id); reconcileSoon(0); } });
     } catch (e) { undo(); setLeaving(false); toast(`Couldn't complete it: ${(e as Error).message}`); }
     reconcileSoon(500);
   };
@@ -101,10 +102,10 @@ function Milestone({ x }: { x: MilestoneInfo }) {
     <div className={`ms ${leaving ? "done" : ""}`} data-id={m.id}>
       <div className="ms-top">
         <button className="ms-check" data-act="complete" title="Mark milestone done" aria-label="Mark milestone done" onClick={complete}>
-          <svg viewBox="0 0 24 24" width="11" height="11"><path fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+          <Icon name="check" size={11} bold />
         </button>
         <span className="ms-title"><Inline text={m.content} /></span>
-        <a className="open-link" href={`https://app.todoist.com/app/task/${encodeURIComponent(m.id)}`} target="_blank" rel="noopener" title="Open in Todoist">↗</a>
+        <a className="open-link" href={`https://app.todoist.com/app/task/${encodeURIComponent(m.id)}`} target="_blank" rel="noopener" title="Open in Todoist" aria-label="Open in Todoist"><Icon name="arrow-up-right" /></a>
       </div>
       <div className="ms-bar"><i style={{ width: `${pct}%` }} /></div>
       <div className="ms-meta"><span>{total ? `${doneSteps} of ${total} steps` : "No steps"}</span>{fmtTarget(target)}</div>
@@ -112,7 +113,7 @@ function Milestone({ x }: { x: MilestoneInfo }) {
         <div className="ms-next">
           <span className="ms-next-label">Next</span>
           <span className="ms-next-title"><Inline text={next.content} /></span>
-          {onToday(next) ? <span className="ms-on-today">On today ✓</span> : <button className="mini" data-act="today" onClick={() => doToday(next)}>Do today</button>}
+          {onToday(next) ? <span className="ms-on-today">On today <Icon name="check" /></span> : <button className="mini" data-act="today" onClick={() => doToday(next)}>Do today</button>}
         </div>
       ) : (
         <div className="ms-next ms-none">{total ? "All steps done. Tick the milestone when it's finished." : "No steps yet. Add the first one below."}</div>

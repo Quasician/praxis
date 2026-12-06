@@ -18,6 +18,7 @@ import { useAreteEngine } from "../data/areteEngine";
 import { weekRecap } from "../domain/progressSections";
 import { kindLabel, trainingWeek, type TrainingDayPlan, type TrainingWeek } from "../domain/training";
 import { toast, useUi } from "../state/ui";
+import { Icon } from "./Icon";
 
 // ---------- automatic Friday draft ----------
 /** true if the weekly draft was opened automatically (the daily auto-plan then waits), false if not, null while deciding. */
@@ -118,7 +119,7 @@ export function WeekView() {
           {/* With nothing to change there's nothing to accept: a quiet note instead of the button. */}
           {changes
             ? <button id="week-accept" className="primary" onClick={() => acceptWeek(week.cards, key)}>{`Accept (${changes} change${changes === 1 ? "" : "s"})`}</button>
-            : <span id="week-set" className="week-set" title="Every task already has its day. Drag something to change the plan.">✓ Already set, nothing to change</span>}
+            : <span id="week-set" className="week-set" title="Every task already has its day. Drag something to change the plan."><Icon name="check" /> Already set, nothing to change</span>}
         </div>
       </div>
 
@@ -173,7 +174,7 @@ function LookBack() {
         {body.map((x) => <span key={x.key} className="recap-stat" data-recap={x.key}><b>{x.b}</b> {x.rest}</span>)}
         {best && best.plannedDone + best.extra > 0 && <span className="recap-stat">best day <b>{fromYmd(best.day).toLocaleDateString([], { weekday: "long" })}</b></span>}
       </div>
-      {wins.length > 0 && <ul className="recap-wins">{wins.map((t, i) => <li key={t.id + i}>{starred.has(t.id) ? "★ " : "✓ "}{plain(t.content)}</li>)}</ul>}
+      {wins.length > 0 && <ul className="recap-wins">{wins.map((t, i) => <li key={t.id + i}><Icon name={starred.has(t.id) ? "star" : "check"} filled={starred.has(t.id)} /> {plain(t.content)}</li>)}</ul>}
       <div className="recap-areas">
         {stats.map((x) => (
           <span key={x.area.id} className={`lb-chip ${x.quiet ? "quiet" : ""}`} style={{ ["--c" as string]: colorOf(x.area.color) }}>
@@ -268,7 +269,7 @@ function Card({ c, innerRef, dragProps, dragging, overlay }: { c: WeekCard; inne
         <span>{fmtSpan(c.dur)}</span>
         {badge}
         {c.source !== "fixed" && <span className={`wk-src ${c.source}`}>{c.source === "overdue" && c.note ? c.note : SOURCE_LABEL[c.source]}</span>}
-        {c.locked && <span title="Repeats: keeps its own schedule">↻</span>}
+        {c.locked && <span title="Repeats: keeps its own schedule"><Icon name="repeat" /></span>}
       </div>
     </div>
   );

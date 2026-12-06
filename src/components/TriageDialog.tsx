@@ -10,6 +10,7 @@ import { ymd } from "../lib/dates";
 import { api } from "../lib/api";
 import { plain } from "../lib/text";
 import { useStatus } from "../data/queries";
+import { Icon } from "./Icon";
 
 /** Claude's suggested first step per task id (filled by "Suggest first steps"). */
 const Steps = createContext<Map<string, string>>(new Map());
@@ -52,7 +53,7 @@ function TriageBody() {
           <p className="dialog-sub">Tasks that are 2+ days overdue or keep getting pushed back. Give each one a decision so nothing gets lost.</p>
         </div>
         <div className="triage-side">
-          {status.data?.claude && stuck.length > 0 && <button type="button" id="suggest-steps" className="ghost-btn" disabled={busy} title="Claude writes one small, concrete first step for each stuck task" onClick={suggest}>{busy ? "Thinking…" : "✦ Suggest first steps"}</button>}
+          {status.data?.claude && stuck.length > 0 && <button type="button" id="suggest-steps" className="ghost-btn" disabled={busy} title="Claude writes one small, concrete first step for each stuck task" onClick={suggest}>{busy ? "Thinking…" : <><Icon name="sparkles" /> Suggest first steps</>}</button>}
           <span id="triage-count" className="triage-count">{tray.length ? `${tray.length} to decide` : "All clear"}</span>
         </div>
       </div>
@@ -112,13 +113,13 @@ function TriageRow({ x }: { x: TriageItem }) {
         <div className="meta">
           {proj && <span className="proj"><i style={{ background: colorOf(proj.color) }} />{proj.name}</span>}
           <span className={x.days > 31 ? "late" : ""}>{ageText(x)}</span>
-          {x.recurring && <span title={`Repeats: ${t.due?.string || ""}`}>↻ {t.due?.string || "repeats"}</span>}
+          {x.recurring && <span title={`Repeats: ${t.due?.string || ""}`}><Icon name="repeat" /> {t.due?.string || "repeats"}</span>}
           {x.moves > 0 && <span className="slips" title={`Pushed back ${x.moves} times`}>moved {x.moves}×</span>}
           {wp === 3 && <span className="pbadge wp3">Deep</span>}
         </div>
         {suggested && !breaking && (
           <div className="tri-step" data-step>
-            <span className="tri-step-label">✦ First step</span> <span className="tri-step-text">{suggested}</span>
+            <span className="tri-step-label"><Icon name="sparkles" /> First step</span> <span className="tri-step-text">{suggested}</span>
             <button type="button" className="mini" data-act="use-step" title="Make this a milestone with this as today's first step" onClick={() => breakDown(t, suggested)}>Use it</button>
             <button type="button" className="mini ghost-on" data-act="edit-step" onClick={() => { setStep(suggested); setBreaking(true); }}>Edit</button>
           </div>

@@ -17,6 +17,7 @@ import { useCompleted } from "../data/queries";
 import { updateConfig } from "../data/actions";
 import { useUi } from "../state/ui";
 import { startDrag } from "./drag";
+import { Icon } from "./Icon";
 
 type Ctx = "overdue" | "today" | "inbox";
 
@@ -74,7 +75,7 @@ export function TasksPane() {
             return items.length
               ? <>
                   <button className="tray-banner dump-banner" id="file-inbox" onClick={() => openDialog("dump")}>
-                    <span className="tray-flag">✦</span>
+                    <span className="tray-flag"><Icon name="sparkles" /></span>
                     <span><b>{items.length} in your Inbox.</b> Let Claude file them: project, date, effort.</span>
                     <span className="tray-go">Sort</span>
                   </button>
@@ -130,7 +131,7 @@ function DoneToday({ tasks }: { tasks: Task[] }) {
       <ul className="tasks done-list">
         {tasks.map((t) => (
           <li key={t.id} className="done-row" data-id={t.id}>
-            <span className="done-check" aria-hidden>✓</span>
+            <span className="done-check" aria-hidden><Icon name="check" bold /></span>
             <span className="done-title"><Inline text={t.content} /></span>
             <span className="done-at">{fmtTime(new Date(t.completed_at!))}</span>
           </li>
@@ -173,16 +174,16 @@ function TaskRow({ t, ctx }: { t: Task; ctx: Ctx }) {
         onClick={(e) => onTaskClick(e, t)} onContextMenu={(e) => onTaskMenu(e, t)}
         title={pending ? "Waiting to reach Todoist" : "Click to edit, right-click for more"}>
       <button className="check" title="Complete" aria-label="Complete task" onClick={complete}>
-        <svg viewBox="0 0 24 24" width="12" height="12"><path fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+        <Icon name="check" size={12} bold />
       </button>
       <div className="body">
-        <div className="content">{committed.has(t.id) && <span className={`commit-star ${committed.get(t.id)!.star ? "the-one" : ""}`} title={committed.get(t.id)!.star ? "The one that matters today" : "Committed today"}>★ </span>}<Inline text={t.content} /></div>
+        <div className="content">{committed.has(t.id) && <span className={`commit-star ${committed.get(t.id)!.star ? "the-one" : ""}`} title={committed.get(t.id)!.star ? "The one that matters today" : "Committed today"}><Icon name="star" filled /> </span>}<Inline text={t.content} /></div>
         {t.description && <div className="desc">{plain(t.description.split("\n")[0])}</div>}
         <div className="meta">
           {due && ctx === "overdue" && <span className="late">{fmtDayShort(due.d)}{due.hasTime ? " " + fmtTime(due.d) : ""}</span>}
           {due && ctx !== "overdue" && due.hasTime && <span className={`time ${sameDay(due.d, now) && due.d < now ? "late" : ""}`}>{fmtTime(due.d)}</span>}
           {due && ctx === "inbox" && !due.hasTime && <span>{sameDay(due.d, now) ? "Today" : due.d.toLocaleDateString([], { month: "short", day: "numeric" })}</span>}
-          {due?.recurring && <span title="Repeats">↻</span>}
+          {due?.recurring && <span title="Repeats"><Icon name="repeat" /></span>}
           {dur ? <span>{fmtDuration(dur)}</span> : null}
           {proj && ctx !== "inbox" && <span className="proj"><i style={{ background: colorOf(proj.color) }} />{proj.name}</span>}
           {shownLabels(t.labels).map((l) => <span key={l}>@{l}</span>)}

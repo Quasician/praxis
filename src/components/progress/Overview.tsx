@@ -16,6 +16,7 @@ import { foodTile, habitsTile, hm, lastDays, planningTile, readingTile, signed, 
 import { SECTION_NAMES, type ProgressSection } from "../../domain/progressSections";
 import { ymd } from "../../lib/dates";
 import { MiniChart } from "./MiniChart";
+import { Icon } from "../Icon";
 
 const signedMinutes = (m: number) => `${m >= 0.5 ? "+" : m <= -0.5 ? "−" : "±"}${Math.abs(m) >= 60 ? hm(Math.abs(m)) : `${Math.round(Math.abs(m))}m`}`;
 const pct = (r: number) => `${Math.round(r * 100)}%`;
@@ -70,7 +71,7 @@ export function Overview({ onOpen, changes, engineOn }: { onOpen: (s: ProgressSe
             <ul className="pvo-habits" aria-label="Each habit's strength">
               {habits.bars.slice(0, 10).map((b) => (
                 <li key={b.name} title={`${b.name}: ${pct(b.strength)} strong, ${b.stage}`}>
-                  <span className="pvo-habit-name">{b.doneToday ? <em aria-label="done today">✓</em> : null}{b.name}</span>
+                  <span className="pvo-habit-name">{b.doneToday ? <em aria-label="done today"><Icon name="check" bold /></em> : null}{b.name}</span>
                   <span className="pvo-meter"><i className={b.strength >= 0.9 ? "strong" : ""} style={{ width: `${Math.max(3, b.strength * 100)}%` }} /></span>
                   <span className="pvo-num">{pct(b.strength)}</span>
                 </li>

@@ -12,6 +12,7 @@ import { useUi } from '../store'
 import { monthDay, weekday } from '../format'
 import { StrengthRow, TodayCard } from './HabitsPage'
 import { isMac } from '../platform'
+import { Icon } from '../../../Icon'
 
 const ALL = '1900-01-01'
 const KEY = ['reading'] as const
@@ -293,7 +294,7 @@ export function NowReading({ view, today, onEdit, onChanged }: { view: ReadingVi
         </div>
       )}
       {cur && cur.books.filter((b) => !b.finished).map((b) => <BookRow key={b.id} book={b} today={today} notes={!!view.vault} onEdit={() => onEdit({ book: b })} />)}
-      {cur && cur.books.filter((b) => b.finished).map((b) => <p key={b.id} className="subtle small">✓ {b.title}, finished {monthDay(b.finished!)}</p>)}
+      {cur && cur.books.filter((b) => b.finished).map((b) => <p key={b.id} className="subtle small"><Icon name="check" /> {b.title}, finished {monthDay(b.finished!)}</p>)}
       {plan.offPlan.length > 0 && (
         <>
           <h3 className="reading-sub">Also reading</h3>
@@ -411,7 +412,7 @@ export function PlanCard({
         onChange={(e) => setQuery(e.target.value)}
         onKeyDown={(e) => e.key === 'Escape' && setQuery('')}
       />
-      {lastChange && <p className="subtle small reading-done-line">✓ {lastChange}</p>}
+      {lastChange && <p className="subtle small reading-done-line"><Icon name="check" /> {lastChange}</p>}
       {error && <p className="error small">{error}</p>}
 
       {query.trim() ? (
@@ -422,7 +423,7 @@ export function PlanCard({
           <ol className="rounds">
             {shown.map((r) => (
               <li key={r.n} className={`round ${r.state}${openRound === r.n ? ' open' : ''}`}>
-                <span className="round-n">{r.state === 'done' ? '✓' : r.n}</span>
+                <span className="round-n">{r.state === 'done' ? <Icon name="check" bold /> : r.n}</span>
                 <div className="round-main">
                   <button
                     className="round-head"
@@ -550,10 +551,10 @@ function RoundTools({ plan, round: r, today, onEdit, onChanged }: { plan: Readin
         <button className="button ghost small" onClick={() => onEdit({ place: { kind: 'round', n: r.n } })}>Add a book to this round</button>
         <button className="button ghost small" onClick={() => onEdit({ place: { kind: 'new', after: r.n } })}>New round after it</button>
         <button className="button ghost small" disabled={!canEarlier || !!busy} onClick={() => run('earlier', { op: 'moveRound', n: r.n, dir: -1 })}>
-          {busy === 'earlier' ? 'Moving…' : '↑ Earlier'}
+          {busy === 'earlier' ? 'Moving…' : <><Icon name="arrow-up" /> Earlier</>}
         </button>
         <button className="button ghost small" disabled={!canLater || !!busy} onClick={() => run('later', { op: 'moveRound', n: r.n, dir: 1 })}>
-          {busy === 'later' ? 'Moving…' : '↓ Later'}
+          {busy === 'later' ? 'Moving…' : <><Icon name="arrow-down" /> Later</>}
         </button>
       </div>
       <form

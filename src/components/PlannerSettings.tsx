@@ -11,6 +11,7 @@ import { CONTEXTS, CTX_KEYS, musicLink, parseWindow, type Ctx } from "../domain/
 import { WindowsSettings, windowProblem } from "./WindowsSettings";
 import { VaultSettings } from "./VaultSettings";
 import type { VaultCfg } from "../domain/vault";
+import { Icon } from "./Icon";
 
 const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -121,7 +122,7 @@ export function PlannerBody() {
           <div className="ps-activity-row" key={i}>
             <input type="text" aria-label="Words in the task's name" placeholder="walk" value={r.match} onChange={(e) => setRule(i, "match", e.target.value)} />
             <input type="text" aria-label="Spotify playlist link" placeholder="https://open.spotify.com/playlist/…" value={r.link} onChange={(e) => setRule(i, "link", e.target.value)} />
-            <button type="button" className="icon-btn" aria-label="Remove" title="Remove" onClick={() => setByActivity((rs) => rs.filter((_, j) => j !== i))}>×</button>
+            <button type="button" className="icon-btn" aria-label="Remove" title="Remove" onClick={() => setByActivity((rs) => rs.filter((_, j) => j !== i))}><Icon name="x" /></button>
           </div>
         ))}
         {byActivity.length < 20 && <button type="button" className="ghost-btn" id="ps-activity-add" onClick={() => setByActivity((rs) => [...rs, { match: "", link: "" }])}>+ Playlist for an activity</button>}

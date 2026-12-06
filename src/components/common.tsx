@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useRef, type ReactNode } from "re
 import { plain } from "../lib/text";
 import { RITUALS, useUi, type DialogName } from "../state/ui";
 import { RITUAL_TITLES, useDueRituals } from "../data/rituals";
+import { Icon } from "./Icon";
 
 type DialogProps = { name: DialogName; id: string; className?: string; children: ReactNode };
 /** A dialog, opened and closed from the UI store; its content mounts fresh each time it opens. Rituals open in the
@@ -72,7 +73,7 @@ function RitualPanel({ name, id, className = "", children }: DialogProps) {
         {due.length > 0 && <span className="rp-next">Also waiting: {due.map((d) => <button key={d.name} type="button" className="rp-chip" data-ritual={d.name} onClick={() => openDialog(d.name)}>{d.short}</button>)}</span>}
         <span className="spacer" />
         <button type="button" className="icon-btn rp-close" aria-label="Close" title="Close (Esc)" onClick={() => close(name)}>
-          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+          <Icon name="x" size={18} />
         </button>
       </div>
       <div className="dialog-body rp-body">{children}</div>

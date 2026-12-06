@@ -7,10 +7,9 @@ import { acceptPlan, discardPlan, proposePlan } from "../data/planActions";
 import { useData } from "../data/useData";
 import { unfitToMove } from "../domain/load";
 import { useUi } from "../state/ui";
+import { Icon } from "./Icon";
 
-export const CheckIcon = ({ size = 10 }: { size?: number }) => (
-  <svg viewBox="0 0 24 24" width={size} height={size}><path fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-);
+export const CheckIcon = ({ size = 10 }: { size?: number }) => <Icon name="check" size={size} bold />;
 
 export function PlanBanner() {
   const plan = useUi((s) => s.plan);
@@ -21,7 +20,7 @@ export function PlanBanner() {
   return (
     <div id="plan-banner" className="plan-banner">
       <div className="plan-line">
-        <div className="plan-text"><b>Proposed plan</b> · <span id="plan-committed">★ {plan.items.filter((it) => it.committed).length} committed</span>{plan.items.some((it) => !it.committed) ? ` + ${plan.items.filter((it) => !it.committed).length} bonus` : ""} · {fmtSpan(mins)}{deep ? ` · ${deep} deep-focus first` : " · hardest first"}</div>
+        <div className="plan-text"><b>Proposed plan</b> · <span id="plan-committed"><Icon name="star" filled /> {plan.items.filter((it) => it.committed).length} committed</span>{plan.items.some((it) => !it.committed) ? ` + ${plan.items.filter((it) => !it.committed).length} bonus` : ""} · {fmtSpan(mins)}{deep ? ` · ${deep} deep-focus first` : " · hardest first"}</div>
         <div className="plan-actions">
           <button id="plan-discard" className="ghost-btn" onClick={discardPlan}>Discard</button>
           <button id="plan-reshuffle" className="ghost-btn" title="Try a different order within each willpower level" onClick={() => proposePlan(true)}>Reshuffle</button>
@@ -32,7 +31,7 @@ export function PlanBanner() {
       {plan.unplaced.some((c) => c.setAside) && <div className="plan-unplaced" id="plan-set-aside" title="On a low-energy day, Deep work without a tiny version isn't planned. It stays on today's list.">Deep work set aside for a fuller day: {plan.unplaced.filter((c) => c.setAside).slice(0, 6).map((c) => <span key={c.task.id}>{plain(c.task.content)}</span>)}</div>}
       {plan.unplaced.some((c) => c.window) && <div className="plan-hint" id="plan-window-wait">No room in its time window today: {plan.unplaced.filter((c) => c.window).map((c) => `${plain(c.task.content)} (${c.window})`).join(" · ")}.</div>}
       {plan.fillWhy && <div className="plan-hint" id="plan-fill-why">Lighter or fuller than usual: {plan.fillWhy}.</div>}
-      <div className="plan-hint">★ = your must-dos; the rest are bonus, only if you have energy left. Drag them to adjust, or onto the list to leave one out.</div>
+      <div className="plan-hint"><Icon name="star" filled /> = your must-dos; the rest are bonus, only if you have energy left. Drag them to adjust, or onto the list to leave one out.</div>
     </div>
   );
 }

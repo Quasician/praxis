@@ -7,6 +7,7 @@ import { longDate } from '../format'
 import { useUi } from '../store'
 import { recipeFor, recipeSlug, searchRecipes, type Recipe } from '@shared/cookbook'
 import { plannedEaten, plannedToOffer, REASONS, recipeAnchor, type PlanDay, type PlanMeal, type PlannedMeal, type Reason, type Verdict } from '@shared/menu'
+import { Icon } from '../../../Icon'
 
 const SLOT_LABEL: Record<MealSlot, string> = {
   breakfast: 'Breakfast',
@@ -41,13 +42,13 @@ export function FoodPage() {
         </div>
         <div className="row">
           <button className="button ghost" onClick={() => setDate(addDays(date, -1))}>
-            ← Previous day
+            <Icon name="arrow-left" /> Previous day
           </button>
           <button className="button ghost" onClick={() => setDate(today)} disabled={date === today}>
             Today
           </button>
           <button className="button ghost" onClick={() => setDate(addDays(date, 1))} disabled={date >= today}>
-            Next day →
+            Next day <Icon name="arrow-right" />
           </button>
         </div>
       </header>
@@ -445,7 +446,7 @@ function PlanMealRow({
             <>
               {!meal.cook && !meal.madeOn && <p className="subtle">Nothing to cook ahead for this one.</p>}
               <a className="plan-recipe" href={`${COOKBOOK_URL}#${recipeAnchor(meal.description)}`} target="_blank" rel="noreferrer">
-                Recipe: ingredients and steps in the cookbook →
+                Recipe: ingredients and steps in the cookbook <Icon name="arrow-up-right" />
               </a>
             </>
           )}
