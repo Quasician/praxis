@@ -184,7 +184,7 @@ export function HorizonPane() {
       <div className="timeline-head">
         <h2>Your day</h2>
         <span id="tl-summary" className="tl-summary">
-          {loading ? "" : ahead.length ? `${ahead.length} block${ahead.length > 1 ? "s" : ""} ahead · ${fmtSpan(aheadMin)} planned` : "Nothing planned yet"}
+          {loading ? "" : ahead.length ? `${ahead.length} task${ahead.length > 1 ? "s" : ""} ahead · ${fmtSpan(aheadMin)} planned` : "Nothing planned yet"}
         </span>
         <span className="tl-summary" id="hz-sun">Sunrise {fmtMin(rise)} · sunset {fmtMin(set)}</span>
         {!loading && <span className={`tl-summary hz-weather-word${weather.storm ? " storm" : ""}`} id="hz-weather" title={weather.tip} data-fill={weather.fill.toFixed(2)}>{weather.word}</span>}
@@ -196,7 +196,7 @@ export function HorizonPane() {
           <svg viewBox="0 0 24 24" width="15" height="15"><path fill="currentColor" d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8zM19 14l.9 2.6 2.6.9-2.6.9L19 21l-.9-2.6-2.6-.9 2.6-.9z" /></svg>
           Plan my day
         </button>
-        <span className="hint">Drag tasks onto the day · drag a block's right edge to resize · drag it back to the list to unschedule</span>
+        <span className="hint">Drag tasks onto the day · drag a task's right edge to resize · drag it back to the list to unschedule</span>
       </div>
 
       <PlanBanner />

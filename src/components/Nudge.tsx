@@ -7,7 +7,7 @@ import { skyAt } from "./useAppearance";
 // everything (full-screen apps included) without taking keyboard focus.
 
 const LABEL: Record<NudgeKind, string> = {
-  start: "Starting now", "heads-up": "Coming up", "block-end": "Block ended", "focus-end": "Focus timer", shutdown: "Evening",
+  start: "Starting now", "heads-up": "Coming up", "block-end": "Just ended", "focus-end": "Focus timer", shutdown: "Evening",
   "wind-down": "Evening", "time-check": "Time check", test: "Praxis",
 };
 

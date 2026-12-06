@@ -65,7 +65,7 @@ export interface WeekSummary { done: string[]; kept: number; committedDays: numb
 export function plainLetter(s: WeekSummary): Pick<Letter, "paragraphs" | "suggestion"> {
   const p: string[] = [];
   p.push(s.total ? `You finished ${s.total} ${s.total === 1 ? "thing" : "things"} this week${s.busiest ? `, most of them on ${s.busiest}` : ""}.` : "A quiet week. That happens; the sky keeps.");
-  if (s.committedDays) p.push(`You kept your commitments on ${s.kept} of the ${s.committedDays} days you made them.`);
+  if (s.committedDays) p.push(`You did all your must-dos on ${s.kept} of the ${s.committedDays} days you picked them.`);
   const moved = s.projects.filter((x) => x.lit);
   if (moved.length) p.push(moved.map((x) => x.finished ? `${x.name} is finished.` : `${x.name}: ${x.lit} ${x.lit === 1 ? "star" : "stars"} lit.`).join(" "));
   return { paragraphs: p };

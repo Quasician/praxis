@@ -1,6 +1,7 @@
 // 5.0 One thing asking at a time: the spot at the top of Today where check-ins, the leftovers note and what's new take
-// turns (see domain/asks.ts). Nothing shows while a ritual is open.
-import { pickAsk, type AskKind } from "../domain/asks";
+// turns (see domain/asks.ts). 6.15: it's one list of everything that needs you, in plain words, the first one open;
+// click another to answer it first. Nothing shows while a routine is open.
+import { needLabel, needsYou, type AskKind } from "../domain/asks";
 import { RITUALS, useUi } from "../state/ui";
 import { updateConfig } from "../data/actions";
 import { useData } from "../data/useData";
@@ -21,7 +22,8 @@ import { autoSpread, decideLeftovers, nextWeekFor, seeSpread, undoSpread } from 
 import { StaleCard, useStale } from "./Stale";
 
 export function AskSlot() {
-  const { config, today, cfg } = useData();
+  const { config, today, cfg, trayIds } = useData();
+  const [picked, setPicked] = useState<AskKind | null>(null);
   const day = ymd(new Date());
   const rec = config?.history?.[day];
   // what was left on past days is caught up first (and its one-offs answered), then a day still too full spreads.
@@ -38,15 +40,41 @@ export function AskSlot() {
     "catch-up": catchUpNoteDue(config),
     overload: !!(rec?.spread && !rec.spread.seen && !rec.spread.undone && rec.spread.moved.length) || pendingLeftovers(rec, today).length > 0,
     stale: stale.length > 0,
+    decide: trayIds.size > 0,
     "whats-new": newsSince(config?.lastSeenVersion, VERSION).length > 0,
   };
-  const { now, waiting } = pickAsk(due, ritualOpen);
-  if (now === "check-in") return <CheckInCard more={waiting} />;
-  if (now === "overload") return <SpreadCard more={waiting} />;
-  if (now === "catch-up") return <CatchUpCard more={waiting} />;
-  if (now === "stale") return <StaleCard more={waiting} />;
-  if (now === "whats-new") return <WhatsNewCard />;
-  return null;
+  const { list, open } = needsYou(due, picked, ritualOpen);
+  if (!open) return null;
+  const count: Partial<Record<AskKind, number>> = { "check-in": Math.max(ended.length, asking), stale: stale.length, decide: trayIds.size };
+  const card = open === "check-in" ? <CheckInCard more={0} />
+    : open === "overload" ? <SpreadCard more={0} />
+    : open === "catch-up" ? <CatchUpCard more={0} />
+    : open === "stale" ? <StaleCard more={0} />
+    : open === "decide" ? <DecideCard n={trayIds.size} />
+    : <WhatsNewCard />;
+  return (
+    <section className="needs-you" id="needs-you" aria-label="Needs you" data-open={open}>
+      {list.length > 1 && <div className="ny-head">
+        <span className="ny-title">Needs you <span className="n">{list.length}</span></span>
+        <ul className="ny-list" id="ny-list">{list.map((k) => (
+          <li key={k}><button type="button" className={`ny-item${k === open ? " on" : ""}`} data-ask={k} aria-pressed={k === open} onClick={() => setPicked(k)}>{needLabel(k, count[k] ?? 1, VERSION)}</button></li>
+        ))}</ul>
+      </div>}
+      {card}
+    </section>
+  );
+}
+
+/** 6.15 Tasks that need a decision (2+ days overdue, or pushed back again and again): one line, and the list to go through. */
+function DecideCard({ n }: { n: number }) {
+  const open = useUi((s) => s.openDialog);
+  return (
+    <div className="stale decide-card" id="decide-card" role="status">
+      <div className="ol-q">{n === 1 ? "One task is" : `${n} tasks are`} days overdue or keep{n === 1 ? "s" : ""} getting pushed back.</div>
+      <p className="ol-sub">Give each one a day, a smaller first step, or a place in Someday, so nothing gets lost.</p>
+      <div className="ol-row"><button type="button" className="primary" id="decide-open" onClick={() => open("triage")}>Go through {n === 1 ? "it" : "them"}</button></div>
+    </div>
+  );
 }
 
 /**

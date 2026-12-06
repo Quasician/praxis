@@ -10,7 +10,7 @@ const KEYS: [string, string][] = [
   ["B", "Brain dump (Claude)"],
   ["P", "Plan my day"],
   ["Enter", "Accept the proposed plan"],
-  ["M", "Morning commit: pick today's tasks"],
+  ["M", "Start the day: pick today's must-dos"],
   ["N", "New project (Claude breaks it into steps)"],
   ["S", "Shut down the day"],
   ["G", "Progress"],

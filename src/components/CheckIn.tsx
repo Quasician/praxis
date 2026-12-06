@@ -66,7 +66,7 @@ export function CheckInCard({ more = 0 }: { more?: number }) {
 
   return (
     <div className="check-in" id="check-in" role="status">
-      <div className="ci-q ci-top">{rows.length === 1 ? "A block ended. How did it go?" : `${rows.length} blocks ended. How did they go?`}</div>
+      <div className="ci-q ci-top">{rows.length === 1 ? "A planned task ended. How did it go?" : `${rows.length} blocks ended. How did they go?`}</div>
       {shown.map((b) => {
         const a = asking[b.id];
         return (
@@ -120,7 +120,7 @@ export function CheckInCard({ more = 0 }: { more?: number }) {
           </div>
         );
       })}
-      {(hidden > 0 || more > 0) && <div className="ci-more">{[hidden > 0 && `${hidden} more block${hidden === 1 ? "" : "s"}`, more > 0 && `${more} more thing${more === 1 ? "" : "s"} after this`].filter(Boolean).join(" · ")}</div>}
+      {(hidden > 0 || more > 0) && <div className="ci-more">{[hidden > 0 && `${hidden} more task${hidden === 1 ? "" : "s"}`, more > 0 && `${more} more thing${more === 1 ? "" : "s"} after this`].filter(Boolean).join(" · ")}</div>}
     </div>
   );
 }

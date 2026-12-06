@@ -48,7 +48,7 @@ function TriageBody() {
     <form className="triage-form" onSubmit={(e) => e.preventDefault()}>
       <div className="triage-head">
         <div>
-          <h2>Needs a decision</h2>
+          <h2>Decide what to do with these</h2>
           <p className="dialog-sub">Tasks that are 2+ days overdue or keep getting pushed back. Give each one a decision so nothing gets lost.</p>
         </div>
         <div className="triage-side">

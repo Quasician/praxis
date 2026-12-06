@@ -56,13 +56,6 @@ export function TasksPane() {
         {loading ? Array.from({ length: 6 }, (_, i) => <div key={i} className="skeleton" />)
           : tab === "today" ? (
             <>
-              {trayIds.size > 0 && (
-                <button className="tray-banner" id="open-triage" onClick={() => openDialog("triage")}>
-                  <span className="tray-flag">⚑</span>
-                  <span><b>{trayIds.size} task{trayIds.size === 1 ? "" : "s"}</b> need{trayIds.size === 1 ? "s" : ""} a decision</span>
-                  <span className="tray-go">Review</span>
-                </button>
-              )}
               <Group title="Overdue" ctx="overdue" tasks={overdue.filter(keep)} />
               <Group title="Today" ctx="today" tasks={todayList.filter(keep)} />
               {!overdue.filter(keep).length && !todayList.filter(keep).length && (
