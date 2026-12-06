@@ -608,7 +608,8 @@ li:hover > .mini.ghost, .ms-steps li:hover .mini.ghost { opacity: 1; }
 .week-actions { margin-left: auto; display: flex; gap: 8px; }
 .week-actions .primary { padding: 7px 16px; }
 
-.lookback { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); font-size: 13px; }
+/* Week is plain columns under one header line, and "Your week" is text: the task cards are the only boxes in the panel. */
+.lookback { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0 0 14px; border-bottom: 1px solid var(--line); font-size: 13px; }
 .lb-title { font-size: 12px; font-weight: 600; color: var(--ink-3); }
 .lb-total { margin-right: 6px; } .lb-total b { font-size: 15px; }
 .lb-chip { --c: var(--accent); display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: 999px; background: color-mix(in srgb, var(--c) 10%, var(--panel)); color: var(--ink-2); }
@@ -616,11 +617,16 @@ li:hover > .mini.ghost, .ms-steps li:hover .mini.ghost { opacity: 1; }
 .lb-chip.quiet { outline: 1px dashed color-mix(in srgb, var(--p3) 60%, transparent); }
 .lb-quiet { color: var(--p3); width: 100%; }
 
-.week-board { display: grid; gap: 10px; align-items: start; min-height: 260px; }
-.day-col { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; min-height: 240px; display: flex; flex-direction: column; gap: 6px; transition: border-color .12s, background .12s; }
-.day-col.today { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
-.day-col.over, .lane.over { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 5%, var(--panel)); }
-.day-head { display: flex; flex-direction: column; gap: 4px; margin-bottom: 2px; }
+.week-board { display: grid; gap: 0; align-items: start; min-height: 260px; }
+.day-col { border-left: 1px solid var(--line); padding: 0 10px 10px; min-height: 240px; display: flex; flex-direction: column; gap: 6px; transition: background .12s; }
+.day-col:first-child { border-left: 0; padding-left: 0; }
+.day-col:last-child { padding-right: 0; }
+.day-col.today .day-name { color: var(--accent); }
+.day-col.over, .lane.over { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+.day-head { display: flex; flex-direction: column; gap: 4px; padding-bottom: 8px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
+.day-name .day-weather { margin-left: auto; font: 600 12px var(--sans); color: var(--ink-2); }
+.day-name .day-weather.cloudy { color: var(--p3); }
+.day-name .day-weather.storm { color: var(--p4); }
 .day-name { font: 600 15px var(--serif); display: flex; align-items: baseline; gap: 6px; }
 .day-name span { font: 400 12px var(--sans); color: var(--ink-3); }
 .day-work { font-size: 12px; color: var(--ink-3); }
@@ -633,7 +639,7 @@ li:hover > .mini.ghost, .ms-steps li:hover .mini.ghost { opacity: 1; }
 .day-cards { display: flex; flex-direction: column; gap: 6px; }
 .lane-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px; max-height: 360px; overflow-y: auto; align-content: start; padding-right: 2px; }
 
-.wk-card { --c: var(--accent); background: var(--bg); border: 1px solid var(--line); border-left: 3px solid var(--c); border-radius: 8px; padding: 7px 8px; cursor: grab; user-select: none; touch-action: none; }
+.wk-card { --c: var(--accent); background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--c); border-radius: 8px; padding: 7px 8px; cursor: grab; user-select: none; touch-action: none; }
 .wk-card:hover { border-color: var(--ink-3); border-left-color: var(--c); }
 .wk-card.locked { cursor: default; opacity: .75; }
 .wk-card.moved { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent); }
@@ -648,20 +654,21 @@ li:hover > .mini.ghost, .ms-steps li:hover .mini.ghost { opacity: 1; }
 .wk-src.milestone { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
 .wk-src.quiet { background: color-mix(in srgb, var(--p3) 16%, transparent); color: var(--p3); }
 /* 5.14 training from Arete in the weekly planner */
-.training-strip { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin: 10px 0 4px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); font-size: 13px; }
+.training-strip { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; padding: 0 0 14px; border-bottom: 1px solid var(--line); font-size: 13px; }
 .training-strip .tr-program { font-weight: 600; color: var(--ink-2); }
 .training-strip .tr-notes { flex-basis: 100%; margin: 0; padding-left: 18px; color: var(--ink-2); }
 .day-training { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
 .tr-chip { padding: 0 6px; border-radius: 999px; line-height: 16px; font-size: 12px; background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); }
 .tr-chip.hard { background: color-mix(in srgb, var(--p4) 14%, transparent); color: var(--p4); }
 
-.week-lanes { display: grid; grid-template-columns: repeat(3, minmax(220px, 1fr)); gap: 10px; align-items: start; }
-.lane { background: var(--panel); border: 1px dashed var(--line); border-radius: var(--radius); padding: 10px; min-height: 110px; transition: border-color .12s, background .12s; }
+.week-lanes { display: grid; grid-template-columns: repeat(3, minmax(220px, 1fr)); gap: 0; align-items: start; border-top: 1px solid var(--line); padding-top: 12px; }
+.lane { border-left: 1px solid var(--line); padding: 0 12px; min-height: 110px; transition: background .12s; }
+.lane:first-child { border-left: 0; padding-left: 0; }
 .lane header { margin-bottom: 8px; }
 .lane h3 { margin: 0; font-size: 12px; font-weight: 600; color: var(--ink-2); }
 .lane h3 .n { color: var(--ink-3); font-weight: 500; }
 .lane-hint { font-size: 12px; color: var(--ink-3); }
-@media (max-width: 1100px) { .week-board { overflow-x: auto; } .week-lanes { grid-template-columns: 1fr; } }
+@media (max-width: 1100px) { .week-board { overflow-x: auto; } .week-lanes { grid-template-columns: 1fr; gap: 12px; } .lane { border-left: 0; padding-left: 0; } }
 
 /* ---------- Wide and ultrawide screens (e.g. 5120×2160) ---------- */
 .areas-view.side { padding: 0 4px 0 0; min-height: 0; }
@@ -942,7 +949,7 @@ body.mini-body #root { height: 100%; }
 .cheer { position: fixed; left: 50%; top: 22%; transform: translateX(-50%); z-index: 1001; background: var(--ink); color: var(--bg); font: 600 15px var(--sans); padding: 12px 20px; border-radius: var(--radius); box-shadow: var(--shadow); animation: cheer-in .35s ease-out; max-width: 80vw; text-align: center; }
 @keyframes cheer-in { from { opacity: 0; transform: translate(-50%, 10px) scale(.96); } }
 @media (prefers-reduced-motion: reduce) { .cheer { animation: none; } }
-.lookback.recap { flex-direction: column; align-items: stretch; gap: 10px; padding: 14px 16px; }
+.lookback.recap { flex-direction: column; align-items: stretch; gap: 10px; }
 .recap-top { display: flex; align-items: baseline; flex-wrap: wrap; gap: 16px; }
 .recap-big { font-size: 15px; } .recap-big b { font: 600 30px var(--serif); margin-right: 4px; }
 .recap-diff { margin-left: 8px; font-size: 12px; } .recap-diff.up { color: #2f8f5b; } .recap-diff.down { color: var(--ink-3); }
@@ -956,7 +963,7 @@ body.mini-body #root { height: 100%; }
    ===================================================================== */
 
 /* Calm surfaces: fewer lines, softer depth, bigger corner radius for big containers only. */
-.tasks-pane, .timeline-pane, .day-col, .pv-tile, .pv-card, .area-card, .lookback, .lane { border-radius: var(--radius); }
+.tasks-pane, .timeline-pane, .pv-tile, .pv-card, .area-card { border-radius: var(--radius); }
 .tasks-pane, .timeline-pane { border-color: color-mix(in srgb, var(--line) 70%, transparent); }
 .primary { background: var(--accent); color: var(--bg); border: 0; border-radius: 8px; font-weight: 650; transition: transform .15s var(--ease), box-shadow .2s var(--ease), filter .2s; }
 .primary:hover:not(:disabled) { filter: brightness(1.06); box-shadow: var(--glow); }
@@ -1267,23 +1274,6 @@ body.mini-body #root { height: 100%; }
 .timeline.hz .tl-block.event { cursor: default; }
 .timeline.hz .blk-check { flex: none; }
 body.dragging.resizing { cursor: ew-resize; }
-
-/* ---------- Week: seven skies ---------- */
-.day-sky { position: relative; height: 64px; margin: -2px -2px 8px; border-radius: var(--radius); overflow: hidden;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--sky-day) 90%, var(--panel)), color-mix(in srgb, var(--sky-day) 45%, var(--panel))); }
-.day-sky.partly { background: linear-gradient(180deg, color-mix(in srgb, var(--sky-day) 75%, var(--panel)), color-mix(in srgb, var(--sky-gold) 30%, var(--panel))); }
-.day-sky.cloudy { background: linear-gradient(180deg, color-mix(in srgb, var(--sky-dusk) 55%, var(--panel)), color-mix(in srgb, var(--sky-day) 30%, var(--panel))); }
-.day-sky.storm { background: linear-gradient(180deg, color-mix(in srgb, var(--sky-night) 85%, var(--panel)), color-mix(in srgb, var(--sky-dusk) 50%, var(--panel))); }
-.day-sky.today { cursor: pointer; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--star) 55%, transparent); }
-.day-sky svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.ds-sun circle { fill: #ffe39a; } .ds-sun .halo { fill: color-mix(in srgb, var(--star) 30%, transparent); }
-.ds-cloud { fill: color-mix(in srgb, #fff 88%, var(--sky-day)); opacity: .92; }
-[data-theme="dark"] .ds-cloud { fill: color-mix(in srgb, #c7cfde 70%, var(--panel)); }
-.storm .ds-cloud { fill: color-mix(in srgb, #5b6478 80%, var(--panel)); opacity: 1; }
-.ds-rain { stroke: color-mix(in srgb, var(--accent) 60%, #fff); stroke-width: 1.6; stroke-linecap: round; opacity: .7; }
-.ds-star circle { fill: #fff4d6; } .ds-star .halo { fill: color-mix(in srgb, var(--star) 28%, transparent); }
-.day-weather { position: absolute; left: 10px; bottom: 6px; font-size: 12px; font-weight: 650; color: var(--ink); text-shadow: 0 1px 2px color-mix(in srgb, var(--panel) 80%, transparent); }
-.storm .day-weather { color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .4); }
 
 /* Zooming between Day and Week */
 .view-anim { animation-duration: .38s; animation-timing-function: var(--ease); animation-fill-mode: both; }
@@ -1678,7 +1668,8 @@ body { background-image: linear-gradient(180deg, color-mix(in srgb, var(--sky-no
 .pv-main { --p-accent: var(--accent); --p-accent-soft: var(--accent-soft); --p-ink: var(--ink); --p-ink-2: var(--ink-2); --p-ink-3: var(--ink-3);
   --p-line: var(--line); --p-line-2: var(--line-2); --p-panel: var(--panel); --p-raised: var(--raised); --p-bg: var(--bg);
   --p-done: var(--done); --p-star: var(--star); --p-late: var(--late); --p-danger: var(--p4); --p-radius: var(--radius); }
-.pv-main { flex: 1; min-width: 0; overflow-y: auto; padding: 18px 22px !important; max-height: 100%; box-sizing: border-box; }
+/* A section is headings, figures and rules on this one panel, not cards in it; so the panel is nearly solid. */
+.pv-main { flex: 1; min-width: 0; overflow-y: auto; padding: 18px 22px !important; max-height: 100%; box-sizing: border-box; --glass: color-mix(in srgb, var(--panel) 94%, transparent); }
 .pv-main .progress-view { padding: 0; overflow: visible; flex: none; }
 .pv-main .pv-numbers-head h2 { font: 650 22px/1.2 var(--display); margin: 0 0 4px; }
 .pv-loading { color: var(--ink-3); }
@@ -2116,8 +2107,8 @@ dialog.settings-dialog { width: min(980px, calc(100vw - 40px)); max-width: none;
 .pvs-seg button.on { background: var(--panel); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgb(0 0 0 / .08); }
 .pvs-link, .pvs-goals-link { border: 0; background: none; padding: 0; font: inherit; color: var(--accent); cursor: pointer; }
 .pvs-link:hover, .pvs-goals-link:hover { text-decoration: underline; }
-.pvs-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 10px; }
-.pvs-stat { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 11px 14px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pvs-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 8px 36px; padding: 2px 0; }
+.pvs-stat { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .pvs-stat b { font: 650 22px/1.2 var(--display); color: var(--ink); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
 .pvs-stat span { font-size: 12px; color: var(--ink-2); }
 .pvs-stat.ok b { color: var(--done); }
@@ -2125,13 +2116,12 @@ dialog.settings-dialog { width: min(980px, calc(100vw - 40px)); max-width: none;
 .pvs-band { background: color-mix(in srgb, var(--accent-soft) 55%, var(--panel)); border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--line)); border-radius: var(--radius); padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 10px; }
 .pvs-band > header { display: flex; align-items: center; gap: 10px; }
 .pvs-band h3 { margin: 0; font-size: 13px; font-weight: 600; color: var(--ink); }
-.pvs-band .pvs-stat { background: var(--panel); }
 .pvs-pill { font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; }
 .pvs-pill.ok { background: color-mix(in srgb, var(--done) 16%, var(--panel)); color: var(--done); }
 .pvs-pill.warn { background: color-mix(in srgb, var(--late) 16%, var(--panel)); color: var(--late); }
-.pvs-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.pvs-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 36px; }
 @container (max-width: 820px) { .pvs-grid { grid-template-columns: minmax(0, 1fr); } }
-.pvs-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; min-width: 0; }
+.pvs-card { border-top: 1px solid var(--line); padding: 16px 0 2px; min-width: 0; }
 .pvs-card.wide, .pvs-grid > .pvs-card.wide { grid-column: 1 / -1; }
 .pvs-card > header { display: flex; align-items: baseline; gap: 10px; }
 .pvs-card h3 { margin: 0; font-size: 15px; font-weight: 600; color: var(--ink); }
@@ -2154,7 +2144,7 @@ dialog.settings-dialog { width: min(980px, calc(100vw - 40px)); max-width: none;
 .pvs-hbar-track i.short { background: color-mix(in srgb, var(--done) 50%, var(--panel)); }
 .pvs-hbar-track em { position: absolute; top: -3px; bottom: -3px; border-left: 1.5px dashed var(--ink-3); }
 /* The goals panel sits apart: a quieter, dashed-edged panel at the foot of the section. */
-.pvs-goals { margin-top: 8px; border: 1.5px dashed color-mix(in srgb, var(--ink-3) 45%, transparent); border-radius: var(--radius); padding: 14px 16px; background: color-mix(in srgb, var(--panel) 55%, transparent); display: flex; flex-direction: column; gap: 10px; scroll-margin-top: 12px; }
+.pvs-goals { margin-top: 8px; border-top: 1px solid var(--line); padding: 16px 0 2px; display: flex; flex-direction: column; gap: 10px; scroll-margin-top: 12px; }
 .pvs-goals > header h3 { margin: 0; font: 650 15px/1.2 var(--display); color: var(--ink); }
 .pvs-goals > header p { margin: 3px 0 0; font-size: 13px; color: var(--ink-2); }
 .pvs-goal { display: grid; grid-template-columns: 110px minmax(150px, 220px) minmax(0, 1fr); align-items: center; gap: 14px; font-size: 13px; }
@@ -2510,11 +2500,10 @@ dialog.settings-dialog { width: min(980px, calc(100vw - 40px)); max-width: none;
     flex-wrap: wrap;
   }
 
+  /* A card is a heading over a rule on Progress's one panel, not a box in it. */
   .card {
-    background: var(--panel);
-    border: 1px solid var(--panel-border);
-    border-radius: var(--radius);
-    padding: 14px 16px;
+    border-top: 1px solid var(--panel-border);
+    padding: 16px 0 2px;
   }
   .card-header {
     display: flex;
@@ -3155,7 +3144,6 @@ dialog.settings-dialog { width: min(980px, calc(100vw - 40px)); max-width: none;
   }
   .today-card.warn {
     border-color: var(--accent-line);
-    box-shadow: 0 0 0 1px var(--accent-soft);
   }
   .today-head {
     display: flex;
@@ -3442,6 +3430,9 @@ dialog.settings-dialog { width: min(980px, calc(100vw - 40px)); max-width: none;
     gap: 14px;
     box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
     background: var(--bg);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
   }
   .day-picks {
     display: flex;
