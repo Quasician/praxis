@@ -13,7 +13,11 @@ import { connectWithings, disconnectWithings } from './withings.ts'
 import { estimateMeal } from './estimate.ts'
 import { claudeCodeStatus } from './claudeCode.ts'
 import { inRecovery, keepHabit, startQueuedHabit } from './habitSync.ts'
-import { doneLevel, restarting } from '../shared/habits.ts'
+import { doneLevel, habitStatus, restarting } from '../shared/habits.ts'
+import { goalProgress } from '../shared/goals.ts'
+import { liftHistories } from '../shared/progress.ts'
+import { skyGoals, SLEEP_NIGHTS } from '../shared/skyGoals.ts'
+import { garminConnected } from './garmin.ts'
 import { announceWins } from './announce.ts'
 import { applySickDay } from './sickDay.ts'
 import { setAway, validAway, type Away } from '../shared/away.ts'
@@ -479,6 +483,27 @@ export function buildOps(e: Engine): Ops {
     return { started: true }
   })
 
+  // 6.9: your goals as constellations in Praxis's Sky. The reading plan comes from its ten-minute cache; a failure there
+  // (no Todoist, offline) only leaves it out.
+  op('skyGoals', async () => {
+    const today = toLocalDate(new Date())
+    const activities = repo.allActivities()
+    const pub = settings.public()
+    const reading = await Promise.resolve().then(() => (ops.readingPlan as Ops['readingPlan'])()).then((v) => v.plan, () => null)
+    const weightGoal = pub.weightGoal
+    const weights = weightGoal ? repo.listWeights(addDays(weightGoal.startDate, -30), today) : []
+    return skyGoals({
+      today,
+      units: pub.units,
+      lifts: settings.liftGoals.map((g) => goalProgress(g, liftHistories(activities), today, pub.units)),
+      weightGoal,
+      weightTrend: morningTrend(weights, 7).trend,
+      reading,
+      habits: settings.habits.filter((h) => h.active && !h.queued).map((h) => habitStatus(h, activities, today)),
+      nights: garminConnected(settings) ? repo.listNights(addDays(today, -(SLEEP_NIGHTS - 1)), today) : null,
+      sleepGoalMinutes: pub.sleepGoalMinutes
+    })
+  })
   op('logWindowError', (message: string) => {
     if (typeof message === 'string') log('window error', message.slice(0, 1000))
   })

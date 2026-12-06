@@ -340,6 +340,12 @@ Switch to **Sky** (top of the window, or press `A`) for the bigger picture: clic
   shows a progress bar, its target date (Todoist deadline), and the **next step** with a
   **Do today** button that puts it on today's list, ready to drag onto the timeline.
 - Add milestones and steps right from the card; they're created in Todoist, so they're on your phone too.
+- **Your goals in the Sky (6.9).** Beside your projects, a region called **Body and mind** holds your goals as
+  constellations of their own: each strength goal and the weight goal (a star for each step from where you started to
+  the target, lit the day you got there), the reading plan (a star per book), each habit still forming (a star for each
+  tenth of the way to formed) and sleep (the last two weeks of nights, lit where you slept your goal). A goal off its
+  pace shows like a late project; one you've reached rises into the Milky Way. Click one for its steps and **Open in
+  Progress**, which goes to where it is kept.
 
 ## Backups (5.14)
 
