@@ -8,7 +8,7 @@ import { VERSION } from "../lib/version";
 import { toast, useUi } from "../state/ui";
 import { ClaudeKey } from "./BrainDump";
 import { CalendarsBody } from "./CalendarsDialog";
-import { Dialog } from "./common";
+import { Dialog, Fold, SettingsSearching } from "./common";
 import { PlannerBody } from "./PlannerSettings";
 import { RemindersBody } from "./RemindersDialog";
 import { WallpaperBody } from "./WallpaperDialog";
@@ -70,32 +70,39 @@ function UsageSection() {
   );
 }
 
-type Key = "status" | "look" | "arete" | "planner" | "reminders" | "calendars" | "wallpaper" | "claude" | "backups" | "app";
+type Key = "status" | "look" | "arete" | "planner" | "reminders" | "app";
 interface Section { key: Key; label: string; words: string; render: () => ReactNode }
+/** 6.3: sections that were folded into another; links to the old names still land in the right place. */
+const MOVED: Record<string, Key> = { calendars: "status", claude: "status", wallpaper: "look", backups: "app" };
+const keyOf = (at: string | undefined): Key | undefined => (at ? MOVED[at] || (at as Key) : undefined);
 
 export function SettingsDialog() {
   return <Dialog name="settings" id="settings-dialog" className="settings-dialog"><Body /></Dialog>;
 }
 
 /** Open the settings at a section (from anywhere). */
-export const openSettings = (at?: Key) => { useUi.setState({ settingsAt: at }); useUi.getState().openDialog("settings"); };
+export const openSettings = (at?: Key | keyof typeof MOVED) => { useUi.setState({ settingsAt: at }); useUi.getState().openDialog("settings"); };
 
 function Body() {
-  const start = useUi((s) => s.settingsAt) as Key | undefined;
+  const start = keyOf(useUi((s) => s.settingsAt));
   const [at, setAt] = useState<Key>(start || "look");
   const [q, setQ] = useState("");
   const close = () => useUi.getState().closeDialog("settings");
+  // 6.3: six sections, each showing what most people change; the rest is folded away underneath.
   const sections: Section[] = useMemo(() => [
-    { key: "status", label: "Connections", words: "connections status sync working broken error usage use unused prune todoist calendar weather wallpaper arete withings hevy concept2 claude", render: () => <><ConnectionsSection /><UsageSection /></> },
-    { key: "look", label: "Look", words: "theme dark light auto warm evening colors canvas tabs horizon classic day layout focus mode", render: () => <Look /> },
-    { key: "arete", label: "Arete in Praxis", words: "arete combined one app progress habits training sleep body food reading look only preview try", render: () => <AreteSection /> },
-    { key: "planner", label: "Planner", words: "work hours day start end shutdown wind down plan auto morning commit energy weekly letter learn chime deep light labels", render: () => <PlannerBody /> },
-    { key: "reminders", label: "Reminders, gate and lock", words: "reminders nudges heads up notifications sound chime block gate full screen lock focus firefox steam reddit apps sites shutdown time check", render: () => <RemindersBody /> },
-    { key: "calendars", label: "Calendars", words: "calendar google outlook ics events links", render: () => <CalendarsBody /> },
-    { key: "wallpaper", label: "Wallpaper", words: "wallpaper mottos sky stars desktop background slideshow weather", render: () => <WallpaperBody /> },
-    { key: "claude", label: "Claude", words: "claude ai anthropic key brain dump command bar", render: () => <ClaudeKey onDone={() => toast("Saved")} /> },
-    { key: "backups", label: "Backups", words: "backup backups restore copy onedrive dropbox cloud folder history safe lost", render: () => <BackupSettings /> },
-    { key: "app", label: "App and help", words: "version update diagnostics help shortcuts keyboard login strip tray todoist", render: () => <AppSection /> },
+    { key: "status", label: "Connections", words: "connections status sync working broken error usage use unused prune todoist calendar calendars google outlook ics events links weather wallpaper arete withings hevy concept2 claude ai anthropic key brain dump command bar", render: () => (
+      <>
+        <ConnectionsSection />
+        <Fold id="set-calendars" opens="calendars" title="Calendars" hint="events on your timeline; the planner works around them"><CalendarsBody /></Fold>
+        <Fold id="set-claude" opens="claude" title="Claude" hint="brain dumps, first steps, backlog cleanup"><ClaudeKey onDone={() => toast("Saved")} /></Fold>
+        <Fold id="set-usage" title="What you use" hint="what you haven't opened in 30 days"><UsageSection /></Fold>
+      </>
+    ) },
+    { key: "look", label: "Look", words: "theme dark light auto warm evening colors canvas tabs horizon classic day layout focus mode wallpaper mottos sky stars desktop background slideshow weather", render: () => <Look /> },
+    { key: "planner", label: "Planner", words: "work hours day start end plan auto morning commit energy weekly letter learn chime deep light labels contexts music spotify playlist time windows obsidian vault notes", render: () => <PlannerBody /> },
+    { key: "reminders", label: "Reminders and focus", words: "reminders nudges heads up notifications sound chime block gate full screen lock focus firefox steam reddit apps sites shutdown wind down time check", render: () => <RemindersBody /> },
+    { key: "arete", label: "Arete in Praxis", words: "arete combined one app progress habits training sleep body food reading look only preview try move in", render: () => <AreteSection /> },
+    { key: "app", label: "App and backups", words: "version update diagnostics help shortcuts keyboard login strip tray todoist backup backups restore copy onedrive dropbox cloud folder history safe lost", render: () => <><AppSection /><BackupSettings /></> },
   ], []);
   const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const shown = words.length ? sections.filter((s) => words.every((w) => (s.label + " " + s.words).toLowerCase().includes(w))) : sections;
@@ -112,7 +119,9 @@ function Body() {
           {shown.map((s) => <button type="button" key={s.key} data-section={s.key} className={cur?.key === s.key ? "on" : ""} onClick={() => setAt(s.key)}>{s.label}</button>)}
           {!shown.length && <p className="dialog-note">Nothing matches “{q}”.</p>}
         </nav>
-        <section className="settings-body" data-section={cur?.key}>{cur?.render()}</section>
+        <SettingsSearching.Provider value={words.length > 0}>
+          <section className="settings-body" data-section={cur?.key}>{cur?.render()}</section>
+        </SettingsSearching.Provider>
       </div>
     </div>
   );
@@ -133,9 +142,12 @@ function Look() {
         </div>
       </div>
       <label className="switch-row"><input type="checkbox" id="warm-evenings" checked={ui.warmEvenings !== false} onChange={(e) => set({ warmEvenings: e.target.checked })} /> <span>Warmer colors after 8 PM</span></label>
-      <label className="switch-row"><input type="checkbox" id="canvas-layout" checked={ui.canvas !== false} onChange={(e) => { set({ canvas: e.target.checked }); if (useUi.getState().view === "progress") setView("day"); }} /> <span>One canvas (off: the four tabs)</span></label>
-      <label className="switch-row"><input type="checkbox" id="horizon-layout" checked={ui.dayLayout !== "classic"} onChange={(e) => set({ dayLayout: e.target.checked ? "horizon" : "classic" })} /> <span>Day as a horizon, left to right (off: top to bottom)</span></label>
-      <label className="switch-row"><input type="checkbox" id="focus-mode" checked={!!ui.focus} onChange={(e) => set({ focus: e.target.checked })} /> <span>Focus mode (F): only what's next</span></label>
+      <Fold id="set-layout" title="Layout" hint="one canvas or four tabs, the day's direction, focus mode">
+        <label className="switch-row"><input type="checkbox" id="canvas-layout" checked={ui.canvas !== false} onChange={(e) => { set({ canvas: e.target.checked }); if (useUi.getState().view === "progress") setView("day"); }} /> <span>One canvas (off: the four tabs)</span></label>
+        <label className="switch-row"><input type="checkbox" id="horizon-layout" checked={ui.dayLayout !== "classic"} onChange={(e) => set({ dayLayout: e.target.checked ? "horizon" : "classic" })} /> <span>Day as a horizon, left to right (off: top to bottom)</span></label>
+        <label className="switch-row"><input type="checkbox" id="focus-mode" checked={!!ui.focus} onChange={(e) => set({ focus: e.target.checked })} /> <span>Focus mode (F): only what's next</span></label>
+      </Fold>
+      <Fold id="set-wallpaper" opens="wallpaper" title="Desktop wallpaper" hint="your mottos on the living sky"><WallpaperBody /></Fold>
     </div>
   );
 }

@@ -216,7 +216,7 @@ try {
   });
   await check("one settings page with search", async () => {
     await page.click("#menu-btn"); await page.click("#settings-btn"); await tick(500);
-    for (const k of ["status", "look", "arete", "planner", "reminders", "calendars", "wallpaper", "claude", "backups", "app"]) if (!(await page.locator(`.settings-nav [data-section="${k}"]`).count())) throw new Error(`no ${k} section`);
+    for (const k of ["status", "look", "arete", "planner", "reminders", "app"]) if (!(await page.locator(`.settings-nav [data-section="${k}"]`).count())) throw new Error(`no ${k} section`);
     // 5.6: the connections panel says Todoist is working.
     await page.click('.settings-nav [data-section="status"]'); await tick(300);
     if ((await page.locator('#connections [data-conn="todoist"]').getAttribute("data-state")) !== "ok") throw new Error("the connections panel doesn't show Todoist as working");
@@ -226,10 +226,18 @@ try {
     if (shown.join() !== "reminders") throw new Error(`searching "lock" shows: ${shown.join()}`);
     await page.waitForSelector(".settings-body #fl-lock");
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "settings.png") });
+    // 6.3: a page shows its essentials; the rest is folded away until searched for or opened.
+    await page.fill("#settings-search", ""); await tick(200);
+    await page.click('.settings-nav [data-section="planner"]'); await tick(300);
+    if (await page.locator("#ps-more-contexts[open]").count()) throw new Error("the planner's contexts aren't folded away");
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "settings-planner.png") });
+    if (await page.locator('#ps-more-contexts input[name="seam"]').isVisible()) throw new Error("a folded option shows");
+    await page.fill("#settings-search", "spotify"); await tick(300);
+    if (!(await page.locator('#ps-more-contexts input[name="seam"]').isVisible())) throw new Error("searching doesn't open the folds");
     // 5.9: time windows, drafted from the stand-in's tasks ("Call the bank" lands under Money & admin).
     await page.fill("#settings-search", ""); await tick(200);
     await page.click('.settings-nav [data-section="planner"]'); await tick(500);
-    await page.waitForSelector("#ps-windows #ps-drafts li");
+    await page.click("#ps-more-windows > summary"); await page.waitForSelector("#ps-windows #ps-drafts li");
     const drafted = await page.$$eval("#ps-drafts li", (els) => els.map((e) => e.dataset.id));
     if (!drafted.length || drafted.some((id) => !/^[a-z-]+$/.test(id))) throw new Error(`time window drafts: ${drafted.join()}`);
     await page.locator("#ps-windows").scrollIntoViewIfNeeded();
@@ -241,14 +249,14 @@ try {
     fs.mkdirSync(path.join(vaultDir, ".obsidian")); fs.mkdirSync(path.join(vaultDir, "Piano")); fs.mkdirSync(path.join(vaultDir, "Inbox"));
     fs.writeFileSync(path.join(vaultDir, "Piano", "Piano.md"), "# Piano\n\n## Practice log\n");
     fs.writeFileSync(path.join(vaultDir, "Inbox", "Inbox.md"), "# Inbox\n");
-    await page.fill("#ps-vault-path", vaultDir); await page.click("#ps-vault-find");
+    await page.click("#ps-more-vault > summary"); await page.fill("#ps-vault-path", vaultDir); await page.click("#ps-vault-find");
     await page.waitForSelector('#ps-vault-notes [data-note="Piano/Piano.md"]');
     if (await page.locator('#ps-vault-notes [data-note="Inbox/Inbox.md"]').count()) throw new Error("the inbox counted as a hobby note");
     if (SHOTS) { await page.locator("#ps-vault").scrollIntoViewIfNeeded(); await page.screenshot({ path: path.join(SHOTS, "vault.png") }); }
     await page.click("#settings-close"); await tick(300);
     // The old dialogs open their section of the settings.
     await page.evaluate(() => window.dispatchEvent(new CustomEvent("praxis:wallpaper"))); await tick(500);
-    await page.waitForSelector('.settings-body[data-section="wallpaper"]');
+    await page.waitForSelector('.settings-body[data-section="look"] #set-wallpaper[open] #wallpaper-form');
     await page.click("#settings-close"); await tick(300);
   });
   await check("notes: \"note: …\" lands in the vault's Inbox; a hobby's next thing to try is found and shown at the gate (5.11)", async () => {
@@ -482,11 +490,11 @@ try {
     await page.click('[data-view="day"]'); await tick(500);
     // 5.6: a setting written outside the window (here straight to the server) survives the window's next save.
     await fetch(`${BASE}/api/config/patch`, { method: "POST", headers: { "Content-Type": "application/json", "X-Planner": "1" }, body: JSON.stringify({ set: { contextMusic: { body: "spotify:playlist:0BDbaNoELziaHCH2UpK54o" } }, unset: [] }) });
-    await page.click("#menu-btn"); await page.click("#settings-btn"); await page.click('[data-section="look"]'); await page.click("#canvas-layout"); await page.click("#settings-close"); await tick(1500);   // off: the tabs
+    await page.click("#menu-btn"); await page.click("#settings-btn"); await page.click('[data-section="look"]'); await page.click("#set-layout > summary"); await page.click("#canvas-layout"); await page.click("#settings-close"); await tick(1500);   // off: the tabs
     if ((await config()).contextMusic?.body !== "spotify:playlist:0BDbaNoELziaHCH2UpK54o") throw new Error("a save from the window rolled back a setting written elsewhere");
     await page.waitForSelector("main.layout #list li.task");
     await page.click('[data-view="areas"]'); await tick(); await waitFor(async () => (await page.locator(".sky-con").count()) >= 2, "the Sky tab");
-    await page.click("#menu-btn"); await page.click("#settings-btn"); await page.click("#canvas-layout"); await page.click("#settings-close"); await tick(1500);   // and back on
+    await page.click("#menu-btn"); await page.click("#settings-btn"); await page.click("#set-layout > summary"); await page.click("#canvas-layout"); await page.click("#settings-close"); await tick(1500);   // and back on
     await page.waitForSelector("#canvas");
   });
   await check("overlapping blocks: separate rows on the day, lanes on the edge strip, all of them named", async () => {
@@ -520,7 +528,7 @@ try {
   await check("backups: a folder, a copy made at once, and a restore that needs the word typed (5.14)", async () => {
     const folder = backupFolder = fs.mkdtempSync(path.join(os.tmpdir(), "praxis-onedrive-"));
     await page.click("#menu-btn"); await page.click("#settings-btn"); await tick(500);
-    await page.click('.settings-nav [data-section="backups"]'); await tick(300);
+    await page.click('.settings-nav [data-section="app"]'); await tick(300);
     if ((await page.locator("#backup-status").getAttribute("data-state")) !== "off") throw new Error("backups should start off");
     await page.fill("#backup-folder", folder); await page.click("#backup-set");
     await page.waitForSelector('#backup-status[data-state="ok"]');

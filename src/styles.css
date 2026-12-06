@@ -1925,6 +1925,19 @@ dialog.settings-dialog { width: min(980px, calc(100vw - 40px)); max-width: none;
 .switch-row input[type=time], .switch-row select { width: auto; height: auto; margin-left: auto; }
 .planner-form label.switch-row.rem-select { justify-content: space-between; }
 .settings-body .planner-form, .settings-body form { padding: 0; max-height: none; overflow: visible; }
+/* 6.3: options set once and left alone, folded under a one-line summary. */
+.set-fold { border: 1px solid var(--line); border-radius: 12px; margin: 10px 0; background: color-mix(in srgb, var(--ink) 2%, transparent); }
+.set-fold > summary { cursor: pointer; list-style: none; user-select: none; padding: 10px 14px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.set-fold > summary::-webkit-details-marker { display: none; }
+.set-fold > summary::before { content: "▸"; display: inline-block; width: 10px; color: var(--ink-3); transition: transform .15s; }
+.set-fold[open] > summary::before { transform: rotate(90deg); }
+.set-fold-title { font-weight: 650; color: var(--ink); font-size: 14px; }
+.set-fold-hint { color: var(--ink-3); font-size: 12.5px; }
+.set-fold-body { padding: 2px 14px 14px; display: grid; gap: 10px; }
+/* The summary names it, so a folded form's own heading would say it twice. */
+.set-fold-body > :is(h2, h3):first-child, .set-fold-body > * > :is(h2, h3):first-child, .set-fold-body > * > form > :is(h2, h3):first-child { display: none; }
+.set-fold-body .conn { margin: 0; }
+.planner-form .set-fold { margin: 0; }
 /* 5.1: the living sky's falling rain or snow: a ready-made layer slid along by the graphics card (see WallpaperPage). */
 .wallpaper-holder canvas.sky-precip { position: absolute; inset: auto; display: block; pointer-events: none; will-change: transform; object-fit: fill; }
 
