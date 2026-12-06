@@ -6,7 +6,7 @@ import { api } from "../lib/api";
 import { updateConfig } from "../data/actions";
 import { useData } from "../data/useData";
 import { toast, useUi } from "../state/ui";
-import { Dialog } from "./common";
+import { Dialog, Fold } from "./common";
 import { isMac } from "../lib/platform";
 
 const isDesktop = () => /Electron/i.test(navigator.userAgent);
@@ -43,7 +43,7 @@ export function RemindersBody() {
 
   return (
     <form id="reminders-form" className="planner-form reminders-form" onSubmit={(e) => { e.preventDefault(); save(); }}>
-      <h2>Reminders</h2>
+      <h2>Reminders and focus</h2>
       <p className="dialog-sub">When you're deep in something, Praxis taps you on the shoulder: a small card at the top of the screen, on top of everything (full-screen apps too), without taking your keyboard.</p>
       {!desktop && <p className="dialog-note">These work in the Praxis desktop app. In a browser tab you'll get ordinary notifications when a block starts.</p>}
 
@@ -67,14 +67,16 @@ export function RemindersBody() {
         </label>
       </div>
 
-      <div className="form-row"><span className="form-label">Show them</span>
-        <div className="seg rem-style" role="radiogroup">
-          <button type="button" id="rem-style-overlay" className={r.style === "overlay" ? "on" : ""} onClick={() => set("style", "overlay")}>On top of everything</button>
-          <button type="button" id="rem-style-windows" className={r.style === "windows" ? "on" : ""} onClick={() => set("style", "windows")}>{isMac ? "As Mac notifications" : "As Windows notifications"}</button>
+      <Fold id="rem-more-look" title="How they show" hint="on top of everything or as notifications, a chime">
+        <div className="form-row"><span className="form-label">Show them</span>
+          <div className="seg rem-style" role="radiogroup">
+            <button type="button" id="rem-style-overlay" className={r.style === "overlay" ? "on" : ""} onClick={() => set("style", "overlay")}>On top of everything</button>
+            <button type="button" id="rem-style-windows" className={r.style === "windows" ? "on" : ""} onClick={() => set("style", "windows")}>{isMac ? "As Mac notifications" : "As Windows notifications"}</button>
+          </div>
         </div>
-      </div>
-      {r.style === "windows" && !isMac && <p className="dialog-note" id="rem-dnd-tip">Windows hides notifications while an app is full screen. To let Praxis through, add it under <b>Settings → System → Notifications → Set priority notifications</b>. <a href="ms-settings:notifications" target="_blank" rel="noopener">Open notification settings</a></p>}
-      <label className="switch-row"><input type="checkbox" id="rem-sound" checked={r.sound} onChange={(e) => set("sound", e.target.checked)} /> <span>Play a soft chime</span></label>
+        {r.style === "windows" && !isMac && <p className="dialog-note" id="rem-dnd-tip">Windows hides notifications while an app is full screen. To let Praxis through, add it under <b>Settings → System → Notifications → Set priority notifications</b>. <a href="ms-settings:notifications" target="_blank" rel="noopener">Open notification settings</a></p>}
+        <label className="switch-row"><input type="checkbox" id="rem-sound" checked={r.sound} onChange={(e) => set("sound", e.target.checked)} /> <span>Play a soft chime</span></label>
+      </Fold>
 
       <h3 className="form-section" id="gate-settings">Block gate and focus lock</h3>
       <label className="switch-row"><input type="checkbox" id="fl-gate" checked={fl.gate} onChange={(e) => setF("gate", e.target.checked)} /> <span>When a block starts, cover the screen until I start, move or skip it</span></label>

@@ -224,7 +224,7 @@ function NewerCopyChip() {
   const who = machineName(copy.kind);
   return (
     <span className="quiet-chip" id="newer-copy-chip">
-      <button type="button" className="link-like" onClick={() => openSettings("backups")} title="Settings → Backups: restore it, or keep what's here">
+      <button type="button" className="link-like" onClick={() => openSettings("backups")} title="Settings → App and backups: restore it, or keep what's here">
         {who.charAt(0).toUpperCase() + who.slice(1)} has newer data</button>
     </span>
   );

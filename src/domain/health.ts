@@ -33,7 +33,7 @@ export function connections(i: HealthInput): Row[] {
   const c = i.calendars;
   if (c && c.calendars > 0) {
     rows.push(c.errors.length
-      ? { id: "calendars", name: "Calendars", state: "error", detail: c.errors.map((e) => `${e.name}: ${e.error}`).join(" · ").slice(0, 200), fix: "Check the link in Calendars." }
+      ? { id: "calendars", name: "Calendars", state: "error", detail: c.errors.map((e) => `${e.name}: ${e.error}`).join(" · ").slice(0, 200), fix: "Check the link under Calendars below." }
       : { id: "calendars", name: "Calendars", state: "ok", detail: `${c.calendars} calendar${c.calendars === 1 ? "" : "s"}` });
   }
   // The wallpaper and its weather.
@@ -50,7 +50,7 @@ export function connections(i: HealthInput): Row[] {
     }
   }
   // Claude (brain dump, command bar, letters).
-  if (i.claude !== undefined) rows.push(i.claude ? { id: "claude", name: "Claude", state: "ok", detail: "Connected" } : { id: "claude", name: "Claude", state: "off", detail: "Not connected (optional).", fix: "Set it up in Claude." });
+  if (i.claude !== undefined) rows.push(i.claude ? { id: "claude", name: "Claude", state: "ok", detail: "Connected" } : { id: "claude", name: "Claude", state: "off", detail: "Not connected (optional).", fix: "Set it up under Claude below." });
   // Arete, and what Arete syncs.
   const a = i.arete;
   if (a?.bridge) {

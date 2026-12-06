@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, type ReactNode } from "react";
 import { plain } from "../lib/text";
 import { RITUALS, useUi, type DialogName } from "../state/ui";
 import { RITUAL_TITLES, useDueRituals } from "../data/rituals";
@@ -77,5 +77,21 @@ function RitualPanel({ name, id, className = "", children }: DialogProps) {
       </div>
       <div className="dialog-body rp-body">{children}</div>
     </aside>
+  );
+}
+
+/** 6.3: the settings search is in use, so folded-away options open (they can be what was searched for). */
+export const SettingsSearching = createContext(false);
+
+/** 6.3: options most people set once, folded away under a one-line summary so a settings page shows only the essentials. */
+export function Fold({ id, title, hint, opens, children }: { id: string; title: string; hint?: string; opens?: string; children: ReactNode }) {
+  const searching = useContext(SettingsSearching);
+  // Asked for by its old section name (the settings opened at "wallpaper", say): open already.
+  const asked = useUi((s) => !!opens && s.settingsAt === opens);
+  return (
+    <details className="set-fold" id={id} key={String(searching)} open={searching || asked || undefined}>
+      <summary><span className="set-fold-title">{title}</span>{hint && <span className="set-fold-hint">{hint}</span>}</summary>
+      <div className="set-fold-body">{children}</div>
+    </details>
   );
 }

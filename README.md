@@ -108,7 +108,9 @@ Praxis can fill your free time for you, **hardest work first**:
    out, **Reshuffle**, or **Accept**, which saves everything to Todoist in one go.
 
 With **auto** on (the default), Praxis proposes the plan the first time you open it each day.
-Change any of this in **⋯ → Planner settings**.
+Change any of this in **⋯ → Settings › Planner**. Settings has six sections (Connections, Look, Planner, Reminders and
+focus, Arete in Praxis, App and backups); each shows what you'd change, and the options you set once and leave are
+folded underneath (click one open, or search and the matching ones open by themselves).
 
 ## Nothing gets lost: "Needs a decision"
 
@@ -183,7 +185,7 @@ Nothing changes without Arete: Praxis works exactly as before.
 
 - **The gate.** When a planned block starts, every screen is covered by a card until you choose: **Start** (a focus timer runs to the end of the block), **Move it** (15, 30 or 60 minutes later today) or **Skip it** (with a reason, kept in your record). It closes by itself when the block's time is over. Your other screens show a quiet note; the choice is on the screen your mouse is on.
 - **The lock.** While a focus timer runs, the apps and sites you listed are out of reach: when one comes to the front it is minimised and covered by a card naming the block and the time left. By default that's **Firefox**, **Steam** (and any game installed through it) and **Reddit** in any browser. Everything else stays usable, so the work itself is never in the way. **Back to work** closes the card; unlocking early takes a minute's wait and typing "I'm choosing to stop", and it goes in the day's record.
-- **Settings:** ⋯ → Reminders → *Block gate and focus lock*: the gate on or off, only for blocks you committed to, the lock on or off, and the lists of apps (program names) and sites (words in a tab's title). The Now card shows what's locked while you focus. If a gate ever gets stuck, the tray menu has **Close the block gate**.
+- **Settings:** Settings › Reminders and focus → *Block gate and focus lock*: the gate on or off, only for blocks you committed to, the lock on or off, and the lists of apps (program names) and sites (words in a tab's title). The Now card shows what's locked while you focus. If a gate ever gets stuck, the tray menu has **Close the block gate**.
 
 Windows only (the lock asks Windows which window is in front, through the same small helper the wallpaper uses). Ctrl+Alt+Del and the lock screen always work.
 
@@ -286,7 +288,7 @@ goes to Todoist in one batch.
 
 ## Shutting down the day
 
-From 9 PM (change it in Planner settings) a **☾ Shut down the day** pill appears; or press `S` any time.
+From 9 PM (change it in Settings › Reminders and focus) a **☾ Shut down the day** pill appears; or press `S` any time.
 It takes two minutes:
 
 1. **Done today:** everything you ticked off, repeating tasks included, and the time it took.
@@ -330,7 +332,7 @@ Switch to **Sky** (top of the window, or press `A`) for the bigger picture: clic
 
 ## Backups (5.14)
 
-Your settings and your whole history live in two files on this computer. **Settings → Backups** copies them every night to
+Your settings and your whole history live in two files on this computer. **Settings → App and backups** copies them every night to
 a folder you choose:
 
 - **What's copied:** `praxis.config.json` (areas, calendars, planner and reminder settings) and `praxis.history.sqlite`
