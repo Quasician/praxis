@@ -3,6 +3,14 @@
 What changed in each version of Praxis, newest first. How to use Praxis today is in the [README](README.md).
 
 
+## 6.14: Your body steers the plan
+
+- **Calorie and protein targets.** With a weight goal set (Progress › Body), Progress › Food and its overview tile show today's calories and protein against a target. Calories are what you burn less what the goal's pace needs, re-worked each day from your trend weight now. What you burn is measured from logged meals against your weight once about two weeks are logged, and roughly guessed from your weight until then; the line under the numbers says which. Never faster than 1% of your weight a week (0.5% gaining), never under 1,500 kcal or more than 1,000 under what you burn; protein is 1.8 g per kg of the goal weight while losing.
+- **Sleep and training in the record.** What the record says adds how much of the plan you finish after a short night (under 6 hours, or well under your usual) against a good one, and on days you train against days you don't, once there are four days on each side and a 15-point gap.
+- **Short nights steer the morning plan.** When short nights cost you and last night was one, commitments stop at what you usually finish on such days, and the morning commit says why.
+- **Body and tonight at shutdown.** The shutdown shows your habits done and still open (a tiny version in one click), today's food against its targets, when to be asleep and when to start winding down, and tomorrow's training.
+- **Fixed:** a Hevy workout with absurd set numbers no longer gets an infinite volume.
+
 ## 6.13: Catching up after falling behind
 
 - **Missed repeats wait for their next turn.** The first time Praxis opens each day, what was left on past days is sorted by one rule. A repeat that comes round often (daily, weekly, on set weekdays) counts as missed and moves to its next turn at its usual time, instead of every missed walk and chore landing on today. A turn earlier today whose time has gone counts as missed too, so nothing asks how a 6:30 AM row went at 9.
