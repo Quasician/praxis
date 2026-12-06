@@ -4,6 +4,27 @@
 export interface News { v: string; title: string; lines: string[] }
 
 export const NEWS: News[] = [
+  { v: "6.11.0", title: "Your day shows the whole day", lines: [
+    "Your day now shows last night's sleep, the day's meals, the workouts you did and tonight's bedtime along the bottom of its sky.",
+    "Planned meals have a dashed edge until you log them. Workouts sit at the time you did them, as long as they took.",
+    "Hover any of them for the details.",
+  ] },
+  { v: "6.10.0", title: "Every Progress section, charts first", lines: [
+    "Each section of Progress now looks like the rest of Praxis: its numbers and charts first, then the details.",
+    "What you can set, such as your goals and the reading plan, sits in its own panel at the bottom.",
+    "Reading shows your rounds on a timeline, with books a month and sessions a week.",
+    "Training shows twelve weeks of active minutes, Food four weeks of calories and protein.",
+    "Habits opens on a four-week grid: a square a day for every habit, with its strength.",
+  ] },
+  { v: "6.9.0", title: "Your goals in the Sky, and recipes in Food", lines: [
+    "The Sky now shows your goals next to your projects, in a region called Body and mind.",
+    "Strength and weight goals get a star for each step to the target. Your reading plan gets a star per book.",
+    "Each habit still forming gets a star per tenth of the way. Sleep shows the last two weeks of nights.",
+    "Click a goal to see its steps, then Open in Progress to go to where it's kept.",
+    "Each meal in Food's plan links to its recipe in the cookbook, ingredients and steps open.",
+    "The cookbook opens in a Praxis window of its own: sign in to Claude there once.",
+    "Yesterday's meals stay in view, in Earlier this grocery week.",
+  ] },
   { v: "6.8.0", title: "Progress at a glance, and cook days stay put", lines: [
     "Progress opens on an overview: one tile per section, each with its number and a small chart of the last weeks.",
     "Click a tile to open its section; hover a chart to see that day.",

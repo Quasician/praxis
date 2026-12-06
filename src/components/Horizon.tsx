@@ -20,6 +20,8 @@ import { CheckIcon, PlanBanner } from "./Timeline";
 import { DayWeatherLayer, IdeaClouds, dayWeather } from "./SkyClouds";
 import { useTrace } from "../data/trace";
 import type { DoneBlock, Ghost, Mark } from "../domain/trace";
+import { useDayLife } from "../data/dayLife";
+import { LifeLane, UntimedLife } from "./LifeLane";
 
 const ROW_H_FULL = 70;      // one row of blocks (64 in the canvas, where the strip is shorter)
 const LABEL_MIN = 120;      // the least room a block's label gets
@@ -29,7 +31,7 @@ const HOURS_VISIBLE = 13;   // how much of the day fits on screen at once
 // Text is measured with the real font (in the page, so variable-font weights count), so a block is always at least as wide as its words.
 let meter: HTMLSpanElement | null = null;
 const widths = new Map<string, number>();
-function textW(text: string, font: string) {
+export function textW(text: string, font: string) {
   if (typeof document === "undefined") return text.length * 7.4;
   const k = font + "|" + text;
   const hit = widths.get(k);
@@ -117,6 +119,7 @@ export function HorizonPane({ compact = false }: { compact?: boolean } = {}) {
   const ahead = blocks.filter((b) => b.task && b.end > nowMin);
   const aheadMin = ahead.reduce((s, b) => s + (b.end - Math.max(b.start, nowMin)), 0);
   const { rise, set } = useMemo(() => sunTimes(now), [ymd(now)]); // eslint-disable-line react-hooks/exhaustive-deps
+  const life = useDayLife(ymd(now));
 
   const timeText = (b: Block) => b.event ? `${fmtMin(b.start)} – ${fmtMin(b.end)}${b.event.location ? ` · ${b.event.location}` : ""}` : `${fmtMin(b.start)} – ${fmtMin(b.end)} · ${fmtSpan(b.dur)}`;
   const items: Item[] = [
@@ -190,6 +193,7 @@ export function HorizonPane({ compact = false }: { compact?: boolean } = {}) {
         {!loading && <span className={`tl-summary hz-weather-word${weather.storm ? " storm" : ""}`} id="hz-weather" title={weather.tip} data-fill={weather.fill.toFixed(2)}>{weather.word}</span>}
         <span id="tl-allday" className="tl-allday">
           {allDay.map((e, i) => <span key={i} className="allday-chip" style={{ ["--c" as string]: e.color || "var(--ink-3)" }} title={e.calendar || ""}>{e.title}</span>)}
+          <UntimedLife life={life} />
         </span>
         <button id="plan-btn" className="plan-btn" title="Fill your free time, hardest tasks first (P)" onClick={() => proposePlan()}>
           <svg viewBox="0 0 24 24" width="15" height="15"><path fill="currentColor" d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8zM19 14l.9 2.6 2.6.9-2.6.9L19 21l-.9-2.6-2.6-.9 2.6-.9z" /></svg>
@@ -207,6 +211,7 @@ export function HorizonPane({ compact = false }: { compact?: boolean } = {}) {
             <SunArc width={width} rise={rise} set={set} nowMin={nowMin} X={X} skyH={SKY_H} />
             <DayWeatherLayer cover={weather.cover} storm={weather.storm} x0={X(dayStart)} x1={X(dayEnd)} skyH={SKY_H} />
           </div>
+          <LifeLane life={life} X={X} hourW={hourW} base={SKY_H - 18} />
           <div className="hz-ruler" style={{ top: SKY_H }}>
             {hours.map((h) => <span key={h} style={{ left: X(h * 60) }}>{new Date(2000, 0, 1, h % 24).toLocaleTimeString([], { hour: "numeric" })}</span>)}
           </div>

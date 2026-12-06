@@ -2,6 +2,21 @@
 
 What changed in each version of Praxis, newest first. How to use Praxis today is in the [README](README.md).
 
+
+## 6.11: Your day shows the whole day
+
+- **The rest of your day along Your day's sky.** Last night's sleep and when you woke, the day's meals, the workouts you actually did, and tonight's bedtime now sit along the bottom of Your day's sky at their times. Meals from the grocery menu have a dashed edge until you log them, then show what you ate; breakfast never sits before half an hour after you woke. Workouts from Hevy, Concept2 and Garmin sit at the time you did them, as long as they took; a session logged without a time sits beside the heading. Hover any of them for details.
+
+## 6.10: Every Progress section, charts first
+
+- **Praxis's own look, charts first.** Sleep, Body, Reading, Training, Food and Habits now read the same way. Their numbers and charts come first, then the details, then what you can set, in a dashed panel at the bottom (the Goals link at the top takes you there). Every metric, chart and tool they had is still there.
+- **New charts.** Reading shows each round on a timeline from its start to its finish-by date, with books finished each month and sessions each week. Training shows twelve weeks of active minutes against your weekly goal. Food shows four weeks of calories and of protein. Habits shows a four-week grid with a square a day for every habit (kept, the minimum, missed) and its strength.
+- **Body** adds the 30-day change and how far you are from your goal. Importing a Withings export file is gone, since Withings syncs by itself.
+## 6.9: Your goals in the Sky, and recipes in Food
+
+- **Goals beside your projects.** The Sky has a region called **Body and mind** for your goals. Each strength goal and your weight goal is a row of stars from where you started to the target, and each star lights up on the day you get there. The reading plan has a star per book, lit when you finish it. Each habit still forming has a star for every tenth of the way to formed, and leaves the Sky once it's formed. Sleep shows the last two weeks of nights, lit where you slept your goal. A goal that falls behind its pace turns the orange of a late project, and one you reach moves up into the Milky Way. Click a goal to see its steps, then **Open in Progress** to go to its section. Day and Week still show only projects.
+- **Recipes, and the cookbook inside Praxis.** In Progress > Food each meal's cooking notes link to its recipe (the dishes under From your grocery plan too); the cookbook opens in a Praxis window of its own, where you sign in to Claude once, and other links still open in your browser. The meal plan keeps the grocery week's earlier days in a fold, so yesterday stays in view.
+
 ## 6.8: Progress at a glance, and cook days stay put
 
 - **Progress opens on an overview.** One tile each for Habits, Training, Sleep, Body, Food, Reading and Planning, each leading with its number (done today, sessions this week, hours a night, weight trend, kcal a day, books read, share of the plan done) and a small chart of the last weeks. Hover for a day; click a tile to open its section. Weigh-ins taken only in the evening still draw a trend.
