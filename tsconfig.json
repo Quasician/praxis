@@ -17,5 +17,5 @@
     "allowImportingTsExtensions": true,
     "paths": { "@shared/*": ["./arete/src/shared/*"] }
   },
-  "include": ["src", "server", "electron", "tests", "vite.config.ts", "arete/src/preload/index.d.ts", "arete/src/renderer/src/env.d.ts"]
+  "include": ["src", "server", "electron", "tests", "vite.config.ts", "arete/src/renderer/src/env.d.ts"]
 }

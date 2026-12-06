@@ -21,9 +21,6 @@ import type { ReadingView } from '../src/shared/reading.ts'
 const require = createRequire(import.meta.url)
 const wasm = require.resolve('sql.js/dist/sql-wasm.wasm')
 
-/** The files that may use Electron: the window, its IPC, the updater and the Electron host. Everything else is engine. */
-const SHELL_FILES = ['index.ts', 'ipc.ts', 'backupIpc.ts', 'ipcGuard.ts', 'hostElectron.ts', 'updater.ts', 'windowState.ts', 'startup.ts']
-
 async function engine(extra: Partial<Host> = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'arete-engine-'))
   const store = await Store.open(path.join(dir, 'arete.sqlite'), wasm)
@@ -52,10 +49,8 @@ test('no engine file imports Electron', () => {
     fs.readdirSync(d, { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? walk(path.join(d, f.name)) : [path.join(d, f.name)]))
   const main = path.join('src', 'main')
   const offenders = walk(main)
-    .filter((f) => !SHELL_FILES.includes(path.relative(main, f)))
     .filter((f) => /from\s+['"]electron['"]|require\(['"]electron['"]\)/.test(fs.readFileSync(f, 'utf8')))
   assert.deepEqual(offenders, [], 'these engine files import Electron; take what they need from the Host instead')
-  for (const f of SHELL_FILES) assert.ok(fs.existsSync(path.join(main, f)), `${f} is listed as a shell file but is gone`)
 })
 
 test('every channel is an engine operation or one the desktop shell answers, never both or neither', async () => {

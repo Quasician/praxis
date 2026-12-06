@@ -40,31 +40,11 @@ fs.writeFileSync(path.join(dataDir, "praxis.config.json"), JSON.stringify({
   sky: { dust: {}, cons: Object.fromEntries(["m1", "m2", "m3"].map((id) => [id, { name: id, since: new Date(+now - 60 * DAY).toISOString(), steps: [] }])) },
 }));
 
-// 5.3: the bridge to Arete. Arete's file says the 7:00 "Morning row" habit was rowed on Concept2 at 7:02 for 31 minutes.
-const bridgeDir = path.join(dataDir, "bridge"), areteFile = path.join(dataDir, "arete-today.json");
-const atToday = (h, m) => { const d = new Date(now); d.setHours(h, m, 0, 0); return d.toISOString(); };
-fs.writeFileSync(areteFile, JSON.stringify({ version: 1, app: "arete", appVersion: "0.12.0", writtenAt: atToday(7, 40), date: today,
-  habits: [{ id: "h-row", name: "Morning row", kind: "row", context: "body", taskIds: ["w0"], scheduledToday: true, doneToday: "full", fullMinutes: 30, minimumMinutes: 5,
-    minimum: "Just 5 minutes: Morning row", stage: "building", strength: 0.4, dontMissTwice: false }],
-  sessions: [{ kind: "row", context: "body", source: "concept2", startedAt: atToday(7, 2), minutes: 31, title: "Zone 2" }], food: { meals: 1 },
-  // 5.5: last night from Garmin, through Arete: the morning commit opens on Low.
-  readiness: { suggest: "low", why: "Low: 6 h 20 m of sleep (you usually get 7 h 30 m) · HRV balanced · a lower-body day yesterday.", hasSleep: true },
-  // 5.12: the week for Praxis's review: a habit to keep first and the body.
-  week: { weekStart: today, keptRate: 0.75, slipped: null, habits: [{ name: "Morning row", scheduled: 4, kept: 3, minimum: 1 }], suggestions: [],
-    keeping: [{ name: "Reading time", state: "lapsed", quietDays: 9 }],
-    body: { partial: true, activeMinutes: 162, activeGoal: 150, workoutsDone: 3, workoutsPlanned: 4, sleep: { nights: 5, avgMinutes: 425, atGoal: 1, goal: 480 },
-      weight: { trend: 182.4, change: -0.6, units: "lb" }, food: { days: 5, kcal: 1880, proteinG: 128 } } },
-  // 5.14: four weeks of training: a hard lower-body lift every Monday and a row every other day, a program in its third week.
-  training: { plan: [["lift"], ["row"], [], ["lift"], ["row"], [], []], program: { name: "Base block", kind: "row", start: ymd(new Date(+now - 15 * DAY)), weeks: 8 },
-    days: Array.from({ length: 28 }, (_, i) => {
-      const d = new Date(+now - (27 - i) * DAY), wd = (d.getDay() + 6) % 7, planned = [["lift"], ["row"], [], ["lift"], ["row"], [], []][wd];
-      return { date: ymd(d), sleepMinutes: 450, planned, sessions: planned.map((kind) => ({ kind, minutes: 45, hard: wd === 0 })) };
-    }) } }));
-
 const fake = startFakeTodoist(FAKE_PORT, now);
 const app = spawn(process.execPath, ["dist/server/standalone.cjs"], {
   env: { ...process.env, PORT: String(APP_PORT), PRAXIS_DATA_DIR: dataDir, TODOIST_TOKEN: "check", TODOIST_BASE: `http://127.0.0.1:${FAKE_PORT}`,
-    PRAXIS_BRIDGE_DIR: bridgeDir, PRAXIS_ARETE_FILE: areteFile, PRAXIS_ARETE_DATA: fs.mkdtempSync(path.join(os.tmpdir(), "praxis-no-arete-")) },
+    // Praxis on its own: Arete's engine is checked in combined.mjs.
+    PRAXIS_COMBINED: "off" },
   stdio: ["ignore", "pipe", "pipe"],
 });
 let appLog = "";
@@ -122,18 +102,7 @@ try {
     if (c.history[today].actual.e0.o !== "done") throw new Error(`saved as ${c.history[today].actual.e0.o}`);
     const s = (c.samples || []).at(-1);
     if (!s || s.est !== 30 || s.actual !== 45) throw new Error(`no sample for the real length: ${JSON.stringify(s)}`);
-    if (await page.locator("#check-in").count()) throw new Error("the check-in didn't go away");
-  });
-  await check("a habit block is answered from Arete's workout, and Praxis writes its file for Arete", async () => {
-    // Nobody is asked about the row: the Concept2 session answers it, with its real length.
-    const c = await waitFor(async () => { const x = await config(); return x.history?.[today]?.actual?.w0 ? x : null; }, "the row answered from Arete");
-    const a = c.history[today].actual.w0;
-    if (a.o !== "done" || a.min !== 31 || a.why !== "From Concept2: Zone 2") throw new Error(`saved as ${JSON.stringify(a)}`);
-    await waitFor(() => fake.sent.some((x) => x.type === "close" && x.id === "w0"), "the row ticked off in Todoist");
-    if (await page.locator('#check-in [data-block="w0"]').count()) throw new Error("the check-in still asks about the row");
-    const file = path.join(bridgeDir, "praxis-today.json");
-    const p = await waitFor(() => { try { return JSON.parse(fs.readFileSync(file, "utf8")); } catch { return null; } }, "Praxis's bridge file");
-    if (p.app !== "praxis" || p.date !== today || !p.blocks.some((b) => b.id === "o0" && b.ctx)) throw new Error(`the file says ${JSON.stringify(p).slice(0, 200)}`);
+    if (await page.locator('#check-in [data-block="e0"]').count()) throw new Error("the check-in still asks about the answered block");
   });
   await check("a task ticked off in Todoist (on your phone) shows as done within a minute", async () => {
     await waitFor(async () => (await page.locator("#list li.task", { hasText: "Order the groceries" }).count()) === 1, "the repeating task in today's list");
@@ -216,7 +185,7 @@ try {
   });
   await check("one settings page with search", async () => {
     await page.click("#menu-btn"); await page.click("#settings-btn"); await tick(500);
-    for (const k of ["status", "look", "arete", "planner", "reminders", "app"]) if (!(await page.locator(`.settings-nav [data-section="${k}"]`).count())) throw new Error(`no ${k} section`);
+    for (const k of ["status", "look", "planner", "reminders", "app"]) if (!(await page.locator(`.settings-nav [data-section="${k}"]`).count())) throw new Error(`no ${k} section`);
     // 5.6: the connections panel says Todoist is working.
     await page.click('.settings-nav [data-section="status"]'); await tick(300);
     if ((await page.locator('#connections [data-conn="todoist"]').getAttribute("data-state")) !== "ok") throw new Error("the connections panel doesn't show Todoist as working");
@@ -372,13 +341,6 @@ try {
     const accept = await page.locator("#week-accept").count(), set = await page.locator("#week-set").count();
     if (accept + set !== 1) throw new Error(`expected Accept or the already-set note, got ${accept} and ${set}`);
     if (accept && !/\(\d+ change/.test(await page.locator("#week-accept").innerText())) throw new Error("Accept without a change count");
-    // 5.14: Arete's training: the program's week, and each day's sessions with Monday's lift marked hard.
-    const program = await waitFor(async () => (await page.locator("#week-training .tr-program").count()) ? page.locator("#week-training .tr-program").innerText() : null, "the training line");
-    if (!/^Base block · week \d of 8/.test(program)) throw new Error(`the program line says: ${program}`);
-    if (!(await page.locator(".day-training .tr-chip").count())) throw new Error("no training on any day");
-    const monday = page.locator(".day-col").filter({ has: page.locator(".day-name", { hasText: "Mon" }) }).locator(".tr-chip.hard");
-    if (await page.locator(".day-name", { hasText: "Mon" }).count() && !(await monday.count())) throw new Error("Monday's lift isn't marked hard");
-    if (SHOTS) { await page.locator("#week-training").scrollIntoViewIfNeeded(); await page.screenshot({ path: path.join(SHOTS, "week-training.png") }); }
   });
   await check("the sky shows the projects as constellations", async () => {
     await page.click('[data-view="areas"]'); await tick();
@@ -388,62 +350,12 @@ try {
     await page.click('[data-view="progress"]'); await tick();
     await waitFor(async () => (await page.locator("#pv-says li").count()) >= 1, "a finding");
   });
-  await check("look-only from Settings: Progress becomes Arete's sections beside the numbers, and back (5.20)", async () => {
-    const openArete = async () => { await page.click("#menu-btn"); await page.click("#settings-btn"); await tick(300); await page.click('.settings-nav [data-section="arete"]'); await tick(300); };
-    await openArete();
-    await page.check("#arete-look"); await tick(1000);
-    await page.click("#settings-close"); await tick(300);
-    if ((await config()).combined !== "look") throw new Error("the switch wasn't saved");
-    await page.click('[data-view="progress"]'); await tick(1000);
-    await page.waitForSelector('#canvas[data-zoom="progress"] #pv-sections #pv-look');
-    await page.click('[data-section="habits"]');
-    await waitFor(async () => (await page.locator("#pv-arete-habits .page").count()) > 0, "Arete's habits screen");
-    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "progress-look-only.png") });
-    // Look-only can't sync: Connections offers no Sync now.
-    await page.click('[data-section="connections"]');
-    await waitFor(async () => (await page.locator("#pv-arete-connections .page").count()) > 0, "Arete's connections screen");
-    if (await page.locator("#pv-sync-now").count()) throw new Error("look-only offers Sync now");
-    await page.click('[data-section="planning"]'); await page.waitForSelector("#pv-main #pv-says");
-    await openArete();
-    await page.uncheck("#arete-look"); await tick(1000);
-    await page.click("#settings-close"); await tick(300);
-    await page.click('[data-view="day"]'); await tick(300);
-    await page.click('[data-view="progress"]'); await tick(500);
-    await page.waitForSelector("#cv-drawer #pv-says");
-  });
-  // Step 7: moving in. With no Arete on this computer Praxis starts Arete's side fresh, makes its changes (+ Log), and
-  // "Hand back to Arete" leaves it look-only again.
-  await check("moving in from Settings: Praxis takes Arete's side over (+ Log), and hands it back", async () => {
-    const openArete = async () => { await page.click("#menu-btn"); await page.click("#settings-btn"); await tick(300); await page.click('.settings-nav [data-section="arete"]'); await tick(300); };
-    await openArete();
-    await page.check("#arete-look"); await tick(1000);
-    await page.click("#arete-move-in");
-    await page.waitForSelector("#arete-moved-in", { timeout: 20_000 });
-    if ((await config()).combined !== "on") throw new Error("the switch isn't on after moving in");
-    if (!fs.existsSync(path.join(dataDir, "bridge", "praxis-claim.json"))) throw new Error("no claim for Arete to see");
-    await page.click("#settings-close"); await tick(300);
-    await page.waitForSelector("#log-btn");
-    await openArete();
-    await page.click("#arete-hand-back");
-    await page.waitForSelector("#arete-look");
-    if ((await config()).combined !== "look") throw new Error("handing back didn't leave Praxis look-only");
-    if (fs.existsSync(path.join(dataDir, "bridge", "praxis-claim.json"))) throw new Error("the claim is still there");
-    await page.uncheck("#arete-look"); await tick(1000);
-    await page.click("#settings-close"); await tick(300);
-    if (await page.locator("#log-btn").count()) throw new Error("+ Log is still there");
-  });
   await check("the morning commit opens in the ritual panel and commits", async () => {
     await page.click('[data-view="day"]'); await tick(500);
     await page.keyboard.press("m"); await tick(3000);
     await page.waitForSelector('.ritual-panel[data-ritual="morning"] #mc-commit:not([disabled])');
-    // 5.5: Arete's suggestion opens the day on Low, says why, and you can still pick another.
-    await waitFor(async () => (await page.getAttribute('#mc-energy [data-energy="low"]', "aria-checked")) === "true", "Low picked from Arete's suggestion");
-    const why = await page.locator("#mc-energy-why").textContent();
-    if (!why.startsWith("Arete suggests Low: 6 h 20 m of sleep")) throw new Error(`the suggestion says: ${why}`);
-    if ((await config()).history?.[today]?.energy !== "low") throw new Error("the suggestion wasn't kept as today's energy");
-    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "morning-suggests-low.png") });
     await page.click('#mc-energy [data-energy="full"]'); await tick(3000);
-    await waitFor(async () => (await config()).history?.[today]?.energy === "full", "your own pick kept over the suggestion");
+    await waitFor(async () => (await config()).history?.[today]?.energy === "full", "your pick kept");
     await page.waitForSelector('.ritual-panel[data-ritual="morning"] #mc-commit:not([disabled])');
     // 4.6: one of the planned tasks gets ticked off "on your phone" while the plan is open: the commit must leave it alone.
     const ids = await page.$$eval('.ritual-panel[data-ritual="morning"] .mc-row', (els) => els.map((e) => e.dataset.id));
@@ -457,10 +369,6 @@ try {
   });
   await check("the weekly review sets a stalled project down", async () => {
     await page.click("#menu-btn"); await page.click("#review-btn"); await tick(2000);
-    // 5.12: Arete's side: what to keep first, and the body.
-    if (!(await page.locator("#review-keeping").textContent()).includes("Reading time")) throw new Error("the review doesn't show the habit to keep first");
-    if (!(await page.locator("#review-body").textContent()).includes("162 of 150 active min")) throw new Error("the review doesn't show the body");
-    if (SHOTS) { await page.locator("#review-keeping").scrollIntoViewIfNeeded(); await page.screenshot({ path: path.join(SHOTS, "review-arete.png") }); }
     const card = page.locator(".rv-stalled", { hasText: "Learn the piano piece" });
     await card.locator('[data-do="rest"]').click(); await tick(2000);
     await card.locator(".rv-answer").waitFor();
@@ -547,23 +455,6 @@ try {
     if (!fs.readdirSync(path.join(dataDir, "before-restore")).length) throw new Error("no safety copy before the restore");
     await page.waitForSelector("#menu-btn");
   });
-  await check("Arete gone quiet: a calm chip says how long ago it last wrote, and it can be put away (5.16)", async () => {
-    const fresh = fs.readFileSync(areteFile, "utf8");
-    if (await page.locator("#arete-quiet-chip").count()) throw new Error("a chip while Arete is writing");
-    const old = new Date(+now - 3 * DAY);
-    fs.writeFileSync(areteFile, JSON.stringify({ ...JSON.parse(fresh), writtenAt: old.toISOString(), date: ymd(old) }));
-    try {
-      await tick(2 * 60e3);   // read again, but still within the few minutes the window gives Arete after opening
-      if (await page.locator("#arete-quiet-chip").count()) throw new Error("a chip right after the window opened");
-      await tick(10 * 60e3);
-      await page.waitForSelector("#arete-quiet-chip", { timeout: 5000 });
-      const text = (await page.locator("#arete-quiet-chip").innerText()).trim();
-      if (!/^Arete last wrote 3 days ago/.test(text)) throw new Error(`the chip says "${text}"`);
-      if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "arete-quiet.png") });
-      await page.click('#arete-quiet-chip button[aria-label="Dismiss"]'); await tick(300);
-      if (await page.locator("#arete-quiet-chip").count()) throw new Error("the chip stayed after Dismiss");
-    } finally { fs.writeFileSync(areteFile, fresh); }
-  });
   // 5.19: home from a trip. A copy your other computer made later is offered, and this one stops copying over it.
   await check("backups: a newer copy from your other computer is offered, and can be set aside (5.19)", async () => {
     const dir = path.join(backupFolder, "Praxis backups");
@@ -588,7 +479,7 @@ try {
     await page.waitForSelector("#newer-copy-chip", { state: "detached" });
     await page.keyboard.press("Escape"); await tick(300);
   });
-  await check("a sick day clears the day, moves today's tasks on and tells Arete; Arete can take it back, and so can you (5.18)", async () => {
+  await check("a sick day clears the day and moves today's tasks on, and Not sick after all brings the plan back (5.18)", async () => {
     await page.click('[data-view="day"]'); await tick(500);
     const before = fake.sent.length;
     await page.click("#menu-btn"); await page.click("#sick-btn"); await tick(3000);
@@ -597,29 +488,11 @@ try {
     if (c.history[today].planned.length) throw new Error("the plan is still there on a sick day");
     // The moves go to Todoist after the day is cleared: wait for them (a slow machine can take more than the pause above).
     await waitFor(() => fake.sent.slice(before).some((x) => x.type === "item_update" && x.args?.due?.date && x.args.due.date.slice(0, 10) > today), "a task moved off today");
-    if (fake.sent.slice(before).some((x) => x.type === "item_update" && x.args?.id === "w0")) throw new Error("the habit task was moved (it's Arete's)");
     if (await page.locator("#ritual-marker").count()) throw new Error("a ritual asks something on a sick day");
-    const file = path.join(bridgeDir, "praxis-today.json");
-    await waitFor(() => { const p = JSON.parse(fs.readFileSync(file, "utf8")); return p.sick?.on === true; }, "the sick day in Praxis's bridge file");
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "sick-day.png") });
-    // Arete takes it back a minute later: Praxis follows.
-    const fresh = fs.readFileSync(areteFile, "utf8");
-    try {
-      const later = await page.evaluate(() => new Date(Date.now() + 60_000).toISOString());
-      fs.writeFileSync(areteFile, JSON.stringify({ ...JSON.parse(fresh), sick: { on: false, at: later } }));
-      await tick(61_000);
-      await waitFor(async () => (await page.locator("#sick-chip").count()) === 0, "Praxis following Arete's take-back", 20000);
-      if ((await config()).history?.[today]?.sick?.on !== false) throw new Error("the take-back wasn't saved");
-      // Taken again in Arete, then taken back here.
-      const again = await page.evaluate(() => new Date(Date.now() + 60_000).toISOString());
-      fs.writeFileSync(areteFile, JSON.stringify({ ...JSON.parse(fresh), sick: { on: true, at: again } }));
-      await tick(61_000);
-      await page.waitForSelector("#sick-chip", { timeout: 20000 });
-      await tick(61_000);
-      await page.click("#sick-undo"); await tick(2000);
-      await waitFor(async () => (await page.locator("#sick-chip").count()) === 0, "the chip gone after Not sick after all");
-      await waitFor(() => JSON.parse(fs.readFileSync(file, "utf8")).sick?.on === false, "the take-back in Praxis's bridge file");
-    } finally { fs.writeFileSync(areteFile, fresh); }
+    await page.click("#sick-undo"); await tick(2000);
+    await waitFor(async () => (await page.locator("#sick-chip").count()) === 0, "the chip gone after Not sick after all");
+    if ((await config()).history?.[today]?.sick?.on !== false) throw new Error("the take-back wasn't saved");
   });
   await check("diagnostics gather nothing private", async () => {
     const d = await (await fetch(`${BASE}/api/diagnostics`, { headers: { "X-Planner": "1" } })).json();
