@@ -136,6 +136,10 @@ try {
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `combined-progress-${s}.png`) });
     }
     if (!(await page.locator("#pv-arete-connections").innerText()).includes("Hevy")) throw new Error("Connections lacks Hevy's key");
+    // Sync now runs Arete's syncs from Connections (here Todoist's habits, the one with a key) and says how each went.
+    await page.click('[data-section="connections"]'); await page.waitForSelector("#pv-sync-now");
+    await page.click("#pv-sync-now");
+    await waitFor(async () => (await page.locator("#pv-sync-now").innerText()) === "Sync now" && /Todoist/i.test(await page.locator("#pv-sync").innerText()), "Sync now to finish and show Todoist's sync");
     // Arete's lighting follows Praxis's sky.
     const theme = await page.locator(".arete-scope").getAttribute("data-arete-theme");
     if (!["dawn", "day", "golden", "dusk", "night"].includes(theme ?? "")) throw new Error(`Arete's theme is ${theme}`);
