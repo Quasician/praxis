@@ -16,7 +16,7 @@ const NONE: Activity[] = [];
 const SAYS = { full: "kept", minimum: "the minimum", missed: "missed", off: "not planned", today: "today, still open" } as const;
 const day = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
 
-export function HabitsSection({ theme }: { theme: string }) {
+export function HabitsSection() {
   const today = toLocalDate(new Date());
   const settings = useSettings().data;
   const activities = useQuery({ queryKey: keys.activities(ALL, today), queryFn: () => api.listActivities(ALL, today) }).data ?? NONE;
@@ -54,7 +54,7 @@ export function HabitsSection({ theme }: { theme: string }) {
           </div>
         ) : <Empty>No habits yet. Give a recurring Todoist task the @habit label, or add one below.</Empty>}
       </ChartCard>
-      <div className="arete-scope pvs-embed pvs-embed-page pvs-habits-page" data-arete-theme={theme}><HabitsPage /></div>
+      <div className="arete-scope pvs-embed pvs-embed-page pvs-habits-page"><HabitsPage /></div>
     </div>
   );
 }

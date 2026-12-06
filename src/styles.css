@@ -1673,6 +1673,10 @@ body { background-image: linear-gradient(180deg, color-mix(in srgb, var(--sky-no
 .pv-nav-item .pva-failing { color: var(--late); }
 .pv-nav-conn { margin-top: 8px; border-top: 1px solid var(--line-2); padding-top: 12px !important; }
 .pv-look { margin: 8px 12px 0; font-size: 12.5px; color: var(--ink-3); }
+/* Praxis's tokens under names Arete's styles can read (see "one look" in the .arete-scope block at the end). */
+.pv-main { --p-accent: var(--accent); --p-accent-soft: var(--accent-soft); --p-ink: var(--ink); --p-ink-2: var(--ink-2); --p-ink-3: var(--ink-3);
+  --p-line: var(--line); --p-line-2: var(--line-2); --p-panel: var(--panel); --p-raised: var(--raised); --p-bg: var(--bg);
+  --p-done: var(--done); --p-star: var(--star); --p-late: var(--late); --p-danger: var(--p4); --p-radius: var(--radius); }
 .pv-main { flex: 1; min-width: 0; overflow-y: auto; padding: 18px 22px !important; max-height: 100%; box-sizing: border-box; }
 .pv-main .progress-view { padding: 0; overflow: visible; flex: none; }
 .pv-main .pv-numbers-head h2 { font: 650 24px/1.2 var(--display); margin: 0 0 4px; }
@@ -1684,10 +1688,6 @@ body { background-image: linear-gradient(180deg, color-mix(in srgb, var(--sky-no
 .pva-src span { color: var(--ink-3); }
 .pva-src.warn span { color: var(--late); }
 /* Arete's screens keep their own look inside, on Praxis's glass and in Praxis's type. */
-.pv-main .pv-arete.arete-scope { background: none; height: auto; font-family: inherit; }
-.pv-main .pv-arete .page { max-width: none; padding: 6px 0 12px; }
-.pv-arete h1 { font: 650 24px/1.2 var(--display); }
-.pv-arete .pv-sync { margin-bottom: 14px; }
 .pv-arete .pv-sync-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .pv-arete .pv-sync-head h2 { margin: 0; }
 .pv-arete .pv-sync-lines { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 6px; }
@@ -2204,15 +2204,8 @@ dialog.settings-dialog { width: min(980px, calc(100vw - 40px)); max-width: none;
 .pvs-tl-today span { position: absolute; bottom: -17px; left: -16px; font-size: 10.5px; color: var(--late); font-weight: 600; }
 .pvs-tl-axis { display: grid; grid-template-columns: 64px 1fr; gap: 10px; font-size: 10.5px; color: var(--ink-3); }
 .pvs-tl-axis div { display: flex; justify-content: space-between; }
-/* Arete's own pieces kept inside a section (Reading's plan tools), dressed in Praxis's look. */
-.pvs-embed.arete-scope { background: none; height: auto; font-family: inherit; color: var(--ink); }
-.pvs-embed .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: none; padding: 14px 16px; margin: 0; }
-.pvs-embed .card h2 { font: 600 14px/1.3 inherit; font-family: inherit; color: var(--ink); margin: 0 0 8px; }
-.pvs-embed .button { background: var(--accent); color: #fff; border: 0; border-radius: 9px; font-weight: 600; font-family: inherit; }
-.pvs-embed .button.ghost { background: none; color: var(--ink-2); border: 1px solid var(--line); }
-.pvs-embed .link { color: var(--accent); }
-.pvs-embed input, .pvs-embed select, .pvs-embed textarea { font-family: inherit; border-radius: 9px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); }
-.pvs-embed .subtle { color: var(--ink-2); }
+/* Arete's own pieces kept inside a section (Reading's plan tools). Their look is the .arete-scope part's "one look". */
+.pvs-embed-stack { display: flex; flex-direction: column; gap: 14px; }
 .pvs-embed-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 14px; align-items: start; }
 .pvs-embed-grid > div { display: flex; flex-direction: column; gap: 14px; }
 @container (max-width: 900px) { .pvs-embed-grid { grid-template-columns: minmax(0, 1fr); } }
@@ -2235,10 +2228,8 @@ dialog.settings-dialog { width: min(980px, calc(100vw - 40px)); max-width: none;
 .pvs-hgrid-stage { color: var(--ink-3); font-size: 12px; }
 @container (max-width: 760px) { .pvs-hgrid-row { grid-template-columns: 110px minmax(0, 1fr) 40px; } .pvs-hgrid-meter, .pvs-hgrid-stage { display: none; } }
 /* Arete's whole page inside a section: its title is the section's own, so only its tools stay. */
-.pvs-embed-page .page { max-width: none; padding: 0; }
 .pvs-habits-page .page-header h1, .pvs-habits-page .page-header > div:first-child > p { display: none; }
 .pvs-food-day .page-header h1 { font: 650 18px/1.2 var(--display); }
-.pvs-embed .banner { border-radius: var(--radius); }
 
 /* ---------- Edit a task where it is (TaskPop.tsx) ---------- */
 .task, .tl-block { cursor: pointer; }
@@ -2276,7 +2267,7 @@ dialog.settings-dialog { width: min(980px, calc(100vw - 40px)); max-width: none;
 
 /* ── Arete's screens in Progress ───────────────────────────────────────────────────────────────────────────────────
    Every rule is nested under .arete-scope (the element AreteScreens wraps them in), so they style only what's inside
-   Progress's Arete sections: & is the scope itself (Arete's old :root and body), a theme is data-arete-theme on it.
+   Progress's Arete sections: & is the scope itself (Arete's old :root and body); it has no themes of its own.
    @keyframes can't nest, so theirs sit just above. Kept last in this file: at equal specificity these win, as they did
    when this was a stylesheet of its own loaded with Progress. */
 @keyframes celebrate-in {
@@ -2293,89 +2284,36 @@ dialog.settings-dialog { width: min(980px, calc(100vw - 40px)); max-width: none;
 }
 
 .arete-scope {
-  /* ---------- lighting themes ----------
-     theme.ts sets <html data-theme> from the time of day: dawn, day and golden
-     are light; dusk and night are dark. Chart colours live in theme.ts. */
-  &,
-  &[data-arete-theme='night'] {
-    --bg: #0b1020;
-    --bg-2: #10172d;
-    --panel: rgba(20, 27, 51, 0.82);
-    --panel-border: #222c4d;
-    --text: #e8ecf7;
-    --subtle: #8e9abb;
-    --accent: #f2c86b;
-    --accent-soft: rgba(242, 200, 107, 0.14);
-    --accent-line: rgba(242, 200, 107, 0.35);
-    --primary: #7aa7ff;
-    --primary-soft: rgba(122, 167, 255, 0.14);
-    --primary-line: rgba(122, 167, 255, 0.3);
-    --on-primary: #0b1020;
-    --ok: #7fd1a6;
-    --ok-soft: rgba(127, 209, 166, 0.13);
-    --ok-line: rgba(127, 209, 166, 0.4);
-    --danger: #ff8a8a;
-    --sidebar: rgba(8, 12, 26, 0.55);
-    --field: rgba(8, 12, 26, 0.6);
-    --hover: rgba(255, 255, 255, 0.04);
-    --line: rgba(255, 255, 255, 0.06);
-    --tile: rgba(255, 255, 255, 0.03);
-    --track: rgba(255, 255, 255, 0.08);
-    --glow-a: rgba(122, 167, 255, 0.12);
-    --glow-b: rgba(242, 200, 107, 0.07);
-    --kind-lift: #f2c86b;
-    --kind-row: #7aa7ff;
-    --kind-climb: #c79bff;
-    --kind-hike: #7fd1a6;
-    --kind-run: #ff9f7a;
-    --kind-walk: #9fd6e8;
-    --kind-stretch: #e8a6c8;
-    --kind-meditate: #b4b8ff;
-    --kind-art: #ffb37a;
-    --kind-music: #8fe3c8;
-    --kind-piano: #e2d48a;
-    --kind-read: #c9b6f2;
-    --body-base: rgba(255, 255, 255, 0.1);
-    --body-idle: rgba(255, 255, 255, 0.05);
-    --body-skin: rgba(255, 255, 255, 0.035);
-    --radius: 12px;
-    color-scheme: dark;
-  }
-
-  &[data-arete-theme='dusk'] {
-    --bg: #1b1633;
-    --bg-2: #120f26;
-    --panel: rgba(36, 29, 66, 0.8);
-    --panel-border: #372d60;
-    --text: #ede9f8;
-    --subtle: #a69fc6;
-    --accent: #f3b27a;
-    --accent-soft: rgba(243, 178, 122, 0.15);
-    --accent-line: rgba(243, 178, 122, 0.4);
-    --primary: #a796ff;
-    --primary-soft: rgba(167, 150, 255, 0.15);
-    --primary-line: rgba(167, 150, 255, 0.32);
-    --on-primary: #160f2e;
-    --ok: #86d4ad;
-    --ok-soft: rgba(134, 212, 173, 0.13);
-    --ok-line: rgba(134, 212, 173, 0.4);
-    --sidebar: rgba(14, 10, 30, 0.5);
-    --field: rgba(14, 10, 30, 0.55);
-    --glow-a: rgba(243, 140, 122, 0.14);
-    --glow-b: rgba(167, 150, 255, 0.12);
-    color-scheme: dark;
-  }
-
-  &[data-arete-theme='dawn'],
-  &[data-arete-theme='day'],
-  &[data-arete-theme='golden'] {
-    --on-primary: #ffffff;
-    --danger: #c94a4a;
-    --hover: rgba(30, 40, 80, 0.05);
-    --line: rgba(30, 40, 80, 0.09);
-    --tile: rgba(30, 40, 80, 0.035);
-    --track: rgba(30, 40, 80, 0.1);
-    --field: #ffffff;
+  /* ---------- one look ----------
+     Arete's screens are drawn in Praxis's colours, corners and type. Each of Arete's tokens is one of Praxis's, read
+     through the --p-* names that .pv-main sets (inside this block the short names --accent, --line, --panel and --bg are
+     Arete's own, and mean something else). Light or dark follows the canvas (data-theme on .cv), as every other panel does. */
+  & {
+    --bg: transparent;
+    --bg-2: transparent;
+    --panel: var(--p-panel);
+    --panel-border: var(--p-line);
+    --text: var(--p-ink);
+    --subtle: var(--p-ink-2);
+    --accent: var(--p-star);
+    --accent-soft: color-mix(in srgb, var(--p-star) 13%, transparent);
+    --accent-line: color-mix(in srgb, var(--p-star) 40%, transparent);
+    --primary: var(--p-accent);
+    --primary-soft: var(--p-accent-soft);
+    --primary-line: color-mix(in srgb, var(--p-accent) 30%, transparent);
+    --on-primary: var(--p-bg);
+    --ok: var(--p-done);
+    --ok-soft: color-mix(in srgb, var(--p-done) 11%, transparent);
+    --ok-line: color-mix(in srgb, var(--p-done) 38%, transparent);
+    --danger: var(--p-danger);
+    --sidebar: transparent;
+    --field: var(--p-raised);
+    --hover: color-mix(in srgb, var(--p-ink) 5%, transparent);
+    --line: var(--p-line-2);
+    --tile: color-mix(in srgb, var(--p-ink) 3.5%, transparent);
+    --track: var(--p-line);
+    --glow-a: transparent;
+    --glow-b: transparent;
     --kind-lift: #a8780f;
     --kind-row: #2f5fd0;
     --kind-climb: #7b4fd1;
@@ -2388,82 +2326,24 @@ dialog.settings-dialog { width: min(980px, calc(100vw - 40px)); max-width: none;
     --kind-music: #1f8a6a;
     --kind-piano: #8a7418;
     --kind-read: #6a4fb0;
-    --body-base: rgba(30, 40, 80, 0.12);
-    --body-idle: rgba(30, 40, 80, 0.06);
-    --body-skin: rgba(30, 40, 80, 0.04);
-    color-scheme: light;
+    --body-base: color-mix(in srgb, var(--p-ink) 12%, transparent);
+    --body-idle: color-mix(in srgb, var(--p-ink) 6%, transparent);
+    --body-skin: color-mix(in srgb, var(--p-ink) 4%, transparent);
+    --radius: var(--p-radius);
   }
-
-  &[data-arete-theme='dawn'] {
-    --bg: #f7eef0;
-    --bg-2: #e8eaf6;
-    --panel: rgba(255, 255, 255, 0.78);
-    --panel-border: #e2d9e6;
-    --text: #2a2440;
-    --subtle: #6c6584;
-    --accent: #c27a4a;
-    --accent-soft: rgba(194, 122, 74, 0.13);
-    --accent-line: rgba(194, 122, 74, 0.4);
-    --primary: #4c63c9;
-    --primary-soft: rgba(76, 99, 201, 0.1);
-    --primary-line: rgba(76, 99, 201, 0.28);
-    --ok: #2f8f62;
-    --ok-soft: rgba(47, 143, 98, 0.1);
-    --ok-line: rgba(47, 143, 98, 0.35);
-    --sidebar: rgba(255, 255, 255, 0.5);
-    --glow-a: rgba(255, 170, 150, 0.35);
-    --glow-b: rgba(160, 175, 255, 0.3);
-  }
-
-  &[data-arete-theme='day'] {
-    --bg: #eef3fb;
-    --bg-2: #e2eaf6;
-    --panel: rgba(255, 255, 255, 0.86);
-    --panel-border: #d5ddec;
-    --text: #1b2540;
-    --subtle: #5d6a88;
-    --accent: #b9861f;
-    --accent-soft: rgba(214, 160, 52, 0.15);
-    --accent-line: rgba(185, 134, 31, 0.4);
-    --primary: #2f5fd0;
-    --primary-soft: rgba(47, 95, 208, 0.1);
-    --primary-line: rgba(47, 95, 208, 0.28);
-    --ok: #2f9a68;
-    --ok-soft: rgba(47, 154, 104, 0.1);
-    --ok-line: rgba(47, 154, 104, 0.35);
-    --sidebar: rgba(255, 255, 255, 0.55);
-    --glow-a: rgba(122, 167, 255, 0.28);
-    --glow-b: rgba(255, 214, 140, 0.22);
-  }
-
-  &[data-arete-theme='golden'] {
-    --bg: #f8eedd;
-    --bg-2: #f0dfc2;
-    --panel: rgba(255, 252, 245, 0.82);
-    --panel-border: #e8d5b4;
-    --text: #2e2416;
-    --subtle: #76664c;
-    --accent: #b8741a;
-    --accent-soft: rgba(214, 140, 40, 0.15);
-    --accent-line: rgba(184, 116, 26, 0.42);
-    --primary: #3d5bb8;
-    --primary-soft: rgba(61, 91, 184, 0.1);
-    --primary-line: rgba(61, 91, 184, 0.28);
-    --ok: #3a8a5a;
-    --ok-soft: rgba(58, 138, 90, 0.1);
-    --ok-line: rgba(58, 138, 90, 0.35);
-    --sidebar: rgba(255, 250, 240, 0.5);
-    --glow-a: rgba(255, 170, 90, 0.35);
-    --glow-b: rgba(255, 120, 90, 0.18);
-  }
-
-  /* Fade between themes when the phase changes. */
-  .theme-fade,
-  .theme-fade * {
-    transition:
-      background-color 1.5s ease,
-      border-color 1.5s ease,
-      color 1.5s ease !important;
+  [data-theme='dark'] & {
+    --kind-lift: #f2c86b;
+    --kind-row: #7aa7ff;
+    --kind-climb: #c79bff;
+    --kind-hike: #7fd1a6;
+    --kind-run: #ff9f7a;
+    --kind-walk: #9fd6e8;
+    --kind-stretch: #e8a6c8;
+    --kind-meditate: #b4b8ff;
+    --kind-art: #ffb37a;
+    --kind-music: #8fe3c8;
+    --kind-piano: #e2d48a;
+    --kind-read: #c9b6f2;
   }
 
   * {
@@ -2471,19 +2351,14 @@ dialog.settings-dialog { width: min(980px, calc(100vw - 40px)); max-width: none;
   }
 
   & {
-    height: 100%;
     margin: 0;
   }
 
   & {
-    font-family: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+    font-family: inherit;
     font-size: 14px;
     color: var(--text);
-    background:
-      radial-gradient(1200px 600px at 80% -10%, var(--glow-a), transparent 60%),
-      radial-gradient(900px 500px at -10% 110%, var(--glow-b), transparent 60%),
-      linear-gradient(180deg, var(--bg) 0%, var(--bg-2) 100%);
-    background-attachment: fixed;
+    background: none;
   }
 
   h1,
@@ -2497,8 +2372,8 @@ dialog.settings-dialog { width: min(980px, calc(100vw - 40px)); max-width: none;
     letter-spacing: -0.01em;
   }
   h2 {
-    font-size: 15px;
-    margin-bottom: 10px;
+    font-size: 14px;
+    margin-bottom: 8px;
   }
   h3 {
     font-size: 13px;
@@ -2614,13 +2489,11 @@ dialog.settings-dialog { width: min(980px, calc(100vw - 40px)); max-width: none;
   .content {
     overflow-y: auto;
   }
+  /* A page of Arete's sits inside a Progress section, which gives it its width and its edge. */
   .page {
-    max-width: 1400px;
-    margin: 0 auto;
-    padding: 28px 32px 48px;
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 14px;
   }
   .page-header {
     display: flex;
@@ -2640,7 +2513,7 @@ dialog.settings-dialog { width: min(980px, calc(100vw - 40px)); max-width: none;
     background: var(--panel);
     border: 1px solid var(--panel-border);
     border-radius: var(--radius);
-    padding: 16px 18px;
+    padding: 14px 16px;
   }
   .card-header {
     display: flex;
@@ -2676,7 +2549,7 @@ dialog.settings-dialog { width: min(980px, calc(100vw - 40px)); max-width: none;
   .button {
     font: inherit;
     padding: 8px 14px;
-    border-radius: 8px;
+    border-radius: 9px;
     border: 1px solid transparent;
     background: var(--primary);
     color: var(--on-primary);
@@ -2723,7 +2596,7 @@ dialog.settings-dialog { width: min(980px, calc(100vw - 40px)); max-width: none;
     color: var(--text);
     background: var(--field);
     border: 1px solid var(--panel-border);
-    border-radius: 8px;
+    border-radius: 9px;
     padding: 7px 9px;
     min-width: 0;
   }

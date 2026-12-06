@@ -39,3 +39,15 @@ test("monospace is for keys and code the user pastes, nowhere else", () => {
   const using = [...rules.matchAll(/([^{}]+)\{[^{}]*(?:var\(--mono|monospace)[^{}]*\}/g)].map((m) => (m[1] ?? "").trim());
   assert.deepEqual(using, allowed);
 });
+
+test("Progress has one look: Arete's screens take their colours, corners and type from Praxis", () => {
+  const scope = css.slice(css.indexOf("\n.arete-scope {"));
+  assert.ok(scope.length > 1000, "the .arete-scope part of src/styles.css is the last part");
+  // Each of Arete's tokens is one of Praxis's (the --p-* names .pv-main sets), so a change to Praxis's look reaches every screen.
+  for (const [token, from] of Object.entries({ "--primary": "--p-accent", "--panel": "--p-panel", "--panel-border": "--p-line", "--text": "--p-ink", "--subtle": "--p-ink-2", "--radius": "--p-radius" })) {
+    const set = [...scope.matchAll(new RegExp(`\\s${token}:\\s*([^;]+);`, "g"))].map((m) => (m[1] ?? "").trim());
+    assert.deepEqual(set, [`var(${from})`], `${token} in .arete-scope`);
+  }
+  assert.ok(!scope.includes("data-arete-theme"), "Arete's screens have no themes of their own: light or dark follows the canvas");
+  assert.ok(!/font-family:(?!\s*inherit)/.test(scope.replace(/font-family:\s*(?:var\(--mono\)|ui-monospace|monospace)[^;]*;/g, "")), "Arete's screens use Praxis's typeface");
+});

@@ -205,9 +205,9 @@ try {
     await page.click('[data-section="connections"]'); await page.waitForSelector("#pv-sync-now");
     await page.click("#pv-sync-now");
     await waitFor(async () => (await page.locator("#pv-sync-now").innerText()) === "Sync now" && /Todoist/i.test(await page.locator("#pv-sync").innerText()), "Sync now to finish and show Todoist's sync");
-    // Arete's lighting follows Praxis's sky.
-    const theme = await page.locator(".arete-scope").getAttribute("data-arete-theme");
-    if (!["dawn", "day", "golden", "dusk", "night"].includes(theme ?? "")) throw new Error(`Arete's theme is ${theme}`);
+    // One look: Arete's screens are drawn in Praxis's colours, so its button is the colour of Praxis's own.
+    const bg = (sel) => page.locator(sel).evaluate((e) => getComputedStyle(e).backgroundColor);
+    if ((await bg("#pv-sync-now")) !== (await bg("#add-btn"))) throw new Error(`Sync now is ${await bg("#pv-sync-now")}, + Add is ${await bg("#add-btn")}`);
     // Back to Day: the canvas is as it was.
     await page.click('[data-view="day"]'); await tick(500);
     await page.waitForSelector('#canvas[data-zoom="day"] #list');

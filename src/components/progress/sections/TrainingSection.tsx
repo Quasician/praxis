@@ -1,5 +1,5 @@
-// Progress → Training in Praxis's own look: this week against the plan and twelve weeks of minutes first, then
-// Arete's four parts (Log, Strength, Cardio, Plan) with their charts, and what you set (the weekly active-minutes goal,
+// Progress → Training in Praxis's own look: this week against the plan first, then Arete's four parts (Log with the
+// one chart of active minutes, Strength, Cardio, Plan) with their charts, and what you set (the weekly active-minutes goal,
 // strength goals and the block, the weekly plan, the program, typical lengths) in its own panel at the foot. The cards
 // are Arete's own (progress/arete/pages), dressed in Praxis's look, so nothing they do is lost.
 import { useMemo } from "react";
@@ -13,7 +13,7 @@ import { AerobicCard, MinutesCard, StrengthCard } from "../arete/pages/ProgressP
 import { StrengthGoals } from "../arete/pages/GoalsPage";
 import { ActiveGoalCard, PlanCard, ProgramCard, TypicalMinutesCard } from "../arete/pages/SettingsPage";
 import { hm, trainingWeeks } from "../../../domain/progressOverview";
-import { ChartCard, CountBars, GoalsLink, GoalsPanel, SectionHead, Segmented, Stat, Stats } from "./kit";
+import { GoalsLink, GoalsPanel, SectionHead, Segmented, Stat, Stats } from "./kit";
 
 const ALL = "1900-01-01";
 const GOALS = "pvs-training-goals";
@@ -26,7 +26,7 @@ const TABS: { value: TrainingTab; label: string; about: string; goals: string }[
 ];
 const short = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 
-export function TrainingSection({ theme }: { theme: string }) {
+export function TrainingSection() {
   const today = toLocalDate(new Date());
   const settings = useSettings().data;
   const { trainingTab: tab, setTrainingTab } = useUi();
@@ -58,16 +58,12 @@ export function TrainingSection({ theme }: { theme: string }) {
         {program ? <Stat value={program.name} label={`from ${short(program.start)}, ${program.weeks} weeks`} /> : null}
       </Stats>
 
-      <ChartCard wide id="pvs-training-weeks" title="Active minutes, week by week" how={goal ? `The last 12 weeks; green where you reached your ${hm(goal)} goal (dashed).` : "The last 12 weeks."}>
-        <CountBars items={weeks} label={short} every={2} goal={goal} say={(n) => (n >= 60 ? hm(n).replace(" 00m", "h") : `${n}m`)} name="Active minutes each week" height={150} />
-      </ChartCard>
-
       {settings && (
-        <div className="arete-scope pvs-embed" data-arete-theme={theme}>
+        <div className="arete-scope pvs-embed">
           {tab === "log" ? (
-            <div className="pvs-embed-grid">
-              <div><MinutesCard activities={all} settings={settings} today={today} /></div>
-              <div><ActivityLog /></div>
+            <div className="pvs-embed-stack" id="pvs-training-log">
+              <MinutesCard activities={all} settings={settings} today={today} />
+              <div className="pvs-embed-grid"><ActivityLog /></div>
             </div>
           ) : tab === "strength" ? (
             <StrengthCard activities={all} settings={settings} />
@@ -82,7 +78,7 @@ export function TrainingSection({ theme }: { theme: string }) {
 
       {settings && current?.goals && (
         <GoalsPanel id={GOALS} title={current.goals}>
-          <div className="arete-scope pvs-embed" data-arete-theme={theme}>
+          <div className="arete-scope pvs-embed">
             {tab === "log" ? <ActiveGoalCard settings={settings} />
               : tab === "strength" ? <StrengthGoals />
               : (
