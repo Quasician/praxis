@@ -17,7 +17,7 @@ import { syncEverything, useConnections } from "../data/health";
 import { usageReport } from "../domain/usage";
 import { ymd } from "../lib/dates";
 
-/** 5.6: whether each thing Praxis depends on is working. */
+/** Whether each thing Praxis depends on is working. */
 function ConnectionsSection() {
   const { rows } = useConnections();
   const [busy, setBusy] = useState(false);
@@ -70,7 +70,7 @@ function UsageSection() {
 
 type Key = "status" | "look" | "planner" | "reminders" | "app";
 interface Section { key: Key; label: string; words: string; render: () => ReactNode }
-/** 6.3: sections that were folded into another; links to the old names still land in the right place. */
+/** Sections that were folded into another; links to the old names still land in the right place. */
 const MOVED: Record<string, Key> = { calendars: "status", claude: "status", wallpaper: "look", backups: "app", arete: "status" };
 const keyOf = (at: string | undefined): Key | undefined => (at ? MOVED[at] || (at as Key) : undefined);
 
@@ -86,7 +86,7 @@ function Body() {
   const [at, setAt] = useState<Key>(start || "look");
   const [q, setQ] = useState("");
   const close = () => useUi.getState().closeDialog("settings");
-  // 6.3: six sections, each showing what most people change; the rest is folded away underneath.
+  // Six sections, each showing what most people change; the rest is folded away underneath.
   const sections: Section[] = useMemo(() => [
     { key: "status", label: "Connections", words: "connections status sync working broken error usage use unused prune todoist calendar calendars google outlook ics events links weather wallpaper arete withings hevy concept2 claude ai anthropic key brain dump command bar", render: () => (
       <>

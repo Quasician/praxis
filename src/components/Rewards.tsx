@@ -1,4 +1,4 @@
-// 3.7: rewards. The aurora after a week of kept commitments, legends for finished projects, and the Sunday letter.
+// Rewards. The aurora after a week of kept commitments, legends for finished projects, and the Sunday letter.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api, ApiError } from "../lib/api";
 import { ymd } from "../lib/dates";

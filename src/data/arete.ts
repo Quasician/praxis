@@ -1,7 +1,7 @@
 // Arete's side, in the window: asked of its engine inside Praxis's server (dayView, weekReview, trainingHistory) and read
 // again when the engine's change counter moves; ticks, a sick day and a wanted sync are told to it (tickHabitTask in
 // actions.ts, setSickDay in sick.ts, syncIfStale here). It answers the check-in for a habit block from the real workout
-// (Hevy, Concept2 or Garmin) instead of asking you; 5.8: if you answered first, the workout's real length replaces the
+// (Hevy, Concept2 or Garmin) instead of asking you; if you answered first, the workout's real length replaces the
 // length you gave once it syncs. With the engine off (PRAXIS_COMBINED=off), there is no Arete side.
 import { useEffect, useMemo, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -96,7 +96,7 @@ export function useAreteBridge() {
     }
   }, [arete, blocks, answered, config, cfg, day, now]);
 
-  // 5.18: Praxis's day record owns the sick day and tells the engine (sick.ts). If the engine's mark ever says otherwise
+  // Praxis's day record owns the sick day and tells the engine (sick.ts). If the engine's mark ever says otherwise
   // (a tell that didn't arrive), tell it again, once per difference.
   const told = useRef("");
   useEffect(() => {

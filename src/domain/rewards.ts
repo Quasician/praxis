@@ -1,4 +1,4 @@
-// 3.7: rewards. Small, rare, and earned: a shooting star, the aurora, a legend, a letter, a note.
+// Rewards. Small, rare, and earned: a shooting star, the aurora, a legend, a letter, a note.
 import type { DayStat } from "./progress";
 
 export interface Rewards {

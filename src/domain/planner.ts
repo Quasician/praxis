@@ -76,7 +76,7 @@ export function freeIntervals(cfg: PlannerSettings, todayTasks: Task[], events: 
 }
 
 /**
- * 5.9: where `dur` minutes fit in the free time, inside `allowed` (null: anywhere), as [slot index, start] candidates.
+ * Where `dur` minutes fit in the free time, inside `allowed` (null: anywhere), as [slot index, start] candidates.
  * Modelled in lean/Praxis/Place.lean; change the two together (see lean/README.md).
  */
 export function fitsIn(free: [number, number][], dur: number, allowed: [number, number][] | null): { slot: number; a: number; z: number }[] {
@@ -107,13 +107,13 @@ export function carve(free: [number, number][], slot: number, start: number, dur
 
 
 
-/** window (5.9): it waits for another day because its time window had no room (a strict window). */
+/** window: it waits for another day because its time window had no room (a strict window). */
 /** setAside: a low-energy day leaves Deep work without a tiny version for a fuller day; it is listed, not planned. */
 export interface Candidate { task: Task; source: "today" | "milestone"; overdueDays: number; milestone?: Task; target?: string; window?: string; setAside?: boolean }
-/** late (4.0): it only fitted in the hours where your blocks rarely get done. */
-/** inWindow (5.9): the name of the time window it was planned in. */
+/** late: it only fitted in the hours where your blocks rarely get done. */
+/** inWindow: the name of the time window it was planned in. */
 export interface PlanItem extends Candidate { start: number; dur: number; committed?: boolean; star?: boolean; tiny?: string; late?: boolean; inWindow?: string }
-/** weakAll (4.0): all of today's free time is in your weak hours, so nothing could be moved out of them. */
+/** weakAll: all of today's free time is in your weak hours, so nothing could be moved out of them. */
 export interface Plan { items: PlanItem[]; unplaced: Candidate[]; freeMin: number; weakAll?: boolean }
 
 export interface PlanInput {
@@ -128,23 +128,23 @@ export interface PlanInput {
   learned?: Learned | null;   // best Deep hours + real durations
   energy?: Energy;            // low: light work + tiny versions; slammed: one tiny thing
   tiny?: Record<string, string>;
-  // 4.0, from the record (domain/record.ts); all three are skipped when "learn" is off.
+  // From the record (domain/record.ts); all three are skipped when "learn" is off.
   capacityMin?: number | null; // what you usually finish on a day like today: commitments stop there, the rest is bonus
   weakFrom?: number | null;    // minutes of the day after which your blocks rarely get done: work goes before it when it can
   resting?: Set<string>;       // projects set down in a weekly review: their steps aren't pulled into the plan
-  contextOf?: (t: Task) => string;  // 5.2: what headspace a task needs (domain/contexts.ts)
+  contextOf?: (t: Task) => string;  // What headspace a task needs (domain/contexts.ts)
   now?: Date;                  // for tests: which day it is (work day or day off)
-  windows?: TimeWindow[];      // 5.9: when kinds of tasks belong (domain/windows.ts)
-  projectOf?: (t: Task) => string;  // 5.9: a task's project name, for #Project in a window
+  windows?: TimeWindow[];      // When kinds of tasks belong (domain/windows.ts)
+  projectOf?: (t: Task) => string;  // A task's project name, for #Project in a window
 }
 
-/** 5.2: today's peak-energy window from the settings (work day or day off), minutes of the day, or null. */
+/** Today's peak-energy window from the settings (work day or day off), minutes of the day, or null. */
 export function peakWindow(cfg: PlannerSettings, day = new Date()): [number, number] | null {
   return parseWindow(workBand(cfg, day) ? cfg.peakWeekday : cfg.peakWeekend);
 }
 
 /**
- * 5.2: the same context together. Candidates keep their ranking inside a context, and contexts come in the order of their
+ * The same context together. Candidates keep their ranking inside a context, and contexts come in the order of their
  * best task, so the hardest work still leads. Contexts past the day's limit wait (unplaced) instead of adding a switch.
  */
 export function batchByContext<T extends { task: Task }>(cands: T[], ctxOf: (t: Task) => string, max: number): { kept: T[]; waiting: T[] } {
@@ -162,7 +162,7 @@ export function candidates({ cfg, today, active, tray, resting, now = new Date()
     const d = parseDue(t.due);
     if (!d || tray.has(t.id)) continue;
     if (d.hasTime && sameDay(d.d, now)) continue; // already has a slot
-    if (d.d < t0 && willMove(t, now)) continue; // 5.17: a missed routine goes to the weekend, not today
+    if (d.d < t0 && willMove(t, now)) continue; // A missed routine goes to the weekend, not today
     list.push({ task: t, source: "today", overdueDays: d.d < t0 ? Math.round((+t0 - +d.d) / 864e5) : 0 });
   }
   if (cfg.milestoneSteps > 0) {
@@ -214,7 +214,7 @@ export function buildPlan(input: PlanInput): Plan {
     (a.target || "9999").localeCompare(b.target || "9999") ||
     (a.task.child_order ?? 0) - (b.task.child_order ?? 0));
 
-  // 5.2: one context at a time, and only so many contexts in a day.
+  // One context at a time, and only so many contexts in a day.
   let waiting: Candidate[] = [];
   const unplacedEarly: Candidate[] = [];
   const ctxOf = input.contextOf;
@@ -223,7 +223,7 @@ export function buildPlan(input: PlanInput): Plan {
   const peak = peakWindow(cfg, now);
   let last: { end: number; ctx: string } | null = null;
 
-  // 5.9: time windows. Each candidate's window today; the day opens earlier or later for windows that need it.
+  // Time windows. Each candidate's window today; the day opens earlier or later for windows that need it.
   const day = now;
   const winOf = new Map<string, { name: string; range: [number, number]; strict: boolean }>();
   for (const c of cands) {
@@ -260,10 +260,10 @@ export function buildPlan(input: PlanInput): Plan {
     const dur = tiny ? TINY_MIN : energy === "slammed" ? Math.min(15, learnedMinutes(c.task, cfg, learned)) : learnedMinutes(c.task, cfg, learned);
     if (used + dur > budget) { unplaced.push(c); continue; }
     const deep = willpower(c.task, cfg) === 3;
-    // Deep work goes into your peak hours (5.2), or else as close as possible to the hours you actually finish Deep work;
+    // Deep work goes into your peak hours, or else as close as possible to the hours you actually finish Deep work;
     // the rest takes the earliest slot.
     const pref = deep && peak ? peak[0] : deep && learned?.deepHour != null ? learned.deepHour : null;
-    // 5.9: where it may go, in order of preference. Its own window first. Without one (or a soft one that's full): the
+    // Where it may go, in order of preference. Its own window first. Without one (or a soft one that's full): the
     // normal day, keeping clear the windows of tasks still waiting their turn, then the normal day as it is.
     const win = winOf.get(c.task.id);
     // Tasks still waiting for a window: what each window needs left over, so others only take what it can spare.
@@ -301,7 +301,7 @@ export function buildPlan(input: PlanInput): Plan {
         const f = (weakFrom !== null && !tr.inWindow && fits.find((x) => x.a < weakFrom!)) || fits[0];
         if (!f) continue;   // never: `fits` isn't empty here
         slot = f.slot; start = f.a;
-        // 5.2: a short seam when the context changes, so you land before the next thing starts.
+        // A short seam when the context changes, so you land before the next thing starts.
         const ctx = ctxOf ? ctxOf(c.task) : "";
         if (last && seam > 0 && ctx !== last.ctx && start >= last.end && start < last.end + cfg.gap + seam) {
           const later = ceilTo(last.end + cfg.gap + seam, 5);
@@ -320,7 +320,7 @@ export function buildPlan(input: PlanInput): Plan {
     if (slot === -1 && win?.strict) { unplaced.push({ ...c, window: win.name }); continue; }
     if (slot === -1) { unplaced.push(c); continue; }
     // The first few you place are your commitments (at most one Deep); the rest are bonus.
-    // 4.0: a commitment has to fit in what you usually finish, and not sit in your weak hours (the first one always counts).
+    // A commitment has to fit in what you usually finish, and not sit in your weak hours (the first one always counts).
     const late = weakFrom !== null && start >= weakFrom;
     const fits = committed === 0 || ((capacity === null || committedMin + dur <= capacity) && !late);
     const commit = committed < cfg.commitCount && (!deep || deepCommitted === 0) && fits;
@@ -335,7 +335,7 @@ export function buildPlan(input: PlanInput): Plan {
 }
 
 /**
- * 4.6: which planned blocks still make sense to save, given a fresh look at their tasks (null: couldn't look, keep them all).
+ * Which planned blocks still make sense to save, given a fresh look at their tasks (null: couldn't look, keep them all).
  * Out: a task that's gone (finished or deleted), and one whose date changed to after today since the plan was drafted (a
  * repeating task ticked off elsewhere has moved to its next date; saving would pull that one back). The kept blocks carry the
  * fresh task, so the time is written onto what Todoist holds now.

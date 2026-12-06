@@ -102,13 +102,13 @@ export interface AreteToday {
   routines: BridgeRoutine[]
   /** How the morning should open (Full or Low) and why, once Garmin is connected. */
   readiness: Readiness | null
-  /** 0.15: how each connected service's last sync went (no keys, no data), for Praxis's connections panel. */
+  /** How each connected service's last sync went (no keys, no data), for Praxis's connections panel. */
   sync?: Partial<Record<'hevy' | 'concept2' | 'todoist' | 'withings' | 'garmin', { ok: boolean; at: string; message: string }>>
-  /** 0.15: the habit review for the last full week, shown in Praxis's weekly review (one review, not two). */
+  /** The habit review for the last full week, shown in Praxis's weekly review (one review, not two). */
   week?: BridgeWeek
-  /** 0.30: the last four weeks of training and sleep, the weekly plan and the program, for Praxis's weekly planner. */
+  /** The last four weeks of training and sleep, the weekly plan and the program, for Praxis's weekly planner. */
   training?: BridgeTraining
-  /** 0.32: today is a sick day (or was, and was taken back), with when that last changed. */
+  /** Today is a sick day (or was, and was taken back), with when that last changed. */
   sick?: SickMark
 }
 
@@ -148,9 +148,9 @@ export interface BridgeWeek {
   slipped: string | null
   habits: { name: string; scheduled: number; kept: number; minimum: number }[]
   suggestions: string[]
-  /** 0.28: habits to keep first, as of today (slipping or lapsed). */
+  /** Habits to keep first, as of today (slipping or lapsed). */
   keeping?: KeepingLine[]
-  /** 0.28: the body for the same week: active minutes, workouts, sleep, weight trend, food. */
+  /** The body for the same week: active minutes, workouts, sleep, weight trend, food. */
   body?: BodyWeek
 }
 
@@ -162,9 +162,9 @@ export interface BridgeExtras {
   goals?: GoalProgress[]
   /** Your nights from Garmin, when it's connected (undefined: not connected, so no readiness). */
   nights?: Night[]
-  /** 0.30: the weekly plan, for the training history. Without it there's no `training` in the file. */
+  /** The weekly plan, for the training history. Without it there's no `training` in the file. */
   plan?: WeeklyPlan
-  /** 0.32: the last sick-day change; only today's goes in the file. */
+  /** The last sick-day change; only today's goes in the file. */
   sick?: SickDay | null
 }
 
@@ -172,7 +172,7 @@ export interface BridgeExtras {
 export const TRAINING_DAYS = 28
 
 /**
- * 0.30: the training history Praxis plans the week with: for each of the last 28 days, hours asleep, which training
+ * The training history Praxis plans the week with: for each of the last 28 days, hours asleep, which training
  * habits were scheduled, and what was done (kind, minutes and whether it was hard). Only training kinds (no practices
  * such as meditation or piano), and no titles, weights, heart rates or notes.
  */
@@ -232,14 +232,14 @@ export interface PraxisToday {
    * session yet: Arete syncs (once per new value) so Praxis can see it.
    */
   wantSync: string | null
-  /** 5.11: the Obsidian vault Praxis uses, so book notes go to the same place. */
+  /** The Obsidian vault Praxis uses, so book notes go to the same place. */
   vault: string | null
   /**
    * 0.29 One owner per habit: today's ticks of habit tasks made in Praxis. Praxis no longer closes a habit's Todoist
    * task itself while Arete is running; it lists the tick here and Arete logs it and closes the task. Missing = none.
    */
   habitTicks: PraxisTick[]
-  /** 0.32: Praxis's sick-day mark for today, or null. */
+  /** Praxis's sick-day mark for today, or null. */
   sick: SickMark | null
 }
 
@@ -353,7 +353,7 @@ function bridgeHabit(s: HabitStatus, activities: Activity[], today: string): Bri
     taskIds: h.todoistTaskIds ?? [],
     scheduledToday: s.todayScheduled,
     doneToday: s.todayLevel,
-    // 0.27: in its restart week only the minimum is asked for, so that's the block Praxis plans.
+    // In its restart week only the minimum is asked for, so that's the block Praxis plans.
     fullMinutes: restarting(h, today) ? h.minimumMinutes : h.fullMinutes,
     minimumMinutes: h.minimumMinutes,
     minimum: minimumText(h),
@@ -503,7 +503,7 @@ export function minutesForTick(h: Habit, taskId: string, praxis: TickSource | nu
 }
 
 /**
- * 0.15: the habit review Praxis shows in its weekly review. On Sunday it's this week so far (the review happens that
+ * The habit review Praxis shows in its weekly review. On Sunday it's this week so far (the review happens that
  * day); any other day it's the last full week, Monday to Sunday. Names and counts only.
  */
 export function bridgeWeek(habits: Habit[], activities: Activity[], today: string, body?: BodyWeek): BridgeWeek | undefined {

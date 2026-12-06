@@ -12,7 +12,7 @@ export type Command =
   | { kind: "focus"; q: string; minutes?: number }
   | { kind: "stop" }
   | { kind: "add"; text: string }
-  | { kind: "note"; text: string }   // 5.11: into your Obsidian vault's Inbox
+  | { kind: "note"; text: string }   // Into your Obsidian vault's Inbox
   | { kind: "open"; what: "plan" | "morning" | "shutdown" | "review" | "settings" | "dump" | "day" | "week" | "sky" | "help" };
 
 const NUM_WORDS: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, ten: 10, fifteen: 15, twenty: 20, thirty: 30, forty: 40, "forty-five": 45, half: 30 };
@@ -103,12 +103,12 @@ export function parseCommand(input: string, nowMin: number, todayDow: number): C
   for (const [re, what] of OPEN) if (re.test(t)) return { kind: "open", what };
   if (/^(stop|stop (the )?(timer|focus(ing)?)|end focus|cancel (the )?timer)$/.test(t)) return { kind: "stop" };
 
-  // 5.11: "note: …" (or "idea: …") goes to your notes, not your tasks.
+  // "note: …" (or "idea: …") goes to your notes, not your tasks.
   let m = raw.match(/^(?:note|idea|jot)\s*:\s*(.+)$/i);
   if (m?.[1]) return { kind: "note", text: m[1] };
 
   m = t.match(/^(?:add|new task|todo|remind me to|capture)\s*:?\s+(.+)$/);
-  if (m?.[1]) return { kind: "add", text: raw.slice(t.length - m[1].length, t.length) };   // as typed, without the full stop (5.11: it used to lose the first letter instead)
+  if (m?.[1]) return { kind: "add", text: raw.slice(t.length - m[1].length, t.length) };   // as typed, without the full stop (it used to lose the first letter instead)
 
   m = t.match(/^(?:done|finish(?:ed)?|complete(?:d)?|tick(?: off)?|check(?: off)?|mark)\s+(.+?)(?:\s+(?:as\s+)?(?:done|complete|finished))?$/) || t.match(/^(.+?)\s+(?:is\s+)?(?:done|finished)$/);
   if (m?.[1]) return { kind: "done", q: m[1] };

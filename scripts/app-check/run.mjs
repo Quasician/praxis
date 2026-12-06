@@ -1,4 +1,4 @@
-// Release checks (4.3): starts the built app against a stand-in Todoist, opens it in a real browser, and clicks through the
+// Release checks: starts the built app against a stand-in Todoist, opens it in a real browser, and clicks through the
 // main screens and rituals the way you would. Every release waits for these to pass (.github/workflows).
 //
 //   npm run build && npm run check:app
@@ -76,7 +76,7 @@ try {
   const ctx = await browser.newContext({ viewport: { width: 1920, height: 1000 }, timezoneId: "America/Los_Angeles", colorScheme: "light" });
   page = await ctx.newPage();
   page.on("pageerror", (e) => pageErrors.push(e.message));
-  // 5.16: anything the Content Security Policy blocks shows up in the console, not as a page error.
+  // Anything the Content Security Policy blocks shows up in the console, not as a page error.
   page.on("console", (m) => { if (m.type() === "error" && /Content Security Policy/i.test(m.text())) pageErrors.push(`CSP: ${m.text().slice(0, 200)}`); });
   await page.clock.install({ time: now });
   page.setDefaultTimeout(10000);
@@ -168,8 +168,8 @@ try {
     if (any(a) > 1) throw new Error("two asks at once");
     let noted = false, sawOverload = false;
     while (a.ci || a.ol || a.st) {   // answer what's waiting, and the next one takes its turn
-      // 5.6: the day over its limit, and stale tasks, take their turns in the same spot.
-      // 5.9: Praxis spread it by itself: OK the note; leftovers with no room this week stay on today.
+      // The day over its limit, and stale tasks, take their turns in the same spot.
+      // Praxis spread it by itself: OK the note; leftovers with no room this week stay on today.
       if (a.ol) {
         sawOverload = true;
         if (SHOTS) await page.locator(".cv-left #overload").screenshot({ path: path.join(SHOTS, "spread-card.png") });
@@ -180,7 +180,7 @@ try {
       }
       if (a.st) { await page.click(".cv-left #stale-today"); await tick(1000); a = await waitFor(async () => { const x = await asks(); return any(x) ? x : null; }, "the next ask"); continue; }
       if (!/\d+ more thing/.test(await page.locator(".cv-left #check-in .ci-more").textContent())) throw new Error("the check-in doesn't say something else is waiting");
-      // 5.2: "Didn't happen" asks for the first step for next time; the first one gets a note, the rest go without.
+      // "Didn't happen" asks for the first step for next time; the first one gets a note, the rest go without.
       while (await page.locator(".cv-left #check-in .ci-skipped").count()) {
         await page.locator(".cv-left #check-in .ci-skipped").first().click(); await tick(800);
         if (!noted) { await page.locator(".cv-left #check-in .ci-note-input").first().fill("Start with the bank's phone number"); noted = true; }
@@ -201,7 +201,7 @@ try {
   await check("one settings page with search", async () => {
     await page.click("#menu-btn"); await page.click("#settings-btn"); await tick(500);
     for (const k of ["status", "look", "planner", "reminders", "app"]) if (!(await page.locator(`.settings-nav [data-section="${k}"]`).count())) throw new Error(`no ${k} section`);
-    // 5.6: the connections panel says Todoist is working.
+    // The connections panel says Todoist is working.
     await page.click('.settings-nav [data-section="status"]'); await tick(300);
     if ((await page.locator('#connections [data-conn="todoist"]').getAttribute("data-state")) !== "ok") throw new Error("the connections panel doesn't show Todoist as working");
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "connections.png") });
@@ -210,7 +210,7 @@ try {
     if (shown.join() !== "reminders") throw new Error(`searching "lock" shows: ${shown.join()}`);
     await page.waitForSelector(".settings-body #fl-lock");
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "settings.png") });
-    // 6.3: a page shows its essentials; the rest is folded away until searched for or opened.
+    // A page shows its essentials; the rest is folded away until searched for or opened.
     await page.fill("#settings-search", ""); await tick(200);
     await page.click('.settings-nav [data-section="planner"]'); await tick(300);
     if (await page.locator("#ps-more-contexts[open]").count()) throw new Error("the planner's contexts aren't folded away");
@@ -218,7 +218,7 @@ try {
     if (await page.locator('#ps-more-contexts input[name="seam"]').isVisible()) throw new Error("a folded option shows");
     await page.fill("#settings-search", "spotify"); await tick(300);
     if (!(await page.locator('#ps-more-contexts input[name="seam"]').isVisible())) throw new Error("searching doesn't open the folds");
-    // 5.9: time windows, drafted from the stand-in's tasks ("Call the bank" lands under Money & admin).
+    // Time windows, drafted from the stand-in's tasks ("Call the bank" lands under Money & admin).
     await page.fill("#settings-search", ""); await tick(200);
     await page.click('.settings-nav [data-section="planner"]'); await tick(500);
     await page.click("#ps-more-windows > summary"); await page.waitForSelector("#ps-windows #ps-drafts li");
@@ -228,7 +228,7 @@ try {
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "time-windows.png") });
     await page.click("#ps-windows-use"); await tick(300);
     if ((await page.locator("#ps-window-rows .ps-window-row[data-id]").count()) !== drafted.length) throw new Error("using the drafts didn't make a row each");
-    // 5.10: Notes in Obsidian finds the hobby notes in a vault.
+    // Notes in Obsidian finds the hobby notes in a vault.
     const vaultDir = fs.mkdtempSync(path.join(os.tmpdir(), "praxis-vault-"));
     fs.mkdirSync(path.join(vaultDir, ".obsidian")); fs.mkdirSync(path.join(vaultDir, "Piano")); fs.mkdirSync(path.join(vaultDir, "Inbox"));
     fs.writeFileSync(path.join(vaultDir, "Piano", "Piano.md"), "# Piano\n\n## Practice log\n");
@@ -292,14 +292,14 @@ try {
     await g.goto(`${BASE}/?gate=${encodeURIComponent(JSON.stringify(job))}&theme=dark`); await g.clock.runFor(500);
     await g.click("#gate-move"); await g.click("[data-at]");
     await waitFor(() => posts.some((p) => p.body.action === "move" && p.body.at === 13 * 60 + 15), "the move sent with a new time");
-    // 5.1.8: a light block says nothing gets locked and has no switch; a deep one has "Needs the browser", sent with Start.
+    // A light block says nothing gets locked and has no switch; a deep one has "Needs the browser", sent with Start.
     await g.goto(`${BASE}/?gate=${encodeURIComponent(JSON.stringify(job))}&theme=dark`); await g.clock.runFor(500);
     if (await g.locator("#gate-free").count()) throw new Error("a light block shouldn't offer the browser switch");
     if (!(await g.locator("#gate-note").textContent()).includes("nothing gets locked")) throw new Error("a light block should say nothing gets locked");
     await g.goto(`${BASE}/?gate=${encodeURIComponent(JSON.stringify({ ...job, deep: true }))}&theme=dark`); await g.clock.runFor(500);
     await g.check("#gate-free"); await g.click("#gate-start");
     await waitFor(() => posts.some((p) => p.url === "/api/desktop/gate" && p.body.action === "start" && p.body.free === true), "the start sent without the lock");
-    // 5.2: the on-ramp: where you left off, the first step, and what opens on Start (a block with a link starts unlocked).
+    // The on-ramp: where you left off, the first step, and what opens on Start (a block with a link starts unlocked).
     const ramp = { ...job, deep: true, ctx: "Money", note: "Row 14 of the sheet", tiny: "Open the sheet", opens: "docs.google.com", music: true };
     await g.goto(`${BASE}/?gate=${encodeURIComponent(JSON.stringify(ramp))}&theme=dark`); await g.clock.runFor(500);
     if (!(await g.locator("#gate-resume").textContent()).includes("Row 14")) throw new Error("the start card doesn't show where you left off");
@@ -352,7 +352,7 @@ try {
   await check("the week view drafts the week", async () => {
     await page.click('[data-view="week"]'); await tick();
     await page.waitForSelector("#week-view .week-board");
-    // 5.1.7: Accept shows only when the draft changes something; otherwise a note says the week is already set.
+    // Accept shows only when the draft changes something; otherwise a note says the week is already set.
     const accept = await page.locator("#week-accept").count(), set = await page.locator("#week-set").count();
     if (accept + set !== 1) throw new Error(`expected Accept or the already-set note, got ${accept} and ${set}`);
     if (accept && !/\(\d+ change/.test(await page.locator("#week-accept").innerText())) throw new Error("Accept without a change count");
@@ -372,7 +372,7 @@ try {
     await page.click('#mc-energy [data-energy="full"]'); await tick(3000);
     await waitFor(async () => (await config()).history?.[today]?.energy === "full", "your pick kept");
     await page.waitForSelector('.ritual-panel[data-ritual="morning"] #mc-commit:not([disabled])');
-    // 4.6: one of the planned tasks gets ticked off "on your phone" while the plan is open: the commit must leave it alone.
+    // One of the planned tasks gets ticked off "on your phone" while the plan is open: the commit must leave it alone.
     const ids = await page.$$eval('.ritual-panel[data-ritual="morning"] .mc-row', (els) => els.map((e) => e.dataset.id));
     if (ids.length < 2) throw new Error(`only ${ids.length} block in the plan`);
     const gone = ids[ids.length - 1];
@@ -403,7 +403,7 @@ try {
     await page.click('[data-view="progress"]'); await tick(); await page.waitForSelector("#cv-drawer #pv-says");
     await page.keyboard.press("Escape"); await tick(500);
     if (await page.locator("#cv-drawer").count()) throw new Error("the numbers didn't close");
-    // 5.1.5: the panel's ✕ isn't hidden under the top bar, and a click outside the panel closes it.
+    // The panel's ✕ isn't hidden under the top bar, and a click outside the panel closes it.
     await page.click('[data-view="areas"]'); await tick(); await page.click("#cv-areas"); await page.waitForSelector("#cv-drawer");
     await page.click("#cv-drawer-close"); await tick(500);   // a real click: fails if something sits over the ✕
     if (await page.locator("#cv-drawer").count()) throw new Error("the ✕ didn't close the areas panel");
@@ -417,7 +417,7 @@ try {
     if (await page.locator("#areas-dialog[open]").count()) throw new Error("the area editor didn't close");
     await page.click("#cv-drawer-close"); await tick(500);
     await page.click('[data-view="day"]'); await tick(500);
-    // 5.6: a setting written outside the window (here straight to the server) survives the window's next save.
+    // A setting written outside the window (here straight to the server) survives the window's next save.
     await fetch(`${BASE}/api/config/patch`, { method: "POST", headers: { "Content-Type": "application/json", "X-Planner": "1" }, body: JSON.stringify({ set: { contextMusic: { body: "spotify:playlist:0BDbaNoELziaHCH2UpK54o" } }, unset: [] }) });
     await page.click("#menu-btn"); await page.click("#settings-btn"); await page.click('[data-section="look"]'); await page.click("#warm-evenings");
     if (await page.locator("#canvas-layout, #horizon-layout").count()) throw new Error("the old layout switches are still in Settings");
@@ -476,7 +476,7 @@ try {
     if (!fs.readdirSync(path.join(dataDir, "before-restore")).length) throw new Error("no safety copy before the restore");
     await page.waitForSelector("#menu-btn");
   });
-  // 5.19: home from a trip. A copy your other computer made later is offered, and this one stops copying over it.
+  // Home from a trip. A copy your other computer made later is offered, and this one stops copying over it.
   await check("backups: a newer copy from your other computer is offered, and can be set aside (5.19)", async () => {
     const dir = path.join(backupFolder, "Praxis backups");
     const newest = fs.readdirSync(dir).filter((n) => /^\d{4}-/.test(n)).sort().at(-1);
@@ -522,7 +522,7 @@ try {
     for (const secret of ["check", "Learn the piano piece", "Morning block"]) if (text.includes(`"${secret}"`) || text.includes(secret + "\"")) throw new Error(`diagnostics include "${secret}"`);
   });
   await check("no errors in the page", async () => { if (pageErrors.length) throw new Error(pageErrors.slice(0, 3).join(" | ")); });
-  // 5.16: and nothing landed in errors.log (the windows' own reports, the server's uncaught errors, blocked loads).
+  // And nothing landed in errors.log (the windows' own reports, the server's uncaught errors, blocked loads).
   await check("no errors were recorded in errors.log", async () => {
     const d = await (await fetch(`${BASE}/api/diagnostics`, { headers: { "X-Planner": "1" } })).json();
     if (d.errors?.count) throw new Error(d.errors.last.slice(-3).join(" | "));

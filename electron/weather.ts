@@ -20,7 +20,7 @@ export async function currentWeather(lat: number, lng: number, base = process.en
     const j = await get(`${base}/points/${lat.toFixed(4)},${lng.toFixed(4)}`);
     point = { stations: j.properties?.observationStations, hourly: j.properties?.forecastHourly, at: Date.now() };
   }
-  // 3.9: the hourly forecast every time, for today's high and low (and as the fallback below).
+  // The hourly forecast every time, for today's high and low (and as the fallback below).
   let hourly: Record<string, unknown>[] | undefined;
   try { hourly = (await get(point.hourly)).properties?.periods; } catch { /* the station may still answer */ }
   const range = todayRange(hourly);

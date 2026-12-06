@@ -36,7 +36,7 @@ export interface WeekDay { date: Date; key: string; capacity: number; work: [num
 
 /**
  * The days to plan: the rest of this week, or from Friday on, tomorrow through next Sunday
- * (5.1.7: the weekend's days come first, so tomorrow is never missing; it used to jump straight to Monday).
+ * (the weekend's days come first, so tomorrow is never missing; it used to jump straight to Monday).
  */
 export function targetWeek(now = new Date()): Date[] {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -200,7 +200,7 @@ export function spreadTasks(cfg: PlannerSettings, tasks: Task[], days: Date[], a
 }
 
 /**
- * 5.9: like spreadTasks, but a task only goes to a day that really has room for it (under 80% full first, then up to
+ * Like spreadTasks, but a task only goes to a day that really has room for it (under 80% full first, then up to
  * full). One that fits nowhere comes back in `homeless`, so you can decide (unless `force`: then the lightest day).
  */
 export function fitTasks(cfg: PlannerSettings, tasks: Task[], days: Date[], active: Task[], events: CalEvent[], force = false): { placed: [Task, string][]; homeless: Task[] } {
@@ -240,7 +240,7 @@ export function spreadOver<T>(days: SpreadDay[], tasks: { task: T; dur: number; 
 }
 
 /**
- * 5.9: the days left in this week after today (the same week the week view plans: from Friday on, through next Sunday),
+ * The days left in this week after today (the same week the week view plans: from Friday on, through next Sunday),
  * and the week after it. Praxis spreads a busy day only within this week; next week is your call.
  */
 export const restOfWeek = (now = new Date()) => targetWeek(now).filter((d) => ymd(d) > ymd(now));

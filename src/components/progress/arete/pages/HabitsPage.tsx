@@ -168,7 +168,7 @@ export function TodayCard({ status: s, recovery }: { status: HabitStatus; recove
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const h = s.habit
-  // 0.27: in its restart week only the minimum is asked for, the same as a recovery week.
+  // In its restart week only the minimum is asked for, the same as a recovery week.
   const restartWeek = restarting(h, toLocalDate(new Date()))
   recovery = recovery || restartWeek
 
@@ -460,7 +460,7 @@ function RecoveryBanner({
       </div>
     )
   }
-  // 0.27: slipping habits are in "Keep these first", which offers the recovery week itself.
+  // Slipping habits are in "Keep these first", which offers the recovery week itself.
   if (keeping(statuses, today).length) return null
   const reason = recoverySuggestion(statuses)
   if (!reason) return null
@@ -474,7 +474,7 @@ function RecoveryBanner({
   )
 }
 
-// ---------- sick day (0.32) ----------
+// ---------- sick day ----------
 
 function useSickDay() {
   const qc = useQueryClient()

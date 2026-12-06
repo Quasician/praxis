@@ -66,7 +66,7 @@ export function musicLink(s: string | null | undefined): string | null {
 }
 
 /**
- * 5.2.1: the playlist for a task. An activity rule wins (any of its comma-separated words in the task's title, e.g.
+ * The playlist for a task. An activity rule wins (any of its comma-separated words in the task's title, e.g.
  * "walk" or "row, lift"), then the context's playlist. Only valid Spotify links come back.
  */
 export function musicFor(t: Pick<Task, "content">, ctx: Ctx, cfg: { contextMusic?: Partial<Record<Ctx, string>>; activityMusic?: { match: string; link: string }[] } | null | undefined): string | null {

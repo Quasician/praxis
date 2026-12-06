@@ -1,8 +1,8 @@
 // The wallpaper's helper: a small windowed program (no console), so running it can never open a terminal window.
 // Praxis starts it with an action and reads one line back:
 //   ping | status | set <file> <position> | slideshow <folder> <options> <tick> <position> | attach <hwnd> <w> <h> | watch [parent pid]
-//   front | minimize <hwnd> | frontwatch [parent pid]   (4.7: the focus lock asks which window is in front)
-//   raise <hwnd>   (5.0.1: brings the block gate back in front when something else took the screen)
+//   front | minimize <hwnd> | frontwatch [parent pid]   (the focus lock asks which window is in front)
+//   raise <hwnd>   (brings the block gate back in front when something else took the screen)
 using System;
 using System.Runtime.InteropServices;
 namespace PraxisWall {
@@ -114,7 +114,7 @@ namespace PraxisWall {
       // Windows 11 24H2 and later: the WorkerW lives inside Progman, under the icons.
       if (target == IntPtr.Zero) { target = FindWindowEx(progman, IntPtr.Zero, "WorkerW", null); if (target != IntPtr.Zero) how = "progman-workerw"; }
       if (target == IntPtr.Zero) { target = progman; how = "progman"; }
-      // 5.1.2: make it a plain child window with no frame at all before moving it in. A frameless Electron window still has
+      // Make it a plain child window with no frame at all before moving it in. A frameless Electron window still has
       // a resize border; behind the icons that border pushed the picture about 10 px right (and down), leaving a strip of the
       // still wallpaper showing on the left.
       long style = GetWindowLongPtr(me, -16).ToInt64();

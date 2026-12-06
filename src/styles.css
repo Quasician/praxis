@@ -781,7 +781,7 @@ kbd { font: 600 12px var(--sans); color: var(--ink); background: var(--bg); bord
 .commit-star.the-one { color: var(--accent); }
 
 /* ---------- Progress ---------- */
-/* 4.2: done is the theme's green (it was red, which read as a warning); work outside the plan is a quiet neutral. */
+/* Done is the theme's green (it was red, which read as a warning); work outside the plan is a quiet neutral. */
 :root, [data-theme="light"] { --extra: #9aa3b5; }
 [data-theme="dark"] { --extra: #6d7689; }
 .progress-view { flex: 1; min-height: 0; overflow-y: auto; padding: 0 28px 32px; display: flex; flex-direction: column; gap: 14px; }
@@ -1300,7 +1300,7 @@ body.dragging.resizing { cursor: ew-resize; }
 body { background-image: linear-gradient(180deg, color-mix(in srgb, var(--sky-now) 20%, var(--bg)) 0, var(--bg) 340px); background-repeat: no-repeat; }
 .nudge-doc body { background-image: none; }
 
-/* ---------- 3.2.1: every block is at least as wide as its words ---------- */
+/* ---------- Every block is at least as wide as its words ---------- */
 .timeline.hz .tl-block .blk-body { overflow: hidden; flex: 1; }
 .timeline.hz .tl-block .blk-title, .timeline.hz .tl-block .blk-time { overflow: hidden; text-overflow: ellipsis; }
 .timeline.hz .tl-block .blk-len { display: none; }
@@ -1318,7 +1318,7 @@ body { background-image: linear-gradient(180deg, color-mix(in srgb, var(--sky-no
 .now-card.mini .now-main { flex-basis: 100%; }
 .now-card.mini .now-actions { flex-wrap: wrap; }
 
-/* ---------- 3.3: the edge horizon ---------- */
+/* ---------- The edge horizon ---------- */
 .strip-doc, .strip-doc body, .strip-doc #root { background: transparent !important; margin: 0; height: 100%; overflow: hidden; }
 .strip-doc body { background-image: none !important; }
 .edge-strip { position: fixed; inset: 0; pointer-events: none; }
@@ -1339,7 +1339,7 @@ body { background-image: linear-gradient(180deg, color-mix(in srgb, var(--sky-no
 .es-label { font-size: 11.5px; color: var(--ink-2); }
 .es-text { grid-column: 2; font: 600 14px var(--sans); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* ---------- 3.4: the wallpaper's own page (the living sky since 5.1) ---------- */
+/* ---------- The wallpaper's own page (the living sky) ---------- */
 .wallpaper-doc, .wallpaper-doc body { background: #000 !important; background-image: none !important; margin: 0; overflow: hidden; }
 .wallpaper-page { position: fixed; inset: 0; }
 .wallpaper-holder canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
@@ -1354,7 +1354,7 @@ body { background-image: linear-gradient(180deg, color-mix(in srgb, var(--sky-no
 .wallpaper-live .wallpaper-status { display: none; }
 .wp-wx { font-style: normal; color: var(--ink-3); font-size: 12.5px; }
 
-/* ---------- 3.6: changes waiting for Todoist ---------- */
+/* ---------- Changes waiting for Todoist ---------- */
 .pending-chip { border: 1px dashed color-mix(in srgb, var(--accent) 55%, transparent); background: color-mix(in srgb, var(--accent) 8%, transparent); color: var(--ink-2);
   border-radius: 999px; padding: 3px 11px; font: 600 12px var(--sans); cursor: pointer; white-space: nowrap; }
 .pending-chip:hover { color: var(--ink); }
@@ -1385,9 +1385,9 @@ body { background-image: linear-gradient(180deg, color-mix(in srgb, var(--sky-no
 .letter-sign { text-align: right; font-style: italic; color: var(--muted); }
 .sky-card-legend { font-style: italic; color: var(--muted); margin: 6px 0 10px; line-height: 1.45; }
 
-/* 3.8: areas in the sky */
+/* Areas in the sky */
 
-/* 3.8: the day's weather and ideas as clouds */
+/* The day's weather and ideas as clouds */
 .horizon-pane { position: relative; }
 .hz-weather { position: absolute; inset: 0; pointer-events: none; overflow: hidden; border-radius: inherit; }
 .hz-overcast { position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(120,130,150,calc(var(--cover) * .32)), rgba(120,130,150,calc(var(--cover) * .12))); }
@@ -1418,7 +1418,7 @@ body { background-image: linear-gradient(180deg, color-mix(in srgb, var(--sky-no
 .idea-age { margin: 0 0 10px; color: var(--muted); font-size: 12.5px; }
 .idea-acts { display: flex; flex-wrap: wrap; gap: 8px; }
 
-/* 3.8: dawn and dusk */
+/* Dawn and dusk */
 .ritual-sky { position: relative; height: 96px; margin: -4px 0 14px; border-radius: 14px; overflow: hidden; }
 .ritual-sky svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .ritual-sky .ritual-bg rect, .ritual-sky .ritual-hills path { transition: fill 1.2s ease; }
@@ -1439,7 +1439,7 @@ body { background-image: linear-gradient(180deg, color-mix(in srgb, var(--sky-no
 .dialog .switch-row { display: flex; align-items: flex-start; gap: 10px; line-height: 1.4; }
 .dialog .switch-row input[type=checkbox] { margin: 2px 0 0; flex: none; }
 
-/* ---------- 4.0: the feedback loop (the record, plans that adjust, the weekly review) ---------- */
+/* ---------- The feedback loop (the record, plans that adjust, the weekly review) ---------- */
 .mc-capacity { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; font-size: 12.5px; color: var(--ink-2); }
 .mc-capacity b { color: var(--ink); font-weight: 600; }
 .mc-capacity.over { border-color: color-mix(in srgb, var(--late) 55%, var(--line)); }
@@ -1516,7 +1516,7 @@ body { background-image: linear-gradient(180deg, color-mix(in srgb, var(--sky-no
 /* A project with no star lit for a while fades; one set down in a review is faintest. Hover or pick it to see it clearly. */
 .sky-card-quiet { margin: -4px 0 12px; font-size: 13px; color: var(--night-ink-2); }
 
-/* ---------- 5.0: one canvas ---------- */
+/* ---------- One canvas ---------- */
 .cv-app { position: relative; overflow: hidden; }
 .cv { position: relative; height: 100%; display: flex; flex-direction: column; overflow: hidden; color: var(--ink);
   --strip: clamp(330px, 42vh, 560px); --land-h: clamp(150px, 25vh, 320px); --glass: color-mix(in srgb, var(--panel) 82%, transparent); }
@@ -1644,7 +1644,7 @@ body { background-image: linear-gradient(180deg, color-mix(in srgb, var(--sky-no
 .cv-sky-actions .ghost-btn { background: var(--glass); backdrop-filter: blur(10px); }
 
 /* The pull-in panel: the numbers (or the areas), over the right of the canvas. */
-/* 5.1.5: starts below the top bar, which used to sit over its ✕. */
+/* Starts below the top bar, which used to sit over its ✕. */
 .cv-scrim { position: absolute !important; inset: 0; z-index: 4 !important; background: rgba(6, 12, 30, .12); animation: cv-fade .2s var(--ease); }
 @keyframes cv-fade { from { opacity: 0; } }
 /* The combined app: Progress as a zoom of its own (src/components/progress/ProgressZoom.tsx). */
@@ -1718,7 +1718,7 @@ body { background-image: linear-gradient(180deg, color-mix(in srgb, var(--sky-no
 .cv-drawer .areas-view.side .areas-head h2 { display: none; }
 @media (prefers-reduced-motion: reduce) { .cv-drawer, .cv-scrim { animation: none; } }
 
-/* ---------- 4.2: Progress, findings first ---------- */
+/* ---------- Progress, findings first ---------- */
 .pv-says li.warn { border-left-color: var(--late); }
 .pv-says li.warn b { color: var(--late); }
 .pv-learn-title { margin: 18px 0 8px; font-size: 12px; font-weight: 600; color: var(--ink-2); }
@@ -1732,7 +1732,7 @@ body { background-image: linear-gradient(180deg, color-mix(in srgb, var(--sky-no
 .sky-card-pace b { color: var(--night-ink); }
 .sky-card-pace.behind, .sky-card-pace.behind b { color: #ffc98a; }
 
-/* ---------- 4.3: the ritual panel and its marker ---------- */
+/* ---------- The ritual panel and its marker ---------- */
 .dialog.ritual-panel { position: fixed; z-index: 30; top: 84px; right: 16px; bottom: 16px; left: auto; margin: 0; width: min(720px, 46vw); max-width: none; max-height: none;
   display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 24px 60px rgba(0, 0, 0, .28); animation: rp-in .26s var(--ease); }
 .triage-dialog.ritual-panel, .backlog-dialog.ritual-panel { width: min(900px, 58vw); }
@@ -1753,7 +1753,7 @@ body { background-image: linear-gradient(180deg, color-mix(in srgb, var(--sky-no
 .cv .topbar .ritual-marker:not(.evening) { background: var(--glass); backdrop-filter: blur(10px); }
 .topbar { position: relative; z-index: 40; }   /* the menu opens over the ritual panel in the tabs too */
 
-/* ---------- 4.5: overlapping blocks on the edge strip ---------- */
+/* ---------- Overlapping blocks on the edge strip ---------- */
 /* Each block takes its lane: a slice of the strip's height (one lane: the whole bar, as before). */
 .es-block { --lane: 0; --lanes: 1; bottom: auto; height: calc(3px / var(--lanes)); top: calc(5px - 3px + 3px * var(--lane) / var(--lanes)); border-radius: 1px; }
 .edge-strip.open .es-block { height: calc(6px / var(--lanes)); top: calc(9px - 6px + 6px * var(--lane) / var(--lanes)); }
@@ -1762,7 +1762,7 @@ body { background-image: linear-gradient(180deg, color-mix(in srgb, var(--sky-no
 .es-one { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-flex; align-items: baseline; }
 .es-one:first-child { flex-shrink: .4; }
 .es-sep { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--c); margin: 0 6px 0 9px; flex: none; align-self: center; }
-/* 4.5: in the canvas the day strip is short, so its header stays on one line and blocks get the height (overlaps stack in rows). */
+/* In the canvas the day strip is short, so its header stays on one line and blocks get the height (overlaps stack in rows). */
 .cv .horizon-pane .timeline-head { padding: 12px 18px 8px; }
 .cv .horizon-pane .timeline-head .hint { display: none; }
 .edge-strip .es-card { width: 420px; }
@@ -1883,7 +1883,7 @@ dialog.settings-dialog { width: min(980px, calc(100vw - 40px)); max-width: none;
 .switch-row input[type=time], .switch-row select { width: auto; height: auto; margin-left: auto; }
 .planner-form label.switch-row.rem-select { justify-content: space-between; }
 .settings-body .planner-form, .settings-body form { padding: 0; max-height: none; overflow: visible; }
-/* 6.3: options set once and left alone, folded under a one-line summary. */
+/* Options set once and left alone, folded under a one-line summary. */
 .set-fold { border: 1px solid var(--line); border-radius: 12px; margin: 10px 0; background: color-mix(in srgb, var(--ink) 2%, transparent); }
 .set-fold > summary { cursor: pointer; list-style: none; user-select: none; padding: 10px 14px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .set-fold > summary::-webkit-details-marker { display: none; }
@@ -1896,32 +1896,32 @@ dialog.settings-dialog { width: min(980px, calc(100vw - 40px)); max-width: none;
 .set-fold-body > :is(h2, h3):first-child, .set-fold-body > * > :is(h2, h3):first-child, .set-fold-body > * > form > :is(h2, h3):first-child { display: none; }
 .set-fold-body .conn { margin: 0; }
 .planner-form .set-fold { margin: 0; }
-/* 5.1: the living sky's falling rain or snow: a ready-made layer slid along by the graphics card (see WallpaperPage). */
+/* The living sky's falling rain or snow: a ready-made layer slid along by the graphics card (see WallpaperPage). */
 .wallpaper-holder canvas.sky-precip { position: absolute; inset: auto; display: block; pointer-events: none; will-change: transform; object-fit: fill; }
 
-/* 5.1.7: the week head when the draft changes nothing. */
+/* The week head when the draft changes nothing. */
 .week-set { display: inline-flex; align-items: center; padding: 7px 12px; border-radius: 10px; font-size: 13px; color: var(--ink-2); background: color-mix(in srgb, var(--done) 12%, transparent); border: 1px solid color-mix(in srgb, var(--done) 30%, transparent); }
 
-/* 5.1.8: the gate's "Needs the browser" switch (deep blocks only). */
+/* The gate's "Needs the browser" switch (deep blocks only). */
 .gate-free { display: inline-flex; align-items: center; gap: 10px; margin-top: 18px; font-size: 15px; color: var(--ink-2); cursor: pointer; }
 .gate-free input { width: 18px; height: 18px; accent-color: var(--accent); }
 
-/* 5.2: where you left off, in the check-in. */
+/* Where you left off, in the check-in. */
 .ci-note { align-items: center; }
 .ci-note-input { flex: 1; min-width: 220px; font-size: 12.5px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--ink); }
 
-/* 5.2: the start card's on-ramp: where you left off, and the first small step. */
+/* The start card's on-ramp: where you left off, and the first small step. */
 .gate-onramp { display: grid; gap: 10px; width: min(470px, 100%); margin: 6px auto 18px; text-align: left; }
 .gate-onramp p { margin: 0; padding: 10px 14px; border-radius: 12px; background: color-mix(in srgb, var(--accent) 10%, transparent); font-size: 16px; line-height: 1.45; }
 .gate-onramp p span { display: block; font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 2px; }
 .gate-free + .gate-free { margin-left: 18px; }
 
-/* 5.2: planner settings, contexts. */
+/* Planner settings, contexts. */
 .ps-h { margin: 22px 0 4px; font-size: 15px; }
 .ps-music label { display: grid; gap: 3px; }
 .ps-hint { font-size: 11.5px; color: var(--ink-3); font-weight: 400; }
 
-/* 5.2.1: playlists by activity. */
+/* Playlists by activity. */
 .ps-activity { display: grid; gap: 6px; }
 .ps-activity-row { display: grid; grid-template-columns: 160px 1fr auto; gap: 6px; align-items: center; }
 #ps-activity-add { justify-self: start; }
@@ -1934,7 +1934,7 @@ dialog.settings-dialog { width: min(980px, calc(100vw - 40px)); max-width: none;
 .ps-vault-row { grid-template-columns: 160px 1fr; }
 .ps-misfits ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .ps-misfits li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
-/* 5.4: an Arete habit's start card: chips, today's session or Hevy targets, and the minimum. */
+/* An Arete habit's start card: chips, today's session or Hevy targets, and the minimum. */
 .gate-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .gate-chip { font-size: 13px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink-2); }
 .gate-onramp.wide { width: min(540px, 100%); }
@@ -1947,11 +1947,11 @@ dialog.settings-dialog { width: min(980px, calc(100vw - 40px)); max-width: none;
 .gate-targets thead th { font-size: 12px; font-weight: 400; color: var(--ink-3); }
 .gate-targets tbody th { font-weight: 500; }
 .gate-targets td:last-child { color: var(--ink-2); }
-/* 5.5: Arete's suggestion under "How's today?". */
+/* Arete's suggestion under "How's today?". */
 .mc-energy-why { flex-basis: 100%; margin: 6px 0 0; font-size: 13px; line-height: 1.5; color: var(--ink-2); }
 .mc-energy-why b { color: var(--ink); font-weight: 600; }
 
-/* 5.6: connections. */
+/* Connections. */
 .conn-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-block: 1em .4em; }
 .conn-head h3 { margin: 0; }
 .conn-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
@@ -1963,7 +1963,7 @@ dialog.settings-dialog { width: min(980px, calc(100vw - 40px)); max-width: none;
 .conn-name { font-weight: 600; }
 .conn-detail { color: var(--ink-2); font-size: 13px; }
 .conn-row.error .conn-detail { color: color-mix(in srgb, #d9534f 80%, var(--ink)); }
-/* 5.14: Arete has gone quiet: said calmly, in the bar's own grey, with a way to put it away. */
+/* Arete has gone quiet: said calmly, in the bar's own grey, with a way to put it away. */
 /* 5.18 sick day */
 .sick-chip { display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; padding: 3px 11px; white-space: nowrap; font-size: 12.5px; background: color-mix(in srgb, var(--p2) 12%, var(--panel)); color: var(--ink-2); }
 .sick-chip b { color: var(--ink); }
@@ -1974,7 +1974,7 @@ dialog.settings-dialog { width: min(980px, calc(100vw - 40px)); max-width: none;
 .quiet-chip > button[aria-label]:hover { opacity: 1; }
 .conn-chip { border: 1px solid color-mix(in srgb, #d9534f 50%, transparent); background: color-mix(in srgb, #d9534f 14%, var(--glass, transparent)); color: inherit; border-radius: 999px; padding: 4px 12px; font-size: 12.5px; cursor: pointer; }
 
-/* 5.6: the day's limit and stale tasks, in the ask slot. */
+/* The day's limit and stale tasks, in the ask slot. */
 .overload, .stale { margin: 0 0 10px; padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, #d9a13b 9%, var(--panel)); border: 1px solid color-mix(in srgb, #d9a13b 30%, var(--line)); font-size: 13px; display: grid; gap: 8px; }
 .ol-q { font-weight: 600; font-size: 14px; }
 .ol-sub { margin: 0; color: var(--ink-2); }
@@ -2003,7 +2003,7 @@ dialog.settings-dialog { width: min(980px, calc(100vw - 40px)); max-width: none;
 .away-form .away-habits legend { font-size: 12px; color: var(--ink-2); padding: 0 4px; }
 .away-form .away-habits label { display: flex; align-items: center; gap: 8px; font-size: 13.5px; }
 
-/* ---------- Progress: the overview (6.8) ---------- */
+/* ---------- Progress: the overview ---------- */
 .pvo-head h2 { font: 650 24px/1.2 var(--display); margin: 0 0 4px; color: var(--ink); }
 .pvo-head p { margin: 0 0 16px; font-size: 13px; color: var(--ink-2); }
 .pvo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 14px; }
@@ -3716,12 +3716,12 @@ dialog.settings-dialog { width: min(980px, calc(100vw - 40px)); max-width: none;
     padding: 6px 8px;
   }
 
-  /* 0.10.1: the update download, as a bar. */
+  /* The update download, as a bar. */
   .update-progress { display: flex; flex-direction: column; gap: 4px; min-width: 180px; }
   .update-bar { height: 4px; border-radius: 2px; background: color-mix(in srgb, currentColor 15%, transparent); overflow: hidden; }
   .update-bar span { display: block; height: 100%; border-radius: 2px; background: var(--accent, #6c8cff); transition: width .4s ease; }
 
-  /* 0.15: meals from the grocery plan. */
+  /* Meals from the grocery plan. */
   .from-plan { margin-bottom: 16px; }
   .plan-meals { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 8px; }
   .plan-meals li { display: grid; grid-template-columns: 90px 1fr auto auto; gap: 12px; align-items: center; }
@@ -3781,7 +3781,7 @@ dialog.settings-dialog { width: min(980px, calc(100vw - 40px)); max-width: none;
     min-width: 180px;
   }
 
-  /* ---------- sleep (0.21) ---------- */
+  /* ---------- sleep ---------- */
   .sleep-stats { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
   .sleep-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; align-items: start; }
   .last-night-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
@@ -3804,7 +3804,7 @@ dialog.settings-dialog { width: min(980px, calc(100vw - 40px)); max-width: none;
   .table.nights td, .table.compare td { font-variant-numeric: tabular-nums; }
   .table td.short { color: var(--accent); font-weight: 600; }
 
-  /* ---------- sleep goals (0.22) ---------- */
+  /* ---------- sleep goals ---------- */
   .sleep-goal-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 12px; }
   .sleep-goal-list li { display: grid; grid-template-columns: 90px 190px minmax(0, 1fr); gap: 14px; align-items: center; }
   .sleep-goal-label { font-weight: 600; }
@@ -3814,7 +3814,7 @@ dialog.settings-dialog { width: min(980px, calc(100vw - 40px)); max-width: none;
   .link-button { background: none; border: 0; padding: 0; font: inherit; color: var(--primary); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
   @media (max-width: 700px) { .sleep-goal-list li { grid-template-columns: 1fr; gap: 6px; } }
 
-  /* ---------- areas (0.22) ---------- */
+  /* ---------- areas ---------- */
   .area-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)); gap: 16px; align-items: start; }
   .section-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
   .area-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
@@ -4108,7 +4108,7 @@ dialog.settings-dialog { width: min(980px, calc(100vw - 40px)); max-width: none;
   .button.danger-text:not(:disabled) {
     color: var(--danger);
   }
-  /* 0.33: your other computer's newer copy, offered in Settings → Backups. */
+  /* Your other computer's newer copy, offered in Settings → Backups. */
   .backup-newer {
     padding: 10px;
     margin: 8px 0;

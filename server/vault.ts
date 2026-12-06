@@ -31,7 +31,7 @@ export function logSession(vault: string, note: string, s: Session): boolean {
   return true;
 }
 
-// ---------- 5.11: what to try, and quick capture ----------
+// ---------- What to try, and quick capture ----------
 
 const inside = (vault: string, rel: string) => {
   if (!safeNote(rel)) throw new Error("Not a note in the vault.");

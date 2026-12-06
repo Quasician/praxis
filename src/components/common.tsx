@@ -4,7 +4,7 @@ import { RITUALS, useUi, type DialogName } from "../state/ui";
 import { RITUAL_TITLES, useDueRituals } from "../data/rituals";
 
 type DialogProps = { name: DialogName; id: string; className?: string; children: ReactNode };
-/** A dialog, opened and closed from the UI store; its content mounts fresh each time it opens. Rituals (4.3) open in the
+/** A dialog, opened and closed from the UI store; its content mounts fresh each time it opens. Rituals open in the
  *  docked panel at the side, everything else as a native <dialog> over the page. */
 export function Dialog(p: DialogProps) {
   return RITUALS.includes(p.name) ? <RitualPanel {...p} /> : <ModalDialog {...p} />;
@@ -80,10 +80,10 @@ function RitualPanel({ name, id, className = "", children }: DialogProps) {
   );
 }
 
-/** 6.3: the settings search is in use, so folded-away options open (they can be what was searched for). */
+/** The settings search is in use, so folded-away options open (they can be what was searched for). */
 export const SettingsSearching = createContext(false);
 
-/** 6.3: options most people set once, folded away under a one-line summary so a settings page shows only the essentials. */
+/** Options most people set once, folded away under a one-line summary so a settings page shows only the essentials. */
 export function Fold({ id, title, hint, opens, children }: { id: string; title: string; hint?: string; opens?: string; children: ReactNode }) {
   const searching = useContext(SettingsSearching);
   // Asked for by its old section name (the settings opened at "wallpaper", say): open already.

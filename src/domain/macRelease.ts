@@ -1,5 +1,5 @@
 // 5.19 Mac copies of Praxis are unsigned, so Apple's updater (Squirrel.Mac, which checks the new copy is signed by the
-// same developer) can't update them. Praxis reads the latest release from GitHub instead. 6.5: when the release carries
+// same developer) can't update them. Praxis reads the latest release from GitHub instead. When the release carries
 // the app as a zip (with GitHub's sha256 of it), Praxis downloads, checks and swaps it in itself (electron/macUpdate.ts);
 // otherwise it says a new version is out, with a link to the Mac download. These are the pure parts: reading GitHub's
 // answer (checked with Valibot, as all outside data is) and comparing versions.
@@ -29,7 +29,7 @@ function schema(local: boolean) {
 }
 const Release = schema(false), LocalRelease = schema(true);
 
-/** The app itself, zipped, for Praxis to swap in (6.5). */
+/** The app itself, zipped, for Praxis to swap in. */
 export interface MacZip {
   url: string;
   /** GitHub's sha256 of the zip, lowercase hex: the download must match it. */

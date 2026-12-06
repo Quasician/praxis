@@ -72,7 +72,7 @@ export function lockedUntil(focus: LockFocus | null | undefined, now: number, cf
 }
 
 /**
- * 5.1.8: has the timer's block been moved away from now? Then the timer (and its lock) should stop: a block moved to
+ * Has the timer's block been moved away from now? Then the timer (and its lock) should stop: a block moved to
  * 1 PM shouldn't keep Firefox locked at 10:30. A move to a time that's already here, or no change, keeps it running.
  * Timers from before 5.1.8 didn't note the due: for those, a block now starting after the timer would have ended counts.
  */

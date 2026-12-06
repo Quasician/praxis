@@ -1,4 +1,4 @@
-// 3.8: clouds on the Horizon. Two kinds, and they never mean the weather outside:
+// Clouds on the Horizon. Two kinds, and they never mean the weather outside:
 //  - the day's own weather: the sky clouds over as today fills up (soft grey, unlabelled, behind everything);
 //  - your ideas: small white clouds with words on them, drifting across until Claude turns them into tasks.
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";

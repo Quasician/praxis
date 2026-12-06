@@ -50,7 +50,7 @@ function MorningBody() {
     setEnergyState(e); setLoading(true);
     try { await setEnergy(e); await replan(); } finally { setLoading(false); }
   };
-  // 5.5: Arete's suggestion (sleep from Garmin, yesterday's training). It opens the day on Full or Low unless you've already
+  // Arete's suggestion (sleep from Garmin, yesterday's training). It opens the day on Full or Low unless you've already
   // chosen today; you can still pick something else.
   const ready = useArete(connected).data?.arete?.readiness || null;
   const chosen = !!config?.history?.[ymd(new Date())]?.energy;
@@ -73,7 +73,7 @@ function MorningBody() {
   const theOne = one && committed.some((it) => it.task.id === one) ? one : committed[0]?.task.id || null;
   const toggle = (id: string) => setPlan({ items: items.map((it) => (it.task.id === id ? { ...it, committed: !it.committed } : it)) });
   const hour = new Date().getHours();
-  // 4.0: your commitments against what you usually finish on a day like today.
+  // Your commitments against what you usually finish on a day like today.
   const cap = plan.capacityMin ?? null, committedMin = committed.reduce((s, it) => s + it.dur, 0);
   const over = cap !== null && committed.length > 1 && committedMin > cap;
   const lateCommitted = committed.filter((it) => it.late).length;
