@@ -3,8 +3,8 @@
 // calls reach Arete's engine through `window.arete` (./areteWindow, which must load first), its styles are scoped to
 // .arete-scope (vite.config.ts), and it has a query cache of its own so its keys can't meet Praxis's.
 import "./areteWindow";
-import { useEffect } from "react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { areteSynced } from "./areteWindow";
 import { HabitsPage } from "../../../arete/src/renderer/src/pages/HabitsPage";
 import { TrainingPage } from "../../../arete/src/renderer/src/pages/TrainingPage";
@@ -13,7 +13,9 @@ import { BodyPage } from "../../../arete/src/renderer/src/pages/WeightPage";
 import { FoodPage } from "../../../arete/src/renderer/src/pages/FoodPage";
 import { ReadingPage } from "../../../arete/src/renderer/src/pages/ReadingPage";
 import { FitnessCard, KeysCard } from "../../../arete/src/renderer/src/pages/SettingsPage";
-import { errorText, useSettings, useSyncRefresh } from "../../../arete/src/renderer/src/api";
+import { api, errorText, useSettings, useSyncRefresh } from "../../../arete/src/renderer/src/api";
+import { timeAgo } from "../../../arete/src/renderer/src/format";
+import { SOURCE_NAMES, type PublicSettings, type SyncSource } from "../../../arete/src/shared/types";
 import { useTheme, type ThemeName } from "../../../arete/src/renderer/src/theme";
 import { useUi, type Page } from "../../../arete/src/renderer/src/store";
 import "../../../arete/src/renderer/src/styles.css";
@@ -41,6 +43,8 @@ interface Props {
   changes: number;
   /** A link inside an Arete screen to another one ("Open Settings", "See Training"). */
   onGo: (section: AreteSection) => void;
+  /** Moved in (the switch "on"): Praxis runs Arete's syncs, so Connections offers Sync now. Look-only can't. */
+  canSync?: boolean;
 }
 
 export default function AreteScreens(props: Props) {
@@ -51,7 +55,7 @@ export default function AreteScreens(props: Props) {
   );
 }
 
-function Screens({ section, phase, changes, onGo }: Props) {
+function Screens({ section, phase, changes, onGo, canSync = false }: Props) {
   const theme = THEME[phase];
   useEffect(() => { useTheme.getState().set(theme); }, [theme]);
   useSyncRefresh();
@@ -67,21 +71,62 @@ function Screens({ section, phase, changes, onGo }: Props) {
       {section === "body" && <BodyPage />}
       {section === "food" && <FoodPage />}
       {section === "reading" && <ReadingPage />}
-      {section === "connections" && <Connections />}
+      {section === "connections" && <Connections canSync={canSync} />}
     </div>
   );
 }
 
 /** Arete's keys and sign-ins (Hevy, Concept2, Garmin, Withings, Claude; Todoist's comes from Praxis), and its units. */
-function Connections() {
+function Connections({ canSync }: { canSync: boolean }) {
   const settings = useSettings();
   if (!settings.data) return <div className="page">{settings.error ? errorText(settings.error) : null}</div>;
   return (
     <div className="page">
+      {canSync && <SyncCard settings={settings.data} />}
       <div className="two-col">
         <div className="col"><KeysCard settings={settings.data} /></div>
         <div className="col"><FitnessCard settings={settings.data} /></div>
       </div>
     </div>
+  );
+}
+
+/** Moved in, Praxis runs Arete's syncs every hour on its own; Sync now runs them all at once, and each says how it went. */
+function SyncCard({ settings }: { settings: PublicSettings }) {
+  const qc = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const lines = Object.entries(settings.lastSync).filter((e): e is [SyncSource, NonNullable<typeof e[1]>] => !!e[1]);
+  async function sync() {
+    setBusy(true);
+    setError(null);
+    try {
+      await api.syncNow();
+      await qc.invalidateQueries();
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="card pv-sync" id="pv-sync">
+      <div className="pv-sync-head">
+        <h2>Syncing</h2>
+        <button type="button" className="button small" id="pv-sync-now" onClick={() => void sync()} disabled={busy}>
+          {busy ? "Syncing…" : "Sync now"}
+        </button>
+      </div>
+      <p className="muted">Praxis syncs these every hour on its own.</p>
+      <div className="pv-sync-lines">
+        {lines.map(([source, st]) => (
+          <span key={source} className={st.ok ? "sync-line" : "sync-line bad"} title={st.ok ? undefined : st.message}>
+            {SOURCE_NAMES[source] ?? source}: {st.ok ? timeAgo(st.at) : "needs attention"}
+          </span>
+        ))}
+        {!lines.length && <span className="sync-line">Nothing has synced yet.</span>}
+      </div>
+      {error && <p className="error">{error}</p>}
+    </section>
   );
 }

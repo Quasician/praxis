@@ -391,6 +391,10 @@ try {
     await page.click('[data-section="habits"]');
     await waitFor(async () => (await page.locator("#pv-arete-habits .page").count()) > 0, "Arete's habits screen");
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "progress-look-only.png") });
+    // Look-only can't sync: Connections offers no Sync now.
+    await page.click('[data-section="connections"]');
+    await waitFor(async () => (await page.locator("#pv-arete-connections .page").count()) > 0, "Arete's connections screen");
+    if (await page.locator("#pv-sync-now").count()) throw new Error("look-only offers Sync now");
     await page.click('[data-section="planning"]'); await page.waitForSelector("#pv-main #pv-says");
     await openArete();
     await page.uncheck("#arete-look"); await tick(1000);

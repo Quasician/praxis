@@ -1719,6 +1719,10 @@ body { background-image: linear-gradient(180deg, color-mix(in srgb, var(--sky-no
 .pv-main .pv-arete.arete-scope { background: none; height: auto; font-family: inherit; }
 .pv-main .pv-arete .page { max-width: none; padding: 6px 0 12px; }
 .pv-arete h1 { font: 650 24px/1.2 var(--display); }
+.pv-arete .pv-sync { margin-bottom: 14px; }
+.pv-arete .pv-sync-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.pv-arete .pv-sync-head h2 { margin: 0; }
+.pv-arete .pv-sync-lines { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 6px; }
 
 /* The combined app: "This morning" atop the record on Day (Canvas.tsx Morning). */
 .rec-morning { padding-bottom: 10px; border-bottom: 1px solid var(--line-2); display: flex; flex-direction: column; gap: 6px; }
