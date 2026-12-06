@@ -51,7 +51,7 @@ export function ProgressView({ heading = "The numbers" }: { heading?: string } =
       <div className="areas-head pv-numbers-head">
         <div>
           <h2>{heading}</h2>
-          <p className="areas-sub">What you planned against what got done, and what Praxis has learned from it. Tick things off as you finish them (on your phone too) so this stays true.</p>
+          <p className="areas-sub">What you planned against what got done.</p>
         </div>
         <button type="button" id="pv-review" className="ghost-btn" onClick={() => useUi.getState().openDialog("review")}>Look back on the week</button>
       </div>

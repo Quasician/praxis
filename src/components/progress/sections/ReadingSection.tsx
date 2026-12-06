@@ -45,7 +45,7 @@ export function ReadingSection({ onHabits }: { onHabits: () => void }) {
 
   return (
     <div className="pvs" id="pvs-reading">
-      <SectionHead title="Reading" sub={<>The habit is the sessions; the plan is the books, one Todoist task each in {view.data?.project ?? "Reading List"}. Finishing a book is ticking its task, here or in Todoist.</>}>
+      <SectionHead title="Reading" sub={<>Each book is a task in {view.data?.project ?? "Reading List"} in Todoist.</>}>
         {view.data?.connected && <button type="button" className="pvs-btn" id="pvs-add-book" onClick={() => setEditing({})}>Add a book</button>}
         <button type="button" className="pvs-btn ghost" onClick={() => void refresh()} disabled={refreshing}>{refreshing ? "Refreshing…" : "Refresh from Todoist"}</button>
       </SectionHead>

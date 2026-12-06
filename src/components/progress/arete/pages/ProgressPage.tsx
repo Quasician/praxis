@@ -153,7 +153,7 @@ export function StrengthCard({ activities, settings }: { activities: Activity[];
           <p className="subtle small">
             {lift.byReps
               ? 'Most reps in a single set each session.'
-              : 'Estimated one-rep max from your best set each session (Epley formula, sets of 12 reps or fewer). For dumbbells it uses the weight as you log it in Hevy.'}
+              : 'Estimated one-rep max from your best set each session (sets of 12 reps or fewer).'}
           </p>
           <LiftChart lift={lift} units={settings.units} height={wide ? 360 : 260} />
           <LiftStats lift={lift} units={settings.units} />
