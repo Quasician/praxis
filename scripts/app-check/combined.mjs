@@ -158,12 +158,18 @@ try {
     await page.click('[data-section="planning"]'); await page.waitForSelector("#pv-main #progress-view #pv-record");
     for (const s of ["habits", "training", "sleep", "body", "food", "reading", "connections"]) {
       await page.click(`[data-section="${s}"]`);
-      await waitFor(async () => (await page.locator(`#pv-arete-${s} .page`).count()) > 0, `the ${s} screen`);
+      await waitFor(async () => (await page.locator(`#pv-arete-${s} .page, #pv-arete-${s} .pvs`).count()) > 0, `the ${s} screen`);
       await tick(1200);
       const text = await page.locator(`#pv-arete-${s}`).innerText();
       if (/Arete's engine is off|couldn't read that request|no operation called/i.test(text)) throw new Error(`${s}: ${text.slice(0, 160)}`);
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `combined-progress-${s}.png`) });
     }
+    // 6.8 Sleep, Body and Reading in Praxis's look: charts first, the goals in their own panel at the foot.
+    await page.click('[data-section="body"]'); await page.waitForSelector("#pvs-body #pvs-weight-chart canvas");
+    await page.waitForSelector("#pvs-body-goals #pvs-weight-goal");
+    await page.click('[data-section="sleep"]'); await page.waitForSelector("#pvs-sleep #pvs-sleep-goals #sleep-goal-minutes select");
+    await page.click('[data-section="reading"]'); await page.waitForSelector("#pvs-reading #pvs-reading-plan");
+    if (await page.locator("#pv-main .arete-scope .page").count()) throw new Error("Reading still shows Arete's page");
     // 6.4 Food shows the week's meal plan; a meal opens its cooking instructions on focus.
     await page.click('[data-section="food"]');
     await waitFor(async () => (await page.locator("#meal-plan .plan-day").count()) === 3, "the meal plan's three days");

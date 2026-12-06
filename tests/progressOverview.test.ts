@@ -1,7 +1,7 @@
 // Progress's overview (src/domain/progressOverview.ts): each tile's headline and chart, from made-up data.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { foodTile, habitsTile, hm, lastDays, planningTile, readingTile, signed, sleepTile, trainingTile, weightTile } from "../src/domain/progressOverview";
+import { booksByMonth, foodTile, habitsTile, readingTimeline, sessionsByWeek, hm, lastDays, planningTile, readingTile, signed, sleepTile, trainingTile, weightTile } from "../src/domain/progressOverview";
 import type { AreteHabit, AreteToday } from "../src/domain/arete";
 import type { AreteTraining } from "../src/domain/training";
 import type { DayStat } from "../src/domain/progress";
@@ -140,4 +140,35 @@ test("words: hours and minutes, and a change with its sign", () => {
   assert.equal(signed(0.34), "+0.3");
   assert.equal(signed(-1.26), "−1.3");
   assert.equal(signed(0.01), "±0.0");
+});
+
+test("reading charts: books a month and sessions a week, oldest first, ending with today's", () => {
+  const m = booksByMonth(["2026-12-01", "2026-11-30", "2026-11-02", "2025-12-20", "2026-01-05"], TODAY, 12);
+  assert.equal(m.length, 12);
+  assert.deepEqual(m.at(-1), { key: "2026-12", n: 1 });
+  assert.deepEqual(m.at(-2), { key: "2026-11", n: 2 });
+  assert.deepEqual(m[0], { key: "2026-01", n: 1 }, "a year back from December starts in January");
+  const w = sessionsByWeek(["2026-12-07", "2026-12-09", "2026-12-06", "2026-11-23"], TODAY, 3);
+  assert.deepEqual(w, [{ key: "2026-11-23", n: 1 }, { key: "2026-11-30", n: 1 }, { key: "2026-12-07", n: 2 }]);
+});
+
+test("reading timeline: each round's place on the plan's span, and today's", () => {
+  assert.equal(readingTimeline(null, TODAY), null);
+  const book = (id: string, finished: string | null) => ({ id, title: id, type: "fiction" as const, round: 1, rounds: 3, note: null, alongside: null, start: null, finishBy: null, finished });
+  const plan: ReadingPlan = {
+    rounds: [
+      { n: 1, books: [book("a", "2026-11-20")], state: "done", start: "2026-11-01", finishBy: "2026-11-30" },
+      { n: 2, books: [book("b", null)], state: "now", start: "2026-11-30", finishBy: "2026-12-30" },
+      { n: 3, books: [book("c", null)], state: "later", start: null, finishBy: null },
+    ],
+    total: 3, current: null, offPlan: [], finished: [], booksInPlan: 3, booksDone: 1, endsOn: "2026-12-30",
+  };
+  const t = readingTimeline(plan, TODAY);
+  assert.ok(t);
+  assert.equal(t.from, "2026-11-01");
+  assert.equal(t.to, "2026-12-30");
+  assert.deepEqual(t.rows.map((r) => [r.from, r.to].map((x) => Math.round(x * 59))), [[0, 29], [29, 59], [59, 59]], "an undated round sits where the last one ends");
+  assert.equal(Math.round((t.today ?? 0) * 59), 38);
+  assert.deepEqual(t.rows[0]?.books, [{ title: "a", done: true }]);
+  assert.equal(readingTimeline(plan, "2027-02-01")?.today, null);
 });
