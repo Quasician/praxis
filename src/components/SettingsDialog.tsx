@@ -13,7 +13,7 @@ import { PlannerBody } from "./PlannerSettings";
 import { RemindersBody } from "./RemindersDialog";
 import { WallpaperBody } from "./WallpaperDialog";
 import { BackupSettings } from "./BackupSettings";
-import { useConnections } from "../data/health";
+import { syncEverything, useConnections } from "../data/health";
 import { usageReport } from "../domain/usage";
 import { ymd } from "../lib/dates";
 import { queryClient, qk } from "../data/queries";
@@ -22,9 +22,17 @@ import { ENGINE_KEY, moveArete, useAreteEngine } from "../data/areteEngine";
 /** 5.6: whether each thing Praxis depends on is working. */
 function ConnectionsSection() {
   const { rows } = useConnections();
+  const [busy, setBusy] = useState(false);
+  const sync = async () => {
+    setBusy(true);
+    try { toast(await syncEverything()); } catch (e) { toast(`Couldn't sync: ${e instanceof Error ? e.message : String(e)}`); } finally { setBusy(false); }
+  };
   return (
     <div className="conn" id="connections">
-      <h3>Connections</h3>
+      <div className="conn-head">
+        <h3>Connections</h3>
+        <button type="button" className="ghost-btn" id="conn-sync" disabled={busy} onClick={() => void sync()}>{busy ? "Syncing…" : "Sync now"}</button>
+      </div>
       <p className="dialog-sub">Whether everything Praxis and Arete depend on is working right now. Anything red also shows in the top bar.</p>
       <ul className="conn-list">
         {rows.map((r) => (
