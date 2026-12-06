@@ -33,9 +33,9 @@ export function dimOf(c: SkyConstellation, now = Date.now()): number {
 }
 
 export interface ReviewProject { id: string; name: string; standing: Standing; quiet: number; litWeek: number; lit: number; total: number; next: { id: string; title: string; min: number } | null; target: string | null;
-  /** 4.2: when it finishes at this pace, and how far past its deadline that is (when it's behind). */
+  /** When it finishes at this pace, and how far past its deadline that is (when it's behind). */
   pace?: { when: string; late: number | null; lateText?: string } }
-/** behind (4.2): moving, but too slowly for its deadline. */
+/** behind: moving, but too slowly for its deadline. */
 export interface WeekReview { moved: ReviewProject[]; quiet: ReviewProject[]; stalled: ReviewProject[]; resting: ReviewProject[]; finished: ReviewProject[]; behind: ReviewProject[] }
 
 /** The projects, sorted into what happened over the 7 days ending at `now`. */

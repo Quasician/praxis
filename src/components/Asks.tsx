@@ -104,7 +104,7 @@ function pendingLeftovers(r: DayRecord | undefined, today: Task[]): Task[] {
   return r.leftovers.filter((id) => !r.decided?.[id]).map((id) => byId.get(id)).filter((t): t is Task => !!t);
 }
 
-/** 5.9: over the limit, spread the day by itself, once a day, once Todoist, your calendar and all open tasks have loaded. */
+/** Over the limit, spread the day by itself, once a day, once Todoist, your calendar and all open tasks have loaded. */
 function useAutoSpread(over: ReturnType<typeof overload>) {
   const { connected, todayQ, eventsQ } = useData();
   const active = useActive(connected);
@@ -143,7 +143,7 @@ function RoutineCard({ more }: { more: number }) {
   );
 }
 
-/** 5.17: a routine left on a past day moves to the weekend by itself, once all open tasks have loaded (each once a day). */
+/** A routine left on a past day moves to the weekend by itself, once all open tasks have loaded (each once a day). */
 function useAutoMove() {
   const { connected } = useData();
   const active = useActive(connected);

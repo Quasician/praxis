@@ -37,9 +37,9 @@ export function GateCard() {
   const [why, setWhy] = useState("");
   const [sent, setSent] = useState(false);
   const [err, setErr] = useState("");
-  // 5.1.8: "Needs the browser": start this deep block without the lock. 5.2: ticked already when the block opens a link.
-  const [free, setFree] = useState(!!g.opens && !g.notes);   // 5.10: a note in Obsidian doesn't need the browser
-  const [open, setOpen] = useState(true);    // 5.2: open the block's link and playlist on Start
+  // "Needs the browser": start this deep block without the lock. Ticked already when the block opens a link.
+  const [free, setFree] = useState(!!g.opens && !g.notes);   // A note in Obsidian doesn't need the browser
+  const [open, setOpen] = useState(true);    // Open the block's link and playlist on Start
   const send = (action: string, body: Record<string, unknown> = {}) => {
     setSent(true);
     api("/api/desktop/gate", { method: "POST", body: { action, ...body } }).catch((e) => { setSent(false); setErr(`Couldn't reach Praxis: ${(e as Error).message}`); });
@@ -60,13 +60,13 @@ export function GateCard() {
       <div className="gate-card">
         <div className="gate-kicker">Your block is starting · {clockText(g.start)}–{clockText(g.end)}{g.ctx ? ` · ${g.ctx}` : ""}</div>
         <h1 className="gate-title" id="gate-title">{plain(g.title || "Your block")}</h1>
-        {/* 5.4: an Arete habit: where it stands, as chips. */}
+        {/* An Arete habit: where it stands, as chips. */}
         {a && a.chips.length > 0 && <div className="gate-chips" id="gate-chips">{a.chips.map((c) => <span key={c} className="gate-chip">{c}</span>)}</div>}
-        {/* 5.2: land first: where you left off, then the tiny first step. 5.4: for an Arete habit, today's session and its minimum. */}
+        {/* Land first: where you left off, then the tiny first step. For an Arete habit, today's session and its minimum. */}
         {(g.note || g.tiny || g.tryItem || a) && (
           <div className={`gate-onramp${a?.today?.rows ? " wide" : ""}`} id="gate-onramp">
             {g.note && <p className="gate-resume" id="gate-resume"><span>Where you left off</span>{plain(g.note)}</p>}
-            {/* 5.11: the next thing to try, from this hobby's notes. */}
+            {/* The next thing to try, from this hobby's notes. */}
             {g.tryItem && <p className="gate-resume" id="gate-try"><span>To try, from your notes</span>{plain(g.tryItem)}</p>}
             {a?.today && (
               <div className="gate-today" id="gate-today">

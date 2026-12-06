@@ -10,7 +10,7 @@ import { SAMPLES_KEEP } from "./progress";
 export type Outcome = "done" | "partly" | "skipped";
 /** One answer: what happened and, for done or partly, the minutes it took. */
 export interface Actual { o: Outcome; min?: number; at: string; why?: string;
-  src?: string }   // 5.8: the app whose synced workout gave the length (Hevy, Concept2, Garmin), when one did
+  src?: string }   // The app whose synced workout gave the length (Hevy, Concept2, Garmin), when one did
 
 export interface EndedBlock { id: string; title: string; start: number; end: number; min: number; task: Task }
 
@@ -67,7 +67,7 @@ export function withActual(c: Config, day: string, block: { id: string; min: num
 }
 
 /**
- * 5.8: a synced workout's real length put into an answer you already gave (done stays done, partly stays partly). The sample
+ * A synced workout's real length put into an answer you already gave (done stays done, partly stays partly). The sample
  * that answer made (estimate vs. actual) gets the real length too, so how long this kind of task takes isn't learned from a guess.
  */
 export function withWorkoutLength(c: Config, day: string, id: string, minutes: number, why: string, src: string): Config {
@@ -85,13 +85,13 @@ export function withWorkoutLength(c: Config, day: string, id: string, minutes: n
   };
 }
 
-/** 4.7: what you chose at a block's gate, kept in the day's record (start, move or skip). */
+/** What you chose at a block's gate, kept in the day's record (start, move or skip). */
 export function withGate(c: Config, day: string, id: string, choice: "start" | "move" | "skip", at = new Date()): Config {
   const rec: DayRecord = (c.history?.[day] as DayRecord | undefined) || { planned: [] };
   return { ...c, history: { ...(c.history || {}), [day]: { ...rec, gate: [...(rec.gate || []), { id, choice, at: at.toISOString() }].slice(-50) } } };
 }
 
-/** 4.7: a focus lock lifted early, kept in the day's record. */
+/** A focus lock lifted early, kept in the day's record. */
 export function withUnlock(c: Config, day: string, id: string, what: string, at = new Date()): Config {
   const rec: DayRecord = (c.history?.[day] as DayRecord | undefined) || { planned: [] };
   return {

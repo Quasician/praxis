@@ -201,7 +201,7 @@ export function mergeTodoistHabits(existing: Habit[], tasks: TodoistHabitTask[],
         h.startDate = firstDue > today ? firstDue : today
         h.pauses = []
       } else if (!h.active) {
-        // 0.27: a retired habit whose task has a repeating date again is back.
+        // A retired habit whose task has a repeating date again is back.
         h.retiredOn = null
         h.retiredRules = null
         const open = (h.pauses ?? []).findIndex((p) => p.to === null)
@@ -209,7 +209,7 @@ export function mergeTodoistHabits(existing: Habit[], tasks: TodoistHabitTask[],
         if (open >= 0) h.pauses = h.pauses!.map((p, i) => (i === open ? { ...p, to: today } : p)).filter((p) => p.to! > p.from)
         else h.startDate = today
       }
-      // 0.24: a habit made before Arete knew its type (reading was "Other") takes the type its name says.
+      // A habit made before Arete knew its type (reading was "Other") takes the type its name says.
       if (h.kind === 'other' && kind !== 'other') h.kind = kind
       Object.assign(h, {
         name: g.name,
@@ -282,7 +282,7 @@ export function dueStringFor(days: number[], time: string | null, startDate?: st
 }
 
 /**
- * 0.27: a repeat rule that starts on a given day: "every wed, sat at 7:30pm" → "every wed, sat at 7:30pm starting
+ * A repeat rule that starts on a given day: "every wed, sat at 7:30pm" → "every wed, sat at 7:30pm starting
  * 2026-12-07". An "ending" part is kept; an older "starting" part is replaced.
  */
 export function ruleStarting(rule: string, from: string): string {

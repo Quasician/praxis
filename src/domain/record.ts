@@ -20,7 +20,7 @@ export interface RecordDay { day: string; weekday: number; planned: number; done
 
 /**
  * One line per day that had a plan, oldest first. A block's length is what the plan recorded; for plans made before 4.0
- * (no length recorded) it is the task's duration in Todoist, else the default block. 4.6: when you said how long a block
+ * (no length recorded) it is the task's duration in Todoist, else the default block. When you said how long a block
  * really took (the check-in when it ends), the hours done use that, and a block you partly did counts the minutes you put in.
  */
 export function recordDays(config: Config | undefined, completed: Task[], active: Task[] = [], days = 56, includeToday = false): RecordDay[] {
@@ -52,7 +52,7 @@ export const CAPACITY_DAYS = 5;   // planned days needed before Praxis says what
 
 /** What you usually finish on a day like `forDay` (a work day or a day off): the median of the planned minutes that got done. */
 export function capacity(days: RecordDay[], cfg: Pick<PlannerSettings, "workDays" | "away" | "awayPast">, forDay = new Date()): { min: number; days: number; kind: "work" | "off" | "any" } | null {
-  const isWork = isWorkDay(cfg, forDay);   // 6.4: a day away is a day off
+  const isWork = isWorkDay(cfg, forDay);   // A day away is a day off
   const same = days.filter((d) => cfg.workDays.includes(d.weekday) === isWork).slice(-20);
   const pool = same.length >= CAPACITY_DAYS ? same : days.slice(-20);
   if (pool.length < CAPACITY_DAYS) return null;
@@ -61,7 +61,7 @@ export function capacity(days: RecordDay[], cfg: Pick<PlannerSettings, "workDays
 }
 
 export interface Band { from: number; planned: number; done: number }
-/** Planned blocks by the hour they were due to start (two-hour bands), with how many got done. Only plans made since 4.0 know their start. */
+/** Planned blocks by the hour they were due to start (two-hour bands), with how many got done. Only plans made know their start. */
 export function bands(config: Config | undefined, completed: Task[], days = 56): Band[] {
   const history = config?.history || {};
   const done = new Set(completed.filter((t) => t.completed_at).map((t) => key(t.id, ymd(new Date(t.completed_at!)))));

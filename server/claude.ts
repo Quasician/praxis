@@ -344,7 +344,7 @@ export async function nextMove(auth: Auth, s: StuckContext) {
   return { move: m.move, why: m.why || "" };
 }
 
-// ---------- 3.4: which time of day suits each motto (from its file name) ----------
+// ---------- Which time of day suits each motto (from its file name) ----------
 const TAG_TOOL = {
   name: "motto_times",
   description: "Say which time of day suits each motto.",
@@ -378,7 +378,7 @@ export async function tagMottos(auth: Auth, names: string[]) {
   return tags;
 }
 
-// ---------- 3.7: a one-line legend for a finished project ----------
+// ---------- A one-line legend for a finished project ----------
 const LEGEND_TOOL = {
   name: "constellation_legend",
   description: "Write the legend for a finished project's constellation.",
@@ -402,7 +402,7 @@ export async function writeLegend(auth: Auth, c: LegendContext) {
   return l;
 }
 
-// ---------- 3.7: the Sunday letter ----------
+// ---------- The Sunday letter ----------
 const LETTER_TOOL = {
   name: "sunday_letter",
   description: "Write this week's short letter.",
@@ -435,7 +435,7 @@ export async function writeLetter(auth: Auth, c: LetterContext) {
   return { paragraphs, suggestion: typeof out.suggestion === "string" ? out.suggestion.trim().slice(0, 300) : "" };
 }
 
-// ---------- 5.0: the command bar, for sentences Praxis couldn't read on its own ----------
+// ---------- The command bar, for sentences Praxis couldn't read on its own ----------
 const COMMAND_TOOL = {
   name: "commands",
   description: "Turn the sentence into exactly one Praxis action.",

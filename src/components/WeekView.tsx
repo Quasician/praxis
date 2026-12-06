@@ -45,7 +45,7 @@ export function useWeeklyAuto(): boolean | null {
 
 // ---------- accepting ----------
 const plural = (n: number, one: string, many = one + "s") => `${n} ${n === 1 ? one : many}`;
-/** 5.1.7: what accepting did, in words. With nothing to move it says the week was already set, not "0 tasks placed". */
+/** What accepting did, in words. With nothing to move it says the week was already set, not "0 tasks placed". */
 export function acceptedText(cards: WeekCard[]): string {
   const todo = cards.filter(changed);
   const placed = todo.filter((c) => c.day).length, parked = todo.filter((c) => c.lane === "someday").length;
@@ -82,7 +82,7 @@ export function WeekView() {
   const week = useUi((s) => s.week);
   const setWeek = useUi((s) => s.setWeek);
   const ready = activeQ.isSuccess && completedQ.isSuccess && eventsQ.isSuccess && !!config;
-  // 5.14: the week's training from Arete (shown, never moved: Arete owns its habit tasks).
+  // The week's training from Arete (shown, never moved: Arete owns its habit tasks).
   const areteQ = useArete(connected);
   const training = useMemo(() => trainingWeek(areteQ.data?.training, days.map(ymd)), [areteQ.data?.training, days]);
 
@@ -115,7 +115,7 @@ export function WeekView() {
         </div>
         <div className="week-actions">
           <button id="week-redraft" className="ghost-btn" title="Start over from a fresh draft" onClick={redraft}>Redraft</button>
-          {/* 5.1.7: with nothing to change there's nothing to accept: a quiet note instead of the button. */}
+          {/* With nothing to change there's nothing to accept: a quiet note instead of the button. */}
           {changes
             ? <button id="week-accept" className="primary" onClick={() => acceptWeek(week.cards, key)}>{`Accept (${changes} change${changes === 1 ? "" : "s"})`}</button>
             : <span id="week-set" className="week-set" title="Every task already has its day. Drag something to change the plan.">✓ Already set, nothing to change</span>}
@@ -187,7 +187,7 @@ function LookBack() {
   );
 }
 
-/** 5.14: the program's week and a few notes on recovery and load, from Arete's last four weeks. */
+/** The program's week and a few notes on recovery and load, from Arete's last four weeks. */
 function TrainingStrip({ t }: { t: TrainingWeek }) {
   if (!t.program && !t.notes.length) return null;
   return (

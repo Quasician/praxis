@@ -1,4 +1,4 @@
-// 3.6: asking once about self-healing days, and the morning note that lists what moved.
+// Asking once about self-healing days, and the morning note that lists what moved.
 import { useMemo, useState } from "react";
 import { answerHeal, dismissHealNote, healDue, undoHeal, type HealNote as Note } from "../data/heal";
 import { useData } from "../data/useData";
@@ -34,7 +34,7 @@ function Ask() {
 }
 
 /** The morning note: what moved overnight, with an undo. Sits at the top of the task list until you dismiss it. */
-/** 5.0: is the leftovers note waiting (for the attention queue)? */
+/** Is the leftovers note waiting (for the attention queue)? */
 export const healNoteDue = (config: Config | undefined) => {
   const note = (config?.planner as { healNote?: Note } | undefined)?.healNote;
   return !!note && !note.seen && note.day === ymd(new Date()) && note.moves.length > 0;

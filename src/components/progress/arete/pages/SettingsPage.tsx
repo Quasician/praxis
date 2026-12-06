@@ -584,7 +584,7 @@ export function TypicalMinutesCard({ settings }: { settings: PublicSettings }) {
 // Sleep goals from 5 to 11 hours, in quarter hours; bedtimes and wake times in quarter hours across the night.
 
 /** Where you should be: each goal draws a dashed line on its chart. */
-/** 0.22: the weekly active-minutes goal, on Training (it used to be in Settings). */
+/** The weekly active-minutes goal, on Training (it used to be in Settings). */
 export function ActiveGoalCard({ settings }: { settings: PublicSettings }) {
   const update = useUpdateSettings()
   const [active, setActive] = useState(String(settings.activeMinutesGoal))
@@ -609,7 +609,7 @@ export function ActiveGoalCard({ settings }: { settings: PublicSettings }) {
   )
 }
 
-/** 0.22: the weight goal, on Body (it used to be in Settings). */
+/** The weight goal, on Body (it used to be in Settings). */
 export function WeightGoalCard({ settings }: { settings: PublicSettings }) {
   const update = useUpdateSettings()
   const lb = settings.units === 'lb'

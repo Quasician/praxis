@@ -1,4 +1,4 @@
-// 5.0: keeps the day's trace (where each block sat, what moved) in the record as blocks appear, move and go.
+// Keeps the day's trace (where each block sat, what moved) in the record as blocks appear, move and go.
 import { useEffect, useMemo } from "react";
 import { minOfDay, parseDue, sameDay, ymd } from "../lib/dates";
 import { blockMinutes } from "../lib/tasks";

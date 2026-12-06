@@ -1,5 +1,5 @@
 // Sunrise and sunset for the Horizon's sky (NOAA's simple solar formula; a few minutes' accuracy is plenty here).
-// 6.4: the place comes from the computer's time zone (a city in that zone, or a guess from its offset), so the sky is
+// The place comes from the computer's time zone (a city in that zone, or a guess from its offset), so the sky is
 // right wherever you travel, with nothing to set. It only needs to feel right, not navigate a ship.
 
 const rad = Math.PI / 180;

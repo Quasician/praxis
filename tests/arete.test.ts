@@ -113,7 +113,7 @@ test("what Praxis writes for Arete", () => {
   assert.deepEqual(p, { version: 1, app: "praxis", appVersion: "5.3.0", writtenAt: "2026-11-28T15:00:00.000Z", date: TODAY, energy: "low", blocks: [], tinyDone: ["a", "b"], wantSync: null });
 });
 
-// ---------- 5.4: the start card ----------
+// ---------- The start card ----------
 
 const withRoutines = parseAreteToday(file({
   habits: [
@@ -175,7 +175,7 @@ test("5.5: Arete's morning suggestion is read when it's well formed", () => {
   assert.equal(parseAreteToday(file({}), TODAY)!.readiness, null, "no Garmin, no suggestion");
 });
 
-// 5.12: the weekly review sees what to keep first and the body, from Arete.
+// The weekly review sees what to keep first and the body, from Arete.
 import { bodyPhrases } from "../src/domain/arete";
 test("Arete's week carries habits to keep first and the body; odd ones are dropped", () => {
   const week = { weekStart: "2026-11-23", keptRate: 0.8, slipped: null, habits: [], suggestions: [],

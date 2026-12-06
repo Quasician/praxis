@@ -3,7 +3,7 @@
 // The gate: when a planned block starts, every screen is covered by a card that stays until you choose: start it (a focus
 // timer runs for the rest of the block, with the lock on), move it (15, 30 or 60 minutes later) or skip it (with a reason).
 // It closes by itself when the block's time is over, when you start a timer for it from Praxis, and after three hours at most.
-// 5.0.1: it can't be alt-tabbed (or clicked, or Win-keyed) away: whenever another window takes the screen, the gate comes
+// It can't be alt-tabbed (or clicked, or Win-keyed) away: whenever another window takes the screen, the gate comes
 // straight back in front with the keyboard. The tray's "Close the block gate" stays the way out if something goes wrong.
 //
 // The lock: while a focus timer with the lock runs, a small helper says which window is in front. When it's an app or site
@@ -78,15 +78,15 @@ export function createFocusGuard(deps: FocusDeps) {
     const day = ymdOf(new Date());
     const planned = ((cfg.history as Record<string, { planned?: { id: string; committed?: boolean }[] }> | undefined)?.[day]?.planned) || [];
     if (!gates(lc, !!planned.find((p) => p.id === n.taskId)?.committed)) return false;
-    // 5.2: the card also brings the block's context, first step and note; the link and playlist open on Start. Both are
+    // The card also brings the block's context, first step and note; the link and playlist open on Start. Both are
     // checked again here (https links only; Spotify links only for music), whatever the window sent.
-    // 5.10: or a note in your Obsidian vault (only obsidian://open links).
+    // Or a note in your Obsidian vault (only obsidian://open links).
     const link = slot?.link ? firstLink({ content: "", description: slot.link }) || (isObsidianLink(slot.link) ? slot.link : null) : null;
     const music = musicLink(slot?.music);
     const s = (v: unknown, n: number) => (typeof v === "string" && v.trim() ? v.trim().slice(0, n) : undefined);
     openGate({ key: n.key, taskId: n.taskId, title: n.title, start: slot?.start ?? n.at ?? Date.now(), end: slot?.end ?? Date.now() + 30 * 60_000, opened: Date.now(), deep: !!n.deep,
       ctx: s(slot?.ctx, 40), tiny: s(slot?.tiny, 200), note: s(slot?.note, 280), tryItem: s(slot?.tryItem, 300), ...(link ? { link } : {}), ...(music ? { music } : {}),
-      // 5.4: Arete's part of the card (checked field by field, whatever the window sent).
+      // Arete's part of the card (checked field by field, whatever the window sent).
       ...(cleanCard(slot?.arete) ? { arete: cleanCard(slot?.arete) } : {}) });
     return true;
   }
@@ -153,7 +153,7 @@ export function createFocusGuard(deps: FocusDeps) {
     const g = gate;
     if (action === "start") {
       deps.emit("gate-start", JSON.stringify({ taskId: g.taskId, end: g.end, free: !!body.free }));
-      // 5.2: what the block needs, already open; and its context's playlist.
+      // What the block needs, already open; and its context's playlist.
       if (g.link && body.open !== false) void openExternal(g.link, deps.log);
       if (g.music && body.music !== false) void openExternal(g.music, deps.log);
     }

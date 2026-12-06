@@ -1,4 +1,4 @@
-// 5.14: nightly copies of your data to a folder you choose, and restoring one. The rules (names, which copies are kept,
+// Nightly copies of your data to a folder you choose, and restoring one. The rules (names, which copies are kept,
 // when one is due) are checked as properties; the copying and restoring against real files and a real database.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -147,7 +147,7 @@ test("restoring brings back the settings and history, keeps a safety copy, and h
   assert.equal(backups.state().folder, path.resolve(folder));
 });
 
-// 5.21: the combined app's one backup holds Arete's data that Praxis keeps, never its keys.
+// The combined app's one backup holds Arete's data that Praxis keeps, never its keys.
 const SQLITE = Buffer.concat([Buffer.from("SQLite format 3\0", "latin1"), Buffer.alloc(100, 1)]);
 function withArete() {
   const s = setup();

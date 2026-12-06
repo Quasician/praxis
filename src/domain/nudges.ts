@@ -4,7 +4,7 @@
 export interface Reminders {
   blocks: boolean;          // when a planned block starts
   headsUp: number;          // minutes of warning before a block (0 = none)
-  blockEnd: boolean;        // 4.6: when a planned block ends, ask how it went
+  blockEnd: boolean;        // When a planned block ends, ask how it went
   focusEnd: boolean;        // when a focus timer runs out
   shutdown: boolean;        // at the shut-down time
   windDown: boolean;        // at the end of your day
@@ -22,11 +22,11 @@ export const reminderCfg = (r?: Partial<Reminders> | null): Reminders => ({ ...R
 /** A timed task on today's timeline (epoch ms). */
 export interface Slot {
   id: string; title: string; start: number; end: number;
-  deep?: boolean;      // 5.1.8: its focus timer locks
-  // 5.2, for the block's start card: its context, the first small step, where you left off, what to open.
+  deep?: boolean;      // Its focus timer locks
+  // For the block's start card: its context, the first small step, where you left off, what to open.
   ctx?: string; tiny?: string; note?: string; link?: string; music?: string;
-  tryItem?: string;    // 5.11: the next thing to try, from the hobby's notes
-  arete?: import("./arete").AreteCard;   // 5.4: for a block of one of Arete's habits: its session, targets and minimum
+  tryItem?: string;    // The next thing to try, from the hobby's notes
+  arete?: import("./arete").AreteCard;   // For a block of one of Arete's habits: its session, targets and minimum
 }
 
 export type NudgeKind = "start" | "heads-up" | "block-end" | "focus-end" | "shutdown" | "wind-down" | "time-check" | "test";
@@ -39,7 +39,7 @@ export interface Nudge {
   at: number;          // the moment it's about (block start, shut-down time…), epoch ms
   taskId?: string;
   sticky: boolean;     // stays (as a small pill) until you answer it
-  deep?: boolean;      // 5.1.8: a block start for deep work (starting it locks your apps and sites)
+  deep?: boolean;      // A block start for deep work (starting it locks your apps and sites)
 }
 
 export interface NudgeInput {
@@ -76,7 +76,7 @@ export function dueNudges(input: NudgeInput, sent: Set<string>): Nudge[] {
   const push = (n: Nudge) => { if (!sent.has(n.key)) out.push(n); };
   const slots = [...input.slots].filter((s) => s.end > s.start).sort((a, b) => a.start - b.start);
 
-  // 4.5: blocks that start together (or overlap their starts) are one reminder naming all of them, not one card that hides
+  // Blocks that start together (or overlap their starts) are one reminder naming all of them, not one card that hides
   // the rest. A reminder's key lists every block it covers, joined with "|" (the desktop app marks each as sent).
   const also = (rest: Slot[]) => rest.length ? ` Also ${rest.length === 1 ? "starting" : "starting with it"}: ${rest.map((x) => `${x.title} (until ${clockText(x.end)})`).join(", ")}.` : "";
   const title = (first: Slot, rest: Slot[]) => first.title + (rest.length ? ` + ${rest.length} more` : "");
@@ -99,7 +99,7 @@ export function dueNudges(input: NudgeInput, sent: Set<string>): Nudge[] {
     }
   }
 
-  // 4.6: a block that just ended asks how it went (unless a focus timer is on it: its own reminder asks). A block that ends
+  // A block that just ended asks how it went (unless a focus timer is on it: its own reminder asks). A block that ends
   // as another starts gives way to the start; the check-in card in Praxis still asks.
   if (r.blocks && r.blockEnd) {
     const ended = slots.filter((s) => t >= s.end && t < s.end + START_GRACE && s.id !== input.focus?.taskId && !sent.has(`end:${s.id}:${s.end}`));

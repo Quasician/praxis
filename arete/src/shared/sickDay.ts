@@ -1,4 +1,4 @@
-// 0.32: sick days. Take one in Arete or in Praxis and both apps follow: today's habits are set aside (no misses, no
+// Sick days. Take one in Arete or in Praxis and both apps follow: today's habits are set aside (no misses, no
 // dip in strength) and Praxis clears the day. The two bridge files each carry the day's mark with when it last changed,
 // and whichever changed last wins (`latestSick` in the contract), so taking it back in either app sticks too.
 import { latestSick, type SickMark } from './bridgeContract.ts'

@@ -106,7 +106,7 @@ export function hubsFrom(folders: { folder: string; files: string[] }[], have: V
   return out;
 }
 
-// ---------- 5.11: what to try, and quick capture ----------
+// ---------- What to try, and quick capture ----------
 
 const TRY_HEADING = /^#{1,6}\s+(what to try|to try|try next)\s*$/i;
 const OPEN_BOX = /^(\s*[-*+]\s+)\[ \](\s+)(.+?)\s*$/;

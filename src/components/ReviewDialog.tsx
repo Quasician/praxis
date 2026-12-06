@@ -134,7 +134,7 @@ function ReviewBody() {
         ))}
       </section>
 
-      {/* 5.12: first, any habit Arete says needs keeping; it's where the long run is won. */}
+      {/* First, any habit Arete says needs keeping; it's where the long run is won. */}
       {habitWeek?.keeping && habitWeek.keeping.length > 0 && (
         <section id="review-keeping" className="rv-keeping">
           <h3>Keep these first <small>from Arete</small></h3>

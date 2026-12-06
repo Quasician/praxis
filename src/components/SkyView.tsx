@@ -86,7 +86,7 @@ export function Picked({ c, active, right, onClose }: { c: ConstellationView; ac
   );
 }
 
-/** 6.9: one of your goals: where it stands, its stars, and the way to where it is kept in Progress. */
+/** One of your goals: where it stands, its stars, and the way to where it is kept in Progress. */
 function GoalCard({ c, right, onClose }: { c: ConstellationView; right: boolean; onClose: () => void }) {
   const g = c.goal!;
   return (

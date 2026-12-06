@@ -61,7 +61,7 @@ const hold = (patch: ConfigPatch, d: 1 | -1) => {
   for (const k of [...Object.keys(patch.set), ...patch.unset]) { const n = (inFlight.get(k) || 0) + d; if (n > 0) inFlight.set(k, n); else inFlight.delete(k); }
 };
 /**
- * 5.6: send only what changed, and take the server's copy back for everything else, so a change made elsewhere (the
+ * Send only what changed, and take the server's copy back for everything else, so a change made elsewhere (the
  * wallpaper's weather, playlists set by Claude, a second window) is never rolled back by a save from this one.
  */
 async function sendPatch(patch: ConfigPatch): Promise<Config> {
@@ -79,7 +79,7 @@ async function sendPatch(patch: ConfigPatch): Promise<Config> {
 
 /**
  * Change settings. The change shows up immediately; saves are serialized so overlapping changes can't clobber each other,
- * and each save sends only the parts it changed (5.6).
+ * and each save sends only the parts it changed.
  */
 export function updateConfig(fn: (c: Config) => Config): Promise<Config> {
   const cached = queryClient.getQueryData<Config>(qk.config);
@@ -304,7 +304,7 @@ export async function bulkSomeday(tasks: Task[]) {
 
 /** Done, Skip (repeating: close this occurrence) or Drop (complete tagged @dropped, recoverable). */
 export async function finishTask(task: Task, how: "done" | "skip" | "drop") {
-  // 5.17: skipping a routine of a split (Upper A) moves it to the weekend instead of closing it.
+  // Skipping a routine of a split (Upper A) moves it to the weekend instead of closing it.
   if (how === "skip" && (await import("./routineMoves").then((m) => m.skipToWeekend(task)).catch(() => false))) return;
   if (how !== "drop" && areteTakes(task)) { await handToArete(task, how); return; }   // 5.13
   const undo = removeTask(task.id);
@@ -379,32 +379,32 @@ export async function bulkPlace(pairs: [Task, string][], label: string, lead = "
   } catch (e) { undos.forEach((u) => u()); toast(`Couldn't move them: ${errMsg(e)}`); }
 }
 
-/** 5.9: the same as bulkPlace without its toast (the caller says what happened). Throws when Todoist says no. */
+/** The same as bulkPlace without its toast (the caller says what happened). Throws when Todoist says no. */
 export async function placeQuiet(pairs: [Task, string][]) {
   if (!pairs.length) return;
   const undos = pairs.map(([t, date]) => patchTask(t.id, () => ({ due: { ...dueFor(t, date) } as Due })));
   try { await syncOrThrow(pairs.map(([t, date]) => itemUpdate({ id: t.id, due: dueFor(t, date) }))); reconcileSoon(); }
   catch (e) { undos.forEach((u) => u()); throw new Error(errMsg(e)); }
 }
-/** 5.9: change a repeating task's rule (Todoist works out the next date from it). */
+/** Change a repeating task's rule (Todoist works out the next date from it). */
 export async function setRepeat(task: Task, str: string) {
   await syncOrThrow([itemUpdate({ id: task.id, due: { string: str, ...(task.due?.lang ? { lang: task.due.lang } : {}) } })]);
   reconcileSoon(0);
 }
-/** 5.9: put tasks back on the dates they had. */
+/** Put tasks back on the dates they had. */
 export async function restoreDues(olds: { id: string; due: Due | null }[]) {
   await syncOrThrow(olds.map((o) => itemUpdate({ id: o.id, due: o.due ? { date: o.due.date, ...(o.due.is_recurring ? { string: o.due.string, is_recurring: true } : {}) } : null })));
   reconcileSoon(0);
 }
 
 /** Like updateConfig, but starts from what's on disk right now: the Now pop-out and the main window both write. */
-// 5.0: one fresh write at a time, so two changes made together (a gate choice and its skip) never overwrite each other.
+// One fresh write at a time, so two changes made together (a gate choice and its skip) never overwrite each other.
 export function updateConfigFresh(fn: (c: Config) => Config): Promise<Config> {
   const run = async () => {
     const cur = await api<Config>("/api/config");
     const next = fn(cur);
     queryClient.setQueryData(qk.config, next);
-    const patch = diffConfig(cur as Record<string, unknown>, next as Record<string, unknown>);   // 5.6: only what changed
+    const patch = diffConfig(cur as Record<string, unknown>, next as Record<string, unknown>);   // Only what changed
     hold(patch, 1);
     return sendPatch(patch);
   };

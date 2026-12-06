@@ -80,7 +80,7 @@ export function CanvasView() {
           <button type="button" className="primary" id="cv-new-project" onClick={() => useUi.getState().openDialog("constellation")}>+ New project</button>
         </div>
       )}
-      {/* 5.1.5: a click anywhere outside the panel closes it (the top bar stays usable). */}
+      {/* A click anywhere outside the panel closes it (the top bar stays usable). */}
       {(numbers || drawer) && <div className="cv-scrim" id="cv-scrim" aria-hidden="true" onPointerDown={closeDrawer} />}
       {(numbers || drawer) && (
         <div className="cv-drawer" id="cv-drawer" role="region" aria-label={numbers ? "Numbers" : "Areas"}>
@@ -155,7 +155,7 @@ function Backdrop({ phase }: { phase: Phase }) {
 function ConstellationLayer({ lit, labels, onArea }: { lit: boolean; labels: boolean; onArea: (id: string) => void }) {
   const { config } = useData();
   const { sky, active } = useSkyRecord();
-  // 6.9: the full Sky draws your goals beside your projects; Day and Week keep to projects.
+  // The full Sky draws your goals beside your projects; Day and Week keep to projects.
   const goals = useSkyGoals(labels);
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 1200, h: 500, land: 0.88 });
@@ -236,7 +236,7 @@ function ConstellationLayer({ lit, labels, onArea }: { lit: boolean; labels: boo
 }
 
 // ---------- the record panel ----------
-/** 6.7: on a laptop (or any window under about 1800 by 960) the record folds to a chip at the top right of the sky, so
+/** On a laptop (or any window under about 1800 by 960) the record folds to a chip at the top right of the sky, so
  *  the sky keeps its room; a click opens the whole panel over it. A bigger window shows the panel as before. */
 export const RECORD_FOLD = "(max-width: 1799px), (max-height: 959px)";
 function RecordSlot() {

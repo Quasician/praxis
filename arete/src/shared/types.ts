@@ -152,7 +152,7 @@ export interface NewMeal {
   portion: Portion
   kcal?: number | null
   proteinG?: number | null
-  /** 0.15: logged with one tap from the grocery plan's menu. */
+  /** Logged with one tap from the grocery plan's menu. */
   fromPlan?: boolean
 }
 
@@ -229,9 +229,9 @@ export interface PublicSettings {
   habits: Habit[]
   /** While today is on or before this date, habits ask only for their minimum version. */
   recoveryUntil: string | null
-  /** 0.32: the last sick-day change; today is a sick day when its date is today and it's on. */
+  /** The last sick-day change; today is a sick day when its date is today and it's on. */
   sick: SickDay | null
-  /** Praxis 6.4: time away, as Praxis last said (the range and the habits that rest), or null. */
+  /** Time away, as Praxis last said (the range and the habits that rest), or null. */
   away: Away | null
   /** Take habits from @habit tasks in Todoist and keep them in step. Needs a Todoist token. */
   habitTasks: boolean
@@ -251,7 +251,7 @@ export interface PublicSettings {
   /** Where you should be: drawn as dashed guide lines on the charts. */
   weightGoal: WeightGoal | null
   sleepGoalMinutes: number
-  /** 0.26: your Obsidian vault's folder, or null. */
+  /** Your Obsidian vault's folder, or null. */
   vaultPath: string | null
   activeMinutesGoal: number
   /** When you aim to fall asleep and wake up, "HH:MM". */
@@ -326,7 +326,7 @@ export type UpdateStatus =
   | { state: 'checking' }
   | { state: 'downloading'; version: string; percent: number }
   | { state: 'ready'; version: string }
-  /** 0.33, Mac only: a newer version is out; the Mac copy can't install it itself, so this is where to download it. */
+  /** Mac only: a newer version is out; the Mac copy can't install it itself, so this is where to download it. */
   | { state: 'available'; version: string; url: string }
   | { state: 'latest'; checkedAt: string }
   | { state: 'error'; message: string }
@@ -342,7 +342,7 @@ export interface AreteApi {
   weekReview(): Promise<BridgeWeek | null>
   /** The last four weeks of training and sleep, the weekly plan and the program, for Praxis's weekly planner. */
   trainingHistory(): Promise<BridgeTraining>
-  /** 6.9: strength goals, the weight goal, the reading plan, forming habits and sleep, drawn as constellations in Praxis's Sky. */
+  /** Strength goals, the weight goal, the reading plan, forming habits and sleep, drawn as constellations in Praxis's Sky. */
   skyGoals(): Promise<import('./skyGoals.ts').SkyGoal[]>
   /** 6.13: today's calorie and protein targets from the weight goal, and what's eaten so far. */
   foodTargets(): Promise<import('./intake.ts').FoodTargetsView>
@@ -381,39 +381,39 @@ export interface AreteApi {
   listNights(from: string, to: string): Promise<Night[]>
   addMeal(input: NewMeal): Promise<Meal>
   deleteMeal(id: number): Promise<void>
-  /** 0.15: the grocery plan's meals for a day (from the @arete-menu Todoist task). Empty without a Todoist token. */
+  /** The grocery plan's meals for a day (from the @arete-menu Todoist task). Empty without a Todoist token. */
   plannedMeals(date: string): Promise<import('./menu.ts').PlannedMeal[]>
-  /** 0.36: the week's meal plan from a day on, each meal with its cooking instructions (the @cook-day task that makes it). */
+  /** The week's meal plan from a day on, each meal with its cooking instructions (the @cook-day task that makes it). */
   mealPlan(from: string): Promise<import('./menu.ts').PlanDay[]>
   cookbook(): Promise<import('./cookbook.ts').Recipe[]>
-  /** 0.19: ate, skipped, more of this or not again, as a comment on the menu task for the grocery autopilot. */
+  /** Ate, skipped, more of this or not again, as a comment on the menu task for the grocery autopilot. */
   mealFeedback(input: { taskId: string; date: string; slot: string; description: string; verdict: import('./menu.ts').Verdict }): Promise<import('./menu.ts').PlannedMeal>
-  /** 0.20: a one-tap reason for a planned meal, on or off. */
+  /** A one-tap reason for a planned meal, on or off. */
   mealReason(input: { taskId: string; date: string; slot: string; reason: import('./menu.ts').Reason; on: boolean }): Promise<import('./menu.ts').PlannedMeal>
 
-  /** 0.24: the reading plan from Todoist (cached ten minutes unless fresh). */
+  /** The reading plan from Todoist (cached ten minutes unless fresh). */
   readingPlan(fresh?: boolean): Promise<import('./reading.ts').ReadingView>
-  /** 0.26: keeps a passage in the book's note in your Obsidian vault (made from your template the first time). */
+  /** Keeps a passage in the book's note in your Obsidian vault (made from your template the first time). */
   keepLine(input: { taskId: string; text: string; page?: string }): Promise<{ note: string }>
-  /** 0.26: opens the book's note in Obsidian (making it first if needed). */
+  /** Opens the book's note in Obsidian (making it first if needed). */
   openBookNote(taskId: string): Promise<void>
-  /** 0.24: ticks a book's task in Todoist. */
+  /** Ticks a book's task in Todoist. */
   finishBook(taskId: string): Promise<void>
   /**
-   * 0.25: adds a book or changes the plan (move, remove, reorder rounds, move dates) in Todoist. An add whose title is
+   * Adds a book or changes the plan (move, remove, reorder rounds, move dates) in Todoist. An add whose title is
    * already in the list fails with a message starting "DUPLICATE:" unless allowDuplicate is set.
    */
   editReading(edit: import('./readingEdit.ts').PlanEdit, opts?: import('./readingEdit.ts').EditOptions): Promise<{ changed: number; summary: string }>
-  /** 0.24: labels the recurring reading task @habit, so Arete tracks the sessions as a habit. */
+  /** Labels the recurring reading task @habit, so Arete tracks the sessions as a habit. */
   trackReading(taskId: string): Promise<PublicSettings>
 
   /** Logs a habit as done today (full or minimum version) and ticks its Todoist task. */
   logHabit(habitId: string, version: 'full' | 'minimum'): Promise<Activity>
-  /** 0.27: restart a lapsed habit (today, or from a later day such as next Monday), or retire it on purpose. */
+  /** Restart a lapsed habit (today, or from a later day such as next Monday), or retire it on purpose. */
   keepHabit(habitId: string, action: 'restart' | 'retire', from?: string): Promise<PublicSettings>
-  /** 0.32: take today as a sick day (habits set aside, Praxis clears the day), or take it back. */
+  /** Take today as a sick day (habits set aside, Praxis clears the day), or take it back. */
   setSickDay(on: boolean): Promise<PublicSettings>
-  /** Praxis 6.4: time away from Praxis: these habits rest from `from` to `to` (no misses), or null for none. */
+  /** Time away from Praxis: these habits rest from `from` to `to` (no misses), or null for none. */
   setAway(away: Away | null): Promise<PublicSettings>
   /** Starts a habit from the "Up next" queue, giving its Todoist task these days and time. */
   startHabit(

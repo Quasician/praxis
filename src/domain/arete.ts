@@ -21,29 +21,29 @@ export interface AreteHabit {
   minimum: string;              // "Just 5 minutes: Morning row": shown as the habit's tiny version
   stage: string; strength: number;
   dontMissTwice: boolean;       // today is scheduled, not done yet, and the last scheduled day was missed
-  last: { date: string; minutes: number | null; title: string | null; paceSecPer500: number | null } | null;   // 5.4: the last session of this kind
+  last: { date: string; minutes: number | null; title: string | null; paceSecPer500: number | null } | null;   // The last session of this kind
 }
-/** 5.4: a Hevy routine with its next targets and last time, already in your units. */
+/** A Hevy routine with its next targets and last time, already in your units. */
 export interface AreteRoutine { title: string; exercises: { name: string; target: string; last: string | null }[]; goal: string | null }
 export interface AreteSession { kind: string; context: string; source: string; startedAt: string | null; minutes: number | null; title: string | null }
 export interface AreteToday {
   version: number; appVersion: string; writtenAt: string; date: string; habits: AreteHabit[]; sessions: AreteSession[]; food: { meals: number };
-  program: { name: string; kind: string; week: number; weeks: number } | null;   // 5.4: while today is inside the training program
+  program: { name: string; kind: string; week: number; weeks: number } | null;   // While today is inside the training program
   routines: AreteRoutine[];                                                       // 5.4
-  readiness: AreteReadiness | null;                                               // 5.5: how the morning should open, from Garmin
-  sync?: Partial<Record<"hevy" | "concept2" | "todoist" | "withings" | "garmin", AreteSync>>;   // 5.6: how Arete's last syncs went
-  week?: AreteWeek;                                                                  // 5.6: Arete's habit review, shown in Praxis's weekly review
-  training?: AreteTraining;                                                          // 5.14: four weeks of training, the plan and the program, for the weekly planner
-  sick?: SickMark;                                                                   // 5.18: a sick day taken (or taken back) in Arete, and when
+  readiness: AreteReadiness | null;                                               // How the morning should open, from Garmin
+  sync?: Partial<Record<"hevy" | "concept2" | "todoist" | "withings" | "garmin", AreteSync>>;   // How Arete's last syncs went
+  week?: AreteWeek;                                                                  // Arete's habit review, shown in Praxis's weekly review
+  training?: AreteTraining;                                                          // Four weeks of training, the plan and the program, for the weekly planner
+  sick?: SickMark;                                                                   // A sick day taken (or taken back) in Arete, and when
 }
-/** 5.5: Arete's suggestion for the morning commit, from last night's sleep (Garmin) and yesterday's training. */
+/** Arete's suggestion for the morning commit, from last night's sleep (Garmin) and yesterday's training. */
 export interface AreteReadiness { suggest: "full" | "low"; why: string; hasSleep: boolean }
 export interface AreteSync { ok: boolean; at: string; message: string }
 /** 5.6 How each habit went over the last week Arete reviewed: Praxis shows it so there's one weekly review, not two. */
 export interface AreteWeek { weekStart: string; keptRate: number | null; slipped: string | null;
   habits: { name: string; scheduled: number; kept: number; minimum: number }[]; suggestions: string[];
-  keeping?: AreteKeeping[];   // 5.12: habits to keep first, as of today
-  body?: AreteBody }          // 5.12: the body for the same week
+  keeping?: AreteKeeping[];   // Habits to keep first, as of today
+  body?: AreteBody }          // The body for the same week
 /** 5.12 A habit Arete says needs keeping first: slipping (two planned days missed in a row) or lapsed (nothing for a week). */
 export interface AreteKeeping { name: string; state: "slipping" | "lapsed"; quietDays: number }
 /** 5.12 The week's body from Arete: active minutes, planned workouts, sleep, weight trend and food (each when there's data). */
@@ -59,11 +59,11 @@ export interface PraxisToday {
   version: number; app: "praxis"; appVersion: string; writtenAt: string; date: string;
   energy: "full" | "low" | "slammed" | null;
   blocks: PraxisBlock[];
-  vault?: string;               // 5.11: your Obsidian vault's folder
+  vault?: string;               // Your Obsidian vault's folder
   tinyDone: string[];           // tasks whose tiny version you did today: Arete logs those as the minimum, not the full length
   wantSync: string | null;      // a block for one of Arete's habits ended with no workout to match yet: Arete syncs once per new value
   habitTicks?: HabitTick[];     // 5.13 one owner per habit: today's ticks of Arete's habit tasks, which Arete logs and closes
-  sick?: SickMark;              // 5.18: today is a sick day (or was, and was taken back), and when that last changed
+  sick?: SickMark;              // Today is a sick day (or was, and was taken back), and when that last changed
 }
 /** 5.13 A habit task ticked in Praxis and handed to Arete: done (a tiny version is a done tick that's also in tinyDone) or skipped. */
 export interface HabitTick { taskId: string; how: "done" | "skip"; at: string }
@@ -108,7 +108,7 @@ export function parseAreteToday(raw: unknown, today: string): AreteToday | null 
   });
   const rd = r.readiness as Record<string, unknown> | null | undefined;
   const readiness = rd && (rd.suggest === "full" || rd.suggest === "low") && str(rd.why) ? { suggest: rd.suggest, why: rd.why.slice(0, 240), hasSleep: rd.hasSleep === true } as AreteReadiness : null;
-  // 5.6: Arete's sync results (Arete 0.15 on), for the connections panel.
+  // Arete's sync results (Arete 0.15 on), for the connections panel.
   const sync: NonNullable<AreteToday["sync"]> = {};
   if (r.sync && typeof r.sync === "object") {
     for (const k of ["hevy", "concept2", "todoist", "withings", "garmin"] as const) {
@@ -123,7 +123,7 @@ export function parseAreteToday(raw: unknown, today: string): AreteToday | null 
     ...(Object.keys(sync).length ? { sync } : {}), ...(week ? { week } : {}), ...(training ? { training } : {}), ...(sick ? { sick } : {}) };
 }
 
-/** 5.18: a sick-day mark from Arete's file, or null when it's missing or malformed. */
+/** A sick-day mark from Arete's file, or null when it's missing or malformed. */
 function parseSick(v: unknown): SickMark | null {
   const s = v as Record<string, unknown> | null | undefined;
   if (!s || typeof s !== "object" || typeof s.on !== "boolean" || !str(s.at) || Number.isNaN(Date.parse(s.at))) return null;
@@ -155,7 +155,7 @@ function parseWeek(v: unknown): AreteWeek | null {
     ...(Array.isArray(w.keeping) ? { keeping } : {}), ...(body ? { body } : {}) };
 }
 
-/** 5.12: Arete's body summary, or null when it's missing or odd. */
+/** Arete's body summary, or null when it's missing or odd. */
 function parseBody(v: unknown): AreteBody | null {
   const b = v as Record<string, unknown> | null | undefined;
   if (!b || typeof b !== "object" || typeof b.activeMinutes !== "number") return null;
@@ -171,7 +171,7 @@ function parseBody(v: unknown): AreteBody | null {
 }
 
 const hm = (min: number) => `${Math.floor(min / 60)}h${String(min % 60).padStart(2, "0")}`;
-/** 5.12: the body as a few short phrases, for the weekly review. */
+/** The body as a few short phrases, for the weekly review. */
 export function bodyPhrases(b: AreteBody): string[] {
   const out = [`${b.activeMinutes} of ${b.activeGoal} active min`];
   if (b.workoutsPlanned) out.push(`workouts ${b.workoutsDone} of ${b.workoutsPlanned}`);
@@ -199,7 +199,7 @@ const NEAR = 90 * 60_000;   // a workout counts for a block if it started within
 export const fromWorkout = (a: Actual | undefined) => !!a?.src || (!!a?.why && /^From (Hevy|Concept2|Garmin|Arete)\b/.test(a.why));
 
 /**
- * 5.8: whether a block is still open to a workout. Unanswered, or answered by you as done or partly: your answer stands
+ * Whether a block is still open to a workout. Unanswered, or answered by you as done or partly: your answer stands
  * (done stays done) but its length was a guess, so the real workout's length replaces it when it syncs later. A skip, or
  * an answer a workout already gave, stays as it is.
  */
@@ -252,7 +252,7 @@ export function praxisToday(o: { appVersion: string; date: string; energy?: Prax
   return {
     version: BRIDGE_VERSION, app: "praxis", appVersion: o.appVersion, writtenAt: now.toISOString(), date: o.date,
     energy: o.energy || null, blocks: o.blocks.slice(0, 60), tinyDone: [...new Set(o.tinyDone || [])].slice(0, 100), wantSync: o.wantSync,
-    ...(o.vault ? { vault: o.vault.slice(0, 500) } : {}),   // 5.11: your Obsidian vault, so Arete keeps book notes in the same place
+    ...(o.vault ? { vault: o.vault.slice(0, 500) } : {}),   // Your Obsidian vault, so Arete keeps book notes in the same place
     ...(o.habitTicks?.length ? { habitTicks: o.habitTicks.slice(0, 100).map((t) => ({ taskId: t.taskId, how: t.how, at: t.at })) } : {}),   // 5.13
     ...(o.sick ? { sick: { on: o.sick.on, at: o.sick.at } } : {}),   // 5.18
   };
@@ -315,7 +315,7 @@ export function todaysBlocks(today: Task[], rec: DayRecord | undefined, now: Dat
   return [...open, ...done];
 }
 
-// ---------- 5.4: the start card for a block of one of Arete's habits ----------
+// ---------- The start card for a block of one of Arete's habits ----------
 
 /** What the start card shows from Arete: a line of chips, today's session, and the minimum that still counts. */
 export interface AreteCard {

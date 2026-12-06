@@ -1,7 +1,7 @@
 // Arete's own screens inside Progress (the combined app). Loaded only when the combined switch is look-only or on, so
 // with it off none of this (nor the charts library) is even fetched. Each screen is Arete's real page, unchanged: its
-// calls reach Arete's engine through `window.arete` (./areteWindow, which must load first), its styles are scoped to
-// .arete-scope (vite.config.ts), and it has a query cache of its own so its keys can't meet Praxis's.
+// calls reach Arete's engine through `window.arete` (./areteWindow, which must load first), its styles are the
+// .arete-scope part of src/styles.css, and it has a query cache of its own so its keys can't meet Praxis's.
 import "./areteWindow";
 import { useEffect, useState } from "react";
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
@@ -12,7 +12,6 @@ import { timeAgo } from "./arete/format";
 import { SOURCE_NAMES, type PublicSettings, type SyncSource } from "../../../arete/src/shared/types";
 import { useTheme, type ThemeName } from "./arete/theme";
 import { useUi, type Page } from "./arete/store";
-import "./arete/styles.css";
 import { SleepSection } from "./sections/SleepSection";
 import { BodySection } from "./sections/BodySection";
 import { ReadingSection } from "./sections/ReadingSection";

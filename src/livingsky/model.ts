@@ -1,4 +1,4 @@
-// The living sky (5.1): the wallpaper's scene since the city. Everything here is plain maths, no drawing, so it can be tested:
+// The living sky: the wallpaper's scene since the city. Everything here is plain maths, no drawing, so it can be tested:
 // the sky's colours through the day, the sun and moon on their arc and the trails they leave, the real stars over Milpitas,
 // the weather's settings, where your projects' constellations sit, your year of finished things along the horizon, and how
 // big the motto can be.
@@ -245,7 +245,7 @@ export const SLOTS: { cx: number; cy: number; w: number; h: number }[] = [
   { cx: 394, cy: 94, w: 110, h: 96 },
   { cx: 1290, cy: 72, w: 150, h: 76 },
 ];
-/** A project's name for its label: plain text in capitals, never cut short (5.1.5: long names wrap instead). */
+/** A project's name for its label: plain text in capitals, never cut short (long names wrap instead). */
 export function labelName(name?: string) {
   return String(name || "").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/[*_`#]/g, "").replace(/\s+/g, " ").trim().toUpperCase();
 }
@@ -323,7 +323,7 @@ export function placeProjects(ps: ProjectIn[], measure: Measure = roughMeasure):
 // ---------------------------------------------------------------- your year, as stars along the horizon
 export interface History { days: Record<string, number>; milestones?: string[] }
 export interface HistoryStar { x: number; y: number; r: number; o: number; mile: boolean; fresh: boolean }
-/** Your year runs the full width of the screen (5.1.3), oldest on the left, today at the right edge. */
+/** Your year runs the full width of the screen, oldest on the left, today at the right edge. */
 export const HIST_X0 = 24, HIST_X1 = 1656;
 const bandY = (u: number) => 578 + 10 * Math.sin(u * Math.PI * 3);
 const ymdLocal = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -348,7 +348,7 @@ export function historyStars(h: History | null | undefined, when: Date): { stars
   const path: [number, number][] = [];
   for (let k = 0; k <= 60; k++) { const u = k / 60; path.push([HIST_X0 + u * (HIST_X1 - HIST_X0), bandY(u)]); }
   const MN = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
-  // Each month's name sits in the middle of its own stretch of the year (5.1.3); a sliver of a month at the far left
+  // Each month's name sits in the middle of its own stretch of the year; a sliver of a month at the far left
   // (fewer than 12 days of it in the window) is left unnamed so names never crowd the edge.
   const months: { x: number; t: string }[] = [];
   const dayIndex = (d: Date) => 364 - Math.round((today.getTime() - new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) / 864e5);

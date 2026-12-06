@@ -1,4 +1,4 @@
-// 5.1.6: a window's settings save never rolls back what the desktop keeps (the wallpaper's weather above all).
+// A window's settings save never rolls back what the desktop keeps (the wallpaper's weather above all).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mergeIncomingConfig } from "../server/configMerge";
@@ -28,7 +28,7 @@ test("settings save: activity playlists set outside the window survive too", () 
   assert.deepEqual((mergeIncomingConfig({ activityMusic: rules }, { x: 1 }) as { activityMusic: unknown }).activityMusic, rules);
 });
 
-// 5.6: saves send only what changed.
+// Saves send only what changed.
 
 test("patch: only the parts that changed, and what was removed", () => {
   const before = { a: 1, b: { x: 1 }, c: "keep", gone: true };
