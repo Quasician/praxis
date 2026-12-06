@@ -2139,7 +2139,7 @@ dialog.settings-dialog { width: min(980px, calc(100vw - 40px)); max-width: none;
 /* Seven tiles: Habits is two rows tall, so four columns and two come out even; with three, Planning takes two. */
 @container (min-width: 1018px) and (max-width: 1361px) { .pvo-tile[data-tile="planning"] { grid-column: span 2; } }
 
-/* ---------- Progress: sections in Praxis's look (6.8) ---------- */
+/* ---------- Progress: sections in Praxis's look (6.9) ---------- */
 .pvs { display: flex; flex-direction: column; gap: 14px; container-type: inline-size; padding-bottom: 8px; }
 .pvs-head { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
 .pvs-head > div:first-child { flex: 1; min-width: 260px; }

@@ -164,7 +164,7 @@ try {
       if (/Arete's engine is off|couldn't read that request|no operation called/i.test(text)) throw new Error(`${s}: ${text.slice(0, 160)}`);
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `combined-progress-${s}.png`) });
     }
-    // 6.8 Sleep, Body and Reading in Praxis's look: charts first, the goals in their own panel at the foot.
+    // 6.9 Sleep, Body and Reading in Praxis's look: charts first, the goals in their own panel at the foot.
     await page.click('[data-section="body"]'); await page.waitForSelector("#pvs-body #pvs-weight-chart canvas");
     await page.waitForSelector("#pvs-body-goals #pvs-weight-goal");
     await page.click('[data-section="sleep"]'); await page.waitForSelector("#pvs-sleep #pvs-sleep-goals #sleep-goal-minutes select");

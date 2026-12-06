@@ -1,4 +1,4 @@
-// Progress → Body in Praxis's own look (6.8): the weight trend first, its numbers, calories against weight, the
+// Progress → Body in Praxis's own look (6.9): the weight trend first, its numbers, calories against weight, the
 // weigh-ins one by one with one added by hand, and the weight goal in its own panel at the foot. Everything Arete's Body
 // page had except importing a Withings export file, which needs Arete's own window (Withings syncs by itself here).
 import { useEffect, useMemo, useState, type FormEvent } from "react";

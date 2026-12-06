@@ -1,4 +1,4 @@
-// Progress → Food in Praxis's own look (6.8): four weeks of calories and protein first, then the day's meals (logged,
+// Progress → Food in Praxis's own look (6.9): four weeks of calories and protein first, then the day's meals (logged,
 // from the plan, the week's meal plan with how to cook each) as Arete's own Food page, dressed in Praxis's look.
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
