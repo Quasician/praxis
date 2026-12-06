@@ -156,6 +156,38 @@ times with that in mind, and remember DST when a test crosses March or November.
   Arete 0.35 posts them to `POST /api/arete/keys`, which keeps only those asked for, never over a key already here, in
   Praxis's key vault. `check:packaged` proves the engine opens its data from inside the package.
 
+## UI rules
+
+Every screen here is written by a Claude thread, and interfaces written that way drift toward the same decorations.
+These rules are the check against that (after birep's gist "LLM UI Smells & How to Avoid Them").
+The test for all of them: **an animation, a gradient, a border, a badge or a line of copy must tell the user where they
+are, what state something is in, or what to do next.** "It looked plain without it" is not a reason.
+`tests/uiRules.test.ts` holds the ones a test can; a change that makes the app meet another adds its check there.
+
+- **The sky is the one loud thing, and it is information:** it is drawn from the real time, weather and projects.
+  Everything else stays quiet. Don't add a second loud thing (a gradient, a glow, a blurred shape) to make a screen
+  look finished.
+- **Status only when it is news.** No pill, badge or dot for a state that is normal and doesn't change (connected,
+  synced, the version, on). Show the exception: failed, out of date, in flight. A number that changes (a streak, a
+  count) is content, not status.
+- **Only what is in flight, or the sky, moves for ever.** A spinner while something runs, the ring while a focus timer
+  runs. A looping animation needs its reason in `LOOPS` in `tests/uiRules.test.ts`.
+- **Copy is about the user's task, never about how Praxis is made or where it runs.** Not the engine, the server, a
+  bridge, a kind of key, a Todoist label or priority code, the desktop app against a browser tab. Read each string as
+  the user: if they don't need it to act, cut it.
+- **Say less.** A heading gets at most one line of help, and none when the heading already says it. A hint never
+  repeats its control. A disabled button isn't an instruction. How a rule works belongs in Help, not on the screen.
+  Plain nouns and verbs; no words that sell (seamless, powerful, effortless).
+- **No eyebrows.** No small uppercase or letter-spaced label above a heading, no numbering or "//" for decoration.
+  Monospace is for keys and code the user pastes, nowhere else.
+- **Space and type before boxes.** Don't put a card in a card. Separate things with whitespace, a rule or a change of
+  type first; a border and a shadow are for what floats above the page. Use the tokens at the top of
+  `src/styles.css` (colours, `--radius`, `--shadow`) and the sizes already in use, not a new hex value or size.
+- **An icon means something, and there is one way to draw it.** No emoji in headings, buttons, labels or toasts. A
+  symbol on a button stands for one thing everywhere it appears (the sparkle is "Claude does this", the star a must-do).
+- **Show a change in the real UI, never a mock-up:** screenshots from the app checks (`PRAXIS_CHECK_SHOTS=<folder>`),
+  before and after, at 1920×1000 and 1440×900, in the PR.
+
 ## Releases and PRs
 
 - **Merging a version bump to `main` publishes a release** (`.github/workflows/release.yml`): it tags the commit,
