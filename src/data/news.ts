@@ -4,6 +4,10 @@
 export interface News { v: string; title: string; lines: string[] }
 
 export const NEWS: News[] = [
+  { v: "6.4.0", title: "The sky travels with you", lines: [
+    "Sunrise, sunset and the sky's colours now follow your computer's time zone, so they're right wherever you are.",
+    "Nothing to set: change the time zone (or let your computer do it when you land) and the sky follows.",
+  ] },
   { v: "6.3.0", title: "Simpler settings", lines: [
     "Settings has six sections instead of ten, and each shows only what you'd change.",
     "Options you set once (contexts, playlists, time windows, Obsidian, extras) are folded underneath: click one open, or search.",

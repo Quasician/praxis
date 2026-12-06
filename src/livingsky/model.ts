@@ -4,7 +4,7 @@
 // big the motto can be.
 //
 // Positions are in design units: a 1680 x 709 frame (the 5K2K screen's shape), scaled to the real screen when drawn.
-import { sunTimes, DEFAULT_LAT, DEFAULT_LNG } from "../domain/sun";
+import { sunTimes, herePlace } from "../domain/sun";
 import { shapeOf } from "../domain/sky";
 import type { SkyIcon, Weather } from "./weather";
 
@@ -68,7 +68,7 @@ function paletteKeys(rise: number, set: number): [number, string, string, string
   ];
 }
 
-export function lightAt(when: Date, lat = DEFAULT_LAT, lng = DEFAULT_LNG): Light {
+export function lightAt(when: Date, lat = herePlace(when).lat, lng = herePlace(when).lng): Light {
   const st = sunTimes(when, lat, lng);
   const rise = st.rise / 60, set = st.set / 60, h = hoursOf(when);
   const K = paletteKeys(rise, set);
@@ -180,7 +180,7 @@ export function cloudColours(L: Light, wx: WeatherLook, top: string) {
 }
 
 // ---------------------------------------------------------------- the real sky
-/** Bright stars of the constellations seen from the Bay Area through the year: [RA hours, Dec degrees, magnitude], and the lines between them. */
+/** Bright stars of the constellations seen from the northern mid-latitudes through the year: [RA hours, Dec degrees, magnitude], and the lines between them. */
 export const CATALOG: [string, [number, number, number][], [number, number][]][] = [
   ["ORION", [[5.919, 7.41, 0.5], [5.419, 6.35, 1.6], [5.585, 9.93, 3.4], [5.679, -1.94, 1.8], [5.604, -1.2, 1.7], [5.533, -0.3, 2.2], [5.796, -9.67, 2.1], [5.242, -8.2, 0.1]], [[0, 2], [2, 1], [0, 3], [1, 5], [3, 4], [4, 5], [3, 6], [5, 7]]],
   ["TAURUS", [[4.599, 16.51, 0.9], [5.438, 28.61, 1.7], [5.627, 21.14, 3.0], [4.477, 19.18, 3.5], [4.33, 15.63, 3.6], [4.382, 17.54, 3.8], [4.011, 12.49, 3.4]], [[6, 4], [4, 5], [5, 3], [3, 1], [4, 0], [0, 2]]],
@@ -208,7 +208,7 @@ export const CATALOG: [string, [number, number, number][], [number, number][]][]
 export interface RealStar { x: number; y: number; mag: number }
 export interface RealSky { stars: RealStar[]; lines: [number, number, number, number][]; labels: { x: number; y: number; t: string }[] }
 /** Stars where they really are: looking south, east on the left and west on the right, the horizon at the arc's ends. */
-export function realSky(when: Date, lat = DEFAULT_LAT, lng = DEFAULT_LNG): RealSky {
+export function realSky(when: Date, lat = herePlace(when).lat, lng = herePlace(when).lng): RealSky {
   const D2R = Math.PI / 180, LAT = lat * D2R;
   const jd = when.getTime() / 864e5 + 2440587.5;
   const lst = (((280.46061837 + 360.98564736629 * (jd - 2451545) + lng) % 360) + 360) % 360;
