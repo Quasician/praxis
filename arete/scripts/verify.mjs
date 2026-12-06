@@ -1,6 +1,6 @@
 // `npm run verify`: every check CI runs, in CI's order, so a change is checked the same way before it is pushed.
 // `npm run verify -- --quick` stops after the tests, the type check and the audit (no build, no proofs).
-// Stops at the first failure. The Lean proofs (no `lake`) and release checks (no screen) are skipped with a note.
+// Stops at the first failure. The Lean proofs (no `lake`) are skipped with a note.
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 
@@ -28,15 +28,8 @@ if (spawnSync('npm', ['audit'], { stdio: 'inherit', shell: win }).status !== 0)
 
 if (quick) run('Type check', 'npm', ['run', 'typecheck'])
 else {
-  run("Bridge contract against Praxis's copy (warns only)", process.execPath, ['scripts/bridge-copy.mjs'])
-  run('Type check and build', 'npm', ['run', 'build'])
-  // The release checks need a screen and Electron itself (plain `npm ci`, not ELECTRON_SKIP_BINARY_DOWNLOAD).
-  if (JSON.parse(fs.readFileSync('package.json', 'utf8')).scripts?.['check:app']) {
-    const label = 'Release checks (built app in a real window)'
-    if (process.platform !== 'linux' || process.env.DISPLAY) run(label, 'npm', ['run', 'check:app'])
-    else if (has('xvfb-run')) run(label, 'xvfb-run', ['-a', '-s', '-screen 0 1920x1080x24', 'npm', 'run', 'check:app'])
-    else skipped.push('release checks (no display and no xvfb-run)')
-  }
+  // Arete has no window of its own any more: its screens are checked inside Praxis's app checks.
+  run('Type check', 'npm', ['run', 'typecheck'])
   if (has('lake')) {
     run('Lean proofs', 'lake', ['build'], { cwd: 'lean' })
     console.log('\n▶ Lean worked examples')

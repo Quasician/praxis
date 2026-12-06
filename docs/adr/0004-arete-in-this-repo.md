@@ -38,3 +38,9 @@ before the switch; an urgent one has to be made in Quasician/arete too.
 
 The list of every Arete screen and where it lives in Praxis, ticked as each is built and checked with real data, is
 `docs/combined-app-checklist.md`: the first condition for switching to one app.
+
+## Update, 2026-12-06: Arete's own app is gone
+
+Once the owner had moved Arete into Praxis and uninstalled it, Arete's window, installer, updater, IPC and preload,
+and its own release checks (the `arete-app-check` job) were deleted. `arete/` keeps the engine, rules, screens, tests
+and Lean proofs; its screens are checked in Praxis's app checks.

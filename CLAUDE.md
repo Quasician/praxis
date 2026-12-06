@@ -32,8 +32,8 @@ npm run mutate         # Stryker mutation testing on src/domain (~15 min); `-- -
 
 CI (`.github/workflows/check.yml`) runs all of these in that order on every push, after `npm audit`, plus a Windows
 job that builds the wallpaper helper and runs `check:desktop` there. The same `build` job then runs Arete's audit, lint,
-tests and build in `arete/`, the `proofs` job checks both sets of Lean proofs, and `arete-app-check` runs Arete's
-release checks. `npm run verify` runs Arete's own verify as well once `arete/node_modules` exists
+tests and type check in `arete/`, and the `proofs` job checks both sets of Lean proofs (Arete's screens are checked in
+`check:app`'s combined part). `npm run verify` runs Arete's own verify as well once `arete/node_modules` exists
 (`cd arete && ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci`). **Run `npm run verify` before pushing:** it runs
 the same steps in the same order (and the Lean proofs when `lake` is installed) and stops at the first failure.
 `npm run verify -- --quick` runs only typecheck, lint, tests and the audit. `check:app` needs `npx playwright install

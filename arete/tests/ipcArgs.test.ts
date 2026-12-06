@@ -3,17 +3,14 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import fc from 'fast-check'
-import { checkArgs, IPC_ARGS } from '../src/shared/ipcArgs.ts'
+import { checkArgs, IPC_ARGS, SHELL_CHANNELS } from '../src/shared/ipcArgs.ts'
 
 const channelsIn = (file: string, re: RegExp) => [...fs.readFileSync(file, 'utf8').matchAll(re)].map((m) => m[1]).sort()
 
-test('every channel the main process handles and the preload exposes has a schema, and no schema is left over', () => {
-  // The engine's operations (ops.ts) are registered as channels by ipc.ts; the rest are handled in ipc.ts and backupIpc.ts.
-  const handled = [...channelsIn('src/main/ops.ts', /\bop\('(\w+)'/g), ...channelsIn('src/main/ipc.ts', /handle\('(\w+)'/g), ...channelsIn('src/main/backupIpc.ts', /handle\('(\w+)'/g)].sort()
-  const exposed = channelsIn('src/preload/index.ts', /call\('(\w+)'\)/g)
+test('every operation has a schema, and the only schemas left over are the old window’s shell calls', () => {
+  const ops = channelsIn('src/main/ops.ts', /\bop\('(\w+)'/g)
   const schemas = Object.keys(IPC_ARGS).sort()
-  assert.deepEqual(handled, schemas)
-  assert.deepEqual([...new Set(exposed)].sort(), schemas)
+  assert.deepEqual([...ops, ...SHELL_CHANNELS].sort(), schemas)
 })
 
 const ok = (channel: string, ...args: unknown[]) => {
