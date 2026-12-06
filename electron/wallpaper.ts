@@ -12,7 +12,7 @@ import { spawn, type ChildProcess } from "child_process";
 import { safeMottoName } from "../server/app";
 import { currentWeather } from "./weather";
 import { dayIcon, type SkyIcon, type WeatherReading } from "../src/livingsky/weather";
-import { DEFAULT_LAT, DEFAULT_LNG } from "../src/domain/sun";
+import { herePlace } from "../src/domain/sun";
 import { dimOf } from "../src/domain/review";
 import type { SkyConstellation } from "../src/domain/sky";
 import NATIVE_CS from "./wallpaper-native.cs";
@@ -145,7 +145,7 @@ export function createWallpaper(deps: WallpaperDeps) {
   let busy = false, lastKey = "", locked = false;
   const defaultFolder = path.join(app.getPath("pictures"), "Mottos");
   /** What the sky needs beyond the motto: the forecast's symbol, the wind, your year and where you are. */
-  const skyExtras = () => { const w = cfgOf(), x = weatherNow(); return { icon: x?.icon || null, wind: x?.wind ?? 0.25, history: historyOf(deps.readConfig()), lat: w.lat ?? DEFAULT_LAT, lng: w.lng ?? DEFAULT_LNG }; };
+  const skyExtras = () => { const w = cfgOf(), x = weatherNow(); return { icon: x?.icon || null, wind: x?.wind ?? 0.25, history: historyOf(deps.readConfig()), lat: w.lat ?? herePlace().lat, lng: w.lng ?? herePlace().lng }; };
   const cfgOf = (): WallpaperCfg => (deps.readConfig().wallpaper as WallpaperCfg) || {};
   const save = (patch: Partial<WallpaperCfg>) => { const c = deps.readConfig(); deps.writeConfig({ ...c, wallpaper: { ...((c.wallpaper as WallpaperCfg) || {}), ...patch } }); };
   const folderOf = (w: WallpaperCfg) => w.folder || defaultFolder;
@@ -215,7 +215,7 @@ export function createWallpaper(deps: WallpaperDeps) {
     if (!force && Date.now() - weatherAt < 15 * 60_000) return;
     weatherAt = Date.now();
     try {
-      const now = await currentWeather(w.lat ?? DEFAULT_LAT, w.lng ?? DEFAULT_LNG);
+      const here = herePlace(), now = await currentWeather(w.lat ?? here.lat, w.lng ?? here.lng);
       const prev = cfgOf().weather;
       const today = new Date().toDateString(), td = cfgOf().tempDay;
       const seen = td && td.date === today ? td : null;
