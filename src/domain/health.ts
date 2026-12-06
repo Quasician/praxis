@@ -76,5 +76,19 @@ export function connections(i: HealthInput): Row[] {
   return rows;
 }
 
+/** 6.2 Sync now: what Arete's syncs answered, in a line. `null`: Arete's side didn't sync here (it isn't in Praxis). */
+export function syncSaid(results: Partial<Record<keyof typeof NAMES, { ok: boolean; message?: string }>> | null): string {
+  const done = "Todoist and calendars are up to date.";
+  if (!results) return done;
+  const order = (["withings", "garmin", "hevy", "concept2", "todoist"] as const).filter((k) => results[k]);
+  if (!order.length) return `${done} Arete's syncs run in Arete for now.`;
+  const ok = order.filter((k) => results[k]!.ok).map((k) => NAMES[k]);
+  const bad = order.filter((k) => !results[k]!.ok);
+  const list = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+  const said = [ok.length ? `Synced ${list(ok)}.` : ""];
+  for (const k of bad) said.push(`${NAMES[k]} didn't sync: ${(results[k]!.message || "it failed").slice(0, 160)}`);
+  return said.filter(Boolean).join(" ");
+}
+
 /** The worst state, for the top bar's dot. */
 export const worst = (rows: Row[]): Health => (rows.some((r) => r.state === "error") ? "error" : rows.some((r) => r.state === "warn") ? "warn" : "ok");
