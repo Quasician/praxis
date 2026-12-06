@@ -1,5 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { EMPTY_SKY, layoutSky, mergeSky, SKY_H, type ConstellationView } from "../domain/sky";
+import { EMPTY_SKY, GOAL_KIND_NAMES, GOALS_REGION, layoutSky, mergeSky, SKY_H, type ConstellationView, type StarView } from "../domain/sky";
+import type { SkyGoalKind } from "../../arete/src/shared/skyGoals";
+import type { ProgressSection } from "../domain/progressSections";
+import { useSkyGoals } from "../data/skyGoals";
+import { openProgressAt } from "./progress/ProgressZoom";
 import { parseDue, startOfToday } from "../lib/dates";
 import { isMilestone } from "../lib/tasks";
 import { colorOf } from "../lib/text";
@@ -15,6 +19,19 @@ const SEEN_KEY = "praxis.sky.seen";
 const readSeen = () => { try { return Number(localStorage.getItem(SEEN_KEY)) || 0; } catch { return 0; } };
 const fmtDate = (iso?: string | null) => (iso ? new Date(iso.length <= 10 ? `${iso}T00:00:00` : iso).toLocaleDateString([], { month: "short", day: "numeric" }) : "");
 const dayWord = (n: number) => (n === 1 ? "1 day" : `${n} days`);
+
+/** Where each kind of goal is kept in Progress. */
+const GOAL_SECTION: Record<SkyGoalKind, ProgressSection> = { lift: "training", weight: "body", reading: "reading", habit: "habits", sleep: "sleep" };
+/** What a star's hover says: a project's step, or a step on the way to a goal. */
+export function starTip(c: ConstellationView, s: StarView): string {
+  if (c.goal) return s.lit ? (s.done && c.goal.kind !== "sleep" ? `Reached ${fmtDate(s.done)}` : c.goal.kind === "sleep" ? "At your goal" : "Reached") : c.goal.kind === "sleep" ? "Short of your goal" : "Still to come";
+  return s.lit ? `Done ${fmtDate(s.done)}` : s.next ? (s.today ? "Next step · on today" : "Next step") : s.today ? "On today" : "To do";
+}
+/** A click on a region's name: an area opens; your goals open Progress. */
+export function regionClick(id: string | undefined, onArea: (id: string) => void) {
+  if (id === GOALS_REGION.id) openProgressAt("habits");
+  else onArea(id || "other");
+}
 
 /** Keeps the saved sky in step with Todoist, and returns it. */
 export function useSkyRecord() {
@@ -35,6 +52,7 @@ export function useSkyRecord() {
 export function SkyView({ allAreas = false, selectedArea = null, onArea, actions }: { allAreas?: boolean; selectedArea?: string | null; onArea?: (id: string) => void; actions?: React.ReactNode } = {}) {
   const { config } = useData();
   const { sky, active, ready } = useSkyRecord();
+  const goals = useSkyGoals();
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 1600, h: 640 });
   const [seenAt] = useState(readSeen);
@@ -53,17 +71,17 @@ export function SkyView({ allAreas = false, selectedArea = null, onArea, actions
   const { nextIds, todayIds } = useMemo(() => nextAndToday(active), [active]);
   const W = SKY_H * (size.w / Math.max(1, size.h));
   const k = W / Math.max(1, size.w);                 // viewBox units per screen pixel: keeps text a steady size
-  const lay = useMemo(() => layoutSky(sky, { width: W, areas: config?.areas || [], colorOf, nextIds, todayIds, seenAt, allAreas, labelScale: k }),
-    [sky, W, k, config?.areas, nextIds, todayIds, seenAt, allAreas]);
+  const lay = useMemo(() => layoutSky(sky, { width: W, areas: config?.areas || [], colorOf, nextIds, todayIds, seenAt, allAreas, labelScale: k, goals }),
+    [sky, W, k, config?.areas, nextIds, todayIds, seenAt, allAreas, goals]);
   const sel = [...lay.constellations, ...lay.milky].find((c) => c.id === picked) || null;
   const aurora = auroraOn(config?.rewards);
+  const projects = lay.constellations.filter((c) => !c.goal), goalCount = lay.constellations.length - projects.length;
 
   const month = Date.now() - 30 * 864e5;
   const litMonth = Object.values(sky.cons).reduce((n, c) => n + c.steps.filter((s) => s.done && Date.parse(s.done) > month).length, 0);
   const show = (c: ConstellationView, i: number, e: React.MouseEvent) => {
     const s = c.stars[i], r = box.current!.getBoundingClientRect();
-    setHover({ x: e.clientX - r.left, y: e.clientY - r.top, text: s.title,
-      sub: s.lit ? `Done ${fmtDate(s.done)}` : s.next ? (s.today ? "Next step · on today" : "Next step") : s.today ? "On today" : "To do" });
+    setHover({ x: e.clientX - r.left, y: e.clientY - r.top, text: s.title, sub: starTip(c, s) });
   };
 
   return (
@@ -72,11 +90,11 @@ export function SkyView({ allAreas = false, selectedArea = null, onArea, actions
         <div>
           <h2>Your sky</h2>
           <p className="areas-sub" id="sky-sub">
-            {lay.constellations.length ? <><b>{lay.constellations.length}</b> {lay.constellations.length === 1 ? "project" : "projects"} in progress · <b>{litMonth}</b> {litMonth === 1 ? "star" : "stars"} lit in the last 30 days{lay.milky.length ? <> · <b>{lay.milky.length}</b> finished</> : null}</> : "Your projects become constellations here."}
+            {projects.length ? <><b>{projects.length}</b> {projects.length === 1 ? "project" : "projects"} in progress{goalCount ? <> · <b>{goalCount}</b> {goalCount === 1 ? "goal" : "goals"}</> : null} · <b>{litMonth}</b> {litMonth === 1 ? "star" : "stars"} lit in the last 30 days{lay.milky.length ? <> · <b>{lay.milky.length}</b> finished</> : null}</> : "Your projects become constellations here."}
           </p>
         </div>
         <div className="sky-head-right">
-          <p className="sky-legend">Bright stars are done, faint ones are still to do, a gold ring is the next step. The lower a project sits, the sooner it's due.</p>
+          <p className="sky-legend">Bright stars are done, faint ones are still to do, a gold ring is the next step. The lower a project sits, the sooner it's due.{goalCount ? " Your goals for body and mind sit on the right." : ""}</p>
           {actions}
           <button className="primary" id="sky-new" onClick={() => useUi.getState().openDialog("constellation")}>+ New project</button>
         </div>
@@ -94,13 +112,13 @@ export function SkyView({ allAreas = false, selectedArea = null, onArea, actions
           {aurora && <SkyAurora W={W} />}
           {onArea && lay.regions.map((r) => (
             <rect key={`hit-${r.id || "other"}`} className={`sky-region-hit${(r.id || "other") === selectedArea ? " on" : ""}`} x={r.x} y={0} width={r.w} height={SKY_H}
-              style={{ "--c": r.color } as React.CSSProperties} onClick={(e) => { e.stopPropagation(); setPicked(null); onArea(r.id || "other"); }} />
+              style={{ "--c": r.color } as React.CSSProperties} onClick={(e) => { e.stopPropagation(); setPicked(null); regionClick(r.id, onArea); }} />
           ))}
           <g className="sky-dust">{lay.dust.map((d, i) => <circle key={i} cx={d.x} cy={d.y} r={d.r * k * 1.2} opacity={d.o} className={d.fresh ? "fresh" : ""} />)}</g>
 
           {lay.milky.map((c) => (
             <g key={c.id} className="sky-milky" transform={`translate(${c.x} ${c.y})`} onClick={(e) => { e.stopPropagation(); setPicked(c.id); }}
-               onMouseMove={(e) => { const r = box.current!.getBoundingClientRect(); setHover({ x: e.clientX - r.left, y: e.clientY - r.top, text: c.name, sub: c.legend || `Finished ${fmtDate(c.finished)} · ${c.total} stars` }); }}>
+               onMouseMove={(e) => { const r = box.current!.getBoundingClientRect(); setHover({ x: e.clientX - r.left, y: e.clientY - r.top, text: c.name, sub: c.legend || `${c.goal ? "Reached" : "Finished"} ${fmtDate(c.finished)} · ${c.total} stars` }); }}>
               <rect x={-6} y={-6} width={c.w + 12} height={c.h + 12} fill="transparent" />
               {c.links.map((l, i) => <line key={i} x1={c.stars[l.a].x} y1={c.stars[l.a].y} x2={c.stars[l.b].x} y2={c.stars[l.b].y} />)}
               {c.stars.map((s) => <circle key={s.id} cx={s.x} cy={s.y} r={1.3 * k * 1.4} />)}
@@ -108,7 +126,7 @@ export function SkyView({ allAreas = false, selectedArea = null, onArea, actions
           ))}
 
           {lay.constellations.map((c, ci) => (
-            <g key={c.id} id={`con-${c.id}`} className={`sky-con ${picked === c.id ? "picked" : ""} ${c.late || c.pace?.behind ? "late" : ""} ${c.dim ? "faded" : ""}`} data-standing={c.standing} transform={`translate(${c.x} ${c.y})`}
+            <g key={c.id} id={`con-${c.id}`} className={`sky-con ${picked === c.id ? "picked" : ""} ${c.late || c.pace?.behind || c.goal?.behind ? "late" : ""}${c.goal ? " goal" : ""} ${c.dim ? "faded" : ""}`} data-standing={c.standing} transform={`translate(${c.x} ${c.y})`}
                style={{ "--c": c.color, "--fade": 1 - c.dim } as React.CSSProperties} data-lit={c.lit} data-total={c.total}
                onClick={(e) => { e.stopPropagation(); setPicked(picked === c.id ? null : c.id); }}>
               <rect className="sky-hit" x={-18} y={-18} width={c.w + 36} height={c.h + 70 * k} />
@@ -147,8 +165,8 @@ export function SkyView({ allAreas = false, selectedArea = null, onArea, actions
           {lay.regions.map((r) => (
             <text key={r.name} className={`sky-region${onArea ? " pick" : ""}${(r.id || "other") === selectedArea ? " on" : ""}`} data-area={r.id || "other"} x={r.x + r.w / 2} y={lay.horizon + 30 * k} fontSize={12.5 * k} textAnchor="middle"
               style={{ fill: `color-mix(in srgb, ${r.color} 55%, #fff)` }} {...(onArea ? { role: "button", tabIndex: 0, "aria-pressed": (r.id || "other") === selectedArea,
-                onClick: (e: React.MouseEvent) => { e.stopPropagation(); setPicked(null); onArea(r.id || "other"); },
-                onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onArea(r.id || "other"); } } } : {})}>{r.name}</text>
+                onClick: (e: React.MouseEvent) => { e.stopPropagation(); setPicked(null); regionClick(r.id, onArea); },
+                onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); regionClick(r.id, onArea); } } } : {})}>{r.name}</text>
           ))}
         </svg>
 
@@ -178,6 +196,7 @@ export function nextAndToday(active: Task[]) {
 }
 
 export function Picked({ c, active, right, onClose }: { c: ConstellationView; active: Task[]; right: boolean; onClose: () => void }) {
+  if (c.goal) return <GoalCard c={c} right={right} onClose={onClose} />;
   const next = c.nextStep && active.find((t) => t.id === c.nextStep!.id);
   return (
     <div className={`sky-card ${right ? "right" : ""}`} id="sky-card" onClick={(e) => e.stopPropagation()} style={{ "--c": c.color } as React.CSSProperties}>
@@ -205,6 +224,31 @@ export function Picked({ c, active, right, onClose }: { c: ConstellationView; ac
       {c.standing === "resting"
         ? <button className="primary" id="sky-wake" onClick={() => wake(c.id)}>Pick it back up</button>
         : next && !c.nextStep!.today && <button className="primary" id="sky-do-today" onClick={() => doToday(next)}>Do the next step today</button>}
+    </div>
+  );
+}
+
+/** 6.7: one of your goals: where it stands, its stars, and the way to where it is kept in Progress. */
+function GoalCard({ c, right, onClose }: { c: ConstellationView; right: boolean; onClose: () => void }) {
+  const g = c.goal!;
+  return (
+    <div className={`sky-card ${right ? "right" : ""}`} id="sky-card" data-goal={g.kind} onClick={(e) => e.stopPropagation()} style={{ "--c": c.color } as React.CSSProperties}>
+      <button className="sky-card-x" aria-label="Close" onClick={onClose}>×</button>
+      <span className="sky-card-area">{c.finished ? "Reached" : GOAL_KIND_NAMES[g.kind]}</span>
+      <h3>{c.name}</h3>
+      <p className="sky-card-sub">
+        {g.line}
+        {c.finished ? ` · reached ${fmtDate(c.finished)}` : c.target ? ` · ${c.late ? `${dayWord(-(c.daysLeft || 0))} past its date` : c.daysLeft === 0 ? "due today" : `by ${fmtDate(c.target)}, in ${dayWord(c.daysLeft || 0)}`}` : ""}
+      </p>
+      <ol className="sky-steps">
+        {c.stars.map((s) => (
+          <li key={s.id} className={s.lit ? "lit" : ""}>
+            <span className="dot" />{s.title}
+            {s.lit && s.done && g.kind !== "sleep" ? <small>{fmtDate(s.done)}</small> : null}
+          </li>
+        ))}
+      </ol>
+      <button className="primary" id="sky-goal-open" onClick={() => openProgressAt(GOAL_SECTION[g.kind])}>Open in Progress</button>
     </div>
   );
 }

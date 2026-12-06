@@ -11,6 +11,7 @@ import type { AreteEngineState } from "../../data/areteEngine";
 import type { Phase } from "../../canvas/backdrop";
 import { ProgressView } from "../ProgressView";
 import type { AreteSection } from "./AreteScreens";
+import { useUi } from "../../state/ui";
 
 const AreteScreens = lazy(() => import("./AreteScreens"));
 const SECTION_KEY = "praxis.progress.section";
@@ -19,6 +20,12 @@ const readSection = (): ProgressSection => {
   try { const s = localStorage.getItem(SECTION_KEY); return (PROGRESS_SECTIONS as readonly string[]).includes(s ?? "") ? s as ProgressSection : "planning"; }
   catch { return "planning"; }
 };
+
+/** 6.7: opens Progress at a section (a goal in the Sky opens where it is kept). */
+export function openProgressAt(section: ProgressSection) {
+  try { localStorage.setItem(SECTION_KEY, section); } catch { /* ignore */ }
+  useUi.getState().setView("progress");
+}
 
 /** Todoist is Praxis's own connection: fine whenever Arete's last Todoist sync was, Praxis talks to it directly. */
 const stateOf = (sync: AreteToday["sync"] | undefined, id: ServiceId) => (id === "todoist" && serviceState(sync, id) === "none" ? "ok" : serviceState(sync, id));

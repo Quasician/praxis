@@ -27,11 +27,11 @@ import { morningOf } from "../domain/morning";
 import { KG_PER_LB, morningTrend } from "../../arete/src/shared/logic";
 import { useQuery } from "@tanstack/react-query";
 import { AreasView } from "./AreasView";
-import { nextAndToday, Picked, useSkyRecord } from "./SkyView";
+import { nextAndToday, Picked, regionClick, starTip, useSkyRecord } from "./SkyView";
+import { useSkyGoals } from "../data/skyGoals";
 
 type Zoom = "day" | "week" | "sky" | "progress";
 const MIRRORS = [`translate(2 0) scale(-1 1)`, "", `translate(${LAND_W * 2 - 2} 0) scale(-1 1)`];
-const fmtDate = (iso?: string | null) => (iso ? new Date(iso.length <= 10 ? `${iso}T00:00:00` : iso).toLocaleDateString([], { month: "short", day: "numeric" }) : "");
 
 /** The phase of the sky right now (changes every few minutes). */
 export function usePhase(): Phase {
@@ -155,6 +155,8 @@ function Backdrop({ phase }: { phase: Phase }) {
 function ConstellationLayer({ lit, labels, onArea }: { lit: boolean; labels: boolean; onArea: (id: string) => void }) {
   const { config } = useData();
   const { sky, active } = useSkyRecord();
+  // 6.7: the full Sky draws your goals beside your projects; Day and Week keep to projects.
+  const goals = useSkyGoals(labels);
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 1200, h: 500, land: 0.88 });
   const [picked, setPicked] = useState<string | null>(null);
@@ -175,12 +177,12 @@ function ConstellationLayer({ lit, labels, onArea }: { lit: boolean; labels: boo
   const W = SKY_H * (size.w / Math.max(1, size.h)), k = W / Math.max(1, size.w);
   // Day and Week: a compact sky in the open band above the mountains (below the Milky Way when there is one).
   const compact = useMemo(() => (labels ? undefined : { top: Object.values(sky.cons).some((c) => c.finished) ? 86 : 12 * k, floor: SKY_H * size.land }), [labels, sky, k, size.land]);
-  const lay = useMemo(() => layoutSky(sky, { width: W, areas: config?.areas || [], colorOf, nextIds, todayIds, seenAt: Date.now(), allAreas: labels, labelScale: k, compact }),
-    [sky, W, k, config?.areas, nextIds, todayIds, labels, compact]);
+  const lay = useMemo(() => layoutSky(sky, { width: W, areas: config?.areas || [], colorOf, nextIds, todayIds, seenAt: Date.now(), allAreas: labels, labelScale: k, compact, goals: labels ? goals : undefined }),
+    [sky, W, k, config?.areas, nextIds, todayIds, labels, compact, goals]);
   const sel = [...lay.constellations, ...lay.milky].find((c) => c.id === picked) || null;
   const tip = (c: ConstellationView, i: number, e: React.MouseEvent) => {
     const s = c.stars[i], r = box.current!.getBoundingClientRect();
-    setHover({ x: e.clientX - r.left, y: e.clientY - r.top, text: s.title, sub: s.lit ? `Done ${fmtDate(s.done)}` : s.next ? "Next step" : s.today ? "On today" : "To do" });
+    setHover({ x: e.clientX - r.left, y: e.clientY - r.top, text: s.title, sub: starTip(c, s) });
   };
   return (
     <div className="cv-sky" ref={box} onMouseLeave={() => setHover(null)} onClick={() => setPicked(null)}>
@@ -193,7 +195,7 @@ function ConstellationLayer({ lit, labels, onArea }: { lit: boolean; labels: boo
           </g>
         ))}
         {lay.constellations.map((c) => (
-          <g key={c.id} id={`cvc-${c.id}`} className={`cvs-con${c.late || c.pace?.behind ? " late" : ""}${picked === c.id ? " picked" : ""}`} data-standing={c.standing}
+          <g key={c.id} id={`cvc-${c.id}`} className={`cvs-con${c.late || c.pace?.behind || c.goal?.behind ? " late" : ""}${c.goal ? " goal" : ""}${picked === c.id ? " picked" : ""}`} data-standing={c.standing}
              transform={`translate(${c.x} ${c.y})`} style={{ "--c": c.color, opacity: picked === c.id ? 1 : 1 - c.dim } as React.CSSProperties}
              onClick={(e) => { e.stopPropagation(); setPicked(picked === c.id ? null : c.id); }}>
             <rect className="cvs-hit" x={-18} y={-18} width={c.w + 36} height={c.h + 70 * k} />
@@ -221,8 +223,8 @@ function ConstellationLayer({ lit, labels, onArea }: { lit: boolean; labels: boo
         ))}
         {labels && lay.regions.map((r) => (
           <text key={r.name} className="cvs-region" x={r.x + r.w / 2} y={SKY_H - 10 * k} fontSize={14 * k} textAnchor="middle" role="button" tabIndex={0}
-            onClick={(e) => { e.stopPropagation(); onArea(r.id || "other"); }}
-            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onArea(r.id || "other"); } }}>{r.name}</text>
+            onClick={(e) => { e.stopPropagation(); regionClick(r.id, onArea); }}
+            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); regionClick(r.id, onArea); } }}>{r.name}</text>
         ))}
       </svg>
       {lay.hidden > 0 && <button type="button" className="cvs-more" id="cvs-more" style={{ top: `${size.land * 100}%` }} onClick={(e) => { e.stopPropagation(); useUi.getState().setView("areas"); }}>
