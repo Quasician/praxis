@@ -92,6 +92,21 @@ try {
     await page.goto(BASE); await page.waitForSelector("#canvas"); await tick(3000);
     await waitFor(async () => (await page.locator("#list li.task").count()) >= 4, "four tasks in the list");
   });
+  await check("on a 13-inch laptop (1440 by 900) today's tasks show and the record folds to a chip", async () => {
+    await page.setViewportSize({ width: 1440, height: 900 }); await tick(800);
+    try {
+      const seen = await page.evaluate(() => {
+        const list = document.querySelector("#list")?.getBoundingClientRect();
+        return list ? [...document.querySelectorAll("#list li.task")].filter((e) => { const r = e.getBoundingClientRect(); return r.top >= list.top - 1 && r.bottom <= Math.min(innerHeight, list.bottom) + 1; }).length : 0;
+      });
+      if (seen < 4) throw new Error(`only ${seen} of today's tasks are in view`);
+      if (await page.locator("#cv-record").count()) throw new Error("the record panel is still open beside the sky");
+      await page.click("#cv-record-chip"); await page.locator("#cv-record-pop #cv-record").waitFor();
+      await page.keyboard.press("Escape"); await tick(300);
+      if (await page.locator("#cv-record-pop").count()) throw new Error("Escape didn't fold the record again");
+    } finally { await page.setViewportSize({ width: 1920, height: 1000 }); await tick(800); }
+    await page.locator("#cv-record").waitFor();
+  });
   await check("a block that ended asks how it went; Done ticks it off and keeps the real length", async () => {
     const card = page.locator('#check-in [data-block="e0"]', { hasText: "Morning pages" });
     await card.waitFor();
