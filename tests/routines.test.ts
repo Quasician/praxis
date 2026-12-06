@@ -1,7 +1,7 @@
 // 5.17 missed routines go to the weekend; the rest of the week stays put.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { routineMoveFor, routineMoves, routineName, willMove } from "../src/domain/routines";
+import { routineMoveFor, routineName, willMove } from "../src/domain/routines";
 import { candidates, PLANNER_DEFAULTS } from "../src/domain/planner";
 import type { Task } from "../src/lib/types";
 
@@ -30,45 +30,47 @@ test("routine names: the variant at the end of the Hevy routine, else of the nam
   assert.equal(routineName({ content: "Gym: Leg Day" }), null, "a word at the end isn't a variant");
 });
 
-test("a missed Upper A goes to Saturday at its usual time; nothing else moves", (t) => {
+// A skip from a past day (or today) through routineMoveFor: the weekend, a free day of it only.
+const skip = (t: Task, all: Task[]) => routineMoveFor(t, all);
+
+test("a skipped Upper A goes to Saturday at its usual time", (t) => {
   at(t);
-  const moves = routineMoves(week());
-  assert.deepEqual(moves, [{ id: "ua", name: "Upper A", day: "2026-11-30", from: week()[0]!.due,
-    to: { date: "2026-12-05T16:30:00", string: "every monday at 4:30pm", is_recurring: true, lang: "en" }, ownDay: false }]);
+  assert.deepEqual(skip(week()[0]!, week()), { id: "ua", name: "Upper A", day: "2026-11-30", from: week()[0]!.due,
+    to: { date: "2026-12-05T16:30:00", string: "every monday at 4:30pm", is_recurring: true, lang: "en" }, ownDay: false });
 });
 
-test("two missed lifts take Saturday and Sunday, one each", (t) => {
-  at(t, new Date(2026, 11, 2, 9, 0));   // Wednesday: Upper A and Lower A both missed
-  const moves = routineMoves(week("2026-11-30T16:30:00", "2026-12-01T16:30:00"));
-  assert.deepEqual(moves.map((m) => [m.id, m.to.date]), [["ua", "2026-12-05T16:30:00"], ["la", "2026-12-06T16:30:00"]]);
-});
-
-test("a weekend day that already holds a lift is passed over; another group's lift doesn't count", (t) => {
+test("a weekend day that already holds training is passed over, whatever the routine (never doubled up)", (t) => {
   at(t, new Date(2026, 11, 2, 9, 0));
   const sat = lift("sat", "Extra A", "2026-12-05T10:00:00", "every saturday at 10am");
-  const [m] = routineMoves([...week("2026-11-30T16:30:00", "2026-12-07T16:30:00"), sat]);
-  assert.equal(m?.to.date, "2026-12-06T16:30:00", "Saturday has one already: Sunday");
+  const all = [...week("2026-11-30T16:30:00", "2026-12-07T16:30:00"), sat];
+  assert.equal(skip(all[0]!, all)?.to.date, "2026-12-06T16:30:00", "Saturday has one already: Sunday");
+  const row: Task = { ...sat, id: "r", content: "Rowing: Zone 2", description: "", due: { date: "2026-12-05T07:00:00", is_recurring: true, string: "every saturday at 7am" } };
   const gym: Task = { ...week()[0]!, id: "g", content: "Gym: Upper A", description: "" };
-  assert.equal(routineMoves([gym, sat])[0]?.to.date, "2026-12-05T16:30:00");
+  assert.equal(skip(gym, [gym, row])?.to.date, "2026-12-06T16:30:00", "a row on Saturday counts too");
+  const sun: Task = { ...row, id: "s", content: "Rowing: Long 2", due: { date: "2026-12-06T07:00:00", is_recurring: true, string: "every sunday at 7am" } };
+  const m = skip(gym, [gym, row, sun]);
+  assert.deepEqual([m?.to.date, m?.ownDay], ["2026-12-07T16:30:00", true], "both taken: it waits for its own next day");
 });
 
-test("missed on the weekend: Sunday if there's room, else its own next day", (t) => {
-  at(t, new Date(2026, 11, 6, 9, 0));   // Sunday; Upper A was moved to Saturday and missed again
-  const [m] = routineMoves([lift("ua", "Upper A", "2026-12-05T16:30:00", "every monday at 4:30pm")]);
-  assert.equal(m?.to.date, "2026-12-06T16:30:00");
+test("skipped on the weekend: Sunday if there's room, else its own next day", (t) => {
+  at(t, new Date(2026, 11, 6, 9, 0));   // Sunday; Upper A was moved to Saturday and missed
+  const ua = lift("ua", "Upper A", "2026-12-05T16:30:00", "every monday at 4:30pm");
+  assert.equal(skip(ua, [ua])?.to.date, "2026-12-06T16:30:00");
   t.mock.timers.setTime(+new Date(2026, 11, 7, 9, 0));   // Monday: missed Sunday too, and today is its own day
-  const [n] = routineMoves([lift("ua", "Upper A", "2026-12-06T16:30:00", "every monday at 4:30pm")]);
+  const ub = lift("ua", "Upper A", "2026-12-06T16:30:00", "every monday at 4:30pm");
+  const n = skip(ub, [ub]);
   assert.deepEqual([n?.to.date, n?.ownDay], ["2026-12-07T16:30:00", true]);
 });
 
 test("only @habit repeats on fixed weekdays move; a date-only due keeps no time", (t) => {
   at(t);
-  assert.deepEqual(routineMoves(week("2026-12-07T16:30:00")), [], "Upper A not missed");
-  assert.deepEqual(routineMoves(week().map((x) => ({ ...x, labels: [] }))), [], "not habits");
-  assert.deepEqual(routineMoves([{ ...week()[0]!, due: { date: "2026-11-30T16:30:00" } }]), [], "not repeating");
-  assert.deepEqual(routineMoves([{ ...week()[0]!, due: { ...week()[0]!.due!, string: "every 3 days" } }]), [], "not fixed weekdays");
-  assert.deepEqual(routineMoves([{ ...week()[0]!, content: "Daily walk", description: "" }]), [], "not a routine");
-  assert.equal(routineMoves([lift("ua", "Upper A", "2026-11-30", "every monday")])[0]?.to.date, "2026-12-05");
+  const w = week();
+  assert.equal(skip({ ...w[0]!, labels: [] }, w), null, "not a habit");
+  assert.equal(skip({ ...w[0]!, due: { date: "2026-11-30T16:30:00" } }, w), null, "not repeating");
+  assert.equal(skip({ ...w[0]!, due: { ...w[0]!.due!, string: "every 3 days" } }, w), null, "not fixed weekdays");
+  assert.equal(skip({ ...w[0]!, content: "Daily walk", description: "" }, w), null, "not a routine");
+  const ua = lift("ua", "Upper A", "2026-11-30", "every monday");
+  assert.equal(skip(ua, [ua])?.to.date, "2026-12-05");
 });
 
 test("skipping today's routine moves it the same way; Saturday's skipped goes to Sunday", (t) => {
@@ -79,7 +81,7 @@ test("skipping today's routine moves it the same way; Saturday's skipped goes to
   assert.equal(routineMoveFor(lift("ua", "Upper A", "2026-12-05T16:30:00", "every monday at 4:30pm"), [])?.to.date, "2026-12-06T16:30:00");
 });
 
-test("the planner leaves a missed routine for the weekend instead of putting it on today", (t) => {
+test("the planner leaves a missed routine for catching up instead of putting it on today", (t) => {
   at(t);
   const tasks = week();
   assert.equal(willMove(tasks[0]!), true);
@@ -90,11 +92,8 @@ test("the planner leaves a missed routine for the weekend instead of putting it 
   assert.deepEqual(plan([chore]), ["c"], "any other missed repeat still comes back on today");
 });
 
-test("a skip counts the weekend's other lifts; misses are placed oldest first whatever their order", (t) => {
+test("a skip counts the weekend's other lifts", (t) => {
   at(t, new Date(2026, 10, 30, 17, 0));   // Monday 5pm
   const sat = lift("sat", "Extra A", "2026-12-05T10:00:00", "every saturday at 10am");
   assert.equal(routineMoveFor(week()[0]!, [...week(), sat])?.to.date, "2026-12-06T16:30:00");
-  t.mock.timers.setTime(+new Date(2026, 11, 2, 9, 0));
-  const moves = routineMoves([...week("2026-11-30T16:30:00", "2026-12-01T16:30:00")].reverse());
-  assert.deepEqual(moves.map((m) => [m.id, m.to.date.slice(0, 10)]), [["ua", "2026-12-05"], ["la", "2026-12-06"]]);
 });

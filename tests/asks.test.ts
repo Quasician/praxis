@@ -5,7 +5,8 @@ import { pickAsk, pickNudge, GENTLE_GAP } from "../src/domain/asks";
 import { NEWS, newer, newsSince } from "../src/data/news";
 
 test("in the app: the most important ask shows, the rest wait; nothing while a ritual is open", () => {
-  assert.deepEqual(pickAsk({ "whats-new": true, "check-in": true, "heal-note": true }), { now: "check-in", waiting: 2 });
+  assert.deepEqual(pickAsk({ "whats-new": true, "check-in": true, "catch-up": true }), { now: "check-in", waiting: 2 });
+  assert.deepEqual(pickAsk({ overload: true, "catch-up": true, stale: true }), { now: "catch-up", waiting: 2 }, "what was left behind is sorted first");
   assert.deepEqual(pickAsk({ "whats-new": true }), { now: "whats-new", waiting: 0 });
   assert.deepEqual(pickAsk({ "check-in": true }, true), { now: null, waiting: 1 });
   assert.deepEqual(pickAsk({}), { now: null, waiting: 0 });

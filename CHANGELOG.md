@@ -3,6 +3,14 @@
 What changed in each version of Praxis, newest first. How to use Praxis today is in the [README](README.md).
 
 
+## 6.13: Catching up after falling behind
+
+- **Missed repeats wait for their next turn.** The first time Praxis opens each day, what was left on past days is sorted by one rule. A repeat that comes round often (daily, weekly, on set weekdays) counts as missed and moves to its next turn at its usual time, instead of every missed walk and chore landing on today. A turn earlier today whose time has gone counts as missed too, so nothing asks how a 6:30 AM row went at 9.
+- **Training is never doubled up.** A missed lift or row waits for its own day next week. Skipping a routine moves it to a weekend day only when that day has no training yet, whatever the routine.
+- **What stays, and what spreads.** Monthly chores, bills and anything that reads oddly stay on today; a cook day stays on its day. One-off tasks go to days with room over the next week, and spreading never fills a day past its limit (timed tasks count). The first time, the card asks before moving one-offs.
+- **One Catch up card.** It replaces the leftovers note and the missed-routines note: what was missed and when each comes round, what's still to do today, where things went, and one Undo for all of it. The day's plan and the morning commit wait until you say OK, so one thing asks at a time.
+- **Checked on a bad week.** The release checks now open Praxis on a made-up morning a few days behind and hold it to those rules.
+
 ## 6.12.1: One layout, and Edit areas is back
 
 - **The canvas is the only layout.** The old four-tab layout and the top-to-bottom day are gone, and so are the **One canvas** and **Day as a horizon** switches in Settings › Look. If you still had either switched off, Praxis opens on the canvas with the day left to right. Gone with them: the old Sky tab's own drawing (the aurora still shows on the wallpaper) and the third areas column on ultrawide screens.

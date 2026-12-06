@@ -78,9 +78,8 @@ export interface PlannerSettings {
   fill: number;                // % of free time the daily plan fills (starting point; adapts)
   adaptive: boolean;           // nudge `fill` up or down with your recent completion rate
   commitCount: number;         // tasks you commit to each day (at most one Deep); the rest are bonus
-  selfHeal?: boolean;          // Re-home leftovers by itself when a shutdown was skipped (asked once)
-  healedOn?: string;
-  healNote?: { day: string; moves: { id: string; title: string; from: Due | null; to: string }[]; undone?: boolean; seen?: boolean } | null;
+  selfHeal?: boolean;          // Spread one-off tasks by itself when catching up (asked once, on the Catch up card)
+  healedOn?: string;           // The day Praxis last caught up
   chime?: import("../domain/rewards").ScaleName; // A note on each completion, in this scale ("off" by default)
   sundayLetter?: boolean;      // A short weekly letter from Claude on Sundays (on unless switched off)
   morningCommit: boolean;      // open the one-minute morning commit instead of a bare plan
@@ -135,10 +134,22 @@ export interface DayRecord {
   leftovers?: string[];                     // Tasks with no room left this week, waiting for you: today or next week
   decided?: Record<string, "today" | "next">; // What you chose for each of them
   routines?: import("../domain/routines").RoutineNote; // Missed routines moved to the weekend, for the note and its undo
+  catchUp?: CatchUpNote;                    // What catching up did this morning, for its card and the undo
   sick?: SickDay;                           // A sick day taken (or taken back) here or in Arete
 }
 /** A sick day: on or taken back, when that last changed, and the plan it cleared (so taking it back restores it). */
 export interface SickDay { on: boolean; at: string; planned?: PlannedItem[] | undefined }
+/**
+ * What catching up did: each task's due before and after. "missed": a repeat that waits for its next turn;
+ * "training": the same, for a session; "today": a rare repeat still to do; "spread": a one-off moved to a day with room.
+ */
+export interface CatchUpNote {
+  moved: { id: string; title: string; from: Due | null; to: Due | null; kind: "missed" | "training" | "today" | "spread" }[];
+  /** One-off tasks waiting for your answer, the first time: spread them, or leave them. */
+  ask?: string[] | undefined;
+  seen?: boolean | undefined;
+  undone?: boolean | undefined;
+}
 /** Tasks Praxis moved off a too-busy day, with where they were (for the undo). */
 export interface SpreadNote { moved: { id: string; content: string; to: string; due: Due | null }[]; seen?: boolean; undone?: boolean }
 /** A finished focus session: how long a task really took vs. its estimate. */

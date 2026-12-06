@@ -4,6 +4,12 @@
 export interface News { v: string; title: string; lines: string[] }
 
 export const NEWS: News[] = [
+  { v: "6.13.0", title: "Catching up after falling behind", lines: [
+    "Fallen behind? A missed habit or chore waits for its next turn instead of piling onto today.",
+    "Missed training waits for its own day next week: two sessions never land on one day.",
+    "Monthly chores and bills stay on today; one-off tasks go to days with room, never past a day's limit.",
+    "One Catch up card says what moved, with one Undo. Your plan and the morning commit wait until you say OK.",
+  ] },
   { v: "6.12.1", title: "One layout, and Edit areas is back", lines: [
     "The canvas is Praxis's only layout now: the old four tabs and the top-to-bottom day are gone, with their switches in Settings.",
     "Edit areas is back: open Sky, then Areas in detail, and it's at the top of the panel.",
