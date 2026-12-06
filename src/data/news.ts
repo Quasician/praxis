@@ -4,9 +4,11 @@
 export interface News { v: string; title: string; lines: string[] }
 
 export const NEWS: News[] = [
-  { v: "6.15.0", title: "Simpler: one + box, two routines, one list for what needs you", lines: [
+  { v: "6.15.0", title: "Simpler: edit in place, one + box, two routines", lines: [
     "One + Add button (or the + key): “call bank 3pm” is a task, “lunch salad 600” logs lunch, “ran 30 min” a run.",
     "“project: learn guitar” starts a project, “habit: floss” makes a habit, several lines go to the brain dump.",
+    "Click a task to change its time, length, priority, project or repeat right there; right-click for Today, Tomorrow and more.",
+    "Week gives the screen to your days, and the list no longer shows Praxis's own labels.",
     "Empty Progress tiles set things up for you: name a habit, add a first book, log a meal or connect an app.",
     "Two routines: Start the day, and Your Sunday (look back, your letter, plan the week, tidy up).",
     "No evening shutdown: a quiet Tonight note sits at the top of Today, and the morning sorts what's left.",

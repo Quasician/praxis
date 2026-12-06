@@ -3,8 +3,10 @@
 What changed in each version of Praxis, newest first. How to use Praxis today is in the [README](README.md).
 
 
-## 6.15: Simpler: one + box, two routines, one list for what needs you
+## 6.15: Simpler: edit in place, one + box, two routines
 
+- **Edit a task where it is.** Click a task to change its name, day, time, length, priority, project or repeat right there; right-click it for Today, Tomorrow, Next week and more. Praxis's own labels (@habit, contexts) no longer show in the list.
+- **Your tasks get the screen.** Week gives the days most of the window, and Day's "What Praxis has learned" folds to a chip when it has nothing new.
 - **One + for everything.** + Log, Brain dump and New project are one **+ Add** button in the top bar (the **+** key opens it too). Type in plain words: "call bank 3pm" is a task (Todoist reads the date and time), "lunch salad 600" or "breakfast: oats, 350 kcal, 20g protein" logs a meal (without a number Claude estimates it), "weighed 181.4" a weigh-in, "ran 30 min" or "lifted for an hour, legs" a session, "project: learn guitar" opens New project with the goal filled in, "habit: stretch every morning" makes a repeating @habit task, "note: …" goes to your Obsidian Inbox, and several lines open the brain dump. A line under the box says what Enter will do, with **Add as a task instead** for when it guessed wrong; plans like "dinner with Sam" or "run 30 min tomorrow" stay tasks. The Day's quick add reads the same way.
 - **Set things up in the app.** An empty Progress tile does the setup: Habits takes a name and makes the habit's task in Todoist, Reading takes a first book and makes the Reading project, and Food, Body, Sleep and Training have Log, Weigh in and Connect buttons.
 - **One list for what needs you.** Check-ins, what moved while you were behind, a too-full day, a task that keeps slipping, tasks to decide on and what's new sit in one list at the top of Today, in plain words (planned tasks, must-dos, What Praxis has learned, Start the day, Welcome back).
