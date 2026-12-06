@@ -1941,7 +1941,7 @@ select.goal-select {
 .plan-earlier[open] > summary { margin-bottom: 6px; }
 .plan-day.past h3 { color: var(--subtle); }
 
-/* 6.10 the cookbook, inside Praxis */
+/* 6.12 the cookbook, inside Praxis */
 .plan-meals button.plan-what { font: inherit; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; color: inherit; text-decoration: underline; text-decoration-color: var(--accent-line); text-underline-offset: 3px; }
 .recipe { margin-top: 6px; }
 .recipe h4 { margin: 10px 0 4px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--subtle); }

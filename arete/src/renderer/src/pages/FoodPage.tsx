@@ -82,7 +82,7 @@ export function FoodPage() {
 /** The cookbook on claude.ai: only a fallback now, for a dish whose recipe hasn't reached Praxis yet. */
 const COOKBOOK_URL = 'https://claude.ai/artifact/DbHEHfrdAa6sfUeYoD7WKG'
 
-/** 6.10: the cookbook's recipes (from Todoist, through the engine), shared by the plan and the Cookbook card. */
+/** 6.12: the cookbook's recipes (from Todoist, through the engine), shared by the plan and the Cookbook card. */
 function useCookbook(): Recipe[] {
   return useQuery({ queryKey: ['cookbook'], queryFn: () => api.cookbook(), staleTime: 10 * 60_000 }).data ?? []
 }
@@ -129,7 +129,7 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
 
 const MEAL_FILTERS = ['breakfast', 'lunch', 'dinner', 'snack', 'prep']
 
-/** 6.10: the cookbook itself, inside Praxis: search by name, cuisine or ingredient, filter by meal, open a recipe. */
+/** 6.12: the cookbook itself, inside Praxis: search by name, cuisine or ingredient, filter by meal, open a recipe. */
 function Cookbook() {
   const recipes = useCookbook()
   const [query, setQuery] = useState('')

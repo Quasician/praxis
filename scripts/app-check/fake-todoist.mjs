@@ -44,7 +44,7 @@ export function startFakeTodoist(port, now = new Date(), opts = {}) {
     T({ id: "cook0", content: "Cook: Lemon trout", labels: ["cook-day"], description: "Trout, lemon, 400°F for 12 minutes. · Order 2026-01-01, Week 1", due: { date: plus(0) } }),
     T({ id: "book0", content: "Cookbook (made up)", labels: ["arete-cookbook"] }),
   ];
-  // 6.10 the cookbook: one made-up recipe per comment on the @arete-cookbook task (Pepper soup has none).
+  // 6.12 the cookbook: one made-up recipe per comment on the @arete-cookbook task (Pepper soup has none).
   const cookbook = [
     "Recipe: Lemon trout\nMeal: dinner · Cuisine: Classic · 600 kcal · 40 g protein · 20 min · lean\nIngredients:\n- 6 oz trout\n- 1 lemon\nSteps:\n1. Heat the oven to 400°F.\n2. **Roast the trout** for 12 minutes.",
     "A note that isn't a recipe",

@@ -99,7 +99,7 @@ export class Todoist {
     )
   }
 
-  /** 6.10: every comment on the open @arete-cookbook task(s), oldest first: the cookbook's recipes. */
+  /** 6.12: every comment on the open @arete-cookbook task(s), oldest first: the cookbook's recipes. */
   async cookbookComments(): Promise<string[]> {
     const tasks = await this.all<{ id: string; checked?: boolean; is_deleted?: boolean }>(
       `/tasks/filter?query=${encodeURIComponent('@arete-cookbook')}`

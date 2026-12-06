@@ -201,7 +201,7 @@ export function buildOps(e: Engine): Ops {
     }
     return mealPlanDays(menuCache?.meals ?? [], cookCache.tasks, from)
   })
-  // 6.10: the cookbook, from the @arete-cookbook task's comments (one recipe each). Read again after 10 minutes.
+  // 6.12: the cookbook, from the @arete-cookbook task's comments (one recipe each). Read again after 10 minutes.
   op('cookbook', async () => {
     const token = settings.getSecret('todoist')
     if (!token) return []
