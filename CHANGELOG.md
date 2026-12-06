@@ -2,6 +2,10 @@
 
 What changed in each version of Praxis, newest first. How to use Praxis today is in the [README](README.md).
 
+## 6.9: Your goals in the Sky
+
+- **Goals beside your projects.** The Sky has a region called **Body and mind** for your goals. Each strength goal and your weight goal is a row of stars from where you started to the target, and each star lights up on the day you get there. The reading plan has a star per book, lit when you finish it. Each habit still forming has a star for every tenth of the way to formed, and leaves the Sky once it's formed. Sleep shows the last two weeks of nights, lit where you slept your goal. A goal that falls behind its pace turns the orange of a late project, and one you reach moves up into the Milky Way. Click a goal to see its steps, then **Open in Progress** to go to its section. Day and Week still show only projects.
+
 ## 6.8: Progress at a glance, and cook days stay put
 
 - **Progress opens on an overview.** One tile each for Habits, Training, Sleep, Body, Food, Reading and Planning, each leading with its number (done today, sessions this week, hours a night, weight trend, kcal a day, books read, share of the plan done) and a small chart of the last weeks. Hover for a day; click a tile to open its section. Weigh-ins taken only in the evening still draw a trend.
