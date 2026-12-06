@@ -36,6 +36,14 @@ export function startFakeTodoist(port, now = new Date(), opts = {}) {
   tasks.push(T({ id: "r0", content: "Order the groceries", project_id: "home", labels: ["groceries"], due: { date: ymd(d0), is_recurring: true, string: "every week" }, child_order: 21 }));
   for (let n = 1; n <= 10; n++) completed.push(T({ id: `h${n}-0`, content: "Morning block", completed_at: at(n, 10), duration: { amount: 60, unit: "minute" } }));
 
+  // 6.4 the grocery autopilot's week (Arete's Food screen): a menu and a cook night. Kept apart from `tasks` so Praxis's
+  // own views don't change; only Arete's engine asks for them, by label.
+  const plus = (n) => ymd(new Date(+d0 + n * DAY));
+  const kitchen = [
+    T({ id: "menu0", content: "Menu – made-up week", labels: ["arete-menu"], description: [0, 1, 2].flatMap((n) => [`${plus(n)} | breakfast | Oat bowl | 400 | 20`, `${plus(n)} | dinner | ${n === 1 ? "Bean chili" : "Lemon trout"} | 600 | 40`]).join("\n") }),
+    T({ id: "cook0", content: "Cook: Lemon trout", labels: ["cook-day"], description: "Trout, lemon, 400°F for 12 minutes. · Order 2026-01-01, Week 1", due: { date: plus(0) } }),
+  ];
+
   // 5.0 the desktop check: no made-up week, just the projects (it adds its own block).
   if (opts.bare) { tasks = []; completed.length = 0; }
   const sent = [];
@@ -60,6 +68,8 @@ export function startFakeTodoist(port, now = new Date(), opts = {}) {
       const p = u.pathname;
       if (p === "/projects") return res.end(page(projects));
       // Arete's engine asks for its habits by label (the combined app); Praxis asks for what's due.
+      if (p === "/tasks/filter" && ["@arete-menu", "@cook-day"].includes(u.searchParams.get("query"))) return res.end(page(kitchen.filter((t) => t.labels.includes(u.searchParams.get("query").slice(1)))));
+      if (p === "/comments") return res.end(page([]));
       if (p === "/tasks/filter" && u.searchParams.get("query") === "@habit") return res.end(page(tasks.filter((t) => t.labels.includes("habit"))));
       if (p === "/tasks/filter") return res.end(page(tasks.filter((t) => t.due)));
       if (p === "/tasks/completed/by_completion_date") return res.end(JSON.stringify({ items: completed, next_cursor: null }));
