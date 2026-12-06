@@ -125,7 +125,7 @@ try {
     if (fs.existsSync(path.join(bridgeDir, "praxis-today.json"))) throw new Error("Praxis wrote a bridge file");
   });
   await check("a sick day is Praxis's, and the engine is told: taken and taken back", async () => {
-    await page.click("#menu-btn"); await page.click("#sick-btn"); await tick(3000);
+    await page.click("#menu-btn"); await page.click("#away-btn"); await page.click("#sick-btn"); await tick(3000);
     await page.waitForSelector("#sick-chip");
     await waitFor(async () => (await op("dayView")).sick?.on === true, "the engine told of the sick day");
     await page.click("#sick-undo"); await tick(2000);
@@ -221,15 +221,21 @@ try {
     await waitFor(async () => (await op("dayView")).sick?.on === false, "the engine told it was taken back");
     await page.click('[data-view="day"]'); await tick(300);
   });
-  await check("+ Log takes a weigh-in, a session and a meal to Arete; This morning and the week recap show Arete's side", async () => {
+  await check("the + box takes a weigh-in, a session and a meal to Arete in plain words; This morning and the week recap show Arete's side", async () => {
     await page.click('[data-view="day"]'); await tick(500);
-    await page.click("#log-btn"); await page.waitForSelector("#log-panel");
-    await page.click('#log-panel [data-kind="weight"]'); await page.fill("#log-text", "181.4"); await page.click("#log-save"); await tick(800);
+    const add = async (text, kind) => {
+      await page.click("#add-btn"); await page.waitForSelector("#add-panel");
+      await page.fill("#add-text", text);
+      const reads = await page.getAttribute("#add-reads", "data-kind");
+      if (reads !== kind) throw new Error(`“${text}” reads as ${reads}, not ${kind}`);
+      if (SHOTS && kind === "meal") await page.screenshot({ path: path.join(SHOTS, "combined-add-box.png") });
+      await page.press("#add-text", "Enter"); await tick(800);
+    };
+    await add("weighed 181.4", "weight");
     await waitFor(async () => (await op("listWeights", [today, today])).some((w) => Math.abs(w.kg - 181.4 * 0.45359237) < 0.01), "the weigh-in in Arete");
-    await page.click("#log-btn"); await page.click('#log-panel [data-kind="session"]');
-    await page.selectOption("#log-activity", "row"); await page.fill("#log-minutes", "1h 5m"); await page.click("#log-save"); await tick(800);
+    await add("rowed 1h 5m", "session");
     await waitFor(async () => (await op("listActivities", [today, today])).some((a) => a.kind === "row" && a.durationSec === 3900), "the session in Arete");
-    await page.click("#log-btn"); await page.fill("#log-text", "oatmeal with berries"); await page.selectOption("#log-slot", "breakfast"); await page.click("#log-save"); await tick(1500);
+    await add("breakfast oatmeal with berries", "meal"); await tick(700);
     await waitFor(async () => (await op("listMeals", [today])).some((m) => m.slot === "breakfast" && m.description === "oatmeal with berries"), "the meal in Arete");
     // A weigh-in counts toward the morning trend only before noon, and the typed meal has no calories without Claude, so
     // a meal with its calories makes This morning say something whatever the hour the checks run.
