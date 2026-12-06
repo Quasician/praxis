@@ -2,8 +2,8 @@
 
 Arete measures training, food, sleep, weight and habits. **It is part of Praxis now** (6.x): it has no window, installer
 or updater of its own any more (deleted in step 9 of the merge, Dec 2026). What is here is its engine (`src/main`,
-hosted by Praxis's server through `../server/arete.ts`), its pure rules (`src/shared`), its screens (`src/renderer`,
-shown in Praxis's Progress tab), tests and Lean proofs. Praxis's README ("Arete inside Praxis") is the user-facing
+hosted by Praxis's server through `../server/arete.ts`), its pure rules (`src/shared`), its tests and Lean proofs.
+Its screens are Praxis code now: `../src/components/progress/arete/`, shown in Progress. Praxis's README ("Arete inside Praxis") is the user-facing
 description of its features; keep it current when you change one. See `../docs/adr/0004-arete-in-this-repo.md`. It has no `package.json` of its own: its
 packages, type check, lint, tests and CI are the repo root's. Run every command below from the repo root.
 
@@ -45,7 +45,7 @@ Run one test file: `npm test -- habits` (any file whose name contains the word, 
   kind in `OP_KINDS` (`'read'` only if it changes nothing anywhere). Praxis serves the table at
   `POST /api/arete/op/<name>`, and its `window.arete` for the screens (`../src/components/progress/areteWindow.ts`)
   forwards any operation there. `SHELL_CHANNELS` are calls only Arete's old window answered; the screens still type them.
-- `src/renderer/src/` — the screens Praxis's Progress tab shows: one page per section in `pages/`, shared pieces in
+- `../src/components/progress/arete/` (Praxis's code now) — the screens Progress shows: one page per section in `pages/`, shared pieces in
   `components/`, state in `store.ts` (zustand) and data via `@tanstack/react-query` in `api.ts`. Styles are one file,
   `styles.css`, nested under `.arete-scope` when Praxis builds. `env.d.ts` types `window.arete`.
 - `tests/` — one `*.test.ts` per shared module, importing source with `.ts` extensions.
@@ -77,7 +77,7 @@ Run one test file: `npm test -- habits` (any file whose name contains the word, 
   that may be undefined is spread in only when it's there (`...(x ? { x } : {})`) or typed `?: T | undefined`. Other
   folders join by widening `include`.
 - **Lint is the layout rules, checked.** `eslint.config.mjs` stops `src/shared` importing Node, Electron, React,
-  the database or `src/main`/`src/renderer`, and fails on unawaited promises, promises passed where nothing waits for
+  the database, `src/main` or the screens, and fails on unawaited promises, promises passed where nothing waits for
   them, non-exhaustive switches and `any` (plus unsafe `any` assignments in `src/main/`). Violations that predate the
   linter are listed in `eslint-suppressions.json`; don't add to it. When you fix some, run
   `npx eslint . --prune-suppressions` to shrink it. Suppress a new one only with

@@ -7,12 +7,12 @@ import { KG_PER_LB, MIN_GAP_DAYS, addDays, morningTrend, readingHour, toLocalDat
 import { MIN_LOGGED_DAYS, MIN_MEALS_PER_DAY, WINDOW_DAYS, balanceAt, balanceSeries, loggedDays } from "../../../../arete/src/shared/energy";
 import { weeklyPaceKg } from "../../../../arete/src/shared/targets";
 import type { PublicSettings, Units, WeightEntry } from "../../../../arete/src/shared/types";
-import { api, errorText, keys, useInvalidate, useSettings, useUpdateSettings } from "../../../../arete/src/renderer/src/api";
-import { formatWeight, longDate, monthDay, weightFromKg, weightToKg } from "../../../../arete/src/renderer/src/format";
-import { TREND_DAYS, WeightChart } from "../../../../arete/src/renderer/src/components/TrendCharts";
-import { Chart, baseOption } from "../../../../arete/src/renderer/src/components/Chart";
-import { useChartPalette } from "../../../../arete/src/renderer/src/theme";
-import { WEEKS } from "../../../../arete/src/renderer/src/pages/ProgressPage";
+import { api, errorText, keys, useInvalidate, useSettings, useUpdateSettings } from "../arete/api";
+import { formatWeight, longDate, monthDay, weightFromKg, weightToKg } from "../arete/format";
+import { TREND_DAYS, WeightChart } from "../arete/components/TrendCharts";
+import { Chart, baseOption } from "../arete/components/Chart";
+import { useChartPalette } from "../arete/theme";
+import { WEEKS } from "../arete/pages/ProgressPage";
 import { ChartCard, Empty, GoalsLink, GoalsPanel, SectionHead, Segmented, Stat, Stats } from "./kit";
 
 const RANGES = [{ value: 91, label: "3 months" }, { value: 365, label: "1 year" }, { value: 0, label: "All" }] as const;

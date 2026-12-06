@@ -1,4 +1,4 @@
-// The combined app's Progress tab shows Arete's own screens (arete/src/renderer/src/pages). They call `window.arete`,
+// The combined app's Progress tab shows Arete's own screens (progress/arete/pages). They call `window.arete`,
 // which in Arete is its preload's bridge to the main process; here every call goes to Arete's engine in Praxis's
 // server instead (POST /api/arete/op/<name>, src/data/areteEngine.ts). This file must be imported before any of those
 // screens, because Arete's api.ts reads `window.arete` once when it loads.

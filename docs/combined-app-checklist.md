@@ -2,7 +2,7 @@
 
 The first go condition for switching to one app (see `docs/adr/0004-arete-in-this-repo.md`): every screen, card and
 chart Arete has today has a place in Praxis, works with real data, and is ticked here. One line each. The left side is
-Arete as of 0.33 (`arete/src/renderer/src`); the right side is where it goes in Praxis. Tick a line only when it is
+Arete as of 0.33 (then `arete/src/renderer/src`, now `src/components/progress/arete/`); the right side is where it goes in Praxis. Tick a line only when it is
 built, checked against Arete with real data (look-only), and covered by a test or a release check.
 
 Progress is its own zoom of the canvas: a glass side list on the left (Planning, Habits, Training, Sleep, Body, Food,

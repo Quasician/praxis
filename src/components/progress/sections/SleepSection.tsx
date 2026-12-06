@@ -10,10 +10,10 @@ import { clockText, nightHours } from "../../../../arete/src/shared/targets";
 import { afterTraining, byBedtimeDay, sleepGoalProgress, sleepSummary } from "../../../../arete/src/shared/sleepStats";
 import { recentSleep, weeklySleep } from "../../../../arete/src/shared/sleep";
 import type { Activity, PublicSettings } from "../../../../arete/src/shared/types";
-import { BEDTIMES, SLEEP_CHOICES, WAKE_TIMES } from "../../../../arete/src/renderer/src/goalChoices";
-import { api, keys, useSettings, useUpdateSettings } from "../../../../arete/src/renderer/src/api";
-import { ClockChart, HrvChart, SleepNightsChart } from "../../../../arete/src/renderer/src/components/TrendCharts";
-import { SleepChart, WEEKS } from "../../../../arete/src/renderer/src/pages/ProgressPage";
+import { BEDTIMES, SLEEP_CHOICES, WAKE_TIMES } from "../arete/goalChoices";
+import { api, keys, useSettings, useUpdateSettings } from "../arete/api";
+import { ClockChart, HrvChart, SleepNightsChart } from "../arete/components/TrendCharts";
+import { SleepChart, WEEKS } from "../arete/pages/ProgressPage";
 import { ChartCard, Empty, GoalRow, GoalsLink, GoalsPanel, Grid, SectionHead, Segmented, Stat, Stats } from "./kit";
 
 const RANGES = [{ value: 30, label: "30 nights" }, { value: 90, label: "90 nights" }, { value: 365, label: "1 year" }] as const;
