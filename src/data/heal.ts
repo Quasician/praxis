@@ -7,6 +7,7 @@ import { addDays, parseDue, startOfToday, ymd } from "../lib/dates";
 import { dueFor } from "../lib/tasks";
 import { plain } from "../lib/text";
 import type { Config, Due, Task } from "../lib/types";
+import { pinnedToDay } from "../domain/load";
 import { plannerCfg } from "../domain/planner";
 import { spreadTasks } from "../domain/week";
 import { willMove } from "../domain/routines";
@@ -28,7 +29,8 @@ export function healDue(config: Config | undefined, today: Task[], now = new Dat
   // Only for someone who shuts down their days (at least once before), and only the morning after a missed one.
   if (!cfg.lastShutdown || h.healedOn === day || cfg.lastShutdown === yesterday || cfg.lastShutdown === day) return [];
   if (daysAway(config) >= AWAY_DAYS) return [];
-  return overdueNow(today).filter((t) => !willMove(t, now));   // 5.17: a missed routine goes to the weekend instead
+  // 5.17: a missed routine goes to the weekend instead. 6.7.1: a cook day stays on its day (domain/load.ts).
+  return overdueNow(today).filter((t) => !willMove(t, now) && !pinnedToDay(t));
 }
 
 /** Moves the leftovers, saves the morning note, and returns how many moved. */
