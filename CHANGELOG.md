@@ -3,6 +3,11 @@
 What changed in each version of Praxis, newest first. How to use Praxis today is in the [README](README.md).
 
 
+## 6.14.1: Catching up keeps time on clock-change days
+
+- **Fixed:** on the days the clocks change, catching up read a repeat's time an hour off. At 7:00 AM on the morning the clocks go forward, a 6:30 AM turn was still offered for today; on the morning they go back, a turn still ahead was moved to tomorrow. Times are now read on the clock.
+- **Catching up is proved.** Its rule is now checked by machine-checked proofs: a missed repeat only ever waits for a day of its own rhythm, never a time that has gone and never more than its usual gap away; nothing left behind is lost, nothing moves twice (so one Undo puts everything back), and one-off tasks never land on today.
+
 ## 6.14: Your body steers the plan
 
 - **Calorie and protein targets.** With a weight goal set (Progress › Body), Progress › Food and its overview tile show today's calories and protein against a target. Calories are what you burn less what the goal's pace needs, re-worked each day from your trend weight now. What you burn is measured from logged meals against your weight once about two weeks are logged, and roughly guessed from your weight until then; the line under the numbers says which. Never faster than 1% of your weight a week (0.5% gaining), never under 1,500 kcal or more than 1,000 under what you burn; protein is 1.8 g per kg of the goal weight while losing.
