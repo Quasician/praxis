@@ -29,6 +29,7 @@ export function Overview({ onOpen, changes, engineOn }: { onOpen: (s: ProgressSe
   const meals = useQuery({ queryKey: ["pvo", "meals", foodFrom, changes], queryFn: () => areteOp("listMealsRange", foodFrom, today), enabled: engineOn, staleTime: 60_000 });
   const nightsFrom = lastDays(today, 28)[0] ?? today;
   const nights = useQuery({ queryKey: ["pvo", "nights", nightsFrom, changes], queryFn: () => areteOp("listNights", nightsFrom, today), enabled: engineOn, staleTime: 60_000 });
+  const targets = useQuery({ queryKey: ["pvo", "foodTargets", today, changes], queryFn: () => areteOp("foodTargets"), enabled: engineOn, staleTime: 60_000 }).data?.targets ?? null;
   const reading = useQuery({ queryKey: ["pvo", "reading"], queryFn: () => areteOp("readingPlan"), enabled: engineOn, staleTime: 10 * 60_000, retry: false });
 
   const s = settings.data;
@@ -89,7 +90,9 @@ export function Overview({ onOpen, changes, engineOn }: { onOpen: (s: ProgressSe
 
         <Tile id="food" onOpen={onOpen} big={food?.avg != null ? Math.round(food.avg).toLocaleString("en-US") : food?.today != null ? Math.round(food.today).toLocaleString("en-US") : null}
           unit={food?.avg != null ? "kcal a day" : "kcal today"}
-          sub={food ? [food.today != null && food.avg != null ? `${Math.round(food.today).toLocaleString("en-US")} so far today` : "", food.protein != null ? `${Math.round(food.protein)} g protein a day` : ""].filter(Boolean).join(" · ") : null}
+          sub={food ? (targets
+            ? `${Math.round(food.today ?? 0).toLocaleString("en-US")} of ${targets.kcal.toLocaleString("en-US")} kcal today · target ${targets.proteinG} g protein`
+            : [food.today != null && food.avg != null ? `${Math.round(food.today).toLocaleString("en-US")} so far today` : "", food.protein != null ? `${Math.round(food.protein)} g protein a day` : ""].filter(Boolean).join(" · ")) : null}
           empty="Log a meal with + Log and it's counted here.">
           {food && <MiniChart kind="bars" points={food.points} label="Calories each day, last two weeks"
             say={(v) => `${Math.round(v).toLocaleString("en-US")} kcal`} caption="Calories a day, two weeks" />}

@@ -17,6 +17,8 @@ import { doneLevel, habitStatus, restarting } from '../shared/habits.ts'
 import { goalProgress } from '../shared/goals.ts'
 import { liftHistories } from '../shared/progress.ts'
 import { skyGoals, SLEEP_NIGHTS } from '../shared/skyGoals.ts'
+import { dailyTargets } from '../shared/intake.ts'
+import { balanceAt, loggedDays, WINDOW_DAYS } from '../shared/energy.ts'
 import { garminConnected } from './garmin.ts'
 import { announceWins } from './announce.ts'
 import { applySickDay } from './sickDay.ts'
@@ -514,6 +516,28 @@ export function buildOps(e: Engine): Ops {
       nights: garminConnected(settings) ? repo.listNights(addDays(today, -(SLEEP_NIGHTS - 1)), today) : null,
       sleepGoalMinutes: pub.sleepGoalMinutes
     })
+  })
+  // 6.13: calorie and protein targets from the weight goal. The burn is measured over the weeks before today (today
+  // isn't eaten yet), from logged meals against the weight trend; without enough of those it is a rough guess.
+  op('foodTargets', () => {
+    const today = toLocalDate(new Date())
+    const goal = settings.public().weightGoal
+    const eaten = repo.listMeals(today)
+    const todayEaten = {
+      kcal: Math.round(eaten.reduce((s, m) => s + (m.kcal ?? 0), 0)),
+      proteinG: Math.round(eaten.reduce((s, m) => s + (m.proteinG ?? 0), 0)),
+      meals: eaten.length
+    }
+    if (!goal) return { targets: null, hasGoal: false, today: todayEaten }
+    const yesterday = addDays(today, -1)
+    const weights = repo.listWeights(addDays(today, -(WINDOW_DAYS + 30)), today)
+    const trend = morningTrend(weights, 7).trend
+    // The trend, or early on the latest weigh-in (as a new goal's line starts); a weight from weeks ago says too little.
+    const w = weights.at(-1)
+    const last = trend.at(-1) ?? (w ? { date: w.date, value: w.kg } : undefined)
+    const trendKg = last && last.date >= addDays(today, -14) ? last.value : null
+    const balance = balanceAt(yesterday, loggedDays(repo.listMealsRange(addDays(yesterday, -(WINDOW_DAYS - 1)), yesterday)), trend)
+    return { targets: dailyTargets({ goal, trendKg, balance, today }), hasGoal: true, today: todayEaten }
   })
   op('logWindowError', (message: string) => {
     if (typeof message === 'string') log('window error', message.slice(0, 1000))
