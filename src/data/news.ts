@@ -4,11 +4,13 @@
 export interface News { v: string; title: string; lines: string[] }
 
 export const NEWS: News[] = [
-  { v: "6.15.0", title: "Add anything from one box, and one list for what needs you", lines: [
+  { v: "6.15.0", title: "Simpler: one + box, two routines, one list for what needs you", lines: [
     "One + Add button (or the + key): “call bank 3pm” is a task, “lunch salad 600” logs lunch, “ran 30 min” a run.",
     "“project: learn guitar” starts a project, “habit: floss” makes a habit, several lines go to the brain dump.",
     "Empty Progress tiles set things up for you: name a habit, add a first book, log a meal or connect an app.",
-    "What needs you is one list at the top of Today, in plain words. The ⋯ menu is shorter.",
+    "Two routines: Start the day, and Your Sunday (look back, your letter, plan the week, tidy up).",
+    "No evening shutdown: a quiet Tonight note sits at the top of Today, and the morning sorts what's left.",
+    "What needs you is one list at the top of Today, in plain words. The ⋯ menu is much shorter.",
   ] },
   { v: "6.14.1", title: "Catching up keeps time on clock-change days", lines: [
     "On the mornings the clocks change, catching up no longer reads a repeat's time an hour off.",
