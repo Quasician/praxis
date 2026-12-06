@@ -1,4 +1,4 @@
-// 3.8: dawn and dusk. The morning commit is a sunrise (the sun climbs as you choose your commitments);
+// Dawn and dusk. The morning commit is a sunrise (the sun climbs as you choose your commitments);
 // the shutdown is a sunset (it sinks as each leftover gets a home, and the stars come out when you close the day).
 import { useMemo } from "react";
 import { seeded } from "../domain/sky";

@@ -1,4 +1,4 @@
-// 6.13 Catching up after falling behind. Before, every missed repeat came back on today: a few days behind, today held
+// Catching up after falling behind. Before, every missed repeat came back on today: a few days behind, today held
 // four days of walks, two lifts at the same hour and the chores of the whole week, each with its own note or question.
 // Now a repeat that comes round often (daily, weekly, on set weekdays) is recorded as missed and waits for its next turn:
 // its rhythm already brings it back, so doing it twice to make up for once only piles today up. Training is the same, and

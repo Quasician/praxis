@@ -82,7 +82,7 @@ export function FoodPage() {
 /** The cookbook on claude.ai: only a fallback now, for a dish whose recipe hasn't reached Praxis yet. */
 const COOKBOOK_URL = 'https://claude.ai/artifact/DbHEHfrdAa6sfUeYoD7WKG'
 
-/** 6.12: the cookbook's recipes (from Todoist, through the engine), shared by the plan and the Cookbook card. */
+/** The cookbook's recipes (from Todoist, through the engine), shared by the plan and the Cookbook card. */
 function useCookbook(): Recipe[] {
   return useQuery({ queryKey: ['cookbook'], queryFn: () => api.cookbook(), staleTime: 10 * 60_000 }).data ?? []
 }
@@ -129,7 +129,7 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
 
 const MEAL_FILTERS = ['breakfast', 'lunch', 'dinner', 'snack', 'prep']
 
-/** 6.12: the cookbook itself, inside Praxis: search by name, cuisine or ingredient, filter by meal, open a recipe. */
+/** The cookbook itself, inside Praxis: search by name, cuisine or ingredient, filter by meal, open a recipe. */
 function Cookbook() {
   const recipes = useCookbook()
   const [query, setQuery] = useState('')
@@ -192,8 +192,8 @@ function Cookbook() {
 }
 
 /**
- * 0.15: today's meals from the grocery plan, one tap each, with the plan's numbers. Hidden when there's no plan.
- * 0.19: Skipped, and More of this / Not again once eaten: each goes to the menu task as a comment, so the grocery
+ * Today's meals from the grocery plan, one tap each, with the plan's numbers. Hidden when there's no plan.
+ * Skipped, and More of this / Not again once eaten: each goes to the menu task as a comment, so the grocery
  * autopilot brings favourites back and retires what you skip or don't like.
  */
 function FromPlan({ date, meals }: { date: string; meals: Meal[] }) {
@@ -329,7 +329,7 @@ const dayTitle = (ymd: string, today: string) =>
   ymd === today ? 'Today' : ymd === addDays(today, 1) ? 'Tomorrow' : ymd === addDays(today, -1) ? 'Yesterday' : new Date(`${ymd}T12:00:00`).toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' })
 
 /**
- * 0.36: the week's meal plan, a row per day from today on. Each meal opens its cooking instructions when you focus or
+ * The week's meal plan, a row per day from today on. Each meal opens its cooking instructions when you focus or
  * pick it: the notes of the @cook-day task that makes it, matched by the dish's name. Hidden when there's no plan.
  */
 function MealPlan({ today }: { today: string }) {

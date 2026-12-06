@@ -1,4 +1,4 @@
-// Your mottos on a living scene, as your Windows wallpaper (3.4; the living sky since 5.1, the city before it).
+// Your mottos on a living scene, as your Windows wallpaper (the living sky, the city before it).
 //   • Opt-in. Turning it on remembers how your desktop was (a slideshow of your Mottos folder, say); turning it off puts it back.
 //   • A hidden window draws the picture (src/livingsky); this module picks the motto, says when to redraw, and hands the file to Windows.
 //   • Your Mottos folder is only ever read. Pictures go to Praxis's own folder (two files, alternating).
@@ -30,9 +30,9 @@ export interface WallpaperCfg {
   last?: { at: string; file: string; motto: string; ms: number } | null; error?: string | null;
   weather?: WeatherReading | null; useWeather?: boolean; lat?: number; lng?: number;
   liveHow?: string | null;
-  /** 5.1.2: things finished per day over the last year, from Todoist, and when that was last fetched. */
+  /** Things finished per day over the last year, from Todoist, and when that was last fetched. */
   year?: { at: string; days: Record<string, number> } | null;
-  /** 3.9: the warmest and coldest readings seen today (°C), so the high stays right after the forecast has moved on. */
+  /** The warmest and coldest readings seen today (°C), so the high stays right after the forecast has moved on. */
   tempDay?: { date: string; hi: number; lo: number; seen?: Partial<Record<SkyIcon, number>> } | null;
 }
 export interface WallpaperState extends WallpaperCfg { windows: boolean; mottos: number; defaultFolder: string }
@@ -87,7 +87,7 @@ function fade(hex: string, k: number) {
 }
 const COLORS = ["#8fb4ff", "#8fe0b0", "#f0b75a", "#c9a8ff", "#ff9fb0", "#9fd8ff", "#b8c4e8"];
 /** Your active projects from the sky record, as the renderer wants them. */
-/** 3.7: the shooting star (for 3 hours after you finish "the one") and the aurora (after a week of kept commitments). */
+/** The shooting star (for 3 hours after you finish "the one") and the aurora (after a week of kept commitments). */
 function eventsOf(cfg: Cfg, now = Date.now()) {
   const r = cfg.rewards as { meteorAt?: string; aurora?: { until?: string } | null } | undefined;
   const meteorAt = r?.meteorAt && now - Date.parse(r.meteorAt) < 3 * 3600e3 && now >= Date.parse(r.meteorAt) ? r.meteorAt : null;
@@ -97,13 +97,13 @@ function eventsOf(cfg: Cfg, now = Date.now()) {
 function projectsOf(cfg: Cfg) {
   const sky = cfg.sky as { cons?: Record<string, SkyConstellation> } | undefined;
   const live = Object.entries(sky?.cons || {}).filter(([, c]) => !c.finished && c.steps?.length).sort((a, b) => (b[1].since || "").localeCompare(a[1].since || "")).slice(0, 7);
-  // 4.0: a project with no star lit for a while fades here too (its colour is mixed toward the night sky).
+  // A project with no star lit for a while fades here too (its colour is mixed toward the night sky).
   return live.map(([id, c], i) => ({ id, name: c.name, seed: c.seed, dim: dimOf(c), color: fade(COLORS[i % COLORS.length], dimOf(c)), steps: c.steps.map((s) => ({ lit: !!s.done, min: s.min || 20 })) }));
 }
 const ymdLocal = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-/** 5.1: your last year of finished things for the living sky's horizon: things finished per day and the days project steps
+/** Your last year of finished things for the living sky's horizon: things finished per day and the days project steps
  *  were finished (they show as larger, gold stars). Counts and dates only.
- *  5.1.2: the sky's stardust only starts when Praxis started counting, so the days before come from Todoist's own record of
+ *  The sky's stardust only starts when Praxis started counting, so the days before come from Todoist's own record of
  *  what you finished (fetched once a day, see yearFromTodoist); each day takes whichever count is higher. */
 export function historyOf(cfg: Cfg, now = Date.now()) {
   const sky = cfg.sky as { cons?: Record<string, SkyConstellation>; dust?: Record<string, number> } | undefined;
@@ -119,7 +119,7 @@ export function historyOf(cfg: Cfg, now = Date.now()) {
   return { days, milestones };
 }
 
-/** 5.1.2: how many tasks you finished each day over the last year, from Todoist (in windows of up to three months, as it serves them). */
+/** How many tasks you finished each day over the last year, from Todoist (in windows of up to three months, as it serves them). */
 export async function yearFromTodoist(baseUrl: string, now = new Date()): Promise<Record<string, number>> {
   const days: Record<string, number> = {};
   const end = now.getTime() + 60_000;
@@ -231,7 +231,7 @@ export function createWallpaper(deps: WallpaperDeps) {
     } catch (e) { deps.log("weather failed", (e as Error).message); }
   }
   const weatherNow = () => { const w = cfgOf(); const x = w.useWeather === false ? null : w.weather; return x && Date.now() - Date.parse(x.at) < 3 * 3600_000 ? x : null; };
-  /** 3.9: now, today's high and today's low in °F, for the top-left corner (only with real weather on). */
+  /** Now, today's high and today's low in °F, for the top-left corner (only with real weather on). */
   const tempNow = () => {
     const x = weatherNow();
     if (!x || x.tempC === null || x.tempC === undefined) return null;
@@ -246,7 +246,7 @@ export function createWallpaper(deps: WallpaperDeps) {
   /** Set when the moving wallpaper couldn't get behind the icons: don't try again at every redraw (until restart, or it's switched on again). */
   let liveFailed = false;
   /** True while the moving wallpaper's window is in place behind the icons. Setting the still wallpaper makes Windows rebuild the
-   *  desktop layer, which destroys that window: so while this is true, redraws only feed the moving picture (4.0.1). */
+   *  desktop layer, which destroys that window: so while this is true, redraws only feed the moving picture. */
   let liveAttached = false;
   const livePaused = () => locked || onBattery || fullApp;
   function syncPause() { if (live && !live.isDestroyed()) live.webContents.executeJavaScript(`window.__wallpaper && window.__wallpaper.pause(${livePaused()})`).catch(() => undefined); }
@@ -258,7 +258,7 @@ export function createWallpaper(deps: WallpaperDeps) {
     const off = isWin ? { x: -32000, y: -32000 } : { x: b.x, y: b.y };
     live = new BrowserWindow({ ...off, width: b.width, height: b.height, frame: false, resizable: false, movable: false, minimizable: false, maximizable: false,
       fullscreenable: false, skipTaskbar: true, focusable: false, show: false, backgroundColor: "#050918", title: "Praxis live wallpaper", hasShadow: false,
-      // 5.1.2: no resize border at all (a frameless window keeps an invisible one, which shifted the sky right by ~10 px).
+      // No resize border at all (a frameless window keeps an invisible one, which shifted the sky right by ~10 px).
       thickFrame: false,
       webPreferences: { contextIsolation: true, sandbox: true, backgroundThrottling: false } });
     live.on("page-title-updated", (e) => e.preventDefault());
@@ -274,7 +274,7 @@ export function createWallpaper(deps: WallpaperDeps) {
     await waitReady(live);
     live.showInactive();
     // Draw the first frame while it's still off-screen, so it never sits behind the icons as an empty dark rectangle
-    // while the paintings load (4.0.1). Skipped when it's paused (a full-screen app in front, the screen locked).
+    // while the paintings load. Skipped when it's paused (a full-screen app in front, the screen locked).
     await feedLive();
     for (const t0 = Date.now(); !livePaused() && Date.now() - t0 < 15_000;) {
       if (!live || live.isDestroyed()) return;

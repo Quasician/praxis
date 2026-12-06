@@ -81,14 +81,14 @@ export class Todoist {
     return out
   }
 
-  /** 0.15: open tasks labelled @arete-menu (the grocery autopilot's weekly menu), with their descriptions. */
+  /** Open tasks labelled @arete-menu (the grocery autopilot's weekly menu), with their descriptions. */
   menuTasks(): Promise<{ id: string; content: string; description?: string }[]> {
     return this.all<{ id: string; content: string; description?: string; checked?: boolean; is_deleted?: boolean }>(
       `/tasks/filter?query=${encodeURIComponent('@arete-menu')}`
     ).then((ts) => ts.filter((t) => !t.checked && !t.is_deleted))
   }
 
-  /** 0.36: open tasks labelled @cook-day (the grocery autopilot's cook nights), with their notes and due day. */
+  /** Open tasks labelled @cook-day (the grocery autopilot's cook nights), with their notes and due day. */
   cookTasks(): Promise<{ id: string; content: string; description?: string; due: string | null }[]> {
     return this.all<{ id: string; content: string; description?: string; due?: { date?: string } | null; checked?: boolean; is_deleted?: boolean }>(
       `/tasks/filter?query=${encodeURIComponent('@cook-day')}`
@@ -99,7 +99,7 @@ export class Todoist {
     )
   }
 
-  /** 6.12: every comment on the open @arete-cookbook task(s), oldest first: the cookbook's recipes. */
+  /** Every comment on the open @arete-cookbook task(s), oldest first: the cookbook's recipes. */
   async cookbookComments(): Promise<string[]> {
     const tasks = await this.all<{ id: string; checked?: boolean; is_deleted?: boolean }>(
       `/tasks/filter?query=${encodeURIComponent('@arete-cookbook')}`
@@ -109,25 +109,25 @@ export class Todoist {
     return out
   }
 
-  /** 0.19: a task's comments (text only), oldest first. */
+  /** A task's comments (text only), oldest first. */
   comments(taskId: string): Promise<string[]> {
     return this.all<{ content?: string; is_deleted?: boolean }>(`/comments?task_id=${encodeURIComponent(taskId)}`).then((cs) =>
       cs.filter((c) => !c.is_deleted).map((c) => c.content ?? '')
     )
   }
 
-  /** 0.19: adds a comment to a task (no one is notified: it's your own task). */
+  /** Adds a comment to a task (no one is notified: it's your own task). */
   async addComment(taskId: string, content: string): Promise<void> {
     await this.request('POST', '/comments', { task_id: taskId, content })
   }
 
-  /** 0.28: adds a comment and returns its id. */
+  /** Adds a comment and returns its id. */
   async addCommentId(taskId: string, content: string): Promise<string> {
     const c = await this.request<{ id: string }>('POST', '/comments', { task_id: taskId, content })
     return String(c.id)
   }
 
-  /** 0.28: rewrites one of your comments. False when it's gone (deleted in Todoist). */
+  /** Rewrites one of your comments. False when it's gone (deleted in Todoist). */
   async updateComment(id: string, content: string): Promise<boolean> {
     try {
       await this.request('POST', `/comments/${encodeURIComponent(id)}`, { content })
@@ -138,20 +138,20 @@ export class Todoist {
     }
   }
 
-  /** 0.24: a project's id by its name (case ignored), or null. */
+  /** A project's id by its name (case ignored), or null. */
   async projectId(name: string): Promise<string | null> {
     const ps = await this.all<{ id: string; name: string; is_archived?: boolean; is_deleted?: boolean }>('/projects')
     return ps.find((p) => !p.is_archived && !p.is_deleted && p.name.trim().toLowerCase() === name.trim().toLowerCase())?.id ?? null
   }
 
-  /** 0.24: a project's open tasks. */
+  /** A project's open tasks. */
   projectTasks<T extends { id: string }>(projectId: string): Promise<T[]> {
     return this.all<T & { checked?: boolean; is_deleted?: boolean }>(`/tasks?project_id=${encodeURIComponent(projectId)}`).then((ts) =>
       ts.filter((t) => !t.checked && !t.is_deleted)
     )
   }
 
-  /** 0.24: tasks finished in a project since a moment, in Todoist's three-month windows. */
+  /** Tasks finished in a project since a moment, in Todoist's three-month windows. */
   async completedInProject<T extends { id: string }>(projectId: string, since: Date, now = new Date()): Promise<T[]> {
     const out: T[] = []
     for (let from = since.getTime(); from < now.getTime(); from += 89 * 86_400_000) {
@@ -163,30 +163,30 @@ export class Todoist {
     return out
   }
 
-  /** 0.24: open tasks whose name has these words (Todoist's search). */
+  /** Open tasks whose name has these words (Todoist's search). */
   search<T extends { id: string }>(words: string): Promise<T[]> {
     return this.all<T & { checked?: boolean; is_deleted?: boolean }>(`/tasks/filter?query=${encodeURIComponent(`search: ${words}`)}`).then((ts) =>
       ts.filter((t) => !t.checked && !t.is_deleted)
     )
   }
 
-  /** 0.25: makes a project (for the reading plan, when there's none yet) and returns its id. */
+  /** Makes a project (for the reading plan, when there's none yet) and returns its id. */
   async createProject(name: string): Promise<string> {
     const p = await this.request<{ id: string }>('POST', '/projects', { name })
     return p.id
   }
 
-  /** 0.25: a book task in the plan, with its date (when its round starts) and deadline (when to finish it). */
+  /** A book task in the plan, with its date (when its round starts) and deadline (when to finish it). */
   async createBookTask(projectId: string, f: BookTaskFields): Promise<{ id: string }> {
     return this.request<{ id: string }>('POST', '/tasks', { project_id: projectId, ...bookBody(f) })
   }
 
-  /** 0.25: changes a book task; a null date or deadline clears it. */
+  /** Changes a book task; a null date or deadline clears it. */
   async updateBookTask(id: string, f: Partial<BookTaskFields>): Promise<void> {
     await this.request('POST', `/tasks/${encodeURIComponent(id)}`, bookBody(f))
   }
 
-  /** 0.24: sets a task's labels (the whole list). */
+  /** Sets a task's labels (the whole list). */
   async setLabels(id: string, labels: string[]): Promise<void> {
     await this.request('POST', `/tasks/${encodeURIComponent(id)}`, { labels })
   }
@@ -228,7 +228,7 @@ export class Todoist {
     })
   }
 
-  /** 0.27: one open task, or null when it's gone. */
+  /** One open task, or null when it's gone. */
   async task<T extends { id: string }>(id: string): Promise<T | null> {
     try {
       const t = await this.request<T & { checked?: boolean; is_deleted?: boolean }>('GET', `/tasks/${encodeURIComponent(id)}`)

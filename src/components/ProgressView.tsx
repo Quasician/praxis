@@ -17,7 +17,7 @@ export function ProgressView({ heading = "The numbers" }: { heading?: string } =
   const completedQ = useCompleted(connected);
   const activeQ = useActive(connected); // so repeating-task completions get their labels
   const completed = completedQ.data || [];
-  // 4.0: the record in hours and by time of day.
+  // The record in hours and by time of day.
   const record = recordDays(config, completed, activeQ.data || []);
   const bs = bands(config, completed), weak = weakHours(bs);
   const says = insights(record, weak, config);
@@ -42,7 +42,7 @@ export function ProgressView({ heading = "The numbers" }: { heading?: string } =
   const [charts, setCharts] = useState(() => { try { return localStorage.getItem(CHARTS_KEY) === "1"; } catch { return false; } });
   const toggleCharts = (open: boolean) => { setCharts(open); try { localStorage.setItem(CHARTS_KEY, open ? "1" : "0"); } catch { /* ignore */ } };
 
-  // 4.2: what the record says comes first, in words; three tiles for this week; the charts are folded away below.
+  // What the record says comes first, in words; three tiles for this week; the charts are folded away below.
   return (
     <main id="progress-view" className="progress-view">
       <div className="areas-head pv-numbers-head">

@@ -1,4 +1,4 @@
-// 3.7: an optional soft note on each completion. Each one climbs the chosen scale, so a good day plays a little tune.
+// An optional soft note on each completion. Each one climbs the chosen scale, so a good day plays a little tune.
 import { noteFor, type ScaleName } from "../domain/rewards";
 
 let ctx: AudioContext | null = null;

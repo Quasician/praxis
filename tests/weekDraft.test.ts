@@ -175,7 +175,7 @@ test("fitTasks: deep tasks first, under 80% before full, one deep task per work 
   assert.equal(ymd(two[0]), MON);
 });
 
-test("fitTasks (6.13): never past the day's limit, which counts timed tasks too", (t) => {
+test("fitTasks: never past the day's limit, which counts timed tasks too", (t) => {
   clock(t);
   const wide = { ...cfg, dayStart: "06:00", dayEnd: "22:00", dayLimit: 120 };
   const mon = [new Date(2026, 10, 30)];

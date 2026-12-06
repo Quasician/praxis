@@ -36,7 +36,7 @@ export function CheckInCard({ more = 0 }: { more?: number }) {
   // After Done or Partly a row stays for one more question: how long it took (Done has already ticked it off).
   const asking = useAsking((s) => s.asking);
   const [busy, setBusy] = useState<string | null>(null);
-  const [tried, setTried] = useState<Record<string, string>>({});   // 5.11: "what to try" items answered in this card, by block
+  const [tried, setTried] = useState<Record<string, string>>({});   // "what to try" items answered in this card, by block
   const rows: EndedBlock[] = [...Object.values(asking).map((a) => a.b), ...ended.filter((b) => !asking[b.id])].sort((a, b) => a.end - b.end);
   if (!rows.length) return null;
   const shown = rows.slice(0, SHOW), hidden = rows.length - shown.length;
@@ -48,8 +48,8 @@ export function CheckInCard({ more = 0 }: { more?: number }) {
   const pick = (b: EndedBlock, o: Outcome) => run(b.id, async () => {
     // Saved straight away with the planned length, so walking off without answering the second question still counts.
     await answerBlock(b, o, o === "done" ? b.min : undefined, cfg);
-    logToVault(b, o);   // 5.10: into the hobby's note in Obsidian
-    // 5.2: done clears its "where I left off" note; partly and didn't-happen ask for one.
+    logToVault(b, o);   // Into the hobby's note in Obsidian
+    // Done clears its "where I left off" note; partly and didn't-happen ask for one.
     if (o === "done") await updateConfigFresh((c) => (c.resume?.[b.id] ? withResume(c, b.id, null) : c));
     setAsking((x) => ({ ...x, [b.id]: { b, o } }));
   });
@@ -84,13 +84,13 @@ export function CheckInCard({ more = 0 }: { more?: number }) {
             ) : (
               <>
                 {a.o !== "done" && (
-                  // 5.2: one line on where you stopped, so your head can let go of it. It's shown the next time this starts.
+                  // One line on where you stopped, so your head can let go of it. It's shown the next time this starts.
                   <form className="ci-row ci-note" onSubmit={(e) => { e.preventDefault(); const v = String(new FormData(e.currentTarget).get("note") || "").trim(); if (v) void note(b, v).then(() => { if (a.o === "skipped") void length(b, undefined); }); else if (a.o === "skipped") void length(b, undefined); }}>
                     <input name="note" className="ci-note-input" maxLength={280} autoComplete="off" placeholder={a.o === "skipped" ? "What's the first step when you come back to it? (optional)" : "Where did you leave off? Next step… (optional)"} aria-label="Where you left off" />
                     <button type="submit" className="ghost-btn ci-note-save" disabled={busy === b.id}>{a.o === "skipped" ? "Done" : "Save note"}</button>
                   </form>
                 )}
-                {/* 5.11: the thing your notes said to try: tick it off there if you did. */}
+                {/* The thing your notes said to try: tick it off there if you did. */}
                 {a.o !== "skipped" && (() => {
                   const item = nextTry(b.task);
                   if (tried[b.id]) return <div className="ci-row ci-sub" data-try="answered">{tried[b.id]}</div>;

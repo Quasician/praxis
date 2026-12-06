@@ -46,8 +46,8 @@ Run one test file: `npm test -- habits` (any file whose name contains the word, 
   `POST /api/arete/op/<name>`, and its `window.arete` for the screens (`../src/components/progress/areteWindow.ts`)
   forwards any operation there. `SHELL_CHANNELS` are calls only Arete's old window answered; the screens still type them.
 - `../src/components/progress/arete/` (Praxis's code now) — the screens Progress shows: one page per section in `pages/`, shared pieces in
-  `components/`, state in `store.ts` (zustand) and data via `@tanstack/react-query` in `api.ts`. Styles are one file,
-  `styles.css`, nested under `.arete-scope` when Praxis builds. `env.d.ts` types `window.arete`.
+  `components/`, state in `store.ts` (zustand) and data via `@tanstack/react-query` in `api.ts`. Their styles are the
+  `.arete-scope` block at the end of `../src/styles.css`. `env.d.ts` types `window.arete`.
 - `tests/` — one `*.test.ts` per shared module, importing source with `.ts` extensions.
   `tests/properties.test.ts` holds fast-check property tests for the core rules (habit strength, one workout
   counts once, double progression): when you change one of those rules, keep its properties true or update them.

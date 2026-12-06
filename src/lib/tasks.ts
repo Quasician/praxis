@@ -22,7 +22,7 @@ export function willpower(t: Task, cfg?: Pick<PlannerSettings, "deepLabel" | "li
 }
 
 /**
- * 5.1.8: does a focus timer on this task lock your apps and sites? Only deep work does. A chore or a light task (laundry,
+ * Does a focus timer on this task lock your apps and sites? Only deep work does. A chore or a light task (laundry,
  * an email to answer) never locks you out of the browser it might need.
  */
 /** The task's due as one string ("2026-11-28T10:15:00" or "2026-11-28"), to notice when it moves. */

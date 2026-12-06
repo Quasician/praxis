@@ -1,4 +1,4 @@
-// 0.32: taking a sick day (or taking it back), from Arete's window or from Praxis through the bridge.
+// Taking a sick day (or taking it back), from Arete's window or from Praxis through the bridge.
 import { setSickDay } from '../shared/sickDay.ts'
 import type { Settings } from './settings.ts'
 import { log } from './log.ts'

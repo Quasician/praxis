@@ -21,7 +21,7 @@ export const qk = {
   completed: ["completed"] as const,
 };
 
-// 5.13: a habit handed to Arete stays out of the lists until Arete has closed it (or Praxis does, if Arete doesn't).
+// A habit handed to Arete stays out of the lists until Arete has closed it (or Praxis does, if Arete doesn't).
 const open = (ts: Task[]) => {
   const now = new Date(), handed = queryClient.getQueryData<Config>(qk.config)?.history?.[ymd(now)]?.habitTicks;
   // The combined app: ticks told to Arete's engine that it hasn't closed yet (src/data/arete.ts).
@@ -29,7 +29,7 @@ const open = (ts: Task[]) => {
   const ticks = told?.length ? [...(handed || []), ...told] : handed;
   return ts.filter((t) => !t.checked && !t.is_deleted && !awaitingArete(t, ticks, now));
 };
-// 4.6: the day keeps in step with Todoist on its own. Everything refreshes every two minutes, also while the window is
+// The day keeps in step with Todoist on its own. Everything refreshes every two minutes, also while the window is
 // hidden behind others or minimised (the desktop app shows the strip and reminders from it), and a cheap look at Todoist's
 // activity log every 30 seconds catches a change made elsewhere (a tick on your phone or the web) and refreshes at once.
 export const SYNC_EVERY = 120_000;
@@ -118,7 +118,7 @@ export async function latestActivity(): Promise<string | null> {
 }
 
 /**
- * Keeps the day in step with Todoist (4.6): every 30 seconds, also in the background, it looks at the newest activity in
+ * Keeps the day in step with Todoist: every 30 seconds, also in the background, it looks at the newest activity in
  * Todoist and refreshes when anything changed, wherever the change was made. It also refreshes when the computer wakes,
  * the network comes back or the window is shown again.
  */

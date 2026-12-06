@@ -1,4 +1,4 @@
-// 5.14: a nightly copy of your data to a folder you choose (a OneDrive folder works), and a way back from one.
+// A nightly copy of your data to a folder you choose (a OneDrive folder works), and a way back from one.
 //
 // What's copied: praxis.config.json (your settings, areas, calendars) and praxis.history.sqlite (every day's record, your
 // weekly reviews and letters). Not .env: your Todoist token and Claude key stay on this computer, and a restore keeps the
@@ -37,13 +37,13 @@ const KEEP_BEFORE_RESTORE = 3;
 
 export interface BackupSettings {
   folder: string | null; lastAt: number | null; lastError: string | null;
-  /** 5.19: this computer's random id; when the copy last restored here was made; a newer copy you kept your data over. */
+  /** This computer's random id; when the copy last restored here was made; a newer copy you kept your data over. */
   machine?: string; restoredAt?: number | null; keptOver?: number | null;
 }
-/** 5.19: `machine`, `kind` and `version` say which computer and Praxis made it; missing on older copies. */
+/** `machine`, `kind` and `version` say which computer and Praxis made it; missing on older copies. */
 export interface BackupInfo extends MadeBy { name: string; at: number; bytes: number; files: string[] }
 interface Manifest extends MadeBy { app: "praxis"; made: string; files: Record<string, { bytes: number; sha256: string }> }
-/** 5.19: settings that hold a folder on this computer; emptied after a restore when the folder isn't here. (The wallpaper's
+/** Settings that hold a folder on this computer; emptied after a restore when the folder isn't here. (The wallpaper's
  *  mottos folder is left alone: the wallpaper is Windows only, and clearing it on a Mac would lose it on the way home.) */
 const PATH_SETTINGS = ["vault.path"] as const;
 
@@ -215,10 +215,10 @@ export interface BackupDeps {
   historyFile: string;
   /** Stops the store writing (and closes its database) while files are swapped; `false` lets it write again. */
   hold(on: boolean): void;
-  /** 5.21, the combined app: where Arete's data lives that Praxis keeps; saving the open engine before a copy, and closing
+  /** The combined app: where Arete's data lives that Praxis keeps; saving the open engine before a copy, and closing
    *  it without saving before a restore puts a copy's files in its place (it opens again on its next call). */
   arete?: { dir: string; save(): void; drop(): void };
-  /** 5.19: this Praxis's version (the desktop app passes it) and the computer's platform, written into each copy. */
+  /** This Praxis's version (the desktop app passes it) and the computer's platform, written into each copy. */
   appVersion?: string;
   platform?: string;
   /** Whether a folder exists here (a restore empties settings that name one that doesn't). */
@@ -238,7 +238,7 @@ export function createBackups(deps: BackupDeps) {
   const exists = deps.exists || ((p: string) => fs.existsSync(p));
 
   // Kept in its own file, not the settings: a restore brings back old settings, and it mustn't bring back an old folder,
-  // nor (5.19) this computer's id or when it last restored.
+  // nor this computer's id or when it last restored.
   function read(): BackupSettings {
     try {
       const s = JSON.parse(fs.readFileSync(stateFile, "utf8"));
@@ -265,7 +265,7 @@ export function createBackups(deps: BackupDeps) {
   }
   const madeBy = (): MadeBy => ({ machine: machine(), kind: here, ...(appVersion ? { version: appVersion } : {}) });
   const root = (s = read()) => (s.folder ? path.join(s.folder, BACKUP_DIR) : null);
-  /** 5.19: the copy your other computer made after anything this one has done: restore it, or keep what's here. */
+  /** The copy your other computer made after anything this one has done: restore it, or keep what's here. */
   function pending(s = read()): BackupInfo | null {
     const r = root(s);
     if (!r) return null;
@@ -298,7 +298,7 @@ export function createBackups(deps: BackupDeps) {
     } finally { busy = false; }
   }
 
-  /** Makes the nightly copy if one is due. Called every so often; does nothing without a folder. 5.19: nor while your
+  /** Makes the nightly copy if one is due. Called every so often; does nothing without a folder. Nor while your
    *  other computer's newer copy waits to be restored or set aside: a copy of this computer's older data, made after it,
    *  would bury it (a Mac just set up would otherwise copy its empty settings over your PC's). */
   function tick() {
@@ -315,7 +315,7 @@ export function createBackups(deps: BackupDeps) {
       return { folder: s.folder, lastAt: s.lastAt, lastError: s.lastError, backupDir: r, backups: r ? listBackups(r) : [], here, newerCopy: pending(s) };
     },
     pending: () => pending(),
-    /** 5.19: keep this computer's data: the newer copy stops being offered, and nightly copies start again. */
+    /** Keep this computer's data: the newer copy stops being offered, and nightly copies start again. */
     keepThisData() {
       const s = read();
       const copy = pending(s);
@@ -360,7 +360,7 @@ export function createBackups(deps: BackupDeps) {
     }
     // The settings: written whole, then swapped in.
     if (m.files[CONFIG]) {
-      // 5.19: a folder the other computer had (a G:\ vault on a Mac) is emptied, to be asked for again.
+      // A folder the other computer had (a G:\ vault on a Mac) is emptied, to be asked for again.
       const text = fs.readFileSync(path.join(dir, CONFIG), "utf8");
       let out = text;
       try {

@@ -1,8 +1,8 @@
-// 5.17 A skipped routine goes to the weekend; the week doesn't move. A split like "Lifting: Upper A" (Mondays), "Lifting:
+// A skipped routine goes to the weekend; the week doesn't move. A split like "Lifting: Upper A" (Mondays), "Lifting:
 // Lower A" (Tuesdays), "Lifting: Upper B" (Thursdays) and "Lifting: Lower B" (Fridays) keeps its days and its order. One
-// you skip moves to the coming weekend: Saturday, or Sunday when Saturday already has a session (6.13: of any routine,
+// you skip moves to the coming weekend: Saturday, or Sunday when Saturday already has a session (of any routine,
 // so training is never doubled up). If neither is free, or its own next day comes first, it just waits for that day.
-// 6.13: one left on a past day without a word from you is caught up instead (domain/catchup.ts): it waits for its next turn.
+// One left on a past day without a word from you is caught up instead (domain/catchup.ts): it waits for its next turn.
 // A routine is a @habit task that repeats on fixed weekdays and is named "<group>: <base> <variant>" (the routine is the
 // name on a "Hevy routine: …" line in its description, else the part after the colon). Pure, so it can be tested.
 import { addDays, fromYmd, parseDue, startOfToday, ymd } from "../lib/dates";
@@ -61,7 +61,7 @@ function moveOf(m: Routine, today: string, load: Map<string, number>): RoutineMo
   // The coming weekend's days, from today on (the missed day itself excluded).
   let sat = fromYmd(today);
   while (sat.getDay() !== 6 && sat.getDay() !== 0) sat = addDays(sat, 1);
-  // 6.13: never doubled up: only a weekend day with no training on it yet (any routine, lifting or rowing) takes one.
+  // never doubled up: only a weekend day with no training on it yet (any routine, lifting or rowing) takes one.
   const weekend = (sat.getDay() === 6 ? [sat, addDays(sat, 1)] : [sat]).map(ymd).filter((d) => after(d) && !(load.get(d) ?? 0));
   const target = weekend[0] ?? null;
   let own = fromYmd(today);
@@ -93,5 +93,5 @@ export function willMove(task: Task, now = new Date()): boolean {
   return !!m && m.day < ymd(startOfToday(now));
 }
 
-/** 5.17: today's moved routines in the day's record, for the note and its undo. */
+/** Today's moved routines in the day's record, for the note and its undo. */
 export interface RoutineNote { moved: (RoutineMove & { undone?: boolean | undefined })[]; seen?: boolean | undefined }

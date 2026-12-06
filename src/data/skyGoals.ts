@@ -1,4 +1,4 @@
-// 6.9: your goals from Arete's engine (strength goals, the weight goal, the reading plan, habits still forming, sleep),
+// Your goals from Arete's engine (strength goals, the weight goal, the reading plan, habits still forming, sleep),
 // for the Sky to draw beside your projects. Read again when the engine's change counter moves; nothing with the
 // engine off.
 import { useQuery } from "@tanstack/react-query";

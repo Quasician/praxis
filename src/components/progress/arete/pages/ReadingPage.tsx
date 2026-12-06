@@ -1,6 +1,6 @@
 // 0.24 Reading: the reading habit (sessions, from the recurring reading task) and the reading plan (one Todoist task per
 // book in the Reading List project: rounds of a novel and a nonfiction book, each with a finish-by date).
-// 0.25: books can be added, changed, moved and removed here, rounds reordered and their dates moved, and the plan searched.
+// Books can be added, changed, moved and removed here, rounds reordered and their dates moved, and the plan searched.
 import { useMemo, useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { addDays, daysBetween, toLocalDate, weekStartOf } from '@shared/logic'

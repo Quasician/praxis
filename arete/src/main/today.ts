@@ -44,7 +44,7 @@ export function buildDayView(s: DaySource, now = new Date()): AreteDay {
     ...(nights ? { nights } : {})
   })
   const day: AreteDay = { ...file, ticks: s.waiting?.(today) ?? [] }
-  // 0.15: each service's last sync, for Praxis's connections panel (just whether it worked, when, and its short message).
+  // Each service's last sync, for Praxis's connections panel (just whether it worked, when, and its short message).
   const ls = settings.public().lastSync ?? {}
   day.sync = Object.fromEntries(
     Object.entries(ls).map(([k, v]) => [k, { ok: !!v?.ok, at: String(v?.at ?? ''), message: String(v?.message ?? '').slice(0, 160) }])
@@ -53,8 +53,8 @@ export function buildDayView(s: DaySource, now = new Date()): AreteDay {
 }
 
 /**
- * 0.15: the habit review for the last full week (this week on Sundays), for Praxis's weekly review; null with no active
- * habits. 0.28: with the body for the same week. A failure there only leaves the body out.
+ * The habit review for the last full week (this week on Sundays), for Praxis's weekly review; null with no active
+ * habits. With the body for the same week. A failure there only leaves the body out.
  */
 export function buildWeekReview(s: DaySource, now = new Date()): BridgeWeek | null {
   const today = toLocalDate(now)
@@ -83,7 +83,7 @@ export function buildWeekReview(s: DaySource, now = new Date()): BridgeWeek | nu
   return bridgeWeek(settings.habits, activities, today, body) ?? null
 }
 
-/** 0.30: the last four weeks of training and sleep, the weekly plan and the program, for Praxis's weekly planner. */
+/** The last four weeks of training and sleep, the weekly plan and the program, for Praxis's weekly planner. */
 export function buildTrainingHistory(s: DaySource, now = new Date()): BridgeTraining {
   const today = toLocalDate(now)
   const { repo, settings } = s

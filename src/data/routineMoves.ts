@@ -1,5 +1,5 @@
-// 5.17 A skipped routine goes to the weekend (domain/routines.ts); the rest of the week stays put. Today's record keeps
-// what moved, for the toast's undo. 6.13: one left on a past day is caught up instead (data/catchup.ts).
+// A skipped routine goes to the weekend (domain/routines.ts); the rest of the week stays put. Today's record keeps
+// what moved, for the toast's undo. One left on a past day is caught up instead (data/catchup.ts).
 import { itemUpdate, syncOrThrow } from "../lib/api";
 import { parseDue, sameDay, startOfToday, ymd } from "../lib/dates";
 import type { Config, DayRecord, Due, Task } from "../lib/types";

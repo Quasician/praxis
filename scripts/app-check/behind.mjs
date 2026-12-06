@@ -1,4 +1,4 @@
-// 6.13 Release checks for a bad week. run.mjs checks a tidy day; this opens Praxis on a Thursday morning after falling
+// Release checks for a bad week. run.mjs checks a tidy day; this opens Praxis on a Thursday morning after falling
 // behind since Sunday (made-up tasks with the shape of a real one: missed lifts and rows, daily habits days late, weekly
 // chores, a monthly check and a bill, one-off tasks left over, a cook day) and holds it to the rules for catching up:
 //

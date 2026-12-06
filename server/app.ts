@@ -29,7 +29,7 @@ import type { KeyVault } from "../arete/src/main/host";
 
 export interface ServerOptions {
   dataDir: string;
-  /** 5.19: the desktop app's version, written into each backup (a copy from a newer Praxis isn't restored). */
+  /** The desktop app's version, written into each backup (a copy from a newer Praxis isn't restored). */
   appVersion?: string;
   staticDir: string;
   todoistBase?: string;
@@ -38,9 +38,9 @@ export interface ServerOptions {
   /** Only in the desktop app: reminders that float above other windows. */
   desktop?: { nudge(action: string, key: string): void; test(): void; miniFit?(height: number): void; trayDial?(img16: string, img32: string, tip: string): void; taskbarDark?(): boolean;
     wallpaper?(action: string, arg?: string): Promise<unknown>;
-    /** 4.7: the block gate's and the focus lock's buttons. */
+    /** The block gate's and the focus lock's buttons. */
     gate?(action: string, body: Record<string, unknown>): void; lock?(action: string): void;
-    /** 5.14: Windows' folder picker (null if cancelled), and a restart after a backup is restored. */
+    /** Windows' folder picker (null if cancelled), and a restart after a backup is restored. */
     pickFolder?(title: string, current?: string): Promise<string | null>; relaunch?(): void };
   /** Where the server writes a line when it refuses something (the desktop app passes its praxis.log writer). */
   log?: (msg: string) => void;
@@ -58,7 +58,7 @@ export interface ServerOptions {
 }
 
 /**
- * 5.16: the Content Security Policy every page Praxis serves carries. Only Praxis's own scripts run (no inline scripts, no
+ * The Content Security Policy every page Praxis serves carries. Only Praxis's own scripts run (no inline scripts, no
  * eval), pages only talk to this server, and nothing can frame them. Inline styles stay allowed: React and the canvas set
  * them. data: and blob: are for the motto and the wallpaper's pictures.
  */
@@ -129,12 +129,12 @@ export function createPraxisServer(opts: ServerOptions) {
   const log = opts.log || ((m: string) => console.warn(m));
   const todoistBase = opts.todoistBase || process.env.TODOIST_BASE || "https://api.todoist.com/api/v1";
   const staticDir = path.resolve(opts.staticDir);
-  // 5.16: uncaught errors, kept on this computer (errors.log), counted in diagnostics.
+  // Uncaught errors, kept on this computer (errors.log), counted in diagnostics.
   const errors = createErrorLog(opts.dataDir);
-  // 5.14: the nightly copy of your data. Checked shortly after starting and then every half hour; it runs once it's past
+  // The nightly copy of your data. Checked shortly after starting and then every half hour; it runs once it's past
   // 3 AM and there's no copy since (so a computer that was off at 3 makes it the next time Praxis runs).
   const backups = createBackups({ dataDir: opts.dataDir, configFile: store.configFile, historyFile: store.historyFile, hold: store.hold, ...(opts.appVersion ? { appVersion: opts.appVersion } : {}),
-    // 5.21: one backup holds both: Arete's data is Praxis's too.
+    // One backup holds both: Arete's data is Praxis's too.
     arete: {
       dir: path.join(opts.dataDir, "arete"),
       save: () => { areteOpen?.save(); },
@@ -195,7 +195,7 @@ export function createPraxisServer(opts: ServerOptions) {
     return arete;
   };
 
-  // 6.1: Praxis asks an Arete app still on this computer for the keys it lacks (server/areteOwner.ts), once per run, with
+  // Praxis asks an Arete app still on this computer for the keys it lacks (server/areteOwner.ts), once per run, with
   // a one-time token only this server and the file know; Arete 0.35 answers at POST /api/arete/keys.
   let keysAsk: { token: string; want: HandoverSecret[] } | null = null, keysAsked = false;
   const askForKeys = async (engine: AreteEngine) => {
@@ -263,7 +263,7 @@ export function createPraxisServer(opts: ServerOptions) {
       return sendJSON(res, 200, { ok: true });
     }
 
-    // ---------- the wallpaper (3.4; the living sky since 5.1) ----------
+    // ---------- the wallpaper (the living sky) ----------
     const mottoDir = () => {
       const w = (store.readConfig() as { wallpaper?: { folder?: string } }).wallpaper;
       return path.resolve(w?.folder || opts.mottosDir || path.join(opts.dataDir, "Mottos"));
@@ -292,7 +292,7 @@ export function createPraxisServer(opts: ServerOptions) {
       // Windows only notices a new wallpaper if the file name changes, so alternate between two names (and keep no others).
       const prev = fs.readdirSync(dir).filter((n) => /^sky-[ab]\.png$/.test(n)).map((n) => ({ n, t: fs.statSync(path.join(dir, n)).mtimeMs })).sort((a, b) => b.t - a.t);
       const name = prev[0]?.n === "sky-a.png" ? "sky-b.png" : "sky-a.png";
-      // 5.1: the city's and valley's old pictures go (the new name has already taken over as the wallpaper by the time this runs again).
+      // The city's and valley's old pictures go (the new name has already taken over as the wallpaper by the time this runs again).
       for (const old of fs.readdirSync(dir).filter((n) => /^valley-[ab]\.png$/.test(n))) { try { fs.unlinkSync(path.join(dir, old)); } catch { /* still in use: next time */ } }
       const file = path.join(dir, name);
       fs.writeFileSync(file, buf);
@@ -424,7 +424,7 @@ export function createPraxisServer(opts: ServerOptions) {
       }
       return sendJSON(res, 200, { mode, changes: areteBase + (areteOpen?.changes() ?? 0), engine: areteOpen?.info ?? null });
     }
-    // 6.1: the keys, from the Arete app that stepped aside (0.35, in its main process): only with the token Praxis asked
+    // The keys, from the Arete app that stepped aside (in its main process): only with the token Praxis asked
     // with, only the keys it asked for, never over a key already here. Kept in Praxis's own key vault.
     if (route === "POST /api/arete/keys") {
       const body = await bodyOf(B.AreteKeysBody, 50_000); if (!body) return;
@@ -467,7 +467,7 @@ export function createPraxisServer(opts: ServerOptions) {
       }
     }
 
-    // 5.14: backups. GET is the folder, the last copy and the copies there are; POST chooses the folder or makes a copy now.
+    // Backups. GET is the folder, the last copy and the copies there are; POST chooses the folder or makes a copy now.
     if (route === "GET /api/backup") return sendJSON(res, 200, { ...backups.state(), desktop: !!opts.desktop?.relaunch, canPick: !!opts.desktop?.pickFolder });
     if (route === "POST /api/backup") {
       const body = await bodyOf(B.BackupBody); if (!body) return;
@@ -475,7 +475,7 @@ export function createPraxisServer(opts: ServerOptions) {
         if (body.action === "pick-folder") {
           if (!opts.desktop?.pickFolder) return sendJSON(res, 404, { error: "Only in the desktop app." });
           const picked = await opts.desktop.pickFolder("Where to keep Praxis's backups", backups.state().folder || undefined);
-          // 5.19: a folder holding a newer copy from your other computer: offer it before copying this one's data over it.
+          // A folder holding a newer copy from your other computer: offer it before copying this one's data over it.
           if (picked) { backups.setFolder(picked); if (!backups.pending()) backups.run(); }
         } else if (body.action === "folder") {
           const f = (body.folder || "").trim();
@@ -506,7 +506,7 @@ export function createPraxisServer(opts: ServerOptions) {
       } catch (e) { restoring = false; return sendJSON(res, 400, { error: (e as Error).message }); }
     }
 
-    // 5.10: your Obsidian vault. GET finds the hobby notes (in the vault you're typing in Settings, or the saved one);
+    // Your Obsidian vault. GET finds the hobby notes (in the vault you're typing in Settings, or the saved one);
     // POST puts an answered session in a note's Practice log. Only the saved vault is ever written to.
     if (route === "GET /api/vault/hubs") {
       const saved = (store.readConfig() as { vault?: VaultCfg }).vault;
@@ -516,7 +516,7 @@ export function createPraxisServer(opts: ServerOptions) {
       try { return sendJSON(res, 200, { ok: true, hubs: findHubs(p, saved?.path === p ? saved.notes : []) }); }
       catch (e) { return sendJSON(res, 200, { ok: false, error: (e as Error).message }); }
     }
-    // 5.11: what to try next, per hobby note; ticking one off; and a captured thought or link into the vault's Inbox.
+    // What to try next, per hobby note; ticking one off; and a captured thought or link into the vault's Inbox.
     if (route === "GET /api/vault/tries") {
       const v = (store.readConfig() as { vault?: VaultCfg }).vault;
       if (!v?.path || checkVault(v.path)) return sendJSON(res, 200, { tries: {} });
@@ -552,7 +552,7 @@ export function createPraxisServer(opts: ServerOptions) {
       } catch (e) { return sendJSON(res, 400, { error: (e as Error).message }); }
     }
 
-    // 5.16: a window reporting an error it didn't catch (or a blocked load). Scrubbed before it's written.
+    // A window reporting an error it didn't catch (or a blocked load). Scrubbed before it's written.
     if (route === "POST /api/errors") {
       let body: unknown;
       try { body = JSON.parse(await readBody(req, 64e3)); } catch { return sendJSON(res, 400, { error: "Invalid JSON" }); }
@@ -561,7 +561,7 @@ export function createPraxisServer(opts: ServerOptions) {
       return sendJSON(res, 200, { written: errors.record(r) });
     }
     if (route === "GET /api/config") return sendJSON(res, 200, store.readConfig());
-    // 4.3: what someone helping you needs to see, and nothing private: no tokens or keys (they're in .env, never read here),
+    // What someone helping you needs to see, and nothing private: no tokens or keys (they're in .env, never read here),
     // no calendar links, no task titles, no letters. Settings that are about how Praxis behaves, counts for the rest, and the log's tail.
     if (route === "GET /api/diagnostics") {
       const c = store.readConfig() as Record<string, unknown>;
@@ -584,7 +584,7 @@ export function createPraxisServer(opts: ServerOptions) {
       });
     }
     if (route === "POST /api/config/patch") {
-      // 5.6: a window sends only the parts it changed; everything else stays as it is on disk.
+      // A window sends only the parts it changed; everything else stays as it is on disk.
       let body: unknown, text: string;
       try { text = await readBody(req, CONFIG_LIMIT); } catch { return sendJSON(res, 413, { error: "Settings too large to save" }); }
       try { body = JSON.parse(text); } catch { return sendJSON(res, 400, { error: "Invalid JSON" }); }
@@ -595,7 +595,7 @@ export function createPraxisServer(opts: ServerOptions) {
       return sendJSON(res, 200, next);
     }
     if (route === "POST /api/config") {
-      // 5.1.1: the settings grow with your history (records, traces, stardust, the sky). They used to be capped at 1 MB here,
+      // The settings grow with your history (records, traces, stardust, the sky). They used to be capped at 1 MB here,
       // and past that every save failed quietly: a reminder's Done recorded nothing and never ticked the task off.
       let cfg: unknown, text: string;
       try { text = await readBody(req, CONFIG_LIMIT); } catch { return sendJSON(res, 413, { error: "Settings too large to save" }); }

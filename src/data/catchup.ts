@@ -1,4 +1,4 @@
-// 6.13 Catching up after falling behind (replaces 3.6's self-healing days and 5.17's missed routines moving by themselves).
+// Catching up after falling behind (it replaced self-healing days and missed routines moving by themselves).
 // The first time Praxis opens each day, whatever was left on past days is sorted by one rule (domain/catchup.ts): a repeat
 // that comes round often is recorded missed and waits for its next turn, training too (never doubled up), a rare repeat
 // stays on today, and one-off tasks go to days with room this week. One Catch up card says what happened, with one undo.

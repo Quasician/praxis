@@ -1,4 +1,4 @@
-// The wallpaper's own page (?wallpaper=1): the living sky (5.1). The desktop app keeps it in a hidden window and asks it for
+// The wallpaper's own page (?wallpaper=1): the living sky. The desktop app keeps it in a hidden window and asks it for
 // still pictures, and shows it behind the desktop icons as the moving wallpaper; tests drive it the same way, through
 // window.__wallpaper.
 import { useEffect, useRef, useState } from "react";
@@ -6,9 +6,9 @@ import { LivingSkyRenderer, prepareMotto, precipLayer, type MottoArt } from "../
 import { skyWeather, weatherLook, type ProjectIn, type History } from "../livingsky/model";
 import type { SkyIcon, Weather } from "../livingsky/weather";
 
-/** 3.7: the rewards in the sky. meteorAt: when you finished "the one"; aurora: 1 while it's out. */
+/** The rewards in the sky. meteorAt: when you finished "the one"; aurora: 1 while it's out. */
 export interface JobEvents { meteorAt?: string | null; aurora?: number }
-/** 3.9: now / today's high / today's low in °F, shown in the top-left corner (null: not shown). */
+/** Now / today's high / today's low in °F, shown in the top-left corner (null: not shown). */
 export interface JobTemp { now: number; hi: number; lo: number; icon?: SkyIcon | null }
 /** One of your projects, for the sky: its steps (lit when done) and how faded it is (0..1). */
 export interface JobProject extends ProjectIn { color?: string }
@@ -30,7 +30,7 @@ declare global {
       live(job: WallpaperJob): Promise<void>;
       pause(on: boolean): void;
       fps(): number;
-      /** 4.0.1: the moving wallpaper has drawn at least one frame (the desktop app waits for this before putting it behind the icons). */
+      /** The moving wallpaper has drawn at least one frame (the desktop app waits for this before putting it behind the icons). */
       drawn?: boolean;
       error?: string;
     };

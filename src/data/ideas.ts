@@ -1,4 +1,4 @@
-// 3.8: ideas as clouds. Things from a brain dump that aren't tasks yet drift across today's sky until Claude turns them into tasks.
+// Ideas as clouds. Things from a brain dump that aren't tasks yet drift across today's sky until Claude turns them into tasks.
 import type { Config, Idea } from "../lib/types";
 import { updateConfig } from "./actions";
 import { queryClient, qk } from "./queries";

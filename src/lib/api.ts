@@ -56,7 +56,7 @@ async function postSync<T>(body: unknown): Promise<T> {
     return api<T>("/api/todoist/sync", { method: "POST", body });
   }
 }
-/** 3.6: while Todoist is down, changes are kept and sent later (see data/pending.ts). */
+/** While Todoist is down, changes are kept and sent later (see data/pending.ts). */
 type OfflineHandler = (kind: "sync" | "close" | "reopen" | "quick", payload: { commands?: SyncCommand[]; taskId?: string; text?: string }) => boolean;
 let offline: OfflineHandler | null = null;
 export const setOfflineHandler = (h: OfflineHandler | null) => { offline = h; };

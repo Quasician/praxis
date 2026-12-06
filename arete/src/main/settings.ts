@@ -38,9 +38,9 @@ interface StoredSettings {
   sunLocation: SunLocation | null
   habits: Habit[]
   recoveryUntil: string | null
-  /** 0.32: the last sick-day change (taken or taken back), from Arete or Praxis. */
+  /** The last sick-day change (taken or taken back), from Arete or Praxis. */
   sick: SickDay | null
-  /** Praxis 6.4: time away (a date range and the habits that rest), as Praxis last said, or null. */
+  /** Time away (a date range and the habits that rest), as Praxis last said, or null. */
   away: Away | null
   habitTasks: boolean
   liftGoals: LiftGoal[]
@@ -49,7 +49,7 @@ interface StoredSettings {
   progressLog: { at: string; changes: Change[] }[]
   /** Ids of wins already announced with a notification. */
   notifiedWins: string[]
-  /** 0.28: this week's summary comment on the weekly review task in Todoist (updated in place), and what it said. */
+  /** This week's summary comment on the weekly review task in Todoist (updated in place), and what it said. */
   weekSummary: { weekStart: string; taskId: string; commentId: string; text: string } | null
   /** Monday of the last week whose review was put in Todoist. */
   lastReviewWeek: string | null
@@ -63,7 +63,7 @@ interface StoredSettings {
   garminKeyExpires: string | null
   weightGoal: WeightGoal | null
   sleepGoalMinutes: number
-  /** 0.26: your Obsidian vault's folder (book notes go in its Books folder), or null. */
+  /** Your Obsidian vault's folder (book notes go in its Books folder), or null. */
   vaultPath: string | null
   activeMinutesGoal: number
   bedtimeGoal: string
@@ -249,7 +249,7 @@ export class Settings {
     }
   }
 
-  /** 0.30: while a backup is restored, nothing is saved (Arete restarts on the restored file). */
+  /** While a backup is restored, nothing is saved (Arete restarts on the restored file). */
   private held = false
   hold(on: boolean): void {
     this.held = on
@@ -449,7 +449,7 @@ export class Settings {
   get sick() {
     return this.data.sick
   }
-  /** 0.32: a sick day taken or taken back, with the habits' pauses that go with it, in one save. */
+  /** A sick day taken or taken back, with the habits' pauses that go with it, in one save. */
   setSick(sick: SickDay, habits: Habit[]): void {
     if (!validSickDay(sick) || !validHabits(habits)) throw new Error('Invalid sick day')
     this.data.sick = sick
@@ -459,7 +459,7 @@ export class Settings {
   get away() {
     return this.data.away
   }
-  /** Praxis 6.4: time away set or changed (null: none), with the habits' pauses that go with it, in one save. */
+  /** Time away set or changed (null: none), with the habits' pauses that go with it, in one save. */
   setAway(away: Away | null, habits: Habit[]): void {
     if ((away !== null && !validAway(away)) || !validHabits(habits)) throw new Error('Invalid time away')
     this.data.away = away

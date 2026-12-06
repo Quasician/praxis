@@ -122,7 +122,7 @@ export function HorizonPane() {
   const items: Item[] = [
     ...blocks.map((b, i) => ({ key: b.task ? `t${b.task.id}` : `e${i}`, start: b.start, dur: b.dur, endAnchored: b.end <= nowMin,
       label: labelPx(b.task ? plain(b.task.content) + (b.task.due?.is_recurring ? " ↻" : "") + (b.task && committedIds.has(b.task.id) ? "★ " : "") : b.event?.title || "", timeText(b)) - (b.event ? 30 : 0) })),
-    // 5.0: what happened: finished blocks in their place, ghosts where moved blocks were.
+    // What happened: finished blocks in their place, ghosts where moved blocks were.
     ...trace.done.map((d) => ({ key: `d${d.id}`, start: d.s, dur: d.m, endAnchored: d.s + d.m <= nowMin, label: labelPx(plain(d.c), `${fmtMin(d.s)} – ${fmtMin(d.s + d.m)} · took 45m`) })),
     ...trace.ghosts.map((g) => ({ key: `g${g.id}@${g.s}`, start: g.s, dur: g.m, endAnchored: g.s + g.m <= nowMin, label: Math.min(labelPx(plain(g.c), "Moved to 12:30 PM"), 260) })),
     ...(plan.active ? plan.items.map((it, i) => ({ key: `p${i}`, start: it.start, dur: it.dur, label: labelPx((it.committed ? "★ " : "") + plain(it.task.content), `${fmtMin(it.start)} – ${fmtMin(it.start + it.dur)} ${it.committed ? "" : "Bonus "}${it.source === "milestone" && it.milestone ? "◆ " + plain(it.milestone.content).slice(0, 24) : "Light"}` + "   ") - 30 })) : []),
@@ -167,7 +167,7 @@ export function HorizonPane() {
   const hours = Array.from({ length: TL_END - TL_START + 1 }, (_, i) => TL_START + i);
   const stops = skyStops(rise, set, TL_START * 60, TL_END * 60).map(([v, p]) => `var(${v}) ${p.toFixed(1)}%`).join(", ");
   const target = drag?.target;
-  // 3.8: today's own weather: the sky clouds over as the day fills (planned time against free time).
+  // Today's own weather: the sky clouds over as the day fills (planned time against free time).
   const dayStart = toMin(cfg.dayStart);
   const eventMin = blocks.filter((b) => b.event).reduce((s, b) => s + Math.max(0, Math.min(b.end, dayEnd) - Math.max(b.start, dayStart)), 0);
   // Everything on today counts once: a block at its length, a proposed block at its length, anything else at its usual length.
@@ -305,7 +305,7 @@ function SunArc({ width, rise, set, nowMin, X, skyH: SKY_H }: { width: number; r
   );
 }
 
-/** 5.0: a block you finished, kept in its place: ticked, with how long it really took when you said. */
+/** A block you finished, kept in its place: ticked, with how long it really took when you said. */
 export function DoneBlockView({ d, style, short = false }: { d: DoneBlock; style: CSSProperties; short?: boolean }) {
   return (
     <div className={`tl-block done-block ${short ? "short" : ""}`} data-id={d.id} data-trace="done" style={style}
@@ -320,7 +320,7 @@ export function DoneBlockView({ d, style, short = false }: { d: DoneBlock; style
   );
 }
 
-/** 5.0: where a block was before you moved it (after its time had come): a faint outline pointing to its new time. */
+/** Where a block was before you moved it (after its time had come): a faint outline pointing to its new time. */
 export function GhostBlock({ g, style }: { g: Ghost; style: CSSProperties }) {
   const where = g.to === null ? "Moved off today" : `Moved to ${fmtMin(g.to)}`;
   return (

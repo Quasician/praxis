@@ -1,4 +1,4 @@
-// 5.13: history, weekly reviews and letters move out of the settings file into praxis.history.sqlite. The rest of Praxis
+// History, weekly reviews and letters move out of the settings file into praxis.history.sqlite. The rest of Praxis
 // still sees one settings object; these check that nothing is lost on the way in, on the way back, or when something goes wrong.
 import test from "node:test";
 import assert from "node:assert/strict";

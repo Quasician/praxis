@@ -39,10 +39,10 @@ function inputs() {
   const tiny: Record<string, string> = {};
   for (const t of today) if (t.due?.is_recurring || willpower(t, cfg) === 3) tiny[t.id] = `Just 5 minutes: ${plain(t.content)}`;
   Object.assign(tiny, config.tiny || {});
-  // 5.3: an Arete habit's minimum wins: Arete owns it, and it logs the tiny version as that minimum.
+  // An Arete habit's minimum wins: Arete owns it, and it logs the tiny version as that minimum.
   const arete = areteNow();
   for (const t of today) { const m = areteTiny(t.id, arete); if (m) tiny[t.id] = m; }
-  // 4.0: what the record says about a day like today.
+  // What the record says about a day like today.
   const active = queryClient.getQueryData<Task[]>(qk.active) || [];
   const cap = capacity(recordDays(config, completed, active), cfg);
   const weak = weakHours(bands(config, completed));
@@ -72,7 +72,7 @@ async function activeTasks(): Promise<Task[]> {
 
 /**
  * The first plan of the day, proposed by itself once a day (not on a sick day, nor late in the evening): with the morning
- * commit when that's on, else a toast. 6.13: on a morning with a Catch up card, it waits for the card.
+ * commit when that's on, else a toast. On a morning with a Catch up card, it waits for the card.
  */
 export async function autoPlan() {
   const config = queryClient.getQueryData<Config>(qk.config);
@@ -128,7 +128,7 @@ export function adjustProposal(idx: number, target: { start: number; dur: number
 }
 
 /**
- * 4.6: a plan can sit open for a while, and the tasks in it can change elsewhere meanwhile. Just before saving, look again
+ * A plan can sit open for a while, and the tasks in it can change elsewhere meanwhile. Just before saving, look again
  * and leave out a block whose task was finished or deleted, or moved past today (a repeating task ticked off on your phone
  * has moved to its next date: saving the block would pull that next one back to today). The rest carry the fresh task.
  * Couldn't look (offline)? Keep the plan as it is.
@@ -179,12 +179,12 @@ export async function acceptPlan(opts: { committed?: boolean } = {}): Promise<Pl
 }
 
 /**
- * 5.7: what was due today but didn't fit in the plan moves to a day with room, instead of sitting on today with no
+ * What was due today but didn't fit in the plan moves to a day with room, instead of sitting on today with no
  * time (and never showing on the timeline). Daily repeats, p1s, deadlines today and bills stay (domain/load.ts). Looks again
  * first, so a task finished or moved elsewhere meanwhile is left alone. Off in the planner settings, or on a slammed day
  * (the morning commit asks about the rest itself). Moving one counts as a slip, so a task that keeps not fitting reaches
  * triage instead of bouncing along forever.
- * 5.9: only to a day this week that really has room. What fits nowhere this week stays on today and waits for you in the
+ * Only to a day this week that really has room. What fits nowhere this week stays on today and waits for you in the
  * leftovers card (take it today, or next week).
  */
 async function moveUnfit(unfit: Task[], lead: string): Promise<number> {

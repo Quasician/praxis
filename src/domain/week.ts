@@ -36,7 +36,7 @@ export interface WeekDay { date: Date; key: string; capacity: number; work: [num
 
 /**
  * The days to plan: the rest of this week, or from Friday on, tomorrow through next Sunday
- * (5.1.7: the weekend's days come first, so tomorrow is never missing; it used to jump straight to Monday).
+ * (the weekend's days come first, so tomorrow is never missing; it used to jump straight to Monday).
  */
 export function targetWeek(now = new Date()): Date[] {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -200,7 +200,7 @@ export function spreadTasks(cfg: PlannerSettings, tasks: Task[], days: Date[], a
 }
 
 /**
- * 5.9: like spreadTasks, but a task only goes to a day that really has room for it (under 80% full first, then up to
+ * Like spreadTasks, but a task only goes to a day that really has room for it (under 80% full first, then up to
  * full). One that fits nowhere comes back in `homeless`, so you can decide (unless `force`: then the lightest day).
  */
 export function fitTasks(cfg: PlannerSettings, tasks: Task[], days: Date[], active: Task[], events: CalEvent[], force = false): { placed: [Task, string][]; homeless: Task[] } {
@@ -210,7 +210,7 @@ export function fitTasks(cfg: PlannerSettings, tasks: Task[], days: Date[], acti
     const onDay = active.filter((t) => !moving.has(t.id) && parseDue(t.due) && ymd(parseDue(t.due)!.d) === key);
     const evs = events.filter((e) => !e.allDay && eventSpanOn(e, date));
     const timed = onDay.filter((t) => parseDue(t.due)!.hasTime);
-    // 6.13: never past the day's limit either (domain/load.ts), which counts every task on the day, timed ones too.
+    // never past the day's limit either (domain/load.ts), which counts every task on the day, timed ones too.
     const limit = cfg.dayLimit ?? 300;
     const room = limit > 0 ? Math.max(0, limit - timed.reduce((s, t) => s + blockMinutes(t), 0)) : Infinity;
     const cap = Math.min(dayCapacity(cfg, date, evs, timed), room);
@@ -244,7 +244,7 @@ export function spreadOver<T>(days: SpreadDay[], tasks: { task: T; dur: number; 
 }
 
 /**
- * 5.9: the days left in this week after today (the same week the week view plans: from Friday on, through next Sunday),
+ * The days left in this week after today (the same week the week view plans: from Friday on, through next Sunday),
  * and the week after it. Praxis spreads a busy day only within this week; next week is your call.
  */
 export const restOfWeek = (now = new Date()) => targetWeek(now).filter((d) => ymd(d) > ymd(now));

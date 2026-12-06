@@ -1,4 +1,4 @@
-// 6.13 catching up after falling behind: a missed repeat waits for its next turn, training is never doubled up, a rare
+// catching up after falling behind: a missed repeat waits for its next turn, training is never doubled up, a rare
 // repeat stays on today, one-offs are spread.
 import test from "node:test";
 import assert from "node:assert/strict";

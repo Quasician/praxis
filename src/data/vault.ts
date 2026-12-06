@@ -27,7 +27,7 @@ export function logToVault(b: EndedBlock, o: Outcome, minutes?: number, note?: s
   void api("/api/vault/log", { method: "POST", body: { note: target, session: { date, title: plain(b.title), outcome: o, minutes: cur.minutes, ...(cur.note ? { note: cur.note } : {}) } } }).catch(() => undefined);
 }
 
-// ---------- 5.11: what to try next ----------
+// ---------- What to try next ----------
 const TRIES = ["vault-tries"] as const;
 type Tries = { tries: Record<string, TryItem[]> };
 

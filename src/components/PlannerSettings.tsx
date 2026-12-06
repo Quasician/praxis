@@ -35,17 +35,17 @@ export function PlannerBody() {
       dayStart: s.dayStart || PLANNER_DEFAULTS.dayStart, dayEnd: s.dayEnd || PLANNER_DEFAULTS.dayEnd,
       workStart: s.workStart || PLANNER_DEFAULTS.workStart, workEnd: s.workEnd || PLANNER_DEFAULTS.workEnd,
       deepLabel: (s.deepLabel || "deep").replace(/^@/, "").trim(), lightLabel: (s.lightLabel || "light").replace(/^@/, "").trim(),
-      // 5.2: a window that doesn't read as "HH:MM-HH:MM" is left empty rather than saved half-right.
+      // A window that doesn't read as "HH:MM-HH:MM" is left empty rather than saved half-right.
       peakWeekday: parseWindow(s.peakWeekday) ? s.peakWeekday!.trim() : "", peakWeekend: parseWindow(s.peakWeekend) ? s.peakWeekend!.trim() : "",
     };
-    // 5.9: a time window has to read right before it's saved.
+    // A time window has to read right before it's saved.
     const winBad = (next.windows || []).map(windowProblem).find(Boolean);
     if (winBad) { toast(winBad); return; }
     if (next.windows) next.windows = next.windows.map((w) => ({ ...w, name: w.name.trim().slice(0, 40), match: w.match.trim().slice(0, 200), work: w.work.trim(), off: w.off.trim() }));
     const bad = CTX_KEYS.filter((k) => (music[k] || "").trim() && !musicLink(music[k]));
     if (bad.length) { toast(`That isn't a Spotify link: ${bad.map((k) => CONTEXTS[k].name).join(", ")}. Use Share → Copy link to playlist in Spotify.`); return; }
     const contextMusic = Object.fromEntries(CTX_KEYS.map((k) => [k, musicLink(music[k])]).filter(([, v]) => v)) as Partial<Record<Ctx, string>>;
-    // 5.2.1: playlists by activity; a row needs both its words and a Spotify link.
+    // Playlists by activity; a row needs both its words and a Spotify link.
     const rules = byActivity.map((r) => ({ match: r.match.trim(), link: r.link.trim() })).filter((r) => r.match || r.link);
     const badRule = rules.find((r) => !r.match || !musicLink(r.link));
     if (badRule) { toast(badRule.match ? `“${badRule.match}” needs a Spotify playlist link.` : "Each activity playlist needs the words to look for in a task's name."); return; }
@@ -79,7 +79,7 @@ export function PlannerBody() {
       <label className="switch-row"><input type="checkbox" name="morningCommit" checked={s.morningCommit} onChange={(e) => set("morningCommit", e.target.checked)} /> <span>Start each day with a one-minute commit (pick today's {s.commitCount})</span></label>
       <label className="switch-row"><input type="checkbox" name="weeklyAuto" checked={s.weeklyAuto} onChange={(e) => set("weeklyAuto", e.target.checked)} /> <span>Draft next week's plan automatically on Friday after work</span></label>
 
-      {/* 6.3: everything else is set once and left alone, so it's folded away. */}
+      {/* Everything else is set once and left alone, so it's folded away. */}
       <Fold id="ps-more-plan" title="How plans fill your day" hint="room to breathe, the day limit, learning, leftovers">
         <label className="switch-row"><input type="checkbox" name="adaptive" checked={s.adaptive} onChange={(e) => set("adaptive", e.target.checked)} /> <span>Make plans lighter or fuller based on how much I finished last week</span></label>
         <label className="switch-row"><input type="checkbox" name="learn" checked={s.learn} onChange={(e) => set("learn", e.target.checked)} /> <span>Learn from my history: Deep work in my best hours, durations from how long things really take</span></label>

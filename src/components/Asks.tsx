@@ -24,7 +24,7 @@ export function AskSlot() {
   const { config, today, cfg } = useData();
   const day = ymd(new Date());
   const rec = config?.history?.[day];
-  // 6.13: what was left on past days is caught up first (and its one-offs answered), then a day still too full spreads.
+  // what was left on past days is caught up first (and its one-offs answered), then a day still too full spreads.
   // Not after you've undone the catch-up: you chose to keep the day as it was.
   const behind = catchUpDue(config, today).length > 0 || !!rec?.catchUp?.ask?.length || !!rec?.catchUp?.undone;
   const over = !config || rec?.overload || behind ? null : overload(today, cfg.dayLimit ?? 300);
@@ -104,7 +104,7 @@ function pendingLeftovers(r: DayRecord | undefined, today: Task[]): Task[] {
   return r.leftovers.filter((id) => !r.decided?.[id]).map((id) => byId.get(id)).filter((t): t is Task => !!t);
 }
 
-/** 5.9: over the limit, spread the day by itself, once a day, once Todoist, your calendar and all open tasks have loaded. */
+/** Over the limit, spread the day by itself, once a day, once Todoist, your calendar and all open tasks have loaded. */
 function useAutoSpread(over: ReturnType<typeof overload>) {
   const { connected, todayQ, eventsQ } = useData();
   const active = useActive(connected);

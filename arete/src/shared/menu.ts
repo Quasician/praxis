@@ -13,22 +13,22 @@ export interface PlannedMeal {
   description: string
   kcal: number | null
   proteinG: number | null
-  /** 0.19: the menu task it came from, and what you've said about it so far (from that task's comments). */
+  /** The menu task it came from, and what you've said about it so far (from that task's comments). */
   taskId?: string
   feedback?: MealFeedback
 }
 
-/** 0.19: what you said about a planned meal. The grocery autopilot reads these to pick next week. */
+/** What you said about a planned meal. The grocery autopilot reads these to pick next week. */
 export interface MealFeedback {
   ate?: boolean
   skipped?: boolean
   /** 1: more of this; -1: not again. */
   score?: 1 | -1
-  /** 0.20: why, in a tap (the same words as the cookbook's). */
+  /** Why, in a tap (the same words as the cookbook's). */
   reasons?: string[]
 }
 
-/** 0.20: the one-tap reasons, the same in Arete and the cookbook so the autopilot reads them as one. */
+/** The one-tap reasons, the same in Arete and the cookbook so the autopilot reads them as one. */
 export const REASONS = ['Too bland', 'Too much work', 'Great leftovers', 'Loved the sauce', 'Too heavy', 'Not filling'] as const
 export type Reason = (typeof REASONS)[number]
 
@@ -98,12 +98,12 @@ export function plannedToOffer(planned: PlannedMeal[], logged: Meal[], date: str
   return planned.filter((p) => p.date === date && !filled.has(p.slot) && !p.feedback?.skipped)
 }
 
-/** 0.19: today's planned meals you ate (logged from the plan, or marked ate), to rate. */
+/** Today's planned meals you ate (logged from the plan, or marked ate), to rate. */
 export function plannedEaten(planned: PlannedMeal[], logged: Meal[], date: string): PlannedMeal[] {
   return planned.filter((p) => p.date === date && (p.feedback?.ate || logged.some((m) => m.slot === p.slot && m.source === 'plan' && m.description === p.description)))
 }
 
-/** 0.36: a task the grocery autopilot labels @cook-day ("Cook: Sheet-Pan Baked Salmon"), with its notes. */
+/** A task the grocery autopilot labels @cook-day ("Cook: Sheet-Pan Baked Salmon"), with its notes. */
 export interface CookTask {
   id: string
   content: string
@@ -130,7 +130,7 @@ export interface PlanMeal extends PlannedMeal {
 
 export interface PlanDay {
   date: string
-  /** 6.8: before `from`, kept because its grocery week is still on. */
+  /** Before `from`, kept because its grocery week is still on. */
   past?: boolean
   meals: PlanMeal[]
   /** Cook-day tasks due this day that no meal names (putting groceries away, roasting a tray). */
@@ -161,7 +161,7 @@ const note = (t: CookTask): CookNote => ({
 })
 
 /**
- * 0.36: the week's meal plan, one day per row, meals in the order you eat them. 6.8: a grocery week (one menu task) still
+ * The week's meal plan, one day per row, meals in the order you eat them. A grocery week (one menu task) still
  * running on `from` keeps its earlier days too, marked `past`, so yesterday's meals stay in view; weeks that ended drop off.
  * Each meal carries the cook task that makes it (matched by the dish's name, not the date, since cook tasks get moved),
  * and a meal already on an earlier day says so. Cook tasks that make no meal show as prep on the day they're due.
@@ -206,6 +206,6 @@ export function mealPlanDays(meals: PlannedMeal[], tasks: CookTask[], from: stri
   return dates.map((date) => ({ date, ...(date < from ? { past: true } : {}), meals: byDate.get(date) ?? [], prep: prepOn.get(date) ?? [] }))
 }
 
-/** 6.8: the cookbook's link name for a recipe (its #recipe-… opens that recipe): "Baked Cod, Quinoa & Avocado" → "recipe-baked-cod-quinoa-and-avocado". */
+/** The cookbook's link name for a recipe (its #recipe-… opens that recipe): "Baked Cod, Quinoa & Avocado" → "recipe-baked-cod-quinoa-and-avocado". */
 export const recipeAnchor = (name: string): string =>
   `recipe-${name.toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}`

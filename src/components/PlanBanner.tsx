@@ -37,7 +37,7 @@ export function PlanBanner() {
   );
 }
 
-/** 5.7: what didn't fit, split into what moves to a day with room when you accept and what stays on today. */
+/** What didn't fit, split into what moves to a day with room when you accept and what stays on today. */
 function UnfitLine({ unfit, off }: { unfit: Task[]; off: boolean }) {
   const moving = off ? [] : unfitToMove(unfit);
   const staying = unfit.filter((t) => !moving.includes(t));

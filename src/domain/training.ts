@@ -1,7 +1,7 @@
 // 5.14 Training in the weekly planner. Arete's bridge file carries the last four weeks of training (time asleep, the
 // training habits scheduled each day, what you did and whether it was hard), its weekly plan and the training program.
 // The weekly planner shows each day's training and a few notes on recovery and load. It never moves a workout:
-// Arete owns habit tasks (5.13), so a change to the training plan is made in Arete.
+// Arete owns habit tasks, so a change to the training plan is made in Arete.
 // Pure functions, so they can be tested.
 import { addDays, fromYmd, ymd } from "../lib/dates";
 
@@ -106,7 +106,7 @@ export function programLine(p: TrainingProgram | null, keys: string[]): string |
 
 /**
  * The training for the days being planned, and up to three notes: a hard session the day after another, the week's load
- * against what you've done lately, and (5.14) a pattern from your own history: planned sessions missed after short nights.
+ * against what you've done lately, and a pattern from your own history: planned sessions missed after short nights.
  */
 export function trainingWeek(training: AreteTraining | null | undefined, keys: string[]): TrainingWeek | null {
   if (!training) return null;
@@ -149,7 +149,7 @@ export function trainingWeek(training: AreteTraining | null | undefined, keys: s
 export interface NightPattern { shortMissed: number; short: number; otherMissed: number; other: number; text: string }
 
 /**
- * 5.14: how often planned training was missed after a short night (under six hours, or under 85% of your usual) against
+ * How often planned training was missed after a short night (under six hours, or under 85% of your usual) against
  * other nights, from the last four weeks. Null without at least three planned days after short nights and five after
  * others, or when the difference is under 30 points.
  */

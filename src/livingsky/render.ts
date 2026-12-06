@@ -1,4 +1,4 @@
-// The living sky, drawn (5.1). One still frame at the screen's own resolution: a 2D canvas for the sky, stars, trails,
+// The living sky, drawn. One still frame at the screen's own resolution: a 2D canvas for the sky, stars, trails,
 // constellations, your year, the ridge and the motto, and one small WebGL pass for the clouds. Nothing here loops: the
 // wallpaper asks for a new frame when something has changed (about once a minute), and falling rain or snow is a separate,
 // GPU-only layer made by precipLayer() that the page slides along without redrawing anything.

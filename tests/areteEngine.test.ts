@@ -261,7 +261,7 @@ test("6.1: Praxis asks the Arete app that stepped aside for its keys, and keeps 
     assert.deepEqual(ask.want, ["hevy", "concept2", "anthropic", "withingsClientId", "withingsSecret", "withingsToken", "garmin"]);
     assert.equal(await p.postStatus("/api/arete/keys", { token: "not-the-token-at-all-000", keys: { hevy: "made-up-hevy" } }), 403);
     // What Arete 0.35 sends: every key it has, in this order. The Withings sign-in token (which the window can't set)
-    // and the keys after it are kept too (6.1.1: in 6.1.0 the token stopped the rest, so Withings and Garmin never came).
+    // and the keys after it are kept too (in 6.1.0 the token stopped the rest, so Withings and Garmin never came).
     const sent = { hevy: "made-up-hevy", concept2: "  ", anthropic: "made-up-claude", withingsClientId: "made-up-wid",
       withingsSecret: "made-up-wsec", withingsToken: JSON.stringify({ access: "made-up-a", refresh: "made-up-r", until: 1 }), garmin: "made-up-garmin" };
     assert.deepEqual(await p.post("/api/arete/keys", { token: ask.token, keys: sent }), { saved: 6, failed: 0 });

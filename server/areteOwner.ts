@@ -40,7 +40,7 @@ export function writeClaim(dataDir: string, version: string, now = Date.now()): 
 export const keysAskFile = (dataDir: string): string => path.join(dataDir, "bridge", PRAXIS_KEYS_FILE);
 
 /**
- * 6.1: asks the Arete app that stepped aside for the keys Praxis lacks (Arete 0.35 answers within half a minute, to this
+ * Asks the Arete app that stepped aside for the keys Praxis lacks (Arete 0.35 answers within half a minute, to this
  * server on this computer, with the one-time token). Written whole, and removed once answered.
  */
 export function writeKeysAsk(dataDir: string, port: number, token: string, want: HandoverSecret[]): void {

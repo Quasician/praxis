@@ -1,4 +1,4 @@
-// 6.13 The Catch up card: one card, in the ask spot at the top of Today, for everything sorted after falling behind
+// The Catch up card: one card, in the ask spot at the top of Today, for everything sorted after falling behind
 // (data/catchup.ts). It says what was missed and when each comes round again, what's still to do today, where one-off
 // tasks went, and puts it all back with one undo. The first time, it also asks whether to spread one-off tasks.
 import { useState } from "react";

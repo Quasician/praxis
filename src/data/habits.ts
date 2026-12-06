@@ -19,7 +19,7 @@ const cfgNow = () => queryClient.getQueryData<Config>(qk.config);
 
 /** A task worth a tiny version: repeating habits and Deep work. */
 export const needsTiny = (t: Task) => !!t.due?.is_recurring || willpower(t, plannerCfg(cfgNow())) === 3;
-/** The tiny version: 5.3: an Arete habit's minimum (Arete owns it), else Claude's if we have one, else a plain "5 minutes of …". */
+/** The tiny version: an Arete habit's minimum (Arete owns it), else Claude's if we have one, else a plain "5 minutes of …". */
 export const tinyFor = (t: Task, config = cfgNow()) => areteTiny(t.id, areteNow()) || config?.tiny?.[t.id] || `Just 5 minutes: ${plain(t.content)}`;
 export const energyToday = (config = cfgNow()): Energy => config?.history?.[today()]?.energy || "full";
 
@@ -31,7 +31,7 @@ export async function setEnergy(energy: Energy) {
 /** Ask Claude for tiny versions of the given tasks (the ones we don't have yet). */
 export async function fetchTiny(tasks: Task[]) {
   const have = cfgNow()?.tiny || {}, arete = areteNow();
-  // 5.3: Arete's habits already have their minimum; Claude writes the rest.
+  // Arete's habits already have their minimum; Claude writes the rest.
   const missing = tasks.filter((t) => !have[t.id] && !areteTiny(t.id, arete)).slice(0, 40);
   if (!missing.length) return 0;
   const res = await api<{ versions: { id: string; tiny: string }[] }>("/api/claude/tiny", {
@@ -71,7 +71,7 @@ export function celebrateIfEarned(doneId: string) {
   const left = committed.filter((p) => p.id !== doneId && open.has(p.id) && !tiny.has(p.id));
   const ui = useUi.getState();
   const isOne = !!rec.planned.find((p) => p.id === doneId)?.star;
-  // 3.7: finishing "the one" sends a shooting star across the sky (here, and on the wallpaper for a while).
+  // Finishing "the one" sends a shooting star across the sky (here, and on the wallpaper for a while).
   if (isOne) updateConfig((c) => ({ ...c, rewards: { ...(c.rewards || {}), meteorAt: new Date().toISOString() } })).catch(() => undefined);
   if (!left.length) ui.celebrate(committed.length > 1 ? `All ${committed.length} commitments done. Everything else today is a bonus.` : "Done. Today's a win.", isOne ? "meteor" : "confetti");
   else if (isOne) ui.celebrate("That's the one that mattered. Today's already a win.", "meteor");
@@ -123,10 +123,10 @@ export function daysAway(config: Config | undefined) {
   return Math.round((+startOfToday() - +new Date(config.lastOpen + "T00:00:00")) / 864e5);
 }
 
-/** Clear the pile: one-off tasks spread over the week (or parked); 6.13: missed repeats caught up (domain/catchup.ts). */
+/** Clear the pile: one-off tasks spread over the week (or parked); missed repeats caught up (domain/catchup.ts). */
 export async function freshStart(tasks: Task[], mode: "spread" | "someday") {
   const cfg = plannerCfg(cfgNow());
-  // 6.13: a repeat that comes round often waits for its next turn (training too); a rare one comes back on today.
+  // a repeat that comes round often waits for its next turn (training too); a rare one comes back on today.
   const plan = catchUpPlan(tasks), oneOff = plan.oneOff;
   const cmds = [...plan.wait.map((w) => itemUpdate({ id: w.task.id, due: w.to })), ...plan.today.map((t) => itemUpdate({ id: t.id, due: dueFor(t, today()) }))];
   const repeats = plan.today;

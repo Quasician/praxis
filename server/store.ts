@@ -1,7 +1,7 @@
 // Where Praxis keeps your data on disk:
 //   .env                → your Todoist API token (and Anthropic API key, if you added one)
 //   praxis.config.json  → areas, planner settings, calendars and the rest of your settings
-//   praxis.history.sqlite → 5.13: every day's record, your weekly reviews and your letters (server/historyDb.ts)
+//   praxis.history.sqlite → every day's record, your weekly reviews and your letters (server/historyDb.ts)
 // In the desktop app this folder is %APPDATA%/Praxis; when run from source it's the project folder.
 import fs from "fs";
 import path from "path";
@@ -31,11 +31,11 @@ export function createStore(dataDir: string) {
     fs.writeFileSync(envFile, lines.join("\n") + "\n", { mode: 0o600 });
   }
 
-  // 5.13: the history database sits next to the settings file. It's opened the first time it's needed: reading settings
+  // The history database sits next to the settings file. It's opened the first time it's needed: reading settings
   // when there's no database yet doesn't create one.
   const historyFile = path.join(path.dirname(configFile), "praxis.history.sqlite");
   let opened: HistoryDb | null | undefined;
-  // 5.14: held while a backup is being restored: the database is closed and nothing is written until it's let go.
+  // Held while a backup is being restored: the database is closed and nothing is written until it's let go.
   let held = false;
   function historyDb(create: boolean): HistoryDb | null {
     if (held) return null;
@@ -61,7 +61,7 @@ export function createStore(dataDir: string) {
     dataDir,
     configFile,
     historyFile,
-    /** 5.14: stops all writes and closes the history database (a backup is being restored), or lets them go again. */
+    /** Stops all writes and closes the history database (a backup is being restored), or lets them go again. */
     hold(on: boolean) {
       held = on;
       if (on) { opened?.close(); opened = undefined; }
@@ -70,8 +70,8 @@ export function createStore(dataDir: string) {
     setToken(token: string | null) { setSecret("TODOIST_TOKEN", token); },
     getClaudeKey: () => process.env.ANTHROPIC_API_KEY || env.ANTHROPIC_API_KEY || "",
     setClaudeKey(key: string | null) { setSecret("ANTHROPIC_API_KEY", key); },
-    /** Your settings, upgraded to this version's shape if an older Praxis wrote them (4.3, server/migrate.ts), with your
-     *  history, reviews and letters joined in from the history database (5.13).
+    /** Your settings, upgraded to this version's shape if an older Praxis wrote them (server/migrate.ts), with your
+     *  history, reviews and letters joined in from the history database.
      *  A file that can't be read as settings is moved aside (never overwritten) and Praxis starts from empty settings. */
     readConfig(): Config {
       let text: string | null = null;
@@ -88,7 +88,7 @@ export function createStore(dataDir: string) {
         }
       }
       let changed = false;
-      // 5.13: history still in the settings file (the first start after updating, or written by an older Praxis after going
+      // History still in the settings file (the first start after updating, or written by an older Praxis after going
       // back a version) moves into the database. A copy of the file is kept first; nothing leaves the file until the
       // database has it. Entries from the file win over the database's, since the file's are the newer.
       const legacy = MOVED_KEYS.filter((k) => isPlainObject(settings[k]));

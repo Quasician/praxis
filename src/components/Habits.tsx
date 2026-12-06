@@ -180,7 +180,7 @@ export function Celebration() {
         if (u < 1.5) raf = requestAnimationFrame(frame); else ctx.clearRect(0, 0, W, H);
       };
     } else if (k === "sunrise" || k === "sunset") {
-      // 3.8: the morning commit ends in a sunrise, the shutdown in a sunset: a warm glow (or a dusk with stars) over the whole window.
+      // The morning commit ends in a sunrise, the shutdown in a sunset: a warm glow (or a dusk with stars) over the whole window.
       const W = c.width, H = c.height, dur = 2400, up = k === "sunrise";
       const stars = up ? [] : Array.from({ length: 60 }, () => ({ x: Math.random() * W, y: Math.random() * H * 0.6, r: .6 + Math.random() * 1.2, p: Math.random() * 6 }));
       frame = (t) => {
@@ -257,15 +257,15 @@ export function useDesktopBridge() {
         const d = parseDue(t.due);
         if (!d?.hasTime || !sameDay(d.d, now)) return [];
         const start = d.d.getTime();
-        // 5.2: what the start card shows and opens.
-        // 5.10: no link in the task? A hobby block opens its note in your Obsidian vault.
+        // What the start card shows and opens.
+        // No link in the task? A hobby block opens its note in your Obsidian vault.
         const vnote = noteFor(t, config?.vault, projects.get(t.project_id) || "");
         const vlink = vnote && config?.vault ? obsidianLink(config.vault, vnote) : null;
         const ctx = contextOf(t, projects.get(t.project_id) || ""), link = firstLink(t) || vlink, music = musicFor(t, ctx, config);
         const host = link === vlink && vnote ? `your ${vnote.split("/").pop()!.replace(/\.md$/i, "")} note` : link ? new URL(link).hostname.replace(/^www\./, "") : "";
         const tiny = config?.tiny?.[t.id] || (host ? `Open ${host} and find where to start` : ""), note = resumeOf(config, t.id);
-        const tryItem = nextTry(t);   // 5.11: the next thing to try, from this hobby's notes
-        const arete = startCard(t, areteNow(), now);   // 5.4: an Arete habit's block shows its session and minimum
+        const tryItem = nextTry(t);   // The next thing to try, from this hobby's notes
+        const arete = startCard(t, areteNow(), now);   // An Arete habit's block shows its session and minimum
         return [{
           id: t.id, title: plain(t.content), start, end: start + blockMinutes(t) * 60_000,
           ...(lockFor(t, plannerCfg(config)) ? { deep: true } : {}),
@@ -275,7 +275,7 @@ export function useDesktopBridge() {
         }];
       });
     };
-    // 3.6: the capture hotkey sends the clipboard here; it becomes a task in your Inbox (kept for later if Todoist is down).
+    // The capture hotkey sends the clipboard here; it becomes a task in your Inbox (kept for later if Todoist is down).
     window.__praxisCapture = async (text: string) => {
       const lines = String(text || "").replace(/\r/g, "").split("\n").map((l) => l.trim()).filter(Boolean);
       if (!lines.length) return { ok: false, error: "Nothing to capture: copy some text first." };
@@ -291,14 +291,14 @@ export function useDesktopBridge() {
         return { ok: true, queued: pendingCount() > before, title };
       } catch (e) { return { ok: false, error: (e as Error).message }; }
     };
-    // 5.11: the notes hotkey sends the clipboard here; it becomes a note in your Obsidian vault's Inbox.
+    // The notes hotkey sends the clipboard here; it becomes a note in your Obsidian vault's Inbox.
     window.__praxisNote = async (text: string) => {
       if (!queryClient.getQueryData<Config>(qk.config)?.vault?.path) return { ok: false, error: "Set your Obsidian vault first: Settings → Planner → Notes in Obsidian." };
       try { const note = await captureToVault(String(text || "")); return { ok: true, title: note.replace(/^Inbox\//, "").replace(/\.md$/i, "") }; }
       catch (e) { return { ok: false, error: (e as Error).message }; }
     };
     const find = (e: Event) => todayTasks().find((t) => t.id === (e as CustomEvent<string>).detail);
-    // 5.1.1: a reminder's button names a task that today's list may not hold right now (it was just refreshed, or the
+    // A reminder's button names a task that today's list may not hold right now (it was just refreshed, or the
     // task came in after the list was read): ask Todoist for it instead of quietly doing nothing.
     const findOrFetch = async (e: Event): Promise<Task | null> => {
       const id = (e as CustomEvent<string>).detail;
@@ -313,7 +313,7 @@ export function useDesktopBridge() {
       try { if (document.hidden && "Notification" in window) new Notification(title, { body, silent: true }); } catch { /* fine */ }
     };
     const notDone = (t: Task | null) => tell("Couldn't tick that off.", t ? `“${plain(t.content).slice(0, 60)}” is still open. Check it off in Praxis or Todoist.` : "Praxis couldn't find the task. Check it off in Praxis or Todoist.");
-    // 5.1.2: Done on the focus timer's reminder also ends the session (and keeps its length as a sample), like Done in
+    // Done on the focus timer's reminder also ends the session (and keeps its length as a sample), like Done in
     // Praxis. It used to leave the timer set, so the same reminder came back after a restart.
     const onDone = async (e: Event) => {
       const t = await findOrFetch(e);
@@ -324,7 +324,7 @@ export function useDesktopBridge() {
         : await completeTask(t);
       if (!ok) notDone(t);
     };
-    // 4.6: the "block ended" reminder's buttons. Done counts the planned length; Partly opens the check-in in Praxis.
+    // The "block ended" reminder's buttons. Done counts the planned length; Partly opens the check-in in Praxis.
     const ended = async (e: Event) => { const t = await findOrFetch(e); return t ? blockOf(t) : null; };
     const onBlockDone = async (e: Event) => {
       const b = await ended(e);
@@ -340,7 +340,7 @@ export function useDesktopBridge() {
       useUi.getState().setNowTask(t.id);
       updateConfigFresh((c) => ({ ...c, focus: { taskId: t.id, content: t.content, startedAt: new Date().toISOString(), minutes: FOCUS_MIN, lock: lockFor(t, plannerCfg(c)), due: dueKey(t) } }));
     };
-    // 4.7: the block gate. Start runs a locked focus timer for the rest of the block; Move gives it a new time today;
+    // The block gate. Start runs a locked focus timer for the rest of the block; Move gives it a new time today;
     // Skip notes the reason (the check-in won't ask about it again). Every choice goes in the day's record.
     const gateOf = (e: Event) => { try { return JSON.parse((e as CustomEvent<string>).detail || "{}") as { taskId?: string; end?: number; at?: number; reason?: string; free?: boolean }; } catch { return {}; } };
     const today = () => ymd(new Date());
@@ -349,7 +349,7 @@ export function useDesktopBridge() {
       if (!t) return;
       useUi.getState().setNowTask(t.id);
       const minutes = Math.max(5, Math.ceil(((g.end || Date.now() + blockMinutes(t) * 60_000) - Date.now()) / 60_000));
-      // 5.1.8: only deep work locks, and "Needs the browser" on the gate starts even a deep block without the lock.
+      // Only deep work locks, and "Needs the browser" on the gate starts even a deep block without the lock.
       updateConfigFresh((c) => withGate({ ...c, focus: { taskId: t.id, content: t.content, startedAt: new Date().toISOString(), minutes, lock: !g.free && lockFor(t, plannerCfg(c)), due: dueKey(t) } }, today(), t.id, "start"));
     };
     const onGateMove = (e: Event) => {
@@ -363,7 +363,7 @@ export function useDesktopBridge() {
       if (!t) return;
       updateConfigFresh((c) => withGate(c, today(), t.id, "skip"));
       answerBlock(blockOf(t), "skipped", undefined, undefined, false, g.reason).catch(() => undefined);
-      skipToWeekend(t).catch(() => undefined);   // 5.17: a skipped routine moves to the weekend
+      skipToWeekend(t).catch(() => undefined);   // A skipped routine moves to the weekend
     };
     const onUnlock = (e: Event) => {
       const g = gateOf(e) as { taskId?: string; what?: string };

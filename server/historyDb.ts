@@ -1,4 +1,4 @@
-// 5.13: your history lives in a database (praxis.history.sqlite, next to praxis.config.json), not in the settings file.
+// Your history lives in a database (praxis.history.sqlite, next to praxis.config.json), not in the settings file.
 // The settings file used to hold every day's record, every weekly review and every letter, and the whole file (up to 20 MB)
 // was rewritten on every change. Now each of those is one row: a change writes only the rows that changed.
 //

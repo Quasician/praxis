@@ -103,7 +103,7 @@ export function moveInProblem(arete: AreteOwner | null): string | null {
   return null
 }
 
-// 0.35: Arete's keys, handed to Praxis after the move-in so you don't paste them again. Praxis's server writes
+// Arete's keys, handed to Praxis after the move-in so you don't paste them again. Praxis's server writes
 // <Praxis data>/bridge/praxis-keys.json (its port, a one-time token, and which keys it lacks) while it owns Arete's
 // writes; a quiet Arete reads it, opens its own keys and sends them once to Praxis on this computer
 // (POST http://127.0.0.1:<port>/api/arete/keys), which keeps them in its own key vault and deletes the file.
