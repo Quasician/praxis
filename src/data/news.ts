@@ -4,6 +4,13 @@
 export interface News { v: string; title: string; lines: string[] }
 
 export const NEWS: News[] = [
+  { v: "6.10.0", title: "Every Progress section, charts first", lines: [
+    "Each section of Progress now looks like the rest of Praxis: its numbers and charts first, then the details.",
+    "What you can set, such as your goals and the reading plan, sits in its own panel at the bottom.",
+    "Reading shows your rounds on a timeline, with books a month and sessions a week.",
+    "Training shows twelve weeks of active minutes, Food four weeks of calories and protein.",
+    "Habits opens on a four-week grid: a square a day for every habit, with its strength.",
+  ] },
   { v: "6.9.0", title: "Your goals in the Sky, and recipes in Food", lines: [
     "The Sky now shows your goals next to your projects, in a region called Body and mind.",
     "Strength and weight goals get a star for each step to the target. Your reading plan gets a star per book.",
