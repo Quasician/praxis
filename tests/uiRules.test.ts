@@ -131,8 +131,9 @@ test("copy is about the user's task, never about how Praxis is made", () => {
   assert.deepEqual(found, []);
 });
 
-/** What a reader sees of a line of help: the words, with tags and anything computed taken out. */
-const words = (jsx: string) => jsx.replace(/\$?\{[^{}]*\}/g, "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
+/** What a reader sees of a line of help: the words between the tags and the computed parts. Only for counting
+ *  characters; nothing here is shown or run. */
+const words = (jsx: string) => jsx.split(/\$?\{[^{}]*\}|<[^>]*>/).join("").split(/\s+/).join(" ").trim();
 
 test("say less: a Progress heading has one short line of help at most, and a chart's caption is one sentence long", () => {
   const found: string[] = [];
