@@ -78,7 +78,7 @@ export function MinutesCard({ activities, settings, today }: { activities: Activ
                 : [{
                     yAxis: average,
                     lineStyle: { color: chartTheme.accent, type: 'dashed' },
-                    label: { color: chartTheme.accent, position: 'insideEndTop', formatter: `Your 8-week average: ${average}` }
+                    label: { ...goalLabelStyle(chartTheme, `Your 8-week average: ${average}`), color: chartTheme.accent }
                   }]),
               {
                 yAxis: settings.activeMinutesGoal,

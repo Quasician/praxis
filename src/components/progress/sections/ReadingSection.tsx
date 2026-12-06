@@ -17,7 +17,7 @@ const PLAN = "pvs-reading-plan";
 const month = (key: string) => new Date(`${key}-15T12:00:00`).toLocaleDateString("en-US", { month: "short" });
 const short = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 
-export function ReadingSection({ onHabits, theme }: { onHabits: () => void; theme: string }) {
+export function ReadingSection({ onHabits }: { onHabits: () => void }) {
   const today = toLocalDate(new Date());
   const settings = useSettings().data;
   const view = useQuery({ queryKey: ["reading"], queryFn: () => api.readingPlan(), staleTime: 5 * 60_000 });
@@ -90,7 +90,7 @@ export function ReadingSection({ onHabits, theme }: { onHabits: () => void; them
       </Grid>
 
       <GoalsPanel id={PLAN} title="Your plan and habit" sub={lastChange ?? "Add, move or change books, start a round early, reorder rounds, search the plan, and keep a line in the book's note."}>
-        <div className="arete-scope pvs-embed pvs-embed-grid" data-arete-theme={theme}>
+        <div className="arete-scope pvs-embed pvs-embed-grid">
           <div>
             {status && status.habit.active ? (
               <>

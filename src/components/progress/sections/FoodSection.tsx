@@ -14,7 +14,7 @@ const NONE: Meal[] = [];
 const DAYS = 28;
 const short = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 
-export function FoodSection({ theme }: { theme: string }) {
+export function FoodSection() {
   const today = toLocalDate(new Date());
   const from = addDays(today, -(DAYS - 1));
   const meals = useQuery({ queryKey: ["meals", "range", from, today], queryFn: () => api.listMealsRange(from, today) }).data ?? NONE;
@@ -59,7 +59,7 @@ export function FoodSection({ theme }: { theme: string }) {
           {t ? <CountBars items={protein} label={short} every={7} name="Protein each day" height={150} /> : <Empty>Nothing logged in four weeks.</Empty>}
         </ChartCard>
       </Grid>
-      <div className="arete-scope pvs-embed pvs-embed-page pvs-food-day" data-arete-theme={theme}><FoodPage /></div>
+      <div className="arete-scope pvs-embed pvs-embed-page pvs-food-day"><FoodPage /></div>
     </div>
   );
 }

@@ -47,7 +47,7 @@ const KEY_HELP: Record<KeyName, { label: string; help: string; url: string }> = 
 export function KeysCard({ settings }: { settings: PublicSettings }) {
   return (
     <section className="card">
-      <h2>Connections</h2>
+      <h2>Keys and sign-ins</h2>
       {!settings.canEncrypt && (
         <p className="error">{isMac ? 'The Keychain' : 'Windows encryption'} isn’t available, so keys can’t be saved safely right now.</p>
       )}

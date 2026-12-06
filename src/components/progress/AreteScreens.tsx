@@ -10,6 +10,7 @@ import { FitnessCard, KeysCard } from "./arete/pages/SettingsPage";
 import { api, errorText, useSettings, useSyncRefresh } from "./arete/api";
 import { timeAgo } from "./arete/format";
 import { SOURCE_NAMES, type PublicSettings, type SyncSource } from "../../../arete/src/shared/types";
+import { SectionHead } from "./sections/kit";
 import { useTheme, type ThemeName } from "./arete/theme";
 import { useUi, type Page } from "./arete/store";
 import { SleepSection } from "./sections/SleepSection";
@@ -18,13 +19,13 @@ import { ReadingSection } from "./sections/ReadingSection";
 import { TrainingSection } from "./sections/TrainingSection";
 import { FoodSection } from "./sections/FoodSection";
 import { HabitsSection } from "./sections/HabitsSection";
-import type { Phase } from "../../canvas/backdrop";
+import { isLit, type Phase } from "../../canvas/backdrop";
 import type { ProgressSection } from "../../domain/progressSections";
 
 const areteQueries = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, refetchOnWindowFocus: true, retry: 1 } } });
 
-/** Praxis's sky and Arete's lighting have the same five times of day; only golden hour is spelled differently. */
-const THEME: Record<Phase, ThemeName> = { night: "night", dawn: "dawn", day: "day", gold: "golden", dusk: "dusk" };
+/** Arete's charts are light or dark as the canvas is (its panels follow Praxis's own tokens). */
+const chartTheme = (phase: Phase): ThemeName => (isLit(phase) ? "day" : "night");
 
 /** The Arete sections of Progress, and the page of Arete's each one is. */
 export type AreteSection = Exclude<ProgressSection, "planning" | "overview">;
@@ -55,7 +56,7 @@ export default function AreteScreens(props: Props) {
 }
 
 function Screens({ section, phase, changes, onGo, canSync = false }: Props) {
-  const theme = THEME[phase];
+  const theme = chartTheme(phase);
   useEffect(() => { useTheme.getState().set(theme); }, [theme]);
   useSyncRefresh();
   useEffect(() => { areteSynced(); }, [changes]);
@@ -65,19 +66,20 @@ function Screens({ section, phase, changes, onGo, canSync = false }: Props) {
   // Sections redone in Praxis's own look draw outside Arete's styles; they still use its data and its charts.
   if (section !== "connections") {
     return (
-      <div className="pvs-host" data-arete-theme={theme} id={`pv-arete-${section}`}>
+      <div className="pvs-host" id={`pv-arete-${section}`}>
         {section === "sleep" && <SleepSection onConnections={() => onGo("connections")} />}
         {section === "body" && <BodySection onFood={() => onGo("food")} />}
-        {section === "reading" && <ReadingSection theme={theme} onHabits={() => onGo("habits")} />}
-        {section === "training" && <TrainingSection theme={theme} />}
-        {section === "food" && <FoodSection theme={theme} />}
-        {section === "habits" && <HabitsSection theme={theme} />}
+        {section === "reading" && <ReadingSection onHabits={() => onGo("habits")} />}
+        {section === "training" && <TrainingSection />}
+        {section === "food" && <FoodSection />}
+        {section === "habits" && <HabitsSection />}
       </div>
     );
   }
   return (
-    <div className="arete-scope pv-arete" data-arete-theme={theme} id={`pv-arete-${section}`}>
-      {section === "connections" && <Connections canSync={canSync} />}
+    <div className="pvs" id={`pv-arete-${section}`}>
+      <SectionHead title="Connections" sub="The services Praxis reads from, and when each last synced." />
+      <div className="arete-scope pvs-embed pv-arete"><Connections canSync={canSync} /></div>
     </div>
   );
 }
