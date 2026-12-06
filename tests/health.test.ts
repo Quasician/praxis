@@ -16,11 +16,11 @@ test("connections: a weather reading older than 3 hours is red, with what it mea
 
 test("connections: Arete's own syncs show up, a failed one in red with Arete's message", () => {
   const arete = { bridge: true, arete: { version: 1, appVersion: "0.13.0", writtenAt: iso(5), date: "2026-11-28", habits: [], sessions: [], food: { meals: 0 }, program: null, routines: [], readiness: null,
-    sync: { withings: { ok: false, at: iso(10), message: "Withings signed Arete out. Press Connect Withings in Settings again." }, hevy: { ok: true, at: iso(30), message: "1 new workout" } } } };
+    sync: { withings: { ok: false, at: iso(10), message: "Withings signed Praxis out. Press Connect Withings in Connections again." }, hevy: { ok: true, at: iso(30), message: "1 new workout" } } } };
   const rows = connections({ now, todoist: { connected: true }, arete });
-  assert.equal(rows.find((r) => r.id === "arete")!.state, "ok");
+  assert.equal(rows.some((r) => r.id === "arete"), false, "no row for Arete itself: it is part of Praxis");
   assert.equal(rows.find((r) => r.id === "arete-withings")!.state, "error");
-  assert.match(rows.find((r) => r.id === "arete-withings")!.detail, /signed Arete out/);
+  assert.match(rows.find((r) => r.id === "arete-withings")!.detail, /signed Praxis out/);
   assert.equal(rows.find((r) => r.id === "arete-hevy")!.state, "ok");
 });
 
@@ -33,7 +33,7 @@ test("connections: Todoist not connected is red; Claude missing is only 'off'; n
 
 test("syncSaid: Sync now says what synced, and each failure with its own message", () => {
   assert.equal(syncSaid(null), "Todoist and calendars are up to date.");
-  assert.match(syncSaid({}), /run in Arete for now/);
+  assert.equal(syncSaid({}), "Todoist and calendars are up to date.");
   assert.equal(syncSaid({ hevy: { ok: true, message: "0 new" }, concept2: { ok: true, message: "" }, garmin: { ok: true } }), "Synced Garmin, Hevy and Concept2.");
   const said = syncSaid({ hevy: { ok: true }, withings: { ok: false, message: "Withings signed Praxis out." } });
   assert.equal(said, "Synced Hevy. Withings didn't sync: Withings signed Praxis out.");

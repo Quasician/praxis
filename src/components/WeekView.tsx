@@ -131,7 +131,7 @@ export function WeekView() {
         </div>
         <div className="week-lanes">
           <LaneBox id="unplaced" title="Didn't fit" hint="Drag onto a day, or leave for later." cards={lane("unplaced")} />
-          <LaneBox id="someday" title="Someday" hint="Parked on purpose: no date, tagged @someday." cards={lane("someday")} />
+          <LaneBox id="someday" title="Someday" hint="Parked on purpose, with no date." cards={lane("someday")} />
           <LaneBox id="resurfaced" title="Resurfaced from Someday" hint="Your oldest parked tasks. Drag one onto a day to bring it back." cards={lane("resurfaced")} />
         </div>
         <DragOverlay>{dragging ? <Card c={dragging} overlay /> : null}</DragOverlay>
@@ -219,7 +219,7 @@ function DayColumn({ day, cards, load, training }: { day: WeekDay; cards: WeekCa
         </div>
         <div className="cap-text">{fmtSpan(load)} / {fmtSpan(day.capacity)}</div>
         {!!training?.sessions.length && (
-          <div className="day-training" title="From Arete's plan and habits">
+          <div className="day-training" title="From your training plan and habits">
             {training.sessions.map((s, i) => <span key={i} className={`tr-chip ${s.hard ? "hard" : ""}`} title={s.hard ? "Usually a hard session on this day" : ""}>{kindLabel(s.kind)}{s.hard ? " · hard" : ""}</span>)}
           </div>
         )}

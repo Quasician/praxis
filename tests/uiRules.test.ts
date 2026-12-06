@@ -94,8 +94,9 @@ test("the faintest text still reads: 4.5 to 1 on a panel and on the page, light 
 
 // ---------- copy ----------
 /** The folders whose copy has been through the pass ("copy is about the user's task"). A later pass adds its folder. */
-const COPY_DIRS = ["src/components/progress", ...["SettingsDialog", "PlannerSettings", "RemindersDialog", "WallpaperDialog", "BackupSettings",
-  "VaultSettings", "WindowsSettings", "CalendarsDialog", "Setup"].map((name) => `src/components/${name}.tsx`)];
+const COPY_DIRS = ["src/components", "src/domain", "src/data", "src/state", "src/lib"];
+/** Old release notes say what was true then. */
+const COPY_SKIP = ["src/data/news.ts"];
 /** Words about how Praxis is made or where it runs. Each is fine in code and comments; none belongs in what the user reads. */
 const MADE_OF = [/\bArete\b/, /@(?:habit|ctx|someday|milestone)\b/, /\bthis (?:PC|Mac)\b/, /\bbrowser tab\b/i, /\bdesktop app\b/i, /\bAPI (?:key|token)\b/i,
   /\b(?:tell|chat with) Claude\b/i];
@@ -107,14 +108,17 @@ const COPY_ALLOWED = [
   /Personal API Key/, // Garmin's own name for the menu the user has to find
   /Copy API token/, // and Todoist's name for its button
   /label like <b>@ctx-money<\/b>/, // the one place that says how to set a task's context by hand (Settings › Planner)
+  /match: "@ctx-/, // a time window's own matching words, which the user edits (Settings › Time windows)
+  /@habit\\b\/i|\} @habit`|\/ @habit\$\//, // the label Praxis writes on a habit's task, and takes off what it shows (the + box)
+  /\^From \(Hevy\|/, // reads answers saved before the names changed
 ];
-const sources = (dir: string): string[] => dir.endsWith(".tsx") ? [dir] : fs.readdirSync(dir, { withFileTypes: true })
+const sources = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true })
   .flatMap((e) => (e.isDirectory() ? sources(`${dir}/${e.name}`) : /\.tsx?$/.test(e.name) ? [`${dir}/${e.name}`] : []));
 const uncommented = (src: string) => src.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/(^|[^:"'`\\])\/\/[^\n]*/g, "$1").replace(/^import [^\n]*$/gm, "");
 
 test("copy is about the user's task, never about how Praxis is made", () => {
   const found: string[] = [];
-  for (const file of COPY_DIRS.flatMap(sources)) {
+  for (const file of COPY_DIRS.flatMap(sources).filter((f) => !COPY_SKIP.includes(f))) {
     const code = uncommented(fs.readFileSync(file, "utf8"));
     code.split("\n").forEach((line, i) => {
       if (COPY_ALLOWED.some((ok) => ok.test(line))) return;

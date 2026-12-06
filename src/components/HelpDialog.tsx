@@ -37,7 +37,7 @@ export function HelpDialog() {
       <div className="help-form">
         <h2>Keyboard shortcuts</h2>
         <dl className="keys">{KEYS.map(([k, v]) => <div key={k}><dt>{k.split("  ").map((x, i) => <kbd key={i}>{x}</kbd>)}</dt><dd>{v}</dd></div>)}</dl>
-        <h3>Desktop app</h3>
+        <h3>Anywhere, and the window</h3>
         <dl className="keys">{DESKTOP.map(([k, v]) => <div key={k}><dt>{k.split("  ").map((x, i) => <kbd key={i}>{x}</kbd>)}</dt><dd>{v}</dd></div>)}</dl>
         <p className="dialog-sub">{isMac ? "Right-click Praxis in the Dock" : "Right-click Praxis on the taskbar"} for Quick add, Brain dump, Shut down and Check for updates.</p>
         <div className="dialog-actions">
