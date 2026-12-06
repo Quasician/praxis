@@ -1,4 +1,4 @@
-// Progress → Reading in Praxis's own look (6.9): where the plan stands and the charts first (the rounds on a timeline,
+// Progress → Reading in Praxis's own look: where the plan stands and the charts first (the rounds on a timeline,
 // books finished a month, reading sessions a week), then the plan and the habit to work with, set apart at the foot:
 // now reading, a line worth keeping, every round with its tools and search, and the book form. Those are Arete's own
 // (arete/src/renderer/src/pages/ReadingPage.tsx), dressed in Praxis's look, so none of what they do is lost.

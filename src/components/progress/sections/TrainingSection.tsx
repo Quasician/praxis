@@ -1,4 +1,4 @@
-// Progress → Training in Praxis's own look (6.9): this week against the plan and twelve weeks of minutes first, then
+// Progress → Training in Praxis's own look: this week against the plan and twelve weeks of minutes first, then
 // Arete's four parts (Log, Strength, Cardio, Plan) with their charts, and what you set (the weekly active-minutes goal,
 // strength goals and the block, the weekly plan, the program, typical lengths) in its own panel at the foot. The cards
 // are Arete's own (arete/src/renderer/src/pages), dressed in Praxis's look, so nothing they do is lost.

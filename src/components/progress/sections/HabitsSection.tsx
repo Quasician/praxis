@@ -1,4 +1,4 @@
-// Progress → Habits in Praxis's own look (6.9): every habit's last four weeks as a grid and its strength first, then
+// Progress → Habits in Praxis's own look: every habit's last four weeks as a grid and its strength first, then
 // Arete's own Habits page (today, keeping, forming, up next, the review, formed, wins, and the habit form), dressed in
 // Praxis's look, so nothing it does is lost.
 import { useMemo } from "react";

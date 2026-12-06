@@ -1,4 +1,4 @@
-// Progress → Sleep in Praxis's own look (6.9): last night and what it means for today, the range's numbers, then the
+// Progress → Sleep in Praxis's own look: last night and what it means for today, the range's numbers, then the
 // charts (time asleep, HRV, when you fell asleep and woke, by night of the week, week by week), the nights one by one,
 // and the three sleep goals in their own panel at the foot. Everything Arete's Sleep page had; its rules are Arete's
 // (arete/src/shared/sleepStats.ts, readiness.ts, sleep.ts) and its charts are Arete's own.

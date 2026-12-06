@@ -63,7 +63,7 @@ function Screens({ section, phase, changes, onGo, canSync = false }: Props) {
   // Arete's screens move between themselves through its own store; here that moves Progress to the matching section.
   useEffect(() => { if (useUi.getState().page !== PAGE[section]) useUi.getState().setPage(PAGE[section]); }, [section]);
   useEffect(() => useUi.subscribe((s) => { const to = SECTION_OF[s.page]; if (to && to !== section) onGo(to); }), [section, onGo]);
-  // Sections redone in Praxis's own look (6.9) draw outside Arete's styles; they still use its data and its charts.
+  // Sections redone in Praxis's own look draw outside Arete's styles; they still use its data and its charts.
   if (section !== "connections") {
     return (
       <div className="pvs-host" data-arete-theme={theme} id={`pv-arete-${section}`}>
