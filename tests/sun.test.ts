@@ -1,7 +1,7 @@
 // Sunrise and sunset for the Horizon's sky, and the colour stops drawn from them.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { DEFAULT_LAT, DEFAULT_LNG, skyStops, sunTimes } from "../src/domain/sun";
+import { DEFAULT_LAT, DEFAULT_LNG, herePlace, placeFor, skyStops, sunTimes } from "../src/domain/sun";
 
 // The test runner pins TZ to America/Los_Angeles, so times are Pacific (PDT in summer, PST in winter).
 const close = (got: number, want: number, tol = 10) => assert.ok(Math.abs(got - want) <= tol, `${got} vs ${want} (±${tol} min)`);
@@ -19,7 +19,35 @@ test("sun: Bay Area winter solstice is about 7:20 to 4:55 (PST)", () => {
   close(s.set, hm(16, 55));
 });
 
-test("sun: the defaults are the Bay Area", () => {
+test("place: Pacific time (the test runner's zone) is the Bay Area, and that's the default", () => {
+  assert.deepEqual(herePlace(new Date(2026, 5, 1)), { lat: DEFAULT_LAT, lng: DEFAULT_LNG });
+  assert.deepEqual(placeFor("America/Los_Angeles", -480), { lat: DEFAULT_LAT, lng: DEFAULT_LNG });
+});
+
+test("place: a known zone is its city", () => {
+  assert.deepEqual(placeFor("Asia/Kolkata", 330), { lat: 19.1, lng: 72.9 });
+  assert.deepEqual(placeFor("Australia/Sydney", 600), { lat: -33.9, lng: 151.2 });
+  assert.deepEqual(placeFor("America/New_York", -300), { lat: 40.7, lng: -74 });
+});
+
+test("place: an unknown zone is guessed from its offset, on the right side of the equator", () => {
+  assert.deepEqual(placeFor("Asia/Yekaterinburg", 300), { lat: 40, lng: 75 });
+  assert.deepEqual(placeFor("Australia/Darwin", 570), { lat: -30, lng: 142.5 });
+  assert.deepEqual(placeFor("Pacific/Kiritimati", 840), { lat: 40, lng: 180 });
+});
+
+test("place: no zone and no offset is the Bay Area", () => {
+  assert.deepEqual(placeFor(undefined), { lat: DEFAULT_LAT, lng: DEFAULT_LNG });
+  assert.deepEqual(placeFor("UTC"), { lat: DEFAULT_LAT, lng: DEFAULT_LNG });
+});
+
+test("sun: a place's solar noon sits near clock noon in its own zone", () => {
+  // In Pacific time, Pacific's own place has its sunrise and sunset centred near 12:00-13:00 (PDT in June).
+  const s = sunTimes(new Date(2026, 5, 21, 12)), mid = (s.rise + s.set) / 2;
+  assert.ok(mid > hm(12, 30) && mid < hm(13, 30), `solar noon at ${mid}`);
+});
+
+test("sun: the defaults are this computer's place (the Bay Area here)", () => {
   const d = new Date(2026, 2, 20, 12);
   assert.deepEqual(sunTimes(d), sunTimes(d, DEFAULT_LAT, DEFAULT_LNG));
 });
