@@ -119,7 +119,7 @@ export function BacklogBody() {
       <div>
         <h2>Clean up your backlog</h2>
         <p className="dialog-sub">{decisions ? "Claude's suggestions. Change any of them, then apply. Nothing changes until you do."
-          : `${tasks.length} open tasks (not counting repeating tasks, milestones and Someday). Claude suggests what to keep, park, merge or drop, so the list you look at every day is one you trust.`}</p>
+          : `${tasks.length} open tasks (not counting repeating tasks, milestones and Someday). Claude suggests what to keep, park, merge or drop.`}</p>
       </div>
       {!decisions && (
         <div className="dialog-actions">

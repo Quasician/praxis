@@ -131,6 +131,24 @@ test("copy is about the user's task, never about how Praxis is made", () => {
   assert.deepEqual(found, []);
 });
 
+/** What a reader sees of a line of help: the words, with tags and anything computed taken out. */
+const words = (jsx: string) => jsx.replace(/\$?\{[^{}]*\}/g, "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
+
+test("say less: a Progress heading has one short line of help at most, and a chart's caption is one sentence long", () => {
+  const found: string[] = [];
+  for (const file of sources("src/components/progress/sections")) {
+    const code = uncommented(fs.readFileSync(file, "utf8"));
+    code.split("\n").forEach((line, i) => {
+      const at = `${file}:${i + 1}`;
+      for (const m of line.matchAll(/\b(sub|about|how)(?:=|: )(?:"([^"]*)"|\{`([^`]*)`\}|\{<>(.*)<\/>\})/g)) {
+        const said = words(m[2] ?? m[3] ?? m[4] ?? ""), most = m[1] === "how" ? 120 : 90;
+        if (said.length > most) found.push(`${at} ${m[1]} is ${said.length} characters (${most} at most): ${said.slice(0, 80)}…`);
+      }
+    });
+  }
+  assert.deepEqual(found, [], "cut it, or move how the rule works to the README (Help › How it works)");
+});
+
 // ---------- icons ----------
 /** Characters that draw a picture: geometric shapes, symbols and dingbats, the less common arrows, emoji. A plain
  *  arrow in a sentence ("Settings → Planner", "10:30 PM → 6:45 AM") and a Mac key's own sign are writing, not icons. */

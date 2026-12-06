@@ -46,7 +46,7 @@ export function SleepSection({ onConnections }: { onConnections: () => void }) {
   if (settings && !settings.secrets.garmin && !nights.length) {
     return (
       <div className="pvs" id="pvs-sleep">
-        <SectionHead title="Sleep" sub="From your Garmin watch: time asleep, Sleep Score, overnight HRV, and when you fell asleep and woke." />
+        <SectionHead title="Sleep" sub="From your Garmin watch." />
         <Empty>Add your Garmin key in Connections and last night shows up here after the next sync. <button type="button" className="pvs-link" onClick={onConnections}>Open Connections</button></Empty>
         {settings && <SleepGoals settings={settings} today={today} />}
       </div>
@@ -61,7 +61,7 @@ export function SleepSection({ onConnections }: { onConnections: () => void }) {
 
   return (
     <div className="pvs" id="pvs-sleep">
-      <SectionHead title="Sleep" sub={<>From your Garmin watch; each night sits under the morning it ends. Goals: {hm(goal)} a night, asleep by {clockText(nightHours(bedGoal))}, up at {clockText(nightHours(wakeGoal))}. <GoalsLink to={GOALS}>Change</GoalsLink></>}>
+      <SectionHead title="Sleep" sub={<>Goals: {hm(goal)} a night, asleep by {clockText(nightHours(bedGoal))}, up at {clockText(nightHours(wakeGoal))}. <GoalsLink to={GOALS}>Change</GoalsLink></>}>
         <Segmented label="Nights shown" options={RANGES} value={days} onChange={setDays} />
       </SectionHead>
 

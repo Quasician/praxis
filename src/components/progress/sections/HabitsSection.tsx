@@ -30,14 +30,14 @@ export function HabitsSection() {
 
   return (
     <div className="pvs" id="pvs-habits">
-      <SectionHead title="Habits" sub="Each habit is an if-then plan with a full and a minimum version; the minimum still counts. Four weeks at a glance first, then today and everything you can change." />
+      <SectionHead title="Habits" />
       <Stats id="pvs-habit-stats">
         <Stat value={due.length ? `${done} of ${due.length}` : "–"} label="done today" />
         <Stat value={sched ? `${Math.round((kept / sched) * 100)}%` : "–"} label={`of planned days kept, 4 weeks (${kept} of ${sched})`} />
         <Stat value={String(formed)} label={`formed, of ${statuses.length}`} />
         <Stat value={String(slipping)} tone={slipping ? "warn" : undefined} label="missed twice or more in a row" />
       </Stats>
-      <ChartCard wide id="pvs-habit-grid" title="Four weeks, habit by habit" how="A square a day: green kept, lighter the minimum, orange missed, blank not planned. Strongest first, with each one's strength.">
+      <ChartCard wide id="pvs-habit-grid" title="Four weeks, habit by habit" how="A square a day: green kept, lighter the minimum, orange missed, blank not planned. Strongest first.">
         {statuses.length ? (
           <div className="pvs-hgrid">
             {statuses.map((s) => (

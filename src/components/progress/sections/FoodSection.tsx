@@ -34,7 +34,7 @@ export function FoodSection() {
 
   return (
     <div className="pvs" id="pvs-food">
-      <SectionHead title="Food" sub="Describe what you ate in plain words; Claude estimates calories and protein. The last four weeks first, then the day." />
+      <SectionHead title="Food" />
       <Stats id="pvs-food-stats">
         {tg && targets ? <>
           <Stat value={`${n(targets.today.kcal)} of ${n(tg.kcal)}`} label="kcal today, against your target"

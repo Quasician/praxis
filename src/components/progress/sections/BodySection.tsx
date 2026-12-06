@@ -41,11 +41,11 @@ export function BodySection({ onFood }: { onFood: () => void }) {
 
   return (
     <div className="pvs" id="pvs-body">
-      <SectionHead title="Body" sub={<>The line is a {TREND_DAYS}-day average of morning weigh-ins, the steadiest reading of the day; days with only a later reading use it minus your usual evening gain. {goal ? <>Goal: {formatWeight(goal.targetKg, units)} by {longDate(goal.by)}. </> : null}<GoalsLink to={GOALS}>{goal ? "Change" : "Set a goal"}</GoalsLink></>}>
+      <SectionHead title="Body" sub={<>{goal ? <>Goal: {formatWeight(goal.targetKg, units)} by {longDate(goal.by)}. </> : null}<GoalsLink to={GOALS}>{goal ? "Change" : "Set a goal"}</GoalsLink></>}>
         <Segmented label="Range shown" options={RANGES} value={days} onChange={setDays} />
       </SectionHead>
 
-      <ChartCard wide id="pvs-weight-chart" title="Weight" how={goal ? "Morning and later weigh-ins, the trend, and the line to your goal (dashed)." : "Morning and later weigh-ins, and the trend."}>
+      <ChartCard wide id="pvs-weight-chart" title="Weight" how={`Morning and later weigh-ins, and the ${TREND_DAYS}-day trend of the morning ones${goal ? ", with the line to your goal (dashed)" : ""}.`}>
         {entries.length ? <WeightChart entries={entries} daily={daily} trend={trend} units={units} height={340} goal={goal} today={today} />
           : <Empty>{all.isLoading ? "Reading your weigh-ins…" : "No weigh-ins yet. Use + Log at the top, or add one below; with Withings connected they come in by themselves."}</Empty>}
       </ChartCard>
@@ -61,7 +61,7 @@ export function BodySection({ onFood }: { onFood: () => void }) {
 
       {settings && <Energy meals={meals.data ?? []} weights={all.data ?? []} settings={settings} today={today} onFood={onFood} />}
 
-      <ChartCard wide title="Weigh-ins" how="Add one for a day you missed (today's is quicker from + Log). The most recent first; ones you logged can be removed.">
+      <ChartCard wide title="Weigh-ins" how="Add one for a day you missed. Ones you logged can be removed.">
         <AddWeight units={units} today={today} />
         <WeightList entries={[...entries].reverse().slice(0, 20)} units={units} />
         {!entries.length && <Empty>None in this range.</Empty>}
@@ -93,7 +93,7 @@ function Energy({ meals, weights, settings, today, onFood }: { meals: Parameters
   const perWeek = latest ? weightFromKg((latest.weightChangeKg / WINDOW_DAYS) * 7, settings.units) : null;
   return (
     <ChartCard wide id="pvs-energy" title="Calories against weight"
-      how={`Burn = average eaten − weight change × 7,700 kcal per kg, over ${WINDOW_DAYS} days. Steady logging matters more than precise numbers: if you always under-count by the same amount, the gap between the two still says whether to eat more or less.`}>
+      how={`Burn = average eaten − weight change × 7,700 kcal per kg, over ${WINDOW_DAYS} days.`}>
       {latest && perWeek !== null ? (
         <>
           <Stats>

@@ -100,11 +100,6 @@ export function HabitsPage() {
             <div className="col">
               <section className="card">
                 <h2>Forming</h2>
-                <p className="subtle small">
-                  Strength grows with every repetition and dips, rather than resets, after a miss. Habits took about 66
-                  days on average to become automatic in research (Lally et al., 2010). A habit counts as formed at 90%
-                  strength while kept on at least 80% of its days for four weeks.
-                </p>
                 <StageKey />
                 {forming.length === 0 && <p className="subtle">Nothing forming right now. Start one from Up next.</p>}
                 {forming.map((s) => (
@@ -324,8 +319,7 @@ function KeepingCard({ statuses, today }: { statuses: HabitStatus[]; today: stri
     <section className="card keeping" id="keeping">
       <h2>Keep these first</h2>
       <p className="subtle small">
-        Habits rarely end with a decision; they go quiet while something new takes the attention. These have gone quiet.
-        Missing a few days is normal. What matters is the next one.
+        These have gone quiet. What matters is the next one.
       </p>
       {list.map((k) => (
         <KeepingRow key={k.status.habit.id} k={k} today={today} />
@@ -653,9 +647,7 @@ function QueueCard({
     <section className="card">
       <h2>Up next</h2>
       <p className="subtle small">
-        Starting several habits at once makes each one harder. These wait their turn: the next one is suggested once the
-        newest habit has held for two weeks on at least 80% of its days, and only while every habit you already have is
-        holding (keep before you add).
+        The next one is suggested once your newest habit has held for two weeks.
       </p>
       {queued.length === 0 ? (
         <p className="subtle">
@@ -869,9 +861,7 @@ function TodoistCard({ settings }: { settings: PublicSettings }) {
             Take habits from Todoist tasks labelled <code>@habit</code>
           </label>
           <p className="subtle small">
-            Repeating ones are habits with their days, time and length; undated ones wait in Up next. Tasks named alike
-            before a colon (“Lifting: Upper 1”, “Lifting: Lower 1”) are one habit. Ticking the task logs the habit, and
-            logging it here or a synced workout ticks the task.
+            Repeating tasks are habits; undated ones wait in Up next. Ticking the task logs the habit.
           </p>
           {status && <p className={status.ok ? 'subtle small' : 'error small'}>{status.message}</p>}
         </>
@@ -889,8 +879,7 @@ function StarterCard({ settings, today }: { settings: PublicSettings; today: str
     <section className="card">
       <h2>Start with three habits</h2>
       <p className="subtle">
-        A good start is two or three habits, each tied to a cue that already happens every day. These take their days
-        from your weekly plan; edit the cues and times to match your mornings and evenings.
+        Edit the cues and times to match your mornings and evenings.
       </p>
       <ul className="suggestions">
         {starters.map((h) => (

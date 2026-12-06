@@ -107,8 +107,7 @@ export function StrengthGoals() {
     <>
       <div className="section-head">
         <p className="subtle">
-          Strength goals read from Hevy: estimated one-rep max for loaded lifts (using the weight as you log it in Hevy), reps for
-          bodyweight lifts, seconds for holds.
+          From Hevy: estimated one-rep max for loaded lifts, reps for bodyweight lifts, seconds for holds.
         </p>
         {progress.length > 0 && (
           <button className="button ghost" onClick={() => setEditing('new')}>
@@ -510,8 +509,8 @@ function SetupCard({
     <section className="card">
       <h2>Set up a strength block</h2>
       <p className="subtle">
-        Six goals for strength and tendons rather than size, set from your own recent numbers in Hevy: +10% estimated
-        one-rep max on the main lifts, three more pull-ups, and two holds for grip and mobility. Adjust any of them after.
+        Six goals from your recent numbers in Hevy: +10% on the main lifts, three more pull-ups and two holds. Adjust
+        any of them after.
       </p>
       <div className="form-row">
         <label>
