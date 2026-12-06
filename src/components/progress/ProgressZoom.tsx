@@ -12,9 +12,18 @@ import type { Phase } from "../../canvas/backdrop";
 import { ProgressView } from "../ProgressView";
 import { Overview } from "./Overview";
 import type { AreteSection } from "./AreteScreens";
+import { useUi } from "../../state/ui";
 
 const AreteScreens = lazy(() => import("./AreteScreens"));
 const SERVICES = Object.keys(SERVICE_NAMES) as ServiceId[];
+
+/** A section asked for from elsewhere (a goal in the Sky), taken once by the next Progress that opens. */
+let wanted: ProgressSection | null = null;
+/** Opens Progress at a section (a goal in the Sky opens where it is kept). */
+export function openProgressAt(section: ProgressSection) {
+  wanted = section;
+  useUi.getState().setView("progress");
+}
 
 /** Todoist is Praxis's own connection: fine whenever Arete's last Todoist sync was, Praxis talks to it directly. */
 const stateOf = (sync: AreteToday["sync"] | undefined, id: ServiceId) => (id === "todoist" && serviceState(sync, id) === "none" ? "ok" : serviceState(sync, id));
@@ -23,7 +32,7 @@ const SAYS = { ok: "syncing", failed: "last sync failed", none: "not connected h
 
 export function ProgressZoom({ phase, engine }: { phase: Phase; engine: AreteEngineState }) {
   // Progress always opens on the overview: everything at a glance first, a section when you pick one.
-  const [section, setSectionState] = useState<ProgressSection>("overview");
+  const [section, setSectionState] = useState<ProgressSection>(() => { const w = wanted ?? "overview"; wanted = null; return w; });
   const setSection = useCallback((s: ProgressSection) => { setSectionState(s); document.getElementById("pv-main")?.scrollTo({ top: 0 }); }, []);
   const q = useArete();
   const arete = q.data?.arete ?? null;

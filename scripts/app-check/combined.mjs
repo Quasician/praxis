@@ -225,6 +225,22 @@ try {
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "combined-week-recap.png") });
     await page.click('[data-view="day"]'); await tick(300);
   });
+  await check("6.9: the Sky draws your goals beside your projects; a goal's card opens where it is kept in Progress", async () => {
+    const by = new Date(now); by.setDate(by.getDate() + 60);
+    await op("updateSettings", [{ weightGoal: { targetKg: 78, by: ymd(by) } }]);
+    await page.click('[data-view="areas"]'); await tick(1500);
+    await page.waitForSelector('#canvas[data-zoom="sky"]');
+    await waitFor(async () => { await tick(1000); return (await page.locator('[id="cvc-weight"]').count()) > 0; }, "the weight goal in the Sky", 30000);
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "combined-sky-goals.png") });
+    if (!(await page.locator(".cvs-region", { hasText: "Body and mind" }).count())) throw new Error("no region for the goals");
+    await page.locator('[id="cvc-weight"] .cvs-hit').click({ force: true }); await tick(400);
+    await page.waitForSelector('#sky-card[data-goal="weight"]');
+    if (!/Goal: \d+ lb/.test(await page.locator("#sky-card").innerText())) throw new Error("the card lacks the goal's steps");
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "combined-sky-goal-card.png") });
+    await page.click("#sky-goal-open"); await tick(1500);
+    await page.waitForSelector('#canvas[data-zoom="progress"] #pv-main[data-section="body"]');
+    await page.click('[data-view="day"]'); await tick(300);
+  });
     await check("no errors in the page", async () => { if (pageErrors.length) throw new Error(pageErrors.slice(0, 3).join(" | ")); });
   await check("no errors were recorded in errors.log", async () => {
     const d = await (await fetch(`${BASE}/api/diagnostics`, { headers: H })).json();
