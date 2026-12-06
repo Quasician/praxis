@@ -4,6 +4,12 @@
 export interface News { v: string; title: string; lines: string[] }
 
 export const NEWS: News[] = [
+  { v: "6.12.0", title: "Your cookbook, inside Praxis", lines: [
+    "Pick a meal in Food's plan and its ingredients and steps show right there, no sign-in.",
+    "Food has a Cookbook: search all your recipes by dish, cuisine or ingredient, or by meal.",
+    "Click a dish under From your grocery plan to open its recipe in the Cookbook.",
+    "New recipes from the weekly grocery plan arrive by themselves.",
+  ] },
   { v: "6.11.0", title: "Your day shows the whole day", lines: [
     "Your day now shows last night's sleep, the day's meals, the workouts you did and tonight's bedtime along the bottom of its sky.",
     "Planned meals have a dashed edge until you log them. Workouts sit at the time you did them, as long as they took.",

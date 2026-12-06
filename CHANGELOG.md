@@ -3,6 +3,10 @@
 What changed in each version of Praxis, newest first. How to use Praxis today is in the [README](README.md).
 
 
+## 6.12: Your cookbook, inside Praxis
+
+- **The recipes themselves, in Food.** Picking a meal in This week's meal plan now shows its ingredients and numbered steps under the cook-day notes, with no claude.ai window or sign-in. A **Cookbook** card lists every recipe: search by dish, cuisine or ingredient, filter by meal, open one to read it. A dish under From your grocery plan opens its recipe there. Recipes reach Praxis through a Todoist task, Cookbook (for Praxis), one comment per recipe; the weekly grocery plan adds its new ones. A dish without a recipe there yet still links to the claude.ai cookbook.
+
 ## 6.11: Your day shows the whole day
 
 - **The rest of your day along Your day's sky.** Last night's sleep and when you woke, the day's meals, the workouts you actually did, and tonight's bedtime now sit along the bottom of Your day's sky at their times. Meals from the grocery menu have a dashed edge until you log them, then show what you ate; breakfast never sits before half an hour after you woke. Workouts from Hevy, Concept2 and Garmin sit at the time you did them, as long as they took; a session logged without a time sits beside the heading. Hover any of them for details.
