@@ -172,9 +172,20 @@ try {
     if (!/Yesterday/.test(await page.locator("#plan-earlier").innerText()) || !/Pepper soup/.test(await page.locator("#plan-earlier").innerText())) throw new Error("yesterday's meals aren't in the fold");
     await page.locator('#meal-plan > .plan-days > .plan-day').first().locator('[data-slot="dinner"] .plan-meal-head').focus();
     await waitFor(async () => /12 minutes/.test(await page.locator("#meal-plan .plan-how").innerText().catch(() => "")), "the trout's cooking instructions");
-    // 6.8 It links to the recipe in the cookbook.
-    const recipe = await page.locator("#meal-plan .plan-how .plan-recipe").getAttribute("href");
-    if (!/^https:\/\/claude\.ai\/artifact\/[\w-]+#recipe-lemon-trout$/.test(recipe ?? "")) throw new Error(`the recipe link is ${recipe}`);
+    // 6.10 It shows the recipe itself, from the cookbook in Todoist: ingredients and steps, bold kept as bold.
+    await waitFor(async () => (await page.locator("#meal-plan .plan-how .recipe-steps li").count()) === 2, "the trout's recipe steps in the plan");
+    if ((await page.locator("#meal-plan .plan-how .recipe-steps strong").innerText()) !== "Roast the trout") throw new Error("the recipe's bold isn't bold");
+    // A dish with no recipe in Praxis yet still links to the cookbook on claude.ai.
+    await page.locator('#plan-earlier [data-slot="dinner"] .plan-meal-head').click();
+    const recipe = await page.locator("#plan-earlier .plan-how .plan-recipe").getAttribute("href");
+    if (!/^https:\/\/claude\.ai\/artifact\/[\w-]+#recipe-pepper-soup$/.test(recipe ?? "")) throw new Error(`the fallback recipe link is ${recipe}`);
+    // 6.10 The cookbook is in Food: search it, open a recipe.
+    await waitFor(async () => (await page.locator("#cookbook .cookbook-list > li").count()) === 3, "the cookbook's three recipes (the note left out)");
+    await page.fill("#cookbook-search", "black beans");
+    await waitFor(async () => (await page.locator("#cookbook .cookbook-list > li").count()) === 1, "the search to find only the chili");
+    await page.click("#cookbook .cookbook-head");
+    await waitFor(async () => /Simmer everything 25 minutes/.test(await page.locator("#cookbook").innerText()), "the chili's steps");
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "combined-food-cookbook.png") });
     if (/Order 2026/.test(await page.locator("#meal-plan").innerText())) throw new Error("the autopilot's order tag shows in the plan");
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "combined-food-plan.png") });
     await page.click('[data-section="connections"]'); await page.waitForSelector("#pv-arete-connections .page");

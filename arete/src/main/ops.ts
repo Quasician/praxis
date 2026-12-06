@@ -33,6 +33,7 @@ import { MEAL_SLOTS, TYPED_SECRETS, type MealSlot } from '../shared/types.ts'
 import { Todoist } from './todoist.ts'
 import { parseBook, readingPlan, readingSessionTask, READING_PROJECT, type Book, type BookTask, type ReadingView } from '../shared/reading.ts'
 import { findDuplicate, planChanges, PlanEditError, type EditOptions, type PlanEdit, type TaskChange } from '../shared/readingEdit.ts'
+import { cookbookFrom, type Recipe } from '../shared/cookbook.ts'
 import { feedbackLine, mealPlanDays, parseFeedback, parseMenu, type CookTask, reasonLine, REASONS, VERDICTS, type PlannedMeal, type Reason, type Verdict } from '../shared/menu.ts'
 
 
@@ -82,6 +83,7 @@ export function buildOps(e: Engine): Ops {
   const { repo, settings, host } = e
   let menuCache: { at: number; meals: PlannedMeal[] } | null = null
   let cookCache: { at: number; tasks: CookTask[] } | null = null
+  let bookCache: { at: number; recipes: Recipe[] } | null = null
   // 0.24: the reading plan, read from Todoist at most every ten minutes (or when you ask).
   let readingCache: { at: number; view: ReadingView; open: Set<string>; session: { id: string; labels: string[] } | null } | null = null
   const ops: Partial<Ops> = {}
@@ -198,6 +200,15 @@ export function buildOps(e: Engine): Ops {
       cookCache = { at: Date.now(), tasks: await new Todoist(token).cookTasks() }
     }
     return mealPlanDays(menuCache?.meals ?? [], cookCache.tasks, from)
+  })
+  // 6.10: the cookbook, from the @arete-cookbook task's comments (one recipe each). Read again after 10 minutes.
+  op('cookbook', async () => {
+    const token = settings.getSecret('todoist')
+    if (!token) return []
+    if (!bookCache || Date.now() - bookCache.at > 10 * 60_000) {
+      bookCache = { at: Date.now(), recipes: cookbookFrom(await new Todoist(token).cookbookComments()) }
+    }
+    return bookCache.recipes
   })
   // 0.19: ate, skipped, more of this, not again: one comment on the menu task, for the grocery autopilot.
   op('mealFeedback', async (input: { taskId: string; date: string; slot: string; description: string; verdict: Verdict }) => {

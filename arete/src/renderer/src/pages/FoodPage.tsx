@@ -1,9 +1,10 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { addDays, toLocalDate } from '@shared/logic'
 import { MEAL_SLOTS, type Meal, type MealSlot, type Portion } from '@shared/types'
 import { api, errorText, keys, useClaudeStatus, useInvalidate } from '../api'
 import { longDate } from '../format'
+import { recipeFor, recipeSlug, searchRecipes, type Recipe } from '@shared/cookbook'
 import { plannedEaten, plannedToOffer, REASONS, recipeAnchor, type PlanDay, type PlanMeal, type PlannedMeal, type Reason, type Verdict } from '@shared/menu'
 
 const SLOT_LABEL: Record<MealSlot, string> = {
@@ -61,6 +62,8 @@ export function FoodPage() {
 
       <MealPlan today={today} />
 
+      <Cookbook />
+
       <div className="meal-grid">
         {MEAL_SLOTS.map((slot) => (
           <MealSlotCard
@@ -76,8 +79,117 @@ export function FoodPage() {
   )
 }
 
-/** The cookbook on claude.ai, where the recipes and the week's plan live (and open on the iPad while cooking). */
+/** The cookbook on claude.ai: only a fallback now, for a dish whose recipe hasn't reached Praxis yet. */
 const COOKBOOK_URL = 'https://claude.ai/artifact/DbHEHfrdAa6sfUeYoD7WKG'
+
+/** 6.10: the cookbook's recipes (from Todoist, through the engine), shared by the plan and the Cookbook card. */
+function useCookbook(): Recipe[] {
+  return useQuery({ queryKey: ['cookbook'], queryFn: () => api.cookbook(), staleTime: 10 * 60_000 }).data ?? []
+}
+
+/** Opens a recipe in the Cookbook card below (and scrolls to it). */
+function openRecipe(id: string): void {
+  window.dispatchEvent(new CustomEvent('arete:open-recipe', { detail: id }))
+}
+
+/** "**Move them to a plate** then…": the cookbook's bold, as <strong>, and nothing else of markdown. */
+function richText(text: string): ReactNode[] {
+  return text.split(/\*\*(.+?)\*\*/g).map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part))
+}
+
+const recipeMeta = (r: Recipe) =>
+  [r.cuisine, r.kcal != null ? `${r.kcal} kcal` : '', r.proteinG != null ? `${r.proteinG} g protein` : '', r.time]
+    .filter(Boolean)
+    .join(' · ')
+
+/** One recipe in full: its note, ingredients and numbered steps. */
+function RecipeView({ recipe }: { recipe: Recipe }) {
+  return (
+    <div className="recipe" data-recipe={recipe.id}>
+      {recipe.note && <p className="recipe-note">{richText(recipe.note)}</p>}
+      {recipe.ingredients.length > 0 && (
+        <>
+          <h4>Ingredients</h4>
+          <ul className="recipe-ingredients">
+            {recipe.ingredients.map((i, n) => <li key={n}>{richText(i)}</li>)}
+          </ul>
+        </>
+      )}
+      {recipe.steps.length > 0 && (
+        <>
+          <h4>Steps</h4>
+          <ol className="recipe-steps">
+            {recipe.steps.map((st, n) => <li key={n}>{richText(st)}</li>)}
+          </ol>
+        </>
+      )}
+    </div>
+  )
+}
+
+const MEAL_FILTERS = ['breakfast', 'lunch', 'dinner', 'snack', 'prep']
+
+/** 6.10: the cookbook itself, inside Praxis: search by name, cuisine or ingredient, filter by meal, open a recipe. */
+function Cookbook() {
+  const recipes = useCookbook()
+  const [query, setQuery] = useState('')
+  const [meal, setMeal] = useState('')
+  const [open, setOpen] = useState<string | null>(null)
+  const ref = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const onOpen = (e: Event) => {
+      const id = (e as CustomEvent<string>).detail
+      setQuery('')
+      setMeal('')
+      setOpen(id)
+      requestAnimationFrame(() => ref.current?.querySelector(`[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' }))
+    }
+    window.addEventListener('arete:open-recipe', onOpen)
+    return () => window.removeEventListener('arete:open-recipe', onOpen)
+  }, [])
+  if (!recipes.length) return null
+  const meals = MEAL_FILTERS.filter((m) => recipes.some((r) => r.meal === m))
+  const found = searchRecipes(recipes, query, meal)
+  return (
+    <section className="card cookbook" id="cookbook" ref={ref}>
+      <div className="row between">
+        <h2>Cookbook</h2>
+        <span className="subtle">{recipes.length} recipes</span>
+      </div>
+      <div className="row cookbook-tools">
+        <input
+          id="cookbook-search"
+          type="search"
+          placeholder="Search by dish, cuisine or ingredient"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+        <div className="row cookbook-meals" role="group" aria-label="Meal">
+          {['', ...meals].map((m) => (
+            <button key={m || 'all'} type="button" className={`chip ${meal === m ? 'on' : ''}`} aria-pressed={meal === m} onClick={() => setMeal(m)}>
+              {m ? m[0]!.toUpperCase() + m.slice(1) : 'All'}
+            </button>
+          ))}
+        </div>
+      </div>
+      {found.length === 0 ? (
+        <p className="subtle">No recipe has all of those words.</p>
+      ) : (
+        <ul className="cookbook-list">
+          {found.map((r) => (
+            <li key={r.id} data-id={r.id} className={open === r.id ? 'open' : ''}>
+              <button type="button" className="cookbook-head" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? null : r.id)}>
+                <span className="cookbook-name">{r.name}</span>
+                <span className="subtle">{[r.meal, recipeMeta(r)].filter(Boolean).join(' · ')}</span>
+              </button>
+              {open === r.id && <RecipeView recipe={r} />}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
 
 /**
  * 0.15: today's meals from the grocery plan, one tap each, with the plan's numbers. Hidden when there's no plan.
@@ -89,6 +201,7 @@ function FromPlan({ date, meals }: { date: string; meals: Meal[] }) {
   const planned = useQuery({ queryKey: ['planned', date], queryFn: () => api.plannedMeals(date), staleTime: 5 * 60_000 })
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const recipes = useCookbook()
   const all = planned.data ?? []
   const offer = plannedToOffer(all, meals, date)
   const eaten = plannedEaten(all, meals, date)
@@ -127,18 +240,21 @@ function FromPlan({ date, meals }: { date: string; meals: Meal[] }) {
     <section className="card from-plan" id="from-plan">
       <div className="row between">
         <h2>From your grocery plan</h2>
-        <a className="subtle" href={COOKBOOK_URL} target="_blank" rel="noreferrer">
-          Open the cookbook
-        </a>
       </div>
       {offer.length > 0 && (
         <ul className="plan-meals">
           {offer.map((p) => (
             <li key={p.slot} data-slot={p.slot}>
               <span className="plan-slot">{SLOT_LABEL[p.slot]}</span>
-              <a className="plan-what" href={`${COOKBOOK_URL}#${recipeAnchor(p.description)}`} target="_blank" rel="noreferrer" title="Open the recipe">
-                {p.description}
-              </a>
+              {recipeFor(recipes, p.description) ? (
+                <button type="button" className="plan-what link" title="Open the recipe" onClick={() => openRecipe(recipeSlug(p.description))}>
+                  {p.description}
+                </button>
+              ) : (
+                <a className="plan-what" href={`${COOKBOOK_URL}#${recipeAnchor(p.description)}`} target="_blank" rel="noreferrer" title="Open the recipe">
+                  {p.description}
+                </a>
+              )}
               <span className="subtle">{macros(p)}</span>
               <span className="row">
                 <button className="button" disabled={busy === p.slot} onClick={() => void ate(p)}>
@@ -219,6 +335,7 @@ const dayTitle = (ymd: string, today: string) =>
 function MealPlan({ today }: { today: string }) {
   const plan = useQuery({ queryKey: ['mealPlan', today], queryFn: () => api.mealPlan(today), staleTime: 5 * 60_000 })
   const [open, setOpen] = useState<string | null>(null)
+  const recipes = useCookbook()
   const days: PlanDay[] = plan.data ?? []
   if (!days.length) return null
   const past = days.filter((d) => d.past)
@@ -233,6 +350,7 @@ function MealPlan({ today }: { today: string }) {
             <PlanMealRow
               key={key}
               meal={m}
+              recipe={recipeFor(recipes, m.description)}
               open={open === key}
               onOpen={() => setOpen(key)}
               onToggle={() => setOpen(open === key ? null : key)}
@@ -256,11 +374,8 @@ function MealPlan({ today }: { today: string }) {
     <section className="card meal-plan" id="meal-plan">
       <div className="row between">
         <h2>This week's meal plan</h2>
-        <a className="subtle" href={COOKBOOK_URL} target="_blank" rel="noreferrer">
-          Full recipes in the cookbook
-        </a>
       </div>
-      <p className="subtle">Pick a meal to see how to cook it.</p>
+      <p className="subtle">Pick a meal to see its recipe.</p>
       {past.length > 0 && (
         <details className="plan-earlier" id="plan-earlier">
           <summary>
@@ -274,7 +389,21 @@ function MealPlan({ today }: { today: string }) {
   )
 }
 
-function PlanMealRow({ meal, open, onOpen, onToggle, onClose }: { meal: PlanMeal; open: boolean; onOpen: () => void; onToggle: () => void; onClose: () => void }) {
+function PlanMealRow({
+  meal,
+  recipe,
+  open,
+  onOpen,
+  onToggle,
+  onClose
+}: {
+  meal: PlanMeal
+  recipe: Recipe | undefined
+  open: boolean
+  onOpen: () => void
+  onToggle: () => void
+  onClose: () => void
+}) {
   const wasOpen = useRef(false)
   const macros = [meal.kcal != null ? `${meal.kcal} kcal` : '', meal.proteinG != null ? `${meal.proteinG} g protein` : ''].filter(Boolean).join(' · ')
   const id = `plan-how-${meal.date}-${meal.slot}`
@@ -301,17 +430,22 @@ function PlanMealRow({ meal, open, onOpen, onToggle, onClose }: { meal: PlanMeal
       {open && (
         <div className="plan-how" id={id}>
           {meal.madeOn && <p className="subtle">Made on {shortDay(meal.madeOn)}: reheat a portion.</p>}
-          {meal.cook ? (
+          {meal.cook && (
             <>
               <p className="plan-cook-title">{meal.cook.title}</p>
-              {meal.cook.steps ? <p className="plan-steps">{meal.cook.steps}</p> : <p className="subtle">No notes on this cook task.</p>}
+              {meal.cook.steps && <p className="plan-steps">{meal.cook.steps}</p>}
             </>
-          ) : (
-            !meal.madeOn && <p className="subtle">Nothing to cook ahead for this one.</p>
           )}
-          <a className="plan-recipe" href={`${COOKBOOK_URL}#${recipeAnchor(meal.description)}`} target="_blank" rel="noreferrer">
-            Recipe: ingredients and steps in the cookbook →
-          </a>
+          {recipe ? (
+            <RecipeView recipe={recipe} />
+          ) : (
+            <>
+              {!meal.cook && !meal.madeOn && <p className="subtle">Nothing to cook ahead for this one.</p>}
+              <a className="plan-recipe" href={`${COOKBOOK_URL}#${recipeAnchor(meal.description)}`} target="_blank" rel="noreferrer">
+                Recipe: ingredients and steps in the cookbook →
+              </a>
+            </>
+          )}
         </div>
       )}
     </li>
