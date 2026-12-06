@@ -78,8 +78,8 @@ times with that in mind, and remember DST when a test crosses March or November.
   and the sick day to `setSickDay` (`sick.ts`, Praxis's record leads).
   Progress is a zoom of its own (`src/components/progress/`): Planning is Praxis's
   numbers and the other sections are Arete's pages (`src/components/progress/arete/`), loaded lazily, calling the engine
-  through a `window.arete` made of `areteOp` (`areteWindow.ts`), with their own query cache and Arete's stylesheet
-  nested under `.arete-scope` at build time (`vite.config.ts`, `src/lib/scopeCss.ts`). Their packages (React, react-query,
+  through a `window.arete` made of `areteOp` (`areteWindow.ts`), with their own query cache; their styles are the last part
+  of `src/styles.css`, nested under `.arete-scope` (`tests/stylesheet.test.ts` keeps them there). Their packages (React, react-query,
   zustand, echarts) come from the root's one `package.json`.
 - `electron/`: the desktop shell: window, tray, hotkeys, updater (`main.ts`), the block gate and focus lock
   (`focus.ts`), the wallpaper and its Windows helper (`wallpaper.ts`, `wallpaper-native.cs`), weather.
