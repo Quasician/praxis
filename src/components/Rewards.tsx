@@ -11,6 +11,7 @@ import { useCompleted } from "../data/queries";
 import { useData } from "../data/useData";
 import { toast, useUi } from "../state/ui";
 import { useInRoutine, useStepDone } from "./routineStep";
+import { Icon } from "./Icon";
 
 const DAY = 864e5;
 
@@ -121,7 +122,7 @@ export function LetterCard() {
   if (!l || l.read || Date.now() - Date.parse(l.at) > 2 * DAY) return null;
   return (
     <div className="letter-card" id="letter-card" role="status">
-      <span className="letter-seal" aria-hidden="true">✉</span>
+      <span className="letter-seal"><Icon name="mail" /></span>
       <strong>Your Sunday letter is here.</strong>
       <span className="spacer" />
       <button type="button" id="letter-open" className="ghost-btn" onClick={() => open("letter")}>Read it</button>

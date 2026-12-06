@@ -126,7 +126,7 @@ export function draftWeek({ cfg, days, active, completed, events, areas, now = n
     return next ? [{ m, target: (m.deadline && m.deadline.date) || (m.due && m.due.date) || "9999", next }] : [];
   }).filter((x) => !x.next.due && !has(x.next.id) && !toPlace.some((p) => p.c.task.id === x.next.id)) // undated steps only
     .sort((a, b) => a.target.localeCompare(b.target)).slice(0, 5);
-  milestones.forEach((x, i) => toPlace.push({ c: card(x.next, "milestone", null, null, null, `◆ ${x.m.content}`), rank: 2000 - i }));
+  milestones.forEach((x, i) => toPlace.push({ c: card(x.next, "milestone", null, null, null, `Next step of ${x.m.content}`), rank: 2000 - i }));
 
   // 4. One task for each area that has gone quiet.
   for (const a of areas) {

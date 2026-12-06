@@ -185,8 +185,10 @@ are, what state something is in, or what to do next.** "It looked plain without 
   `src/styles.css` (colours, `--radius`, `--shadow`), not a new hex value. Type is 12, 13, 15, 18, 22 or 30px and never
   smaller; a corner is 4px (a mark), 8px (a control), `--radius` (a panel) or a pill. The faintest text (`--ink-3`)
   keeps 4.5 to 1 against a panel and the page.
-- **An icon means something, and there is one way to draw it.** No emoji in headings, buttons, labels or toasts. A
-  symbol on a button stands for one thing everywhere it appears (the sparkle is "Claude does this", the star a must-do).
+- **An icon means something, and there is one way to draw it:** `<Icon name=…>` (`src/components/Icon.tsx`, Lucide's
+  shapes). No character used as a picture (★, ✓, ×, ▶), no emoji in headings, buttons, labels or toasts, no one-off
+  SVG. An icon stands for one thing everywhere it appears: the sparkles are "Claude does this", the star a must-do, the
+  diamond a project's next step, the two arrows a task that repeats, the arrow up and right a link that leaves Praxis.
 - **Show a change in the real UI, never a mock-up:** screenshots from the app checks (`PRAXIS_CHECK_SHOTS=<folder>`),
   before and after, at 1920×1000 and 1440×900, shown to the user along with the PR.
 

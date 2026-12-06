@@ -95,7 +95,7 @@ test("draftWeek: the next undated step of each milestone, nearest target first, 
   const cards = draft(active).cards;
   const steps = cards.filter((c) => c.source === "milestone");
   assert.deepEqual(steps.map((c) => c.task.id).sort(), ["m1s", "m2s", "m3s", "m4s", "near1"], "five, nearest first: 'far' misses out");
-  assert.equal(byId(cards).near1.note, "◆ near");
+  assert.equal(byId(cards).near1.note, "Next step of near");
   assert.ok(!cards.some((c) => c.task.id === "near2"), "only the next step");
   assert.ok(!cards.some((c) => c.task.id === "dated1"), "a step that already has a date keeps it");
   assert.ok(steps.every((c) => c.day), "each gets a day");

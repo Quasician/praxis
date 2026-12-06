@@ -13,6 +13,7 @@ import { Dialog } from "./common";
 import { ReviewBody } from "./ReviewDialog";
 import { LetterBody, latestLetter } from "./Rewards";
 import { BacklogBody } from "./BacklogDialog";
+import { Icon } from "./Icon";
 
 export const SUNDAY_STEPS = [
   { id: "look", label: "Look back" },
@@ -51,7 +52,7 @@ function SundayFlow() {
       <ol className="routine-steps" id="routine-steps" aria-label="Steps">
         {SUNDAY_STEPS.map((s, i) => (
           <li key={s.id}><button type="button" className={`rs-step${i === at ? " on" : i < at ? " done" : ""}`} data-step={s.id} aria-current={i === at ? "step" : undefined} onClick={() => go(i)}>
-            <span className="rs-n">{i < at ? "✓" : i + 1}</span>{s.label}</button></li>
+            <span className="rs-n">{i < at ? <Icon name="check" bold /> : i + 1}</span>{s.label}</button></li>
         ))}
       </ol>
       <StepDone.Provider value={next}>

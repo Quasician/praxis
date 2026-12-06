@@ -9,6 +9,7 @@ import { parseWindow } from "../domain/contexts";
 import { plain } from "../lib/text";
 import { toast } from "../state/ui";
 import type { PlannerSettings, Task, TimeWindow } from "../lib/types";
+import { Icon } from "./Icon";
 
 const names = (ts: Task[], n = 4) => ts.slice(0, n).map((t) => plain(t.content)).join(" · ") + (ts.length > n ? ` · +${ts.length - n} more` : "");
 
@@ -67,7 +68,7 @@ export function WindowsSettings({ s, set }: { s: PlannerSettings; set: (w: TimeW
               <input type="text" aria-label="Hours on work days" placeholder="06:00-07:00" value={w.work} onChange={(e) => edit(i, { work: e.target.value })} />
               <input type="text" aria-label="Hours on days off" placeholder="08:00-11:00" value={w.off} onChange={(e) => edit(i, { off: e.target.value })} />
               <input type="checkbox" aria-label="Only plan it in this window" checked={!!w.strict} onChange={(e) => edit(i, { strict: e.target.checked })} />
-              <button type="button" className="icon-btn" aria-label="Remove" title="Remove" onClick={() => set(wins.filter((_, j) => j !== i))}>×</button>
+              <button type="button" className="icon-btn" aria-label="Remove" title="Remove" onClick={() => set(wins.filter((_, j) => j !== i))}><Icon name="x" /></button>
             </div>
           );
         })}

@@ -26,6 +26,7 @@ import { toast, useUi } from "../state/ui";
 import type { CheerKind } from "../state/ui";
 import { useInRoutine, useStepDone } from "./routineStep";
 import { FOCUS_MIN, finishNow } from "./NowCard";
+import { Icon } from "./Icon";
 
 // ---------- never-miss-twice streak ----------
 export function StreakChip() {
@@ -39,7 +40,7 @@ export function StreakChip() {
     : `${s.days} day${s.days === 1 ? "" : "s"}. Do one committed thing or close the day to keep it going.`;
   return (
     <span id="streak-chip" className={`streak-chip ${s.atRisk ? "risk" : s.todayDone ? "done" : ""}`} title={title}>
-      <b>{s.days}</b>-day streak{s.atRisk ? " · keep it alive today" : s.todayDone ? " ✓" : ""}
+      <b>{s.days}</b>-day streak{s.atRisk ? " · keep it alive today" : s.todayDone ? <> <Icon name="check" /></> : ""}
     </span>
   );
 }
@@ -124,7 +125,7 @@ export function useDoneHotkey() {
         const task = id && (window.__praxisToday?.() || []).find((t) => t.id === id);
         if (!task) { ui.showToast("Nothing in Now to mark done."); return; }
         finishNow(task, cfg, null, 0);
-        try { if (!document.hasFocus() && Notification.permission === "granted") new Notification("Done ✓", { body: plain(task.content) }); } catch { /* ignore */ }
+        try { if (!document.hasFocus() && Notification.permission === "granted") new Notification("Done", { body: plain(task.content) }); } catch { /* ignore */ }
       }, 300);
     };
     window.addEventListener("praxis:now-done", onDone);

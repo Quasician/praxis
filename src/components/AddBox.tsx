@@ -7,6 +7,7 @@ import { ADD_EXAMPLES, describeAdd, readAdd, type Added } from "../domain/addAny
 import { addAnything } from "../data/addAnything";
 import { areteOp, useAreteEngine } from "../data/areteEngine";
 import { toast, useUi } from "../state/ui";
+import { Icon } from "./Icon";
 
 /** Reads what's typed the way the "+" box does, with your weight units and whether Arete takes logs. */
 export function useAddReader(): (text: string) => Added | null {
@@ -44,7 +45,7 @@ function AddPanel() {
 
   return (
     <div className="log-panel add-panel" id="add-panel" role="dialog" aria-label="Add anything" onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); close(); } }}>
-      <div className="log-head"><h3>Add anything</h3><button type="button" className="icon-btn" aria-label="Close" onClick={close}>✕</button></div>
+      <div className="log-head"><h3>Add anything</h3><button type="button" className="icon-btn" aria-label="Close" onClick={close}><Icon name="x" /></button></div>
       <form onSubmit={(e) => { e.preventDefault(); void go(added); }}>
         <textarea ref={box} id="add-text" className="log-input add-input" rows={1} value={text} disabled={busy} spellCheck={false}
           placeholder="A task, a meal, a weigh-in, a session, a project…" aria-label="What to add"

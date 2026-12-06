@@ -14,6 +14,7 @@ import { useArete } from "../data/arete";
 import { bodyPhrases } from "../domain/arete";
 import { collisions, type Collision } from "../domain/collisions";
 import { bulkPlace } from "../data/actions";
+import { Icon } from "./Icon";
 
 const dayWord = (n: number) => (n === 1 ? "1 day" : `${n} days`);
 
@@ -31,7 +32,7 @@ function ReviewCardBody({ open }: { open: () => void }) {
   const bits = [r.moved.length ? `${r.moved.length} moved` : "", r.stalled.length ? `${r.stalled.length} stalled` : "", r.behind.length ? `${r.behind.length} behind` : ""].filter(Boolean).join(", ");
   return (
     <div className="letter-card review-card" id="review-card" role="status">
-      <span className="letter-seal" aria-hidden="true">◎</span>
+      <span className="letter-seal"><Icon name="mail" /></span>
       <strong>Your weekly review is ready{bits ? `: ${bits}` : ""}.</strong>
       <span className="spacer" />
       <button type="button" id="review-open" className="ghost-btn" onClick={open}>Review the week</button>

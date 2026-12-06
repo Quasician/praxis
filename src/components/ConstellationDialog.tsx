@@ -6,6 +6,7 @@ import { createConstellation, drawWithClaude, type Draft, type DraftStep, type E
 import { useData } from "../data/useData";
 import { toast, useUi } from "../state/ui";
 import { Dialog } from "./common";
+import { Icon } from "./Icon";
 
 const MINUTES = [10, 15, 20, 30, 45, 60, 90, 120, 180];
 const newSeed = () => Math.random().toString(36).slice(2, 10);
@@ -81,7 +82,7 @@ function Body() {
           <button type="button" className="ghost-btn" id="cons-by-hand" onClick={byHand}>Write the steps myself</button>
           <span className="spacer" />
           {!claudeOn && <button type="button" className="ghost-btn" onClick={() => { close("constellation"); openDialog("claude"); }}>Connect Claude…</button>}
-          <button type="submit" className="primary" id="cons-draw" disabled={busy === "drawing" || !claudeOn}>{busy === "drawing" ? "Drawing…" : "✦ Draw it with Claude"}</button>
+          <button type="submit" className="primary" id="cons-draw" disabled={busy === "drawing" || !claudeOn}>{busy === "drawing" ? "Drawing…" : <><Icon name="sparkles" /> Draw it with Claude</>}</button>
         </div>
       </form>
     );
@@ -108,7 +109,7 @@ function Body() {
               <select value={s.effort} onChange={(e) => setStep(s.key, { effort: e.target.value as Effort })} aria-label="Effort">
                 <option value="light">Light</option><option value="medium">Medium</option><option value="deep">Deep</option>
               </select>
-              <button type="button" className="icon-btn cons-remove" aria-label="Remove step" onClick={() => setDraft({ ...draft, steps: draft.steps.filter((x) => x.key !== s.key) })}>×</button>
+              <button type="button" className="icon-btn cons-remove" aria-label="Remove step" onClick={() => setDraft({ ...draft, steps: draft.steps.filter((x) => x.key !== s.key) })}><Icon name="x" /></button>
             </li>
           ))}
         </ol>

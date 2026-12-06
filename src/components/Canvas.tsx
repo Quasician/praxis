@@ -29,6 +29,7 @@ import { useQuery } from "@tanstack/react-query";
 import { AreasView } from "./AreasView";
 import { nextAndToday, Picked, regionClick, starTip, useSkyRecord } from "./SkyView";
 import { useSkyGoals } from "../data/skyGoals";
+import { Icon } from "./Icon";
 
 type Zoom = "day" | "week" | "sky" | "progress";
 const MIRRORS = [`translate(2 0) scale(-1 1)`, "", `translate(${LAND_W * 2 - 2} 0) scale(-1 1)`];
@@ -87,7 +88,7 @@ export function CanvasView() {
           <div className="cv-drawer-head">
             <h2>{numbers ? "Numbers" : "Areas"}</h2>
             <button type="button" className="icon-btn" id="cv-drawer-close" aria-label="Close" title="Close (Esc)" onClick={closeDrawer}>
-              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+              <Icon name="x" size={18} />
             </button>
           </div>
           {numbers ? <ProgressView /> : <AreasView />}
@@ -277,7 +278,7 @@ function RecordChip({ open, onClick }: { open: boolean; onClick: () => void }) {
         {week.map((d) => <i key={d.day} style={{ height: `${d.planned ? Math.max(12, (d.plannedDone / d.planned) * 100) : 12}%` }} className={d.planned ? "" : "none"} />)}
       </span>
       <span className="rec-chip-text"><b>Your days</b>{planned > 0 && <span>{Math.round((done / planned) * 100)}% done, last 7 days</span>}</span>
-      <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d={open ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6"} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+      <Icon name={open ? "chevron-up" : "chevron-down"} size={14} />
     </button>
   );
 }

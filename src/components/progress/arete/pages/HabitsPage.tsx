@@ -27,6 +27,7 @@ import { api, errorText, keys, useInvalidate, useSettings, useUpdateSettings } f
 import { useUi } from '../store'
 import { formatWeight, longDate, monthDay, weekday } from '../format'
 import { TREND_DAYS } from '../components/TrendCharts'
+import { Icon } from '../../../Icon'
 
 const ALL = '1900-01-01'
 const DAY_SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
@@ -200,7 +201,7 @@ export function TodayCard({ status: s, recovery }: { status: HabitStatus; recove
       </p>
       {done ? (
         <p className="done-line">
-          ✓ Done today{s.todayLevel === 'minimum' ? ' (minimum version)' : ''}
+          <Icon name="check" /> Done today{s.todayLevel === 'minimum' ? ' (minimum version)' : ''}
           {!s.todayScheduled && ' (an extra day)'}
         </p>
       ) : !s.todayScheduled ? (
@@ -569,7 +570,7 @@ function Celebration({ status: s }: { status: HabitStatus }) {
   return (
     <section className="celebrate" role="status">
       <div className="celebrate-mark" aria-hidden="true">
-        ✦
+        <Icon name="award" />
       </div>
       <div>
         <h2>{s.habit.name} is formed</h2>
@@ -597,7 +598,7 @@ function FormedShelf({ formed, today }: { formed: HabitStatus[]; today: string }
             .map((s) => (
               <li key={s.habit.id} className={s.needsAttention ? 'attention' : ''}>
                 <span className="shelf-mark" aria-hidden="true">
-                  ✦
+                  <Icon name="award" />
                 </span>
                 <div>
                   <strong>{s.habit.name}</strong>
@@ -673,7 +674,7 @@ function QueueCard({
                 <span className="subtle small">{h.fullMinutes} min</span>
                 <span className="queue-actions">
                   <button className="link" aria-label={`Move ${h.name} up`} disabled={i === 0} onClick={() => move(h.id, -1)}>
-                    ↑
+                    <Icon name="arrow-up" />
                   </button>
                   <button
                     className="link"
@@ -681,7 +682,7 @@ function QueueCard({
                     disabled={i === queued.length - 1}
                     onClick={() => move(h.id, 1)}
                   >
-                    ↓
+                    <Icon name="arrow-down" />
                   </button>
                   {i === 0 && (
                     <button

@@ -10,6 +10,7 @@ import { EMPTY_DUMP, toast, useUi } from "../state/ui";
 import { keepIdeas } from "../data/ideas";
 import { Dialog } from "./common";
 import { keys } from "../lib/platform";
+import { Icon } from "./Icon";
 
 export function BrainDumpDialog() {
   return <Dialog name="dump" id="dump-dialog" className="dump-dialog"><DumpBody /></Dialog>;
@@ -65,7 +66,7 @@ function DumpBody() {
         <div className="dump-row">
           <span className="dump-hint">{keys.sortDump} to sort · nothing is added until you review it</span>
           {!dump.ideaIds?.length && <button type="button" id="dump-ideas" className="ghost-btn" disabled={!dump.text.trim() || !!busy} title="Not tasks yet? Each line becomes a cloud that drifts across today's sky until you're ready."
-            onClick={async () => { const n = await keepIdeas(dump.text); setDump({ text: "" }); closeDialog("dump"); toast(`${n} idea${n === 1 ? "" : "s"} drifting in your sky. Click one when it's ready to be a task.`); }}>☁ Keep as ideas</button>}
+            onClick={async () => { const n = await keepIdeas(dump.text); setDump({ text: "" }); closeDialog("dump"); toast(`${n} idea${n === 1 ? "" : "s"} drifting in your sky. Click one when it's ready to be a task.`); }}><Icon name="cloud" /> Keep as ideas</button>}
           {inbox.length > 0 && <button type="button" id="dump-inbox" className="ghost-btn" disabled={!!busy} onClick={() => run("inbox")}>{busy === "inbox" ? "Sorting…" : `File my Inbox (${Math.min(inbox.length, 80)})`}</button>}
           <button type="button" id="dump-sort" className="primary" disabled={!dump.text.trim() || !!busy} onClick={() => run("sort")}>{busy === "sort" ? "Sorting…" : "Sort it"}</button>
         </div>
@@ -111,12 +112,12 @@ function ProposalRow({ p }: { p: Proposal }) {
             {(projectsQ.data || []).filter((x) => !x.is_archived).map((x) => <option key={x.id} value={x.id}>{plain(x.name)}</option>)}
           </select>
           {p.recurring
-            ? <span className="dump-chip" title="Repeats">↻ {p.recurring}<button type="button" aria-label="Don't repeat" onClick={() => edit({ recurring: "" })}>×</button></span>
+            ? <span className="dump-chip" title="Repeats"><Icon name="repeat" /> {p.recurring}<button type="button" aria-label="Don't repeat" onClick={() => edit({ recurring: "" })}><Icon name="x" /></button></span>
             : <label className="dump-date" title={dateText(p.date) || "No date"}>
                 <input type="date" className="dump-date-input" value={p.date} onChange={(e) => edit({ date: e.target.value, time: e.target.value ? p.time : "" })} aria-label="Date" />
                 {p.date && <input type="time" className="dump-time" value={p.time} onChange={(e) => edit({ time: e.target.value })} aria-label="Time" />}
               </label>}
-          {p.deadline && <span className="dump-chip deadline" title="Deadline">⚑ {dateText(p.deadline)}<button type="button" aria-label="Remove deadline" onClick={() => edit({ deadline: "" })}>×</button></span>}
+          {p.deadline && <span className="dump-chip deadline" title="Deadline"><Icon name="flag" /> {dateText(p.deadline)}<button type="button" aria-label="Remove deadline" onClick={() => edit({ deadline: "" })}><Icon name="x" /></button></span>}
           <select className="dump-duration" value={p.duration} onChange={(e) => edit({ duration: Number(e.target.value) })} aria-label="Duration">
             {DURATIONS.map((d) => <option key={d} value={d}>{fmtDuration(d)}</option>)}
           </select>
@@ -130,7 +131,7 @@ function ProposalRow({ p }: { p: Proposal }) {
           <div className="dump-step">
             <span className="dump-step-label" title="The task becomes a milestone; this small step gets the date">First step</span>
             <input className="dump-step-input" value={p.firstStep} onChange={(e) => edit({ firstStep: e.target.value })} aria-label="First step" />
-            <button type="button" aria-label="No first step" title="Keep it as one task" onClick={() => edit({ firstStep: "" })}>×</button>
+            <button type="button" aria-label="No first step" title="Keep it as one task" onClick={() => edit({ firstStep: "" })}><Icon name="x" /></button>
           </div>
         )}
       </div>

@@ -10,6 +10,7 @@ import { runCommand } from "../data/commands";
 import { editOf, formOf, LENGTHS, type TaskForm } from "../domain/taskEdit";
 import { toast, useUi } from "../state/ui";
 import { draggedJustNow } from "./drag";
+import { Icon } from "./Icon";
 
 const PRIORITIES = [{ p: 4, label: "Urgent" }, { p: 3, label: "High" }, { p: 2, label: "Medium" }, { p: 1, label: "Normal" }] as const;
 
@@ -115,7 +116,7 @@ function Editor({ task, onClose }: { task: Task; onClose: () => void }) {
       </div>
 
       <div className="te-actions">
-        <a className="te-link" href={`https://app.todoist.com/app/task/${encodeURIComponent(task.id)}`} target="_blank" rel="noopener">Open in Todoist ↗</a>
+        <a className="te-link" href={`https://app.todoist.com/app/task/${encodeURIComponent(task.id)}`} target="_blank" rel="noopener">Open in Todoist <Icon name="arrow-up-right" /></a>
         <span className="te-gap" />
         <button type="button" className="ghost-btn" onClick={onClose}>Cancel</button>
         <button type="submit" id="te-save" className="primary" disabled={!changed || !f.content.trim()}>Save</button>
@@ -143,7 +144,7 @@ function QuickMenu({ task, onClose }: { task: Task; onClose: () => void }) {
       {!task.due?.is_recurring && <button id="tm-someday" onClick={run(() => moveToSomeday(task))}>Someday</button>}
       <hr />
       <button id="tm-skip" onClick={cmd("skip")} title="Mark it skipped today; it stays open">Skip today</button>
-      <a href={`https://app.todoist.com/app/task/${encodeURIComponent(task.id)}`} target="_blank" rel="noopener">Open in Todoist ↗</a>
+      <a href={`https://app.todoist.com/app/task/${encodeURIComponent(task.id)}`} target="_blank" rel="noopener">Open in Todoist <Icon name="arrow-up-right" /></a>
     </div>
   );
 }

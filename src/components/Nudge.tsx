@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { clockText, type Nudge as N, type NudgeKind } from "../domain/nudges";
 import { api } from "../lib/api";
 import { skyAt } from "./useAppearance";
+import { Icon } from "./Icon";
 
 // The floating reminder card. The desktop app opens it in its own small window that sits on top of
 // everything (full-screen apps included) without taking keyboard focus.
@@ -69,7 +70,7 @@ export function NudgeCard() {
       <button className="nudge-pill" id="nudge-pill" onClick={() => { setCollapsed(false); act("expand"); }} title="Show the reminder">
         <span className="nudge-dot" />
         <span className="nudge-pill-text">{n.kind === "start" ? `Now: ${n.title}` : n.title}</span>
-        <span className="nudge-pill-x" role="button" aria-label="Dismiss" onClick={(e) => { e.stopPropagation(); act("dismiss"); }}>×</span>
+        <span className="nudge-pill-x" role="button" aria-label="Dismiss" onClick={(e) => { e.stopPropagation(); act("dismiss"); }}><Icon name="x" /></span>
       </button>
     );
   }
@@ -87,7 +88,7 @@ export function NudgeCard() {
           {BUTTONS[n.kind].map((b) => <button key={b.action} id={`nudge-${b.action}`} className={b.primary ? "primary" : "ghost-btn"} onClick={() => act(b.action)}>{b.label}</button>)}
         </div>
       </div>
-      <button className="nudge-close" id="nudge-dismiss" aria-label="Dismiss" onClick={() => act("dismiss")}>×</button>
+      <button className="nudge-close" id="nudge-dismiss" aria-label="Dismiss" onClick={() => act("dismiss")}><Icon name="x" /></button>
       {!n.sticky && <span className="nudge-timer" style={{ animationDuration: `${AUTO_HIDE}ms` }} />}
     </section>
   );

@@ -19,6 +19,7 @@ import { RitualSky } from "./Rituals";
 import { takeSickDay } from "../data/sick";
 import { FreshBody } from "./Habits";
 import { StepDone } from "./routineStep";
+import { Icon } from "./Icon";
 
 export function MorningDialog() {
   return <Dialog name="morning" id="morning-dialog" className="morning-dialog"><MorningFlow /></Dialog>;
@@ -138,10 +139,10 @@ function MorningBody() {
     const wp = willpower(it.task, cfg);
     return (
       <li key={it.task.id} className={`mc-row ${it.committed ? "on" : ""}`} data-id={it.task.id}>
-        <button type="button" className="mc-toggle" title={it.committed ? "Make it a bonus" : "Make it a must-do"} onClick={() => toggle(it.task.id)}>{it.committed ? "★" : "☆"}</button>
+        <button type="button" className="mc-toggle" title={it.committed ? "Make it a bonus" : "Make it a must-do"} onClick={() => toggle(it.task.id)}><Icon name="star" filled={it.committed} /></button>
         <div className="mc-main">
           <div className="mc-title">{plain(it.task.content)}</div>
-          <div className="mc-meta">{fmtMin(it.start)} · {fmtSpan(it.dur)}{wp === 3 ? " · Deep" : wp === 1 ? " · Light" : ""}{it.source === "milestone" && it.milestone ? ` · ◆ ${plain(it.milestone.content).slice(0, 30)}` : ""}{it.late ? <span className="mc-late" title={`Planned tasks that start after ${fmtMin(plan.weakFrom ?? 0)} rarely get done, going by your past days`}> · late slot</span> : null}</div>
+          <div className="mc-meta">{fmtMin(it.start)} · {fmtSpan(it.dur)}{wp === 3 ? " · Deep" : wp === 1 ? " · Light" : ""}{it.source === "milestone" && it.milestone ? <> · <Icon name="diamond" /> {plain(it.milestone.content).slice(0, 30)}</> : ""}{it.late ? <span className="mc-late" title={`Planned tasks that start after ${fmtMin(plan.weakFrom ?? 0)} rarely get done, going by your past days`}> · late slot</span> : null}</div>
           {it.tiny && areteTiny(it.task.id, areteNow()) && <label className="mc-tiny" title="This habit's minimum is set in Progress › Habits"><span>Tiny version</span><input key={it.tiny} value={it.tiny} readOnly aria-label="Tiny version (set in Habits)" /></label>}
           {it.tiny && !areteTiny(it.task.id, areteNow()) && <label className="mc-tiny"><span>Tiny version</span><input key={it.tiny} defaultValue={it.tiny} aria-label="Tiny version" onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== it.tiny) { setTiny(it.task.id, v); setPlan({ items: useUi.getState().plan.items.map((x) => (x.task.id === it.task.id ? { ...x, tiny: v } : x)) }); } }} /></label>}
         </div>
@@ -157,7 +158,7 @@ function MorningBody() {
       <RitualSky kind="sunrise" progress={Math.min(1, committed.length / Math.max(1, cfg.commitCount)) * 0.8 + (theOne ? 0.2 : 0)} />
       <div>
         <h2>{hour < 12 ? "Good morning." : "Start the day."}</h2>
-        <p className="dialog-sub">★ are today's must-dos; the rest are bonus. Pick the one that matters most.</p>
+        <p className="dialog-sub"><Icon name="star" filled /> are today's must-dos; the rest are bonus. Pick the one that matters most.</p>
       </div>
       <div className="mc-energy" role="radiogroup" aria-label="Energy today" id="mc-energy">
         <span className="mc-energy-q">How's today?</span>
@@ -169,7 +170,7 @@ function MorningBody() {
         {ready && <p className="mc-energy-why" id="mc-energy-why"><b>Suggested: {ready.why.split(":")[0]}.</b>{ready.why.slice(ready.why.indexOf(":") + 1)}{energy !== ready.suggest ? "" : " Pick another if it's wrong."}</p>}
       </div>
       {lowDay && status.data?.claude && needTiny.length > 0 && (
-        <button type="button" id="mc-make-tiny" className="ghost-btn mc-tiny-btn" disabled={tinyBusy} onClick={makeTiny}>{tinyBusy ? "Thinking…" : "✦ Have Claude write tiny versions"}</button>
+        <button type="button" id="mc-make-tiny" className="ghost-btn mc-tiny-btn" disabled={tinyBusy} onClick={makeTiny}>{tinyBusy ? "Thinking…" : <><Icon name="sparkles" /> Have Claude write tiny versions</>}</button>
       )}
       {committed.length > cfg.commitCount && <p className="mc-warn">That's {committed.length} must-dos. Fewer is easier to finish; {cfg.commitCount} is your setting.</p>}
       {cap !== null && (
