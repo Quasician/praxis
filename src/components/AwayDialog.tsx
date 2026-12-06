@@ -10,6 +10,8 @@ import { Dialog } from "./common";
 import { areteOp, useAreteEngine } from "../data/areteEngine";
 import { ARETE_SETTINGS, endAway, setAway } from "../data/away";
 import { currentStay, stayLabel, stayProblem } from "../domain/away";
+import { sickOn } from "../domain/sick";
+import { takeSickDay } from "../data/sick";
 
 export function AwayDialog() {
   return (
@@ -20,7 +22,7 @@ export function AwayDialog() {
 }
 
 function AwayForm() {
-  const { cfg } = useData();
+  const { cfg, config, today: todayTasks } = useData();
   const close = useUi((s) => s.closeDialog);
   const today = ymd(useNow());
   const stay = currentStay(cfg, today);
@@ -59,7 +61,14 @@ function AwayForm() {
 
   return (
     <form className="help-form away-form" onSubmit={(e) => { e.preventDefault(); void save(); }}>
-      <h2>Time away</h2>
+      <h2>Sick day or time away</h2>
+      {!sickOn(config, today) && (
+        <div className="away-sick">
+          <span>Not well today? The plan is cleared, today's tasks move to the coming days, reminders stay quiet and your streaks wait.</span>
+          <button type="button" className="ghost-btn" id="sick-btn" disabled={busy} onClick={() => { close("away"); void takeSickDay(todayTasks); }}>Take a sick day</button>
+        </div>
+      )}
+      <h3 className="away-h">Time away</h3>
       <p className="dialog-sub">The days you're away plan as days off, without work hours, and they don't count against your streaks.</p>
       <div className="away-dates">
         <label>First day <input type="date" id="away-from" value={from} min={today} onChange={(e) => setFrom(e.target.value)} /></label>

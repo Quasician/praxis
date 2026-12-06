@@ -68,7 +68,7 @@ export function Overview({ onOpen, changes, engineOn }: { onOpen: (s: ProgressSe
 
         <Tile id="training" onOpen={onOpen} big={train ? (train.planned ? `${train.week} of ${train.planned}` : String(train.week)) : null}
           unit="sessions this week" sub={train ? `${hm(train.minutesWeek)} trained since Monday` : null}
-          empty="Connect Hevy, Concept2 or Garmin, or log a session with + Log.">
+          empty="Connect Hevy, Concept2 or Garmin, or log a session with + Add.">
           {train && <MiniChart kind="bars" points={train.points} strong={(p) => train.hard.has(p.date)} label="Minutes trained each day, last four weeks"
             say={(v) => `${Math.round(v)} min`} caption={<>Minutes a day, four weeks · <i className="pvo-key strong" /> hard</>} />}
         </Tile>
@@ -83,7 +83,7 @@ export function Overview({ onOpen, changes, engineOn }: { onOpen: (s: ProgressSe
 
         <Tile id="body" onOpen={onOpen} big={weight?.latest != null ? weight.latest.toFixed(1) : null} unit={weight ? `${units} trend` : ""}
           sub={weight ? [weight.change !== null ? `${signed(weight.change)} ${units} this week` : "", weight.goal ? `goal ${weight.goal.value.toFixed(1)} by ${shortDate(weight.goal.by)}` : ""].filter(Boolean).join(" · ") : null}
-          empty="Weigh in with + Log, or connect Withings.">
+          empty="Weigh in with + Add, or connect Withings.">
           {weight && <MiniChart kind="line" points={weight.points} label="Morning weight trend, last three months"
             say={(v) => `${v.toFixed(1)} ${units}`} caption="Morning trend, three months" />}
         </Tile>
@@ -93,7 +93,7 @@ export function Overview({ onOpen, changes, engineOn }: { onOpen: (s: ProgressSe
           sub={food ? (targets
             ? `${Math.round(food.today ?? 0).toLocaleString("en-US")} of ${targets.kcal.toLocaleString("en-US")} kcal today · target ${targets.proteinG} g protein`
             : [food.today != null && food.avg != null ? `${Math.round(food.today).toLocaleString("en-US")} so far today` : "", food.protein != null ? `${Math.round(food.protein)} g protein a day` : ""].filter(Boolean).join(" · ")) : null}
-          empty="Log a meal with + Log and it's counted here.">
+          empty="Log a meal with + Add and it's counted here.">
           {food && <MiniChart kind="bars" points={food.points} label="Calories each day, last two weeks"
             say={(v) => `${Math.round(v).toLocaleString("en-US")} kcal`} caption="Calories a day, two weeks" />}
         </Tile>
