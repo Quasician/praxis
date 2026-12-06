@@ -10,7 +10,7 @@ import { quickAdd, updateConfig } from "../data/actions";
 import { useCompleted } from "../data/queries";
 import { useData } from "../data/useData";
 import { toast, useUi } from "../state/ui";
-import { Dialog } from "./common";
+import { useInRoutine, useStepDone } from "./routineStep";
 
 const DAY = 864e5;
 
@@ -108,7 +108,7 @@ function useSundayLetter(config: Config | undefined, completed: Task[] | undefin
   }, [ready, config?.letters, completed]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
-const latestLetter = (config: Config | undefined) => {
+export const latestLetter = (config: Config | undefined) => {
   const ks = Object.keys(config?.letters || {}).sort();
   return ks.length ? config!.letters![ks[ks.length - 1]] : null;
 };
@@ -129,12 +129,10 @@ export function LetterCard() {
   );
 }
 
-export function LetterDialog() {
-  return <Dialog name="letter" id="letter-dialog" className="letter-dialog"><LetterBody /></Dialog>;
-}
-function LetterBody() {
+export function LetterBody() {
   const { config } = useData();
-  const close = useUi((s) => s.closeDialog);
+  const close = useStepDone();
+  const inRoutine = useInRoutine();
   const l = latestLetter(config);
   const [added, setAdded] = useState(false);
   const when = useMemo(() => (l ? new Date(`${l.week}T12:00:00`).toLocaleDateString([], { month: "long", day: "numeric" }) : ""), [l]);
@@ -153,7 +151,7 @@ function LetterBody() {
         </div>
       )}
       <p className="letter-sign">{l.byClaude ? "— Claude" : "— Praxis"}</p>
-      <div className="fresh-actions"><button type="button" id="letter-close" className="primary" onClick={() => close("letter")}>Close</button></div>
+      <div className="fresh-actions"><button type="button" id="letter-close" className="primary" onClick={() => close("letter")}>{inRoutine ? "Next: plan the week" : "Close"}</button></div>
     </article>
   );
 }

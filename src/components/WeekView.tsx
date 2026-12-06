@@ -298,7 +298,7 @@ function DaySky({ pct, load, capacity, steps, today }: { pct: number; load: numb
         ))}
         {w === "storm" && [110, 140, 170, 200, 230].map((x) => <line key={x} className="ds-rain" x1={x} y1="44" x2={x - 5} y2="58" />)}
       </svg>
-      <span className="day-weather">{WEATHER_TEXT[w]}{steps ? ` · ${steps} ${steps === 1 ? "star" : "stars"}` : ""}</span>
+      <span className="day-weather">{WEATHER_TEXT[w]}{steps ? ` · ${steps} project ${steps === 1 ? "step" : "steps"}` : ""}</span>
     </div>
   );
 }

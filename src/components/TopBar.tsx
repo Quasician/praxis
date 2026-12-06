@@ -97,9 +97,7 @@ export function TopBar() {
             <button id="settings-btn" className="menu-strong" onClick={() => { setMenu(false); openSettings(); }}>Settings… <span className="menu-hint">theme, planner, reminders, lock, wallpaper</span></button>
             <button id="cmd-btn" onClick={() => { setMenu(false); useUi.setState({ cmdOpen: true }); }}>Command bar… (/)</button>
             <button id="new-project-btn" onClick={() => { setMenu(false); openDialog("constellation"); }}>New project…</button>
-            <button id="letter-btn" onClick={() => { setMenu(false); openDialog("letter"); }}>Sunday letter…</button>
-            <button id="review-btn" onClick={() => { setMenu(false); openDialog("review"); }}>Weekly review…</button>
-            <button id="backlog-btn" onClick={() => { setMenu(false); openDialog("backlog"); }}>Clean up backlog with Claude…</button>
+            <button id="sunday-btn" title="Look back on the week, read your letter, plan next week and tidy up, one step after another" onClick={() => { setMenu(false); openDialog("sunday"); }}>Your Sunday…</button>
             {!sickOn(config, ymd(now)) && <button id="sick-btn" title="Take today off: the plan is cleared, today's tasks move to the coming days, reminders stay quiet, and your streaks wait for you" onClick={() => { setMenu(false); void takeSickDay(today); }}>Take a sick day</button>}
             <button id="away-btn" title="Days you're away plan as days off, your streaks wait, and the habits you choose rest" onClick={() => { setMenu(false); openDialog("away"); }}>Time away…</button>
             <button id="shutdown-btn" onClick={() => { setMenu(false); openDialog("shutdown"); }}>Shut down the day… (S)</button>

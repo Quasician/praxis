@@ -17,9 +17,28 @@ import { toast, useUi } from "../state/ui";
 import { Dialog } from "./common";
 import { RitualSky } from "./Rituals";
 import { takeSickDay } from "../data/sick";
+import { FreshBody } from "./Habits";
+import { StepDone } from "./routineStep";
 
 export function MorningDialog() {
-  return <Dialog name="morning" id="morning-dialog" className="morning-dialog"><MorningBody /></Dialog>;
+  return <Dialog name="morning" id="morning-dialog" className="morning-dialog"><MorningFlow /></Dialog>;
+}
+
+/** 6.15 One morning routine: back after days away to a pile of tasks, welcome back comes first; then plan the day and pick its must-dos. */
+function MorningFlow() {
+  const fresh = useUi((s) => s.freshStart);
+  const { cfg } = useData();
+  if (!fresh) return <MorningBody />;
+  const next = () => { useUi.setState({ freshStart: false }); if (!cfg.morningCommit) useUi.getState().closeDialog("morning"); };
+  return (
+    <div className="routine" id="morning-flow" data-step="welcome">
+      <ol className="routine-steps" aria-label="Steps">
+        <li><span className="rs-step on"><span className="rs-n">1</span>Welcome back</span></li>
+        {cfg.morningCommit && <li><span className="rs-step"><span className="rs-n">2</span>Plan the day</span></li>}
+      </ol>
+      <StepDone.Provider value={next}><FreshBody /></StepDone.Provider>
+    </div>
+  );
 }
 
 /** One minute: confirm today's commitments, pick the one that matters, done. */

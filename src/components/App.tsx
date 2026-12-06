@@ -10,7 +10,7 @@ import { observeTasks } from "../domain/triage";
 import { movedAway } from "../domain/focuslock";
 import { plain as plainText } from "../lib/text";
 import { ensureConfig, updateConfig } from "../data/actions";
-import { acceptPlan, autoPlan, proposePlan } from "../data/planActions";
+import { acceptPlan, autoPlan, planDay, proposePlan } from "../data/planActions";
 import { queryClient, qk, refreshAll, startTodoistWatch, useActive } from "../data/queries";
 import { useDayTrace } from "../data/trace";
 import { CommandBar } from "./CommandBar";
@@ -32,17 +32,16 @@ import { useAppearance } from "./useAppearance";
 import { MorningDialog } from "./MorningDialog";
 import { useAreteBridge } from "../data/arete";
 import { useAwayTell } from "../data/away";
-import { Celebration, FreshStartDialog, shouldFreshStart, useBlockNotifications, useDesktopBridge, useDoneHotkey } from "./Habits";
+import { Celebration, shouldFreshStart, useBlockNotifications, useDesktopBridge, useDoneHotkey } from "./Habits";
 import { RemindersDialog } from "./RemindersDialog";
 import { ConstellationDialog } from "./ConstellationDialog";
 import { daysAway } from "../data/habits";
-import { BacklogDialog } from "./BacklogDialog";
 import { useWeeklyAuto } from "./WeekView";
 import { useTrayDial } from "./Glance";
 import { WallpaperDialog } from "./WallpaperDialog";
 import { startPending } from "../data/pending";
-import { LetterDialog, useRewards } from "./Rewards";
-import { ReviewDialog } from "./ReviewDialog";
+import { useRewards } from "./Rewards";
+import { SundayDialog } from "./Routines";
 import { CanvasView, usePhase } from "./Canvas";
 import { isLit } from "../canvas/backdrop";
 import { catchUp, catchUpDue, catchUpNoteDue } from "../data/catchup";
@@ -86,13 +85,10 @@ function Shell() {
       <ShutdownDialog />
       <HelpDialog />
       <MorningDialog />
-      <BacklogDialog />
-      <FreshStartDialog />
       <RemindersDialog />
       <ConstellationDialog />
       <WallpaperDialog />
-      <LetterDialog />
-      <ReviewDialog />
+      <SundayDialog />
       <Celebration />
       <Toast />
       <DragGhost />
@@ -201,7 +197,7 @@ function useShortcuts() {
       else if (e.key === "w") ui.setView("week");
       else if (e.key === "a") ui.setView("areas");
       else if (e.key === "g") ui.setView("progress");
-      else if (e.key === "p") proposePlan();
+      else if (e.key === "p") void planDay();
       else if (e.key === "b") { e.preventDefault(); ui.openDialog("dump"); }
       else if (e.key === "s") ui.openDialog("shutdown");
       else if (e.key === "?") ui.openDialog("help");
