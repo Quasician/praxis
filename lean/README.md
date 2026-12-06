@@ -28,6 +28,15 @@ code they describe. The same pattern as Arete's `lean/`.
   ranked lowest priority first and longest first, so never a repeating task, a p1, one due by a deadline today or one
   whose time has come, and none twice; after moving them the day fits unless moving everything movable wouldn't do
   it; and no more is moved than needed (without the last one the day would still be over).
+- `Praxis/CatchUp.lean`: catching up after falling behind (`nextTurn`, `catchUpPlan` and `catchUpMoves` in
+  `src/domain/catchup.ts`). Proved: a missed repeat's next turn is today or later, after the day it was due, and never a
+  time already gone today; it falls on the repeat's own rhythm, so catching up adds no turn it wouldn't have had (no
+  session doubled up); it's the first such day, at most the repeat's own gap away (`n` days, or a week for set weekdays);
+  and a missed repeat that comes round often always has one (unless missed for over a year). Every task left on a past
+  day goes exactly one way (waits, today or spread) and nothing else is touched; only rare repeats and dated ones stay
+  on today. Catching up as a whole: nothing left behind is lost (each task moves, or a one-off with no room anywhere
+  waits for you), no task moves twice (so the one undo puts each back), a one-off lands on one of the days after today
+  and never today, and spreading them fills no day past its room (`Spread`).
 
 What the models leave out, and what covers it instead:
 
@@ -44,6 +53,10 @@ What the models leave out, and what covers it instead:
   asks about them, and finished tasks are never in the list Todoist returns.
 - Which tasks stay on the day for the limit (repeating, a deadline today, a time already past) comes from dates;
   `Limit` takes it as a yes or no, and the vectors try each reason on every example.
+- Catching up's model works in day numbers (weekday = day mod 7) and minutes on the clock. Which repeat phrases Praxis
+  reads (`rhythmOf`), which tasks are training, and which are dated on purpose (a bill) come from text and are tests'
+  job; the vectors run around both clock changes, which is how they found that a turn's time was counted from midnight
+  (an hour off on those days; now read on the clock).
 - Minutes are whole numbers from 0. Calendar dates, time zones and clock changes are `addDays`'s job, covered by
   fast-check properties and by the vectors running on clock-change weeks in Los Angeles time.
 

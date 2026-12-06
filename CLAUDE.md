@@ -89,7 +89,8 @@ times with that in mind, and remember DST when a test crosses March or November.
   change one of those rules, keep its properties true or update them.
 - `lean/`: the one Lean project. Arete's models are in `lean/Arete/` (see `arete/CLAUDE.md`); Praxis's prove the scheduling core: free time (`subtractBusy`), placing tasks (`fitsIn`,
   `carve`, `buildPlan`'s loop), quick reschedule dates (`nextDate`), spreading tasks over the week (`spreadOver`, the
-  placing part of `fitTasks`/`spreadTasks`) and the day limit (`overload`). See `lean/README.md` and the rule below.
+  placing part of `fitTasks`/`spreadTasks`), the day limit (`overload`) and catching up (`nextTurn`, `catchUpPlan`,
+  `catchUpMoves`). See `lean/README.md` and the rule below.
 - `docs/adr/`: decisions worth knowing (history in SQLite, the bridge contract, nightly backups, Arete in this repo).
 - `arete/`: Arete, whole: `src/shared` (its pure rules), `src/main` (database, syncs, keys, its operations), `tests/`,
   `docs/` (its screens are Praxis's, in `src/components/progress/arete/`); its Lean proofs are in `lean/Arete/`. It has no `package.json` of its own: the root's
@@ -112,10 +113,11 @@ times with that in mind, and remember DST when a test crosses March or November.
   once, in `arete/src/shared/bridgeContract.ts` (the old bridge file's contract), which `src/domain/arete.ts` imports.
   Its contract tests on both sides fail when a field is added on one side only. See `docs/adr/0002-bridge-contract.md`.
 - **The scheduling core is proved in Lean; keep the proofs and the code in step.** `lean/` models `subtractBusy`,
-  `fitsIn`, `carve`, the placing loop of `buildPlan`, `nextDate`, `spreadOver` and `overload`, and proves what they
-  promise (free time never overlaps a busy block, the planner never double-books or drops a task, reschedule dates
+  `fitsIn`, `carve`, the placing loop of `buildPlan`, `nextDate`, `spreadOver`, `overload` and catching up (`nextTurn`,
+  `catchUpPlan`, `catchUpMoves`), and proves what they promise (free time never overlaps a busy block, the planner never double-books or drops a task, reschedule dates
   land where they say, spreading never loses a task or overfills a day, the day limit moves only one-offs, lowest
-  priority first, and no more than it needs).
+  priority first, and no more than it needs; catching up moves a missed repeat only to its own next turn, loses
+  nothing, moves nothing twice and keeps one-offs off today).
   `tests/lean-vectors.test.ts` runs the TypeScript against examples the models print. When you change one of those
   functions' behaviour, change its Lean model in the same PR, run `cd lean && lake build`, regenerate
   `tests/lean-vectors.json` with `lake exe vectors > ../tests/lean-vectors.json`, then `npm test`; CI's `proofs` job

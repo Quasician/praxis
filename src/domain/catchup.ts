@@ -6,7 +6,7 @@
 // (monthly, every few weeks), a bill or anything dated on purpose stays on today, because skipping it would mean a month
 // without it. One-off tasks are spread over the week where there's room. Pure, so it can be tested.
 import { addDays, parseDue, startOfToday, ymd } from "../lib/dates";
-import { SOMEDAY_LABEL, hasLabel } from "../lib/tasks";
+import { SOMEDAY_LABEL, dueFor, hasLabel } from "../lib/tasks";
 import { plain } from "../lib/text";
 import type { Due, Task } from "../lib/types";
 import { DATE_BOUND, rhythmOf } from "./collisions";
@@ -31,6 +31,11 @@ function dueOn(day: string, due: Due): Due {
 }
 
 /**
+ * Proved in lean/Praxis/CatchUp.lean: the turn is today or later, after the day it was due and never a time already
+ * gone; it falls on the repeat's own rhythm (so catching up adds no turn it wouldn't have had); it's the first such
+ * day; it's at most the repeat's own gap away (n days, or a week for set weekdays); and a missed repeat always has
+ * one, unless it was missed for over a year. Checked against that model by tests/lean-vectors.test.ts.
+ *
  * A missed repeat's next turn: the first day of its rhythm from today on, at its usual time. A turn earlier today whose
  * time has already gone counts as missed too (nobody should be asked how a 6:30 AM row went at 9). Null when the repeat
  * doesn't come round often (see OFTEN_DAYS) or its phrase isn't one Praxis reads.
@@ -41,8 +46,9 @@ export function nextTurn(due: Due, now = new Date()): Due | null {
   const first = new Date(d.d.getFullYear(), d.d.getMonth(), d.d.getDate());
   const r = rhythmOf(due.string || "", first);
   const t0 = startOfToday(now);
+  // Clock times, not milliseconds since midnight: on the days the clocks change those differ by an hour.
   const minutes = d.d.getHours() * 60 + d.d.getMinutes();
-  const gone = (day: Date) => d.hasTime && +day === +t0 && +day + minutes * 60_000 <= +now;
+  const gone = (day: Date) => d.hasTime && +day === +t0 && minutes <= now.getHours() * 60 + now.getMinutes();
   const ok = (day: Date) => day >= t0 && day > first && !gone(day);
   let day: Date | null = null;
   if (r.kind === "days" && r.n <= OFTEN_DAYS) {
@@ -64,7 +70,8 @@ export interface CatchUpPlan {
 }
 
 /**
- * What catching up does with tasks left on past days. A task tied to its day (@cook-day) is left alone, as is anything
+ * What catching up does with tasks left on past days. Proved in lean/Praxis/CatchUp.lean: each goes exactly one way and
+ * nothing else is touched; only rare repeats and dated ones stay on today. A task tied to its day (@cook-day) is left alone, as is anything
  * due today or later.
  */
 export function catchUpPlan(tasks: Task[], now = new Date()): CatchUpPlan {
@@ -78,4 +85,23 @@ export function catchUpPlan(tasks: Task[], now = new Date()): CatchUpPlan {
     else plan.today.push(t);
   }
   return plan;
+}
+
+/** One task's new due, and why: the Catch up card's line and the undo's way back. */
+export interface CatchUpMove { id: string; title: string; from: Due | null; to: Due | null; kind: "missed" | "training" | "today" | "spread" }
+
+/**
+ * What catching up moves, from its plan and where the one-offs were spread (`placed`, onto the days after today):
+ * a waiting repeat to its next turn, a rare one to today, a one-off to its day. Proved as a whole in
+ * lean/Praxis/CatchUp.lean (`catchUp`): no task moves twice, so one undo puts each back; nothing left behind is lost;
+ * today gains only rare repeats; a one-off never lands on today.
+ */
+export function catchUpMoves(plan: CatchUpPlan, today: string, placed: [Task, string][]): CatchUpMove[] {
+  const title = (t: Task) => plain(t.content).slice(0, 80);
+  const from = (t: Task) => (t.due ? { ...t.due } : null);
+  return [
+    ...plan.wait.map((w): CatchUpMove => ({ id: w.task.id, title: title(w.task), from: from(w.task), to: w.to, kind: w.training ? "training" : "missed" })),
+    ...plan.today.map((t): CatchUpMove => ({ id: t.id, title: title(t), from: from(t), to: dueFor(t, today), kind: "today" })),
+    ...placed.map(([t, d]): CatchUpMove => ({ id: t.id, title: title(t), from: from(t), to: dueFor(t, d), kind: "spread" })),
+  ];
 }

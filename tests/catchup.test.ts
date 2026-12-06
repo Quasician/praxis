@@ -2,7 +2,7 @@
 // repeat stays on today, one-offs are spread.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { catchUpPlan, isTraining, nextTurn } from "../src/domain/catchup";
+import { catchUpMoves, catchUpPlan, isTraining, nextTurn } from "../src/domain/catchup";
 import type { Due, Task } from "../src/lib/types";
 
 // Sunday Dec 6 2026, 9:20 AM (tests run in Los Angeles time).
@@ -96,4 +96,25 @@ test("nothing is doubled up: every missed session lands on a day of its own rhyt
   assert.deepEqual(days, ["2026-12-07", "2026-12-08", "2026-12-10", "2026-12-11"], "the split keeps its own days next week");
   assert.equal(new Set(days).size, days.length, "one session a day");
   assert.ok(days.every((d) => d !== "2026-12-12" && d !== "2026-12-13"), "the weekend isn't stacked");
+});
+
+test("on the days the clocks change, a turn's time is read on the clock, not counted from midnight", () => {
+  // Clocks go forward at 2 AM on Mar 8 2026: at 7:00 the 6:30 turn has gone (counting from midnight said 7:30).
+  assert.equal(nextTurn(rep("2026-03-07T06:30:00", "every day at 6:30am"), new Date(2026, 2, 8, 7, 0))?.date, "2026-03-09T06:30:00");
+  // Clocks go back at 2 AM on Nov 1 2026: at 6:00 the 6:30 turn is still ahead (counting from midnight said 5:30).
+  assert.equal(nextTurn(rep("2026-10-31T06:30:00", "every day at 6:30am"), new Date(2026, 10, 1, 6, 0))?.date, "2026-11-01T06:30:00");
+});
+
+test("the moves: a waiting repeat to its next turn, a rare one to today, a one-off to where it was spread", () => {
+  const walk = task("walk", "Daily walk", rep("2026-12-02", "every day"), ["habit"]);
+  const row = task("row", "Rowing: Zone 2", rep("2026-12-01T06:30:00", "every tuesday at 6:30am"), ["habit"]);
+  const filter = task("filter", "Vacuum the air filter", rep("2026-12-01T20:05:00", "every 3 weeks"));
+  const shoes = task("shoes", "Clean shoes", { date: "2026-12-04T16:15:00" });
+  const p = catchUpPlan([walk, row, filter, shoes], NOW);
+  const moves = catchUpMoves(p, "2026-12-06", [[shoes, "2026-12-08"]]);
+  assert.deepEqual(moves.map((m) => [m.id, m.kind, m.to?.date]), [
+    ["walk", "missed", "2026-12-06"], ["row", "training", "2026-12-08T06:30:00"], ["filter", "today", "2026-12-06"], ["shoes", "spread", "2026-12-08"]]);
+  assert.deepEqual(moves.map((m) => m.from), [walk.due, row.due, filter.due, shoes.due], "where each was, for the undo");
+  assert.equal(new Set(moves.map((m) => m.id)).size, moves.length, "none moves twice");
+  assert.deepEqual(moves.find((m) => m.id === "filter")?.to, { date: "2026-12-06", string: "every 3 weeks", is_recurring: true, lang: "en" });
 });

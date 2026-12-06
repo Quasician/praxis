@@ -5,10 +5,8 @@
 // One-offs move only once you've said yes (asked once, on the card, the first time); repeats always catch up.
 import { itemUpdate, syncOrThrow } from "../lib/api";
 import { addDays, parseDue, sameDay, startOfToday, ymd } from "../lib/dates";
-import { dueFor } from "../lib/tasks";
-import { plain } from "../lib/text";
 import type { CalEvent, CatchUpNote, Config, DayRecord, Due, Task } from "../lib/types";
-import { catchUpPlan } from "../domain/catchup";
+import { catchUpMoves, catchUpPlan } from "../domain/catchup";
 import { plannerCfg } from "../domain/planner";
 import { fitTasks } from "../domain/week";
 import { patchTask, reconcileSoon, updateConfigFresh } from "./actions";
@@ -20,7 +18,6 @@ import { toast } from "../state/ui";
 type Moved = CatchUpNote["moved"][number];
 const rec = (c: Config, day: string): DayRecord => c.history?.[day] || { planned: [] };
 const put = (c: Config, day: string, r: DayRecord): Config => ({ ...c, history: { ...c.history, [day]: r } });
-const title = (t: Task) => plain(t.content).slice(0, 80);
 const onToday = (due: Due | null) => { const d = parseDue(due); return !!d && (sameDay(d.d, new Date()) || d.d < startOfToday()); };
 const selfHeal = (c: Config | undefined) => (c?.planner as { selfHeal?: boolean } | undefined)?.selfHeal;
 const caughtUpOn = (c: Config | undefined) => (c?.planner as { healedOn?: string } | undefined)?.healedOn;
@@ -60,11 +57,10 @@ const openTasks = () => queryClient.getQueryData<Task[]>(qk.active) || [];
 const calendar = (): CalEvent[] => queryClient.getQueriesData<EventsResult>({ queryKey: ["events"] }).flatMap(([, d]) => d?.events || []);
 
 /** One-off tasks to days with room over the next week (never today: it's already full of the day's own). What fits nowhere waits for you. */
-function spreadOneOffs(config: Config | undefined, tasks: Task[]): { moved: Moved[]; homeless: Task[] } {
-  if (!tasks.length) return { moved: [], homeless: [] };
+function spreadOneOffs(config: Config | undefined, tasks: Task[]): { placed: [Task, string][]; homeless: Task[] } {
+  if (!tasks.length) return { placed: [], homeless: [] };
   const days = Array.from({ length: 7 }, (_, i) => addDays(startOfToday(), i + 1));
-  const { placed, homeless } = fitTasks(plannerCfg(config), tasks, days, openTasks(), calendar());
-  return { moved: placed.map(([t, d]) => ({ id: t.id, title: title(t), from: t.due ? { ...t.due } : null, to: dueFor(t, d), kind: "spread" })), homeless };
+  return fitTasks(plannerCfg(config), tasks, days, openTasks(), calendar());
 }
 
 /**
@@ -75,13 +71,9 @@ export async function catchUp(today: Task[]): Promise<number> {
   const day = ymd(new Date());
   const config = queryClient.getQueryData<Config>(qk.config);
   const plan = catchUpPlan(overdueNow(today));
-  const moved: Moved[] = [
-    ...plan.wait.map((w): Moved => ({ id: w.task.id, title: title(w.task), from: w.task.due ? { ...w.task.due } : null, to: w.to, kind: w.training ? "training" : "missed" })),
-    ...plan.today.map((t): Moved => ({ id: t.id, title: title(t), from: t.due ? { ...t.due } : null, to: dueFor(t, day), kind: "today" })),
-  ];
   const on = selfHeal(config);
-  const spread = on ? spreadOneOffs(config, plan.oneOff) : { moved: [], homeless: [] };
-  moved.push(...spread.moved);
+  const spread = on ? spreadOneOffs(config, plan.oneOff) : { placed: [], homeless: [] };
+  const moved: Moved[] = catchUpMoves(plan, day, spread.placed);
   const ask = on === undefined ? plan.oneOff.map((t) => t.id) : [];
   const pairs = moved.map((m): [string, Due | null] => [m.id, m.to]);
   // On screen first, then the claim and the note in one write: nothing that looks at today (the day limit's spreading)
@@ -112,12 +104,13 @@ export async function answerCatchUp(yes: boolean) {
   const note = config?.history?.[day]?.catchUp;
   const today = queryClient.getQueryData<Task[]>(qk.today) || [];
   const tasks = (note?.ask || []).map((id) => today.find((t) => t.id === id)).filter((t): t is Task => !!t);
-  const spread = yes ? spreadOneOffs(config, tasks) : { moved: [], homeless: [] };
-  try { await setDues(spread.moved.map((m): [string, Due | null] => [m.id, m.to])); }
+  const spread = yes ? spreadOneOffs(config, tasks) : { placed: [], homeless: [] };
+  const moves = catchUpMoves({ wait: [], today: [], oneOff: [] }, day, spread.placed);
+  try { await setDues(moves.map((m): [string, Due | null] => [m.id, m.to])); }
   catch (e) { toast(`Couldn't spread them: ${(e as Error).message}`); return; }
   await updateConfigFresh((c) => {
     const r = rec(c, day), n = r.catchUp || { moved: [] };
-    const next = put({ ...c, planner: { ...(c.planner || {}), selfHeal: yes } }, day, { ...r, catchUp: { ...n, moved: [...n.moved, ...spread.moved], ask: [] } });
+    const next = put({ ...c, planner: { ...(c.planner || {}), selfHeal: yes } }, day, { ...r, catchUp: { ...n, moved: [...n.moved, ...moves], ask: [] } });
     return spread.homeless.length ? addLeftovers(next, day, spread.homeless.map((t) => t.id)) : next;
   });
 }

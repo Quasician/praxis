@@ -92,6 +92,44 @@ def limitRow (limit : Nat) (ts : List (Nat × Nat × Bool)) : String :=
     | some o => arr [toString o.load, natsStr (o.move.map (·.id))]
   arr [toString limit, arr (ts.map fun (d, p, k) => arr [toString d, toString p, toString k]), out]
 
+/-! Catching up. Day 1001 is a Sunday; the test puts it on a Sunday a week before a clock change. -/
+
+def wdNames : List String := ["sun", "mon", "tue", "wed", "thu", "fri", "sat"]
+
+def phrase : Praxis.CatchUp.Rhythm → String
+  | .days 1 => "every day"
+  | .days 7 => "every week"
+  | .days 14 => "every 2 weeks"
+  | .days n => s!"every {n} days"
+  | .weekdays ds => "every " ++ ", ".intercalate (ds.map fun d => wdNames.getD d "?")
+  | .other => "every month"
+
+def rhythms : List Praxis.CatchUp.Rhythm :=
+  [.days 1, .days 2, .days 3, .days 4, .days 7, .days 14, .weekdays [2], .weekdays [3, 6], .weekdays [1, 3, 5],
+   .weekdays [0, 1, 2, 3, 4, 5, 6], .other]
+
+def optStr : Option Nat → String
+  | none => "null"
+  | some n => toString n
+
+def turnRow (rh : Praxis.CatchUp.Rhythm) (first : Nat) (time : Option Nat) (today nowMin : Nat) : String :=
+  arr [toString first, optStr time, s!"\"{phrase rh}\"", toString today, toString nowMin,
+    optStr (Praxis.CatchUp.nextTurn ⟨today, nowMin⟩ first time rh)]
+
+-- Tasks left behind as (days before today, time, rhythm, repeating, dated on purpose, stays).
+def catchShapes : List (Nat × Option Nat × Praxis.CatchUp.Rhythm × Bool × Bool × Bool) :=
+  [(1, none, .days 1, true, false, false), (3, some 390, .weekdays [2], true, false, false),
+   (2, none, .days 7, true, true, false), (5, some 600, .other, true, false, false), (4, none, .days 1, false, false, false),
+   (1, some 390, .days 2, true, false, true), (0, none, .days 1, true, false, false), (0, some 300, .days 1, false, false, false)]
+
+def catchRow (today : Nat) (shapes : List (Nat × Option Nat × Praxis.CatchUp.Rhythm × Bool × Bool × Bool)) : String :=
+  let items := (List.range shapes.length).zip shapes |>.map fun (i, back, time, rh, rec, bound, stays) =>
+    ({ id := i, day := today - back, time, recurring := rec, rhythm := rh, dateBound := bound, stays } : Praxis.CatchUp.Item)
+  let p := Praxis.CatchUp.plan ⟨today, 391⟩ items
+  arr [toString today, arr (items.map fun it => arr [toString it.day, optStr it.time, s!"\"{phrase it.rhythm}\"",
+      toString it.recurring, toString it.dateBound, toString it.stays]),
+    arr (p.wait.map fun (it, r) => natsStr [it.id, r]), natsStr (p.today.map (·.id)), natsStr (p.oneOff.map (·.id))]
+
 def choiceStr : Choice → String
   | .tomorrow => "tomorrow" | .weekend => "weekend" | .nextweek => "nextweek"
 
@@ -108,6 +146,10 @@ def main : IO Unit := do
   let limits := [0, 60, 120, 180, 400].flatMap fun limit =>
     (upTo limitShapes 3 ++ [limitShapes, limitShapes.reverse, [(30, 2, false), (30, 2, false), (60, 2, false), (60, 2, false)]]).map
       (limitRow limit)
+  let turns := [1008, 1009, 1013].flatMap fun today => rhythms.flatMap fun rh =>
+    ([1, 2, 3, 5, 6, 7, 8, 13, 30, 398, 399, 400, 401, 793, 794, 795].map (today - ·) ++ [today, today + 2]).flatMap
+      fun first => [none, some 390, some 1000].flatMap fun time => [389, 390, 391, 1000].map (turnRow rh first time today)
+  let catches := [1008, 1012].flatMap fun today => (upTo catchShapes 3 ++ [catchShapes]).map (catchRow today)
   let part (name : String) (rows : List String) := s!"\"{name}\":[\n{",\n".intercalate rows}\n]"
   IO.println ("{" ++ ",".intercalate [part "subtractBusy" free, part "fitsIn" fits, part "carve" carves,
-    part "plan" plans, part "nextDate" resched, part "spread" spreads, part "overload" limits] ++ "}")
+    part "plan" plans, part "nextDate" resched, part "spread" spreads, part "overload" limits, part "nextTurn" turns, part "catchUp" catches] ++ "}")
