@@ -51,3 +51,43 @@ test("Progress has one look: Arete's screens take their colours, corners and typ
   assert.ok(!scope.includes("data-arete-theme"), "Arete's screens have no themes of their own: light or dark follows the canvas");
   assert.ok(!/font-family:(?!\s*inherit)/.test(scope.replace(/font-family:\s*(?:var\(--mono\)|ui-monospace|monospace)[^;]*;/g, "")), "Arete's screens use Praxis's typeface");
 });
+
+/** The type scale. Anything between two steps reads as a mistake, and nothing is smaller than 12px. */
+const SIZES = ["12px", "13px", "15px", "18px", "22px", "30px"];
+/** The corners: small marks, controls, panels, pills. */
+const CORNERS = ["0", "4px", "8px", "var(--radius)", "999px", "50%", "inherit"];
+
+test("type is on one scale, and nothing is smaller than 12px", () => {
+  const sizes = [...css.matchAll(/font-size:\s*([^;}]+)/g)].map((m) => (m[1] ?? "").replace("!important", "").trim());
+  const short = [...css.matchAll(/font:\s*([^;{}]+)/g)].map((m) => m[1] ?? "").filter((v) => !/^inherit\b/.test(v.trim()))
+    .map((v) => /(?:^|\s)([\d.]+(?:px|em|rem|%))(?:\/|\s)/.exec(v)?.[1] ?? v);
+  // Two that aren't steps: the start screen's title grows with the window, and a very wide screen gets a larger body.
+  const also = ["clamp(30px, 4.4vw, 54px)", "16px"];
+  const off = [...new Set([...sizes, ...short])].filter((v) => !SIZES.includes(v) && !also.includes(v));
+  assert.deepEqual(off, [], `sizes off the scale (${SIZES.join(", ")})`);
+  assert.equal(sizes.filter((v) => v === "16px").length, 1, "16px is only the body on a very wide screen");
+});
+
+test("corners come in four sizes", () => {
+  const off = new Set<string>();
+  for (const m of css.matchAll(/border-radius:\s*([^;}]+)/g)) {
+    for (const part of (m[1] ?? "").replace("!important", "").trim().split(/\s+/)) if (!CORNERS.includes(part)) off.add(part);
+  }
+  assert.deepEqual([...off], [], `corners that aren't one of ${CORNERS.join(", ")}`);
+});
+
+test("the faintest text still reads: 4.5 to 1 on a panel and on the page, light and dark", () => {
+  const lum = (hex: string) => {
+    const [r = 0, g = 0, b = 0] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const ratio = (a: string, b: string) => { const [hi = 0, lo = 0] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
+  const themes = [/:root, \[data-theme="light"\] \{([^}]+)\}/.exec(css)?.[1] ?? "", /\n\[data-theme="dark"\] \{([^}]+)\}/.exec(css)?.[1] ?? ""];
+  for (const block of themes) {
+    const token = (name: string) => new RegExp(`--${name}:\\s*(#[0-9a-f]{6})`).exec(block)?.[1] ?? "";
+    for (const ground of ["panel", "bg"]) {
+      const r = ratio(token("ink-3"), token(ground));
+      assert.ok(r >= 4.5, `--ink-3 ${token("ink-3")} on --${ground} ${token(ground)} is ${r.toFixed(2)} to 1`);
+    }
+  }
+});
