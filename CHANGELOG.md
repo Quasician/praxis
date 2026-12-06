@@ -2,6 +2,12 @@
 
 What changed in each version of Praxis, newest first. How to use Praxis today is in the [README](README.md).
 
+## 6.7: Day fits your laptop
+
+- **Today's list runs the full height.** On Day the list goes from under the top bar to the bottom of the window, with the sky and Your day beside it. On a 13-inch laptop (1440 by 900) you saw none of today's tasks before; now you see five or more (seven on a 1080p screen, where you also saw none).
+- **The record folds to a chip.** In a window smaller than about 1800 by 960 it sits at the top right of the sky as seven little bars and how much of the plan got done; click it for the whole record, click away or press Esc to fold it. Bigger windows keep the panel.
+- **Asks keep to their space.** A check-in or other ask scrolls inside itself past about a third of the window, and a short window sets the list a little tighter.
+
 ## 6.6: Time away
 
 - **Time away.** ⋯ → Time away… takes a date range: every day in it plans as a day off, without work hours, and your streaks step over those days as they do a sick day. The Arete habits you leave ticked rest meanwhile (no misses, no dip in strength, their Todoist tasks skipped each day). A chip says Going away in the week before and Away until … during; click it to change the dates or come back early, and the days you were already away stay away. No new settings.
