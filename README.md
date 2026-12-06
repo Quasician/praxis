@@ -89,6 +89,10 @@ What's different on a Mac:
 - **Resize:** drag a block's bottom edge.
 - **Unschedule:** drag a block back onto the task list. It stays due today, just without a time.
 - **Complete:** tick the circle on a block.
+- **Edit in place:** click a task (in the list or on Your day) to change its name, notes, day, time, length, priority,
+  project or repeat right there. Only what you changed goes to Todoist, with Undo. **Right-click** a task for the quick
+  ones: Start now, Done, Today, Tomorrow, Next week, Someday, Skip today, Open in Todoist.
+- The list leaves out the labels Praxis keeps for itself (@habit, @ctx-…, @someday, @milestone).
 
 Every change saves the time and duration to Todoist, so your phone reminds you when a block starts.
 Repeating tasks keep repeating: moving today's "every day at 7pm" only moves today's occurrence.
@@ -149,7 +153,7 @@ Praxis is built to be easy on the eyes on a big monitor all day:
 - **Theme**: follows Windows dark/light by default. Change it under ⋯ → Theme.
 - **Warmer colors after 8 PM**: the screen shifts warmer in the evening so it's gentler before bed (on by default).
 - **The sky**: the timeline is tinted by the time of day (dawn, daylight, golden hour, dusk, night), and the now line is a small sun. The Now card takes on the color of the current sky.
-- **Fits a laptop (6.7)**: on Day, today's list runs the full height of the window at the left, with the sky and Your day beside it. In a window smaller than about 1800 by 960 (a 13-inch laptop) the record folds to a chip at the top right of the sky: the last seven days as bars and how much of the plan got done. Click it for the whole record; click away or press Esc to fold it.
+- **Fits a laptop (6.7)**: on Day, today's list runs the full height of the window at the left, with the sky and Your day beside it. In a window smaller than about 1800 by 960 (a 13-inch laptop) the record folds to a chip at the top right of the sky: the last seven days as bars and how much of the plan got done. Click it for the whole record; click away or press Esc to fold it. On any screen the record also folds to the chip while it has nothing new to say (no insight yet, no project behind, nothing from this morning), so the sky gets the room.
 - **Focus mode (F)**: hides everything except Now and the next three tasks. Press F again to see everything.
 - **Readable type**: Atkinson Hyperlegible for text (designed for legibility) and Bricolage Grotesque for headings, bundled so they work offline.
 - **Calm motion**: finishing a task fills the circle and folds the row away; the focus timer is a ring that fills. If Windows has "Show animations" turned off, Praxis stops animating too.
@@ -337,6 +341,7 @@ priority the first time Praxis opens the next day.
 
 Press `W` (or click **Week**). On **Friday after work** Praxis opens a draft of next week by itself
 (it catches up on Saturday or Sunday if you missed it). Midweek, the same view plans the rest of this week.
+The days get most of the window; the sky above them is a thin band with your projects' names.
 
 - **A look-back strip** shows what each area got this week, and which ones went quiet.
 - **Each day shows its capacity**: free time after work and calendar events, minus the slack you keep free.
