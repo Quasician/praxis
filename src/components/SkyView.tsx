@@ -66,8 +66,8 @@ export function Picked({ c, active, right, onClose }: { c: ConstellationView; ac
         {c.finished ? ` · finished ${fmtDate(c.finished)}` : c.target ? ` · ${c.late ? `${dayWord(-(c.daysLeft || 0))} past its deadline` : c.daysLeft === 0 ? "due today" : `due ${fmtDate(c.target)}, in ${dayWord(c.daysLeft || 0)}`}` : ""}
       </p>
       {!c.finished && c.standing !== "resting" && <p className={`sky-card-pace${c.pace?.behind ? " behind" : ""}`} id="sky-card-pace">{c.pace
-        ? <>At the pace you've been lighting its stars, it finishes around <b>{c.pace.when}</b>{c.pace.behind ? ", well past its deadline." : "."}</>
-        : "A finish date shows here once two of its stars are lit."}</p>}
+        ? <>At the pace you've been finishing its tasks, it finishes around <b>{c.pace.when}</b>{c.pace.behind ? ", well past its deadline." : "."}</>
+        : "A finish date shows here once two of its tasks are done."}</p>}
       {c.legend && <p className="sky-card-legend" id="sky-legend-line">{c.legend}</p>}
       {c.standing === "resting" && <p className="sky-card-quiet" id="sky-card-quiet">Set down in a weekly review. It stays out of your plans until you pick it back up.</p>}
       {(c.standing === "stalled" || c.standing === "quiet") && <p className="sky-card-quiet" id="sky-card-quiet">No star lit in {dayWord(c.quiet)}{c.standing === "stalled" ? ". It has faded; lighting one brings it back." : "."}</p>}

@@ -20,7 +20,8 @@ function Body() {
   const openDialog = useUi((s) => s.openDialog);
   const areas = config?.areas || [];
   const projectList = useMemo(() => [...projects.values()].filter((p) => !p.inbox_project && !p.is_inbox_project && !p.is_archived), [projects]);
-  const [goal, setGoal] = useState("");
+  // From the "+" box ("project: learn guitar"): the goal, filled in once.
+  const [goal, setGoal] = useState(() => { const g = useUi.getState().newProjectGoal ?? ""; if (g) useUi.setState({ newProjectGoal: undefined }); return g; });
   const [notes, setNotes] = useState("");
   const [deadline, setDeadline] = useState("");
   const [projectId, setProjectId] = useState(() => areas.find((a) => a.projects.length)?.projects[0] || projectList[0]?.id || "");

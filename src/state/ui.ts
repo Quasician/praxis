@@ -43,6 +43,9 @@ interface UiState {
   toast: Toast | null; showToast: (msg: string, action?: Toast["action"]) => void; hideToast: () => void;
   newsOpen?: boolean;   // The What's new card, from the update chip or the menu
   cmdOpen?: boolean;    // The command bar
+  addOpen?: boolean;    // 6.15 The "+" box, and what it opens with
+  addText?: string;
+  newProjectGoal?: string;   // New project opens with this goal (from the "+" box)
   settingsAt?: string;  // Which section the settings open at
   dialogs: Record<DialogName, boolean>; openDialog: (d: DialogName) => void; closeDialog: (d: DialogName) => void;
   plan: PlanState; setPlan: (p: Partial<PlanState>) => void; clearPlan: () => void;

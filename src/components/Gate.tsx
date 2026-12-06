@@ -51,7 +51,7 @@ export function GateCard() {
   if (!g.main) {
     return (
       <main className="gate gate-side" id="gate" data-side="1">
-        <div className="gate-side-text"><strong>{plain(g.title || "Your block")}</strong> is starting. Answer on your main screen.</div>
+        <div className="gate-side-text"><strong>{plain(g.title || "Your next task")}</strong> is starting. Answer on your main screen.</div>
       </main>
     );
   }
@@ -59,7 +59,7 @@ export function GateCard() {
     <main className="gate" id="gate">
       <div className="gate-card">
         <div className="gate-kicker">Your block is starting · {clockText(g.start)}–{clockText(g.end)}{g.ctx ? ` · ${g.ctx}` : ""}</div>
-        <h1 className="gate-title" id="gate-title">{plain(g.title || "Your block")}</h1>
+        <h1 className="gate-title" id="gate-title">{plain(g.title || "Your next task")}</h1>
         {/* An Arete habit: where it stands, as chips. */}
         {a && a.chips.length > 0 && <div className="gate-chips" id="gate-chips">{a.chips.map((c) => <span key={c} className="gate-chip">{c}</span>)}</div>}
         {/* Land first: where you left off, then the tiny first step. For an Arete habit, today's session and its minimum. */}

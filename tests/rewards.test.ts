@@ -135,7 +135,7 @@ test("plainLetter: what happened, in plain words", () => {
   const l = plainLetter({ done: [], total: 5, busiest: "Tuesday", kept: 3, committedDays: 4, projects: [{ name: "Garden", lit: 2 }, { name: "Taxes", lit: 1, finished: true }, { name: "Idle", lit: 0 }] });
   assert.deepEqual(l.paragraphs, [
     "You finished 5 things this week, most of them on Tuesday.",
-    "You kept your commitments on 3 of the 4 days you made them.",
+    "You did all your must-dos on 3 of the 4 days you picked them.",
     "Garden: 2 stars lit. Taxes is finished.",
   ]);
   assert.equal(l.suggestion, undefined);

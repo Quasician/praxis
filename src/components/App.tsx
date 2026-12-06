@@ -189,6 +189,7 @@ function useShortcuts() {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); useUi.setState({ cmdOpen: true }); return; }
       if (e.key === "Escape") {
         if (ui.cmdOpen) { useUi.setState({ cmdOpen: false }); return; }
+        if (ui.addOpen) { useUi.setState({ addOpen: false }); return; }
         if (isDragging()) { cancelDrag(); return; }
         el?.blur();
         return;
@@ -196,6 +197,7 @@ function useShortcuts() {
       if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key === "/") { e.preventDefault(); useUi.setState({ cmdOpen: true }); }
       else if (e.key === "q") { e.preventDefault(); ui.focusQuickAdd(); }
+      else if (e.key === "+" || e.key === "=") { e.preventDefault(); useUi.setState({ addOpen: true, addText: "" }); }
       else if (e.key === "r") refreshAll(true);
       else if (e.key === "1") { ui.setView("day"); ui.setTab("today"); }
       else if (e.key === "2") { ui.setView("day"); ui.setTab("inbox"); }

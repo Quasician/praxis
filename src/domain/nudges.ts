@@ -106,7 +106,7 @@ export function dueNudges(input: NudgeInput, sent: Set<string>): Nudge[] {
     const s = ended[0];
     if (s) {
       push({ key: `end:${s.id}:${s.end}`, kind: "block-end", title: s.title,
-        body: `Your block ended at ${clockText(s.end)}. How did it go?${ended.length > 1 ? ` (${ended.length - 1} more ended too: answer them in Praxis.)` : ""}`, at: s.end, taskId: s.id, sticky: true });
+        body: `Your planned time ended at ${clockText(s.end)}. How did it go?${ended.length > 1 ? ` (${ended.length - 1} more ended too: answer them in Praxis.)` : ""}`, at: s.end, taskId: s.id, sticky: true });
     }
   }
 

@@ -132,7 +132,7 @@ export function NowCard({ mini = false }: { mini?: boolean }) {
       <div className="now-main">
         <span className="now-label">{running ? "Focusing" : "Now"}{c && <span className={`commit-star ${c.star ? "the-one" : ""}`}> ★</span>}{running && !mini && lockOn && <span className="now-lock" id="now-lock" title={`Locked until the timer ends: ${[...lc.apps, ...lc.sites].join(", ")}`}> · locked: {[...lc.apps, ...lc.sites].map(niceName).join(", ")}</span>}</span>
         <span className="now-title" title={plain(task.content)}>{plain(task.content)}</span>
-        {!running && nextIn !== null && <span className="now-next-in" id="now-next-in">Next block in {nextIn < 60 ? `${nextIn} min` : `${Math.floor(nextIn / 60)}h ${nextIn % 60}m`}</span>}
+        {!running && nextIn !== null && <span className="now-next-in" id="now-next-in">Next task in {nextIn < 60 ? `${nextIn} min` : `${Math.floor(nextIn / 60)}h ${nextIn % 60}m`}</span>}
         {tiny && <span className="now-tiny" id="now-tiny-text" title="On a low day, this counts">Tiny: {tiny}</span>}
         {move && (
           <div className="now-move" id="now-move" role="status">
@@ -162,7 +162,7 @@ export function NowCard({ mini = false }: { mini?: boolean }) {
           <button id="now-start" className="now-btn start" title={`Start a ${FOCUS_MIN}-minute focus session`} onClick={start}>▶ Start</button>
           <button id="now-done" className="now-btn done" title="Already done" onClick={done}>✓</button>
           {tiny && <button id="now-tiny" className="now-btn tiny" title={`I did the tiny version: ${tiny}`} onClick={() => doTiny(task)}>✓ Tiny</button>}
-          {d?.hasTime && sameDay(d.d, new Date()) && minOfDay(new Date()) >= minOfDay(d.d) - 10 && minOfDay(new Date()) < minOfDay(d.d) + blockMinutes(task) && <button id="now-snooze" className="now-btn" title="Push this block 10 minutes later" onClick={snooze}>+10m</button>}
+          {d?.hasTime && sameDay(d.d, new Date()) && minOfDay(new Date()) >= minOfDay(d.d) - 10 && minOfDay(new Date()) < minOfDay(d.d) + blockMinutes(task) && <button id="now-snooze" className="now-btn" title="Push this 10 minutes later" onClick={snooze}>+10m</button>}
           {!focus && <button id="now-skip" className="now-btn" title="Not now: show the next one" onClick={skip}>↷</button>}
           <button id="now-stuck" className="now-btn stuck" title="Get one tiny next move" disabled={stuckBusy} onClick={stuck}>{stuckBusy ? "Thinking…" : "I'm stuck"}</button>
         </>}

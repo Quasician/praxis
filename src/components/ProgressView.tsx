@@ -56,17 +56,17 @@ export function ProgressView({ heading = "The numbers" }: { heading?: string } =
       </div>
 
       <section className="pv-card pv-record" id="pv-record">
-        <header><h3>What the record says</h3><span className="pv-record-sub">Praxis plans around these. They update every day.</span></header>
+        <header><h3>What Praxis has learned</h3><span className="pv-record-sub">Praxis plans around these. They update every day.</span></header>
         <div className="pv-record-grid">
           <ul className="pv-says" id="pv-says">
             {says.map((s) => <li key={s.id} data-id={s.id}><b>{s.text}</b><span>{s.detail}</span></li>)}
-            {record.length < CAPACITY_DAYS && <li className="wait" id="pv-says-wait"><b>Your typical day: {record.length} of {CAPACITY_DAYS} planned days so far.</b><span>After {CAPACITY_DAYS} days with a plan, Praxis knows how much you usually finish and stops your commitments there.</span></li>}
-            {cap && <li data-id="capacity"><b>Today's commitments stop at about {span(cap.min)}.</b><span>What you usually finish on {cap.kind === "work" ? "a work day" : cap.kind === "off" ? "a day off" : "a planned day"} ({cap.days} days on record).</span></li>}
+            {record.length < CAPACITY_DAYS && <li className="wait" id="pv-says-wait"><b>Your typical day: {record.length} of {CAPACITY_DAYS} planned days so far.</b><span>After {CAPACITY_DAYS} days with a plan, Praxis knows how much you usually finish and stops your must-dos there.</span></li>}
+            {cap && <li data-id="capacity"><b>Today's must-dos stop at about {span(cap.min)}.</b><span>What you usually finish on {cap.kind === "work" ? "a work day" : cap.kind === "off" ? "a day off" : "a planned day"} ({cap.days} days so far).</span></li>}
             {behind.map((f) => <li key={f.id} data-id="behind" className="warn"><b>{f.name}: {f.text}</b><span>{f.detail}</span></li>)}
-            {!weak && <li className="wait" id="pv-weak-wait"><b>{timedBlocks(bs) < WEAK_MIN_BLOCKS * 2 ? `Time of day: ${timedBlocks(bs)} of about ${WEAK_MIN_BLOCKS * 2} blocks so far.` : "Time of day: no weak hours so far."}</b><span>{timedBlocks(bs) < WEAK_MIN_BLOCKS * 2 ? "With enough blocks before and after a given hour, Praxis can tell whether late ones get done, and plans around it." : "Your blocks get done about as often early as late."}</span></li>}
+            {!weak && <li className="wait" id="pv-weak-wait"><b>{timedBlocks(bs) < WEAK_MIN_BLOCKS * 2 ? `Time of day: ${timedBlocks(bs)} of about ${WEAK_MIN_BLOCKS * 2} planned tasks so far.` : "Time of day: no weak hours so far."}</b><span>{timedBlocks(bs) < WEAK_MIN_BLOCKS * 2 ? "With enough planned tasks before and after a given hour, Praxis can tell whether late ones get done, and plans around it." : "Your planned tasks get done about as often early as late."}</span></li>}
           </ul>
-          <div className="pv-bands" id="pv-bands" role="img" aria-label="Planned blocks by the time they were due to start, and how many got done">
-            <div className="pv-bands-title">Blocks by start time{weak ? <em> · weak after {fmtMin(weak.from)}</em> : null}</div>
+          <div className="pv-bands" id="pv-bands" role="img" aria-label="Planned tasks by the time they were due to start, and how many got done">
+            <div className="pv-bands-title">Planned tasks by start time{weak ? <em> · weak after {fmtMin(weak.from)}</em> : null}</div>
             <div className="pv-bands-row">
               {bs.filter((b) => b.from >= 360 && b.from < 1380).map((b) => (
                 <div key={b.from} className={`pv-band${weak && b.from >= weak.from ? " weak" : ""}`} title={`${fmtMin(b.from)}–${fmtMin(b.from + 120)}: ${b.done} of ${b.planned} done`}>
@@ -136,7 +136,7 @@ export function ProgressView({ heading = "The numbers" }: { heading?: string } =
             <h3>By effort</h3>
             {([[3, "Deep"], [2, "Medium"], [1, "Light"]] as const).map(([wp, name]) => <Bar key={wp} label={name} r={rate(byWp[wp][0], byWp[wp][1])} detail={`${byWp[wp][0]}/${byWp[wp][1]}`} />)}
             {byWp[3][1] >= 4 && byWp[1][1] >= 4 && (rate(byWp[3][0], byWp[3][1]) ?? 0) < (rate(byWp[1][0], byWp[1][1]) ?? 0) - 0.25 &&
-              <p className="pv-note">Deep tasks get done much less often. Try "First steps" in Needs a decision to make them easier to start.</p>}
+              <p className="pv-note">Deep tasks get done much less often. Try "First steps" on the tasks to decide on, under Needs you, to make them easier to start.</p>}
           </section>
           <section className="pv-card" id="pv-areas">
             <h3>By area</h3>

@@ -6,7 +6,9 @@ import { fmtDayShort, fmtDuration, fmtTime, durationMinutes, parseDue, sameDay }
 import { blockMinutes, sortTasks, splitToday } from "../lib/tasks";
 import { Inline, colorOf, plain } from "../lib/text";
 import type { Task } from "../lib/types";
-import { completeTask, quickAdd } from "../data/actions";
+import { completeTask } from "../data/actions";
+import { addAnything } from "../data/addAnything";
+import { useAddReader } from "./AddBox";
 import { useCommitted, useData } from "../data/useData";
 import { NowCard } from "./NowCard";
 import { AskSlot } from "./Asks";
@@ -58,13 +60,6 @@ export function TasksPane() {
         {loading ? Array.from({ length: 6 }, (_, i) => <div key={i} className="skeleton" />)
           : tab === "today" ? (
             <>
-              {trayIds.size > 0 && (
-                <button className="tray-banner" id="open-triage" onClick={() => openDialog("triage")}>
-                  <span className="tray-flag">⚑</span>
-                  <span><b>{trayIds.size} task{trayIds.size === 1 ? "" : "s"}</b> need{trayIds.size === 1 ? "s" : ""} a decision</span>
-                  <span className="tray-go">Review</span>
-                </button>
-              )}
               <Group title="Overdue" ctx="overdue" tasks={overdue.filter(keep)} />
               <Group title="Today" ctx="today" tasks={todayList.filter(keep)} />
               {!overdue.filter(keep).length && !todayList.filter(keep).length && (
@@ -199,6 +194,7 @@ function QuickAdd({ forToday }: { forToday: boolean }) {
   const ref = useRef<HTMLInputElement>(null);
   const focusTick = useUi((s) => s.quickAddFocus);
   const [busy, setBusy] = useState(false);
+  const read = useAddReader();
   useEffect(() => { if (focusTick) ref.current?.focus(); }, [focusTick]);
   return (
     <form id="quick-add" className="quick-add" autoComplete="off" onSubmit={async (e) => {
@@ -206,13 +202,15 @@ function QuickAdd({ forToday }: { forToday: boolean }) {
       const text = ref.current!.value.trim();
       if (!text) return;
       setBusy(true);
-      try { await quickAdd(text, forToday); ref.current!.value = ""; }
+      // 6.15 The same reader as the "+" box: "lunch salad 600" here logs the meal, several lines open the brain dump.
+      const added = read(text);
+      try { if (added) await addAnything(added, forToday); ref.current!.value = ""; }
       catch (err) { useUi.getState().showToast(`Couldn't add task: ${(err as Error).message}`); }
       finally { setBusy(false); setTimeout(() => ref.current?.focus(), 0); }
     }}>
       <span className="plus">+</span>
       <input id="quick-input" ref={ref} type="text" disabled={busy}
-             placeholder={forToday ? "Add a task for today — e.g. “Call landlord 3pm”" : "Add to Inbox — e.g. “Return boots friday”"} />
+             placeholder={forToday ? "Add anything for today: “Call landlord 3pm”, “lunch salad 600”" : "Add to Inbox — e.g. “Return boots friday”"} />
       <kbd>Q</kbd>
     </form>
   );

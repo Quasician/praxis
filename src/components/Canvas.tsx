@@ -255,9 +255,9 @@ function RecordSlot() {
     document.addEventListener("pointerdown", away); document.addEventListener("keydown", esc);
     return () => { document.removeEventListener("pointerdown", away); document.removeEventListener("keydown", esc); };
   }, [open]);
-  if (!folded) return <aside className="cv-right" aria-label="The record"><RecordPanel /></aside>;
+  if (!folded) return <aside className="cv-right" aria-label="What Praxis has learned"><RecordPanel /></aside>;
   return (
-    <aside className={`cv-right folded${open ? " open" : ""}`} aria-label="The record" ref={box}>
+    <aside className={`cv-right folded${open ? " open" : ""}`} aria-label="What Praxis has learned" ref={box}>
       <RecordChip open={open} onClick={() => setOpen(!open)} />
       {open && <div className="rec-pop" id="cv-record-pop"><RecordPanel inPop /></div>}
     </aside>
@@ -272,11 +272,11 @@ function RecordChip({ open, onClick }: { open: boolean; onClick: () => void }) {
   const planned = week.reduce((n, d) => n + d.planned, 0), done = week.reduce((n, d) => n + d.plannedDone, 0);
   return (
     <button type="button" className="rec-chip" id="cv-record-chip" aria-expanded={open} aria-controls="cv-record-pop" onClick={onClick}
-      title={planned ? `${done} of ${planned} planned blocks done in the last 7 days` : "What the record says"}>
+      title={planned ? `${done} of ${planned} planned tasks done in the last 7 days` : "What Praxis has learned"}>
       <span className="rec-chip-bars" aria-hidden="true">
         {week.map((d) => <i key={d.day} style={{ height: `${d.planned ? Math.max(12, (d.plannedDone / d.planned) * 100) : 12}%` }} className={d.planned ? "" : "none"} />)}
       </span>
-      <span className="rec-chip-text"><b>The record</b>{planned > 0 && <span>{Math.round((done / planned) * 100)}% done, last 7 days</span>}</span>
+      <span className="rec-chip-text"><b>Your days</b>{planned > 0 && <span>{Math.round((done / planned) * 100)}% done, last 7 days</span>}</span>
       <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d={open ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6"} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
     </button>
   );
@@ -308,15 +308,15 @@ function RecordPanel({ inPop = false }: { inPop?: boolean }) {
     <section className="cv-panel rec" id="cv-record">
       <Morning />
       <div className="rec-head">
-        <h3>The record</h3>
+        <h3>What Praxis has learned</h3>
         <button type="button" className="link-btn" id="cv-all-numbers" onClick={() => setView("progress")}>All numbers</button>
       </div>
       {!ready ? <div className="skeleton" /> : <>
         {says.length ? <ul className="rec-says">{says.map((s) => <li key={s.id} title={s.detail}>{s.text}</li>)}</ul>
           : inPop && <p className="rec-wait">Praxis learns from your days. After {CAPACITY_DAYS} days with a plan it says here what it sees ({Math.min(days.length, CAPACITY_DAYS)} of {CAPACITY_DAYS} so far).</p>}
-        {cap && <p className="rec-cap">Today's commitments stop at about <b>{span(cap.min)}</b>.</p>}
+        {cap && <p className="rec-cap">Today's must-dos stop at about <b>{span(cap.min)}</b>.</p>}
         {behind.map((b) => <p key={b.id} className="rec-warn" title={b.detail}>{b.name} is {b.text}.</p>)}
-        {stalled > 0 && <p className="rec-warn">{stalled === 1 ? "One project hasn't" : `${stalled} projects haven't`} had a star lit in three weeks. <button type="button" className="link-btn" onClick={() => openDialog("review")}>Decide</button></p>}
+        {stalled > 0 && <p className="rec-warn">{stalled === 1 ? "One project hasn't" : `${stalled} projects haven't`} had a task finished in three weeks. <button type="button" className="link-btn" onClick={() => openDialog("review")}>Decide</button></p>}
         <div className="rec-week">
           <span className="rec-week-title">Last 7 days</span>
           <div className="rec-bars" role="img" aria-label="Planned work done each of the last seven days">
