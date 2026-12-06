@@ -412,3 +412,36 @@ export function updateConfigFresh(fn: (c: Config) => Config): Promise<Config> {
   saveChain = p.catch(() => undefined);
   return p;
 }
+
+/** Save the task editor: one batch with only what changed (a move to another project goes with it). Undo puts it back. */
+export async function editTask(task: Task, edit: import("../domain/taskEdit").TaskEdit) {
+  if (!edit.update && !edit.moveTo) return;
+  const undoLocal = patchTask(task.id, () => edit.patch);
+  const cmds = [
+    ...(edit.update ? [itemUpdate({ id: task.id, ...edit.update })] : []),
+    ...(edit.moveTo ? [{ type: "item_move", uuid: crypto.randomUUID(), args: { id: task.id, project_id: edit.moveTo } }] : []),
+  ];
+  const before: Record<string, unknown> = {};
+  if (edit.update) {
+    for (const k of Object.keys(edit.update)) {
+      if (k === "due") before.due = task.due ? { date: task.due.date, ...(task.due.is_recurring ? { string: task.due.string, is_recurring: true } : {}) } : null;
+      else if (k === "duration") before.duration = task.duration ?? null;
+      else before[k] = (task as unknown as Record<string, unknown>)[k] ?? (k === "description" ? "" : null);
+    }
+  }
+  try {
+    await syncOrThrow(cmds);
+  } catch (e) { undoLocal(); toast(`Couldn't save that: ${errMsg(e)}`); return; }
+  toast(`Saved “${short(task, 40)}”`, {
+    label: "Undo",
+    run: () => void (async () => {
+      const back = [
+        ...(Object.keys(before).length ? [itemUpdate({ id: task.id, ...before })] : []),
+        ...(edit.moveTo ? [{ type: "item_move", uuid: crypto.randomUUID(), args: { id: task.id, project_id: task.project_id } }] : []),
+      ];
+      try { await syncOrThrow(back); } catch (e) { toast(`Couldn't undo: ${errMsg(e)}`); }
+      reconcileSoon(0);
+    })(),
+  });
+  reconcileSoon(1500);
+}

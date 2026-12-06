@@ -156,6 +156,34 @@ try {
     await waitFor(async () => (await page.locator(`#timeline .tl-block.mark-skipped[data-id="${bank}"]`).count()) === 1, "the skipped block marked on the day");
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "day-as-it-happened.png") });
   });
+  await check("a click on a task edits it where it is; a right-click moves it; Praxis's own labels stay out of the list", async () => {
+    await page.click('[data-view="day"]'); await tick(500);
+    const id = (await fake.tasks()).find((t) => t.content === "Write the report").id;
+    if (/@ctx-|@habit/.test(await page.locator(".cv-left .list").innerText())) throw new Error("the list shows Praxis's own labels");
+    await page.click(`.cv-left .task[data-id="${id}"] .content`);
+    await page.waitForSelector("#task-editor #te-name");
+    if (await page.locator("#te-save").isEnabled()) throw new Error("Save is on before anything changed");
+    await page.fill("#te-notes", "outline first");
+    await page.click('#task-editor .te-chip.prio.p4');
+    await page.click('#task-editor .te-chip:text-is("1½h")');
+    if (SHOTS) { await tick(300); await page.screenshot({ path: path.join(SHOTS, "task-editor.png") }); }
+    await page.click("#te-save");
+    const sent = await waitFor(() => fake.sent.find((c) => c.type === "item_update" && c.args?.id === id && c.args?.priority === 4), "the edit sent to Todoist");
+    if (sent.args.description !== "outline first" || sent.args.duration?.amount !== 90 || "content" in sent.args || "due" in sent.args) throw new Error(`the edit sent more or less than changed: ${JSON.stringify(sent.args)}`);
+    await page.click("#toast button"); // Undo
+    await waitFor(() => fake.sent.some((c) => c.type === "item_update" && c.args?.id === id && c.args?.priority === 1 && c.args?.description === ""), "the undo sent to Todoist");
+    await tick(1500);
+    // Right-click: the quick menu moves it to tomorrow (and Undo brings it back).
+    await page.click(`.cv-left .task[data-id="${id}"] .content`, { button: "right" });
+    await page.waitForSelector("#task-menu #tm-tomorrow");
+    if (SHOTS) { await tick(300); await page.screenshot({ path: path.join(SHOTS, "task-menu.png") }); }
+    await page.click("#tm-tomorrow");
+    const tomorrow = ymd(new Date(now.getTime() + 86_400_000));
+    await waitFor(() => fake.sent.some((c) => c.type === "item_update" && c.args?.id === id && c.args?.due?.date?.startsWith(tomorrow)), "the move to tomorrow sent");
+    await page.click("#toast button");
+    await waitFor(() => fake.sent.filter((c) => c.type === "item_update" && c.args?.id === id && c.args?.due).at(-1)?.args?.due?.date?.startsWith(today), "the move undone");
+    await tick(1500);
+  });
   await check("one thing asks at a time; after an update, a short what's-new card", async () => {
     const cfg = await config();
     await fetch(`${BASE}/api/config`, { method: "POST", headers: { "Content-Type": "application/json", "X-Planner": "1" }, body: JSON.stringify({ ...cfg, lastSeenVersion: "4.6.0" }) });
