@@ -1,7 +1,7 @@
 // 5.6 the connections panel.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { connections, worst } from "../src/domain/health";
+import { connections, syncSaid, worst } from "../src/domain/health";
 
 const now = Date.parse("2026-11-28T21:00:00Z");
 const iso = (minAgo: number) => new Date(now - minAgo * 60e3).toISOString();
@@ -29,4 +29,13 @@ test("connections: Todoist not connected is red; Claude missing is only 'off'; n
   assert.equal(rows.find((r) => r.id === "todoist")!.state, "error");
   assert.equal(rows.find((r) => r.id === "claude")!.state, "off");
   assert.equal(rows.some((r) => r.id.startsWith("arete")), false);
+});
+
+test("syncSaid: Sync now says what synced, and each failure with its own message", () => {
+  assert.equal(syncSaid(null), "Todoist and calendars are up to date.");
+  assert.match(syncSaid({}), /run in Arete for now/);
+  assert.equal(syncSaid({ hevy: { ok: true, message: "0 new" }, concept2: { ok: true, message: "" }, garmin: { ok: true } }), "Synced Garmin, Hevy and Concept2.");
+  const said = syncSaid({ hevy: { ok: true }, withings: { ok: false, message: "Withings signed Praxis out." } });
+  assert.equal(said, "Synced Hevy. Withings didn't sync: Withings signed Praxis out.");
+  assert.equal(syncSaid({ garmin: { ok: false } }), "Garmin didn't sync: it failed");
 });
