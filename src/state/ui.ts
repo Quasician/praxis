@@ -9,7 +9,7 @@ import type { Proposal } from "../domain/dump";
 export type CheerKind = "confetti" | "meteor" | "aurora" | "sunrise" | "sunset";
 
 export type View = "day" | "week" | "areas" | "progress";
-export type DialogName = "settings" | "triage" | "planner" | "calendars" | "areas" | "dump" | "claude" | "shutdown" | "help" | "morning" | "backlog" | "fresh" | "reminders" | "constellation" | "wallpaper" | "heal" | "letter" | "review";
+export type DialogName = "settings" | "triage" | "planner" | "calendars" | "areas" | "dump" | "claude" | "shutdown" | "help" | "morning" | "backlog" | "fresh" | "reminders" | "constellation" | "wallpaper" | "heal" | "letter" | "review" | "away";
 
 /** 4.3: the rituals open in one docked panel at the side (one at a time), not as pop-ups over everything. */
 export const RITUALS: DialogName[] = ["morning", "shutdown", "review", "letter", "triage", "backlog", "fresh", "heal"];
@@ -72,7 +72,7 @@ export const useUi = create<UiState>((set) => ({
     toastTimer = setTimeout(() => set({ toast: null }), 5000);
   },
   hideToast: () => set({ toast: null }),
-  dialogs: { settings: false, triage: false, planner: false, calendars: false, areas: false, dump: false, claude: false, shutdown: false, help: false, morning: false, backlog: false, fresh: false, reminders: false, constellation: false, wallpaper: false, heal: false, letter: false, review: false },
+  dialogs: { settings: false, triage: false, planner: false, calendars: false, areas: false, dump: false, claude: false, shutdown: false, help: false, morning: false, backlog: false, fresh: false, reminders: false, constellation: false, wallpaper: false, heal: false, letter: false, review: false, away: false },
   openDialog: (d) => set((s) => {
     // 5.0: the old settings dialogs live in the one settings page now; asking for one opens that section.
     const at = ({ planner: "planner", reminders: "reminders", wallpaper: "wallpaper", calendars: "calendars" } as Record<string, string>)[d];

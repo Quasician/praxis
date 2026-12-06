@@ -11,6 +11,7 @@ import { learnedMinutes, type Learned } from "./progress";
 import { parseWindow } from "./contexts";
 import { rangeOn, windowOf } from "./windows";
 import { willMove } from "./routines";
+import { isWorkDay } from "./away";
 
 export const PLANNER_DEFAULTS: PlannerSettings = {
   auto: true,
@@ -47,7 +48,7 @@ export const PLANNER_DEFAULTS: PlannerSettings = {
 export const plannerCfg = (config?: Config | null): PlannerSettings => ({ ...PLANNER_DEFAULTS, ...((config && config.planner) || {}) });
 
 export function workBand(cfg: PlannerSettings, day = new Date()): [number, number] | null {
-  return cfg.workDays.includes(day.getDay()) ? [toMin(cfg.workStart), toMin(cfg.workEnd)] : null;
+  return isWorkDay(cfg, day) ? [toMin(cfg.workStart), toMin(cfg.workEnd)] : null;
 }
 
 /**

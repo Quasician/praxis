@@ -3,6 +3,7 @@ import type { Night } from './readiness.ts'
 import type { WeightGoal } from './targets.ts'
 import type { Habit } from './habits.ts'
 import type { SickDay } from './sickDay.ts'
+import type { Away } from './away.ts'
 import type { LiftGoal } from './goals.ts'
 import type { Change, ProgressionSettings } from './progression.ts'
 import type { Recovery } from './recovery.ts'
@@ -230,6 +231,8 @@ export interface PublicSettings {
   recoveryUntil: string | null
   /** 0.32: the last sick-day change; today is a sick day when its date is today and it's on. */
   sick: SickDay | null
+  /** Praxis 6.4: time away, as Praxis last said (the range and the habits that rest), or null. */
+  away: Away | null
   /** Take habits from @habit tasks in Todoist and keep them in step. Needs a Todoist token. */
   habitTasks: boolean
   /** Strength goals, read from Hevy. */
@@ -410,6 +413,8 @@ export interface AreteApi {
   keepHabit(habitId: string, action: 'restart' | 'retire', from?: string): Promise<PublicSettings>
   /** 0.32: take today as a sick day (habits set aside, Praxis clears the day), or take it back. */
   setSickDay(on: boolean): Promise<PublicSettings>
+  /** Praxis 6.4: time away from Praxis: these habits rest from `from` to `to` (no misses), or null for none. */
+  setAway(away: Away | null): Promise<PublicSettings>
   /** Starts a habit from the "Up next" queue, giving its Todoist task these days and time. */
   startHabit(
     habitId: string,

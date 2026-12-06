@@ -5,6 +5,7 @@ import { addDays, fmtSpan, startOfToday, ymd } from "../lib/dates";
 import { DEFAULT_BLOCK } from "../lib/tasks";
 import type { Config, PlannedItem, PlannerSettings, Task } from "../lib/types";
 import { actualMinutes } from "./actuals";
+import { isWorkDay } from "./away";
 
 const key = (id: string, day: string) => `${id}@${day}`;
 /** The middle value; NaN for no values. */
@@ -50,8 +51,8 @@ export function recordDays(config: Config | undefined, completed: Task[], active
 export const CAPACITY_DAYS = 5;   // planned days needed before Praxis says what you usually finish
 
 /** What you usually finish on a day like `forDay` (a work day or a day off): the median of the planned minutes that got done. */
-export function capacity(days: RecordDay[], cfg: Pick<PlannerSettings, "workDays">, forDay = new Date()): { min: number; days: number; kind: "work" | "off" | "any" } | null {
-  const isWork = cfg.workDays.includes(forDay.getDay());
+export function capacity(days: RecordDay[], cfg: Pick<PlannerSettings, "workDays" | "away" | "awayPast">, forDay = new Date()): { min: number; days: number; kind: "work" | "off" | "any" } | null {
+  const isWork = isWorkDay(cfg, forDay);   // 6.4: a day away is a day off
   const same = days.filter((d) => cfg.workDays.includes(d.weekday) === isWork).slice(-20);
   const pool = same.length >= CAPACITY_DAYS ? same : days.slice(-20);
   if (pool.length < CAPACITY_DAYS) return null;

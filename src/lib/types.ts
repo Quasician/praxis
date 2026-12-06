@@ -94,8 +94,13 @@ export interface PlannerSettings {
   phoneMirror?: boolean;       // 5.6: contexts as @ctx- labels and where-you-left-off notes as comments in Todoist (default on)
   moveUnfit?: boolean;         // 5.7: when a plan is accepted, what was due today but didn't fit moves to a day with room (default on)
   dayLimit?: number;           // 5.6: minutes of tasks a day can hold before Praxis spreads the extras (0: off; 5.9: it does it by itself)
+  away?: TimeAway | null;      // 6.4: time away: these days plan as days off and the chosen Arete habits rest
+  awayPast?: { from: string; to: string }[]; // 6.4: days of earlier stays, kept so the streaks still step over them
   windows?: TimeWindow[];      // 5.9: when kinds of tasks belong (reading in the morning…); undefined: not set up yet (drafts are offered)
 }
+
+/** 6.4: a stay away, both days included, and the Arete habits (ids) that rest meanwhile. */
+export interface TimeAway { from: string; to: string; habits: string[] }
 
 /**
  * 5.9 A time window for a kind of task. `match`: words in the task's name, @labels or #Project names, comma-separated.

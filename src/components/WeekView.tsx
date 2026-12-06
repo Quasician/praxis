@@ -4,6 +4,7 @@ import { completedAt, computeArea, startOfWeek } from "../domain/areas";
 import { dayStats, habitStreak } from "../domain/progress";
 import { willpower } from "../lib/tasks";
 import { plannerCfg } from "../domain/planner";
+import { isWorkDay } from "../domain/away";
 import { changed, dayLabel, dayLoad, draftWeek, dueOnDay, isNextWeek, leadDays, targetWeek, weekKey, type Lane, type WeekCard, type WeekDay } from "../domain/week";
 import { addDays, fmtMin, fmtSpan, fromYmd, minOfDay, parseDue, toMin, ymd } from "../lib/dates";
 import { itemUpdate, sync } from "../lib/api";
@@ -29,7 +30,7 @@ export function useWeeklyAuto(): boolean | null {
     const days = targetWeek();
     const key = weekKey(days);
     const now = new Date(), dow = now.getDay();
-    const afterWork = !cfg.workDays.includes(dow) || minOfDay(now) >= toMin(cfg.workEnd) + cfg.afterWork;
+    const afterWork = !isWorkDay(cfg, now) || minOfDay(now) >= toMin(cfg.workEnd) + cfg.afterWork;
     const planningDay = (dow === cfg.weeklyDay && afterWork) || (isNextWeek(days) && dow !== cfg.weeklyDay); // Fri after work, or catch up over the weekend
     const due = cfg.weeklyAuto && isNextWeek(days) && planningDay && cfg.lastWeekPlan !== key && cfg.lastWeekPrompt !== key;
     if (due) {
