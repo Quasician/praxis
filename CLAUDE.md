@@ -182,7 +182,9 @@ are, what state something is in, or what to do next.** "It looked plain without 
   Monospace is for keys and code the user pastes, nowhere else.
 - **Space and type before boxes.** Don't put a card in a card. Separate things with whitespace, a rule or a change of
   type first; a border and a shadow are for what floats above the page. Use the tokens at the top of
-  `src/styles.css` (colours, `--radius`, `--shadow`) and the sizes already in use, not a new hex value or size.
+  `src/styles.css` (colours, `--radius`, `--shadow`), not a new hex value. Type is 12, 13, 15, 18, 22 or 30px and never
+  smaller; a corner is 4px (a mark), 8px (a control), `--radius` (a panel) or a pill. The faintest text (`--ink-3`)
+  keeps 4.5 to 1 against a panel and the page.
 - **An icon means something, and there is one way to draw it.** No emoji in headings, buttons, labels or toasts. A
   symbol on a button stands for one thing everywhere it appears (the sparkle is "Claude does this", the star a must-do).
 - **Show a change in the real UI, never a mock-up:** screenshots from the app checks (`PRAXIS_CHECK_SHOTS=<folder>`),
