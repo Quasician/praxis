@@ -1,8 +1,8 @@
-// 6.4 The Mac copy updates itself (the rules and the swap script are in src/domain/macUpdate.ts). Praxis is unsigned, so
+// 6.5 The Mac copy updates itself (the rules and the swap script are in src/domain/macUpdate.ts). Praxis is unsigned, so
 // Apple's updater won't take it; this does what that updater does, in plain steps. Every step checks before the next:
 // the download must match GitHub's sha256, the unpacked app must be Praxis (same bundle id) at the version GitHub named,
 // with its signature intact, and nothing in Applications is touched until Praxis has quit. If any step fails, Praxis
-// says a new version is out, as before 6.4, and you download it yourself.
+// says a new version is out, as before 6.5, and you download it yourself.
 import { execFile, spawn } from "child_process";
 import { createHash } from "crypto";
 import { net } from "electron";

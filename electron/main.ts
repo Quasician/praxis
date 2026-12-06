@@ -3,7 +3,7 @@
 //   • One window, no browser bars; closing it keeps Praxis in the system tray (the menu bar on a Mac)
 //   • Ctrl+Shift+Space (⇧⌘Space on a Mac) from anywhere → quick add
 //   • Opens at login (toggle in the tray menu)
-//   • Updates itself from GitHub Releases in the background (on a Mac since 6.4, with its own updater: it's unsigned)
+//   • Updates itself from GitHub Releases in the background (on a Mac since 6.5, with its own updater: it's unsigned)
 import { app, BrowserWindow, clipboard, dialog, globalShortcut, Menu, nativeImage, nativeTheme, net, Notification, powerMonitor, safeStorage, screen, Tray } from "electron";
 import { autoUpdater } from "electron-updater";
 import fs from "fs";
@@ -657,7 +657,7 @@ let manualCheck = false;
 function setupUpdates() {
   if (!app.isPackaged || process.env.PRAXIS_NO_UPDATES) return; // the release checks run the installed app without updating it
   if (isMac) {
-    // 6.4: Praxis's own updater (unsigned, so not electron-updater's), on the same schedule. Chosen "Later", the new
+    // 6.5: Praxis's own updater (unsigned, so not electron-updater's), on the same schedule. Chosen "Later", the new
     // copy goes in when you quit.
     app.on("will-quit", () => { if (macReady && !macSwapping) { macSwapping = true; startSwap(macReady, false, path.join(app.getPath("userData"), "praxis.log")); } });
     checkForUpdates(false);
@@ -701,7 +701,7 @@ function checkForUpdates(manual: boolean) {
   autoUpdater.checkForUpdates().catch((e) => log("update check failed", e?.message || e));
 }
 
-// ---------- the Mac's updates (5.19, self-updating since 6.4) ----------
+// ---------- the Mac's updates (5.19, self-updating since 6.5) ----------
 // Praxis reads the latest release on GitHub. When it's newer and carries the Mac zip, Praxis downloads and checks it in
 // the background (electron/macUpdate.ts), then, like Windows: sitting in the menu bar it updates and reopens right away;
 // in use, it asks "Restart now" or "Later" (and updates when you quit). When it can't (opened straight from the disk

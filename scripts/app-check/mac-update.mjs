@@ -1,4 +1,4 @@
-// 6.4 The Mac self-update, end to end, on a Mac: the packaged app (release/mac-arm64/Praxis.app) is "installed" in a
+// 6.5 The Mac self-update, end to end, on a Mac: the packaged app (release/mac-arm64/Praxis.app) is "installed" in a
 // folder of its own, a stand-in for GitHub on 127.0.0.1 offers a newer version (the same app with the next patch
 // version, re-signed ad hoc and zipped with ditto, exactly as the release zips it), and the installed copy must download
 // it, check it, quit, swap it in and open it again. Then a second offer whose checksum is wrong must leave it alone.

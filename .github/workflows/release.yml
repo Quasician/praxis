@@ -81,7 +81,7 @@ jobs:
         timeout-minutes: 5
       - run: npm run check:mac-update
         timeout-minutes: 10
-      # 6.4: the app itself, zipped with ditto (which keeps its signature, links and permissions), is what installed Mac
+      # 6.5: the app itself, zipped with ditto (which keeps its signature, links and permissions), is what installed Mac
       # copies download to update themselves.
       - name: Zip the app for self-updates
         run: ditto -c -k --keepParent "release/mac-arm64/Praxis.app" "release/Praxis-$(node -p "require('./package.json').version")-arm64.zip"

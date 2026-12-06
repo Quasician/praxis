@@ -1,4 +1,4 @@
-// 6.4 The Mac copy updates itself. It is unsigned, so Apple's updater won't take it; Praxis does what that updater does,
+// 6.5 The Mac copy updates itself. It is unsigned, so Apple's updater won't take it; Praxis does what that updater does,
 // in a few plain steps: download the new app as a zip, check GitHub's sha256 of it, unpack it, check it is Praxis at the
 // new version with its signature intact, then, once this copy has quit, swap the bundle in place and open it again.
 // These are the pure parts: where the running bundle is, whether it can be replaced, and the script that swaps it.
