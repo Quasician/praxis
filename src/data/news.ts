@@ -7,6 +7,8 @@ export const NEWS: News[] = [
   { v: "6.5.0", title: "Arete is simply part of Praxis", lines: [
     "Arete's side is always on now: no look-only mode, no moving in, and Settings no longer has an Arete in Praxis section.",
     "If an old Arete app is still on a computer, Praxis takes over from it by itself and copies its data the first time.",
+    "On a Mac, Praxis now updates itself: it downloads the new version, checks it, and swaps it in when you restart or quit.",
+    "No more downloading the disk image and clicking Open Anyway for each version (this one is the last).",
     "Progress › Food shows this week's meal plan, a day per row: pick a meal to see how to cook it (the notes from its Cook task in Todoist).",
   ] },
   { v: "6.4.0", title: "The sky travels with you", lines: [
