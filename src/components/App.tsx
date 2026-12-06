@@ -16,6 +16,7 @@ import { queryClient, qk, refreshAll, startTodoistWatch, useActive } from "../da
 import { useDayTrace } from "../data/trace";
 import { CommandBar } from "./CommandBar";
 import { SettingsDialog } from "./SettingsDialog";
+import { AwayDialog } from "./AwayDialog";
 import { useData } from "../data/useData";
 import { toast, useUi } from "../state/ui";
 import { AreasView } from "./AreasView";
@@ -36,6 +37,7 @@ import { ProgressView } from "./ProgressView";
 import { useAppearance } from "./useAppearance";
 import { MorningDialog } from "./MorningDialog";
 import { useAreteBridge } from "../data/arete";
+import { useAwayTell } from "../data/away";
 import { Celebration, FreshStartDialog, shouldFreshStart, useBlockNotifications, useDesktopBridge, useDoneHotkey } from "./Habits";
 import { RemindersDialog } from "./RemindersDialog";
 import { ConstellationDialog } from "./ConstellationDialog";
@@ -81,6 +83,7 @@ function Shell() {
   useDesktopBridge();
   useVaultTries();   // 5.11
   useAreteBridge();
+  useAwayTell();   // 6.4: Arete rests the habits you chose while you are away
   useTrayDial();
   useDoneHotkey();
   useShortcuts();
@@ -96,6 +99,7 @@ function Shell() {
       </>}
       <CommandBar />
       <SettingsDialog />
+      <AwayDialog />
       <TriageDialog />
       <PlannerSettingsDialog />
       <CalendarsDialog />

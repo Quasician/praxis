@@ -22,6 +22,7 @@ import { machineName, type MachineKind } from "../domain/backupMove";
 import { sickOn } from "../domain/sick";
 import { endSickDay, moveForSickDay, sickToMove, takeSickDay } from "../data/sick";
 import { ymd } from "../lib/dates";
+import { awayOn, currentStay, stayLabel } from "../domain/away";
 
 const VIEWS: { id: View; label: string; title: string }[] = [
   { id: "day", label: "Day", title: "Plan your day (D)" },
@@ -73,6 +74,7 @@ export function TopBar() {
       </div>
       <div className="actions">
         <SickChip />
+        <AwayChip />
         <StreakChip />
         <UpdatedChip />
         <ConnectionsChip />
@@ -100,6 +102,7 @@ export function TopBar() {
             <button id="review-btn" onClick={() => { setMenu(false); openDialog("review"); }}>Weekly review…</button>
             <button id="backlog-btn" onClick={() => { setMenu(false); openDialog("backlog"); }}>Clean up backlog with Claude…</button>
             {!sickOn(config, ymd(now)) && <button id="sick-btn" title="Take today off: the plan is cleared, today's tasks move to the coming days, reminders stay quiet, and your streaks wait for you" onClick={() => { setMenu(false); void takeSickDay(today); }}>Take a sick day</button>}
+            <button id="away-btn" title="Days you're away plan as days off, your streaks wait, and the habits you choose rest" onClick={() => { setMenu(false); openDialog("away"); }}>Time away…</button>
             <button id="shutdown-btn" onClick={() => { setMenu(false); openDialog("shutdown"); }}>Shut down the day… (S)</button>
             <button id="help-btn" onClick={() => { setMenu(false); openDialog("help"); }}>Keyboard shortcuts (?)</button>
             <button id="diagnostics-btn" title="Copies the version, settings (nothing private) and recent log, to paste into a chat with Claude when something's wrong" onClick={async () => {
@@ -154,6 +157,23 @@ function SickChip() {
   );
 }
 
+/** 6.4: away today (or soon): say until when, and open Time away to change it or come back early. */
+function AwayChip() {
+  const { cfg } = useData();
+  const { openDialog } = useUi();
+  const today = ymd(useNow());
+  const stay = currentStay(cfg, today);
+  if (!stay) return null;
+  const now = awayOn(cfg, today);
+  // A stay ahead shows only in its last week before it starts.
+  if (!now && stay.from > ymd(new Date(Date.now() + 7 * 864e5))) return null;
+  return (
+    <button type="button" className="sick-chip away-chip" id="away-chip" onClick={() => openDialog("away")}
+      title="Days away plan as days off and don't count against your streaks. Click to change it or come back early.">
+      <b>{now ? "Away" : "Going away"}</b> {now ? `until ${stayLabel({ from: stay.to, to: stay.to })}` : stayLabel(stay)}
+    </button>
+  );
+}
 /**
  * 5.19: your other computer made a newer copy of your data than anything here (home from a trip, or a Mac just set up):
  * one chip that opens Settings → Backups, where it's offered. Asked again every ten minutes.

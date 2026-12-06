@@ -20,6 +20,7 @@ import { Todoist } from './todoist.ts'
 import { minutesForTick, skippedInPraxis, ticksToApply } from '../shared/bridge.ts'
 import { log } from './log.ts'
 import { isSickDay } from '../shared/sickDay.ts'
+import { restsOn } from '../shared/away.ts'
 
 export function inRecovery(settings: Settings, today: string): boolean {
   return !!settings.recoveryUntil && today <= settings.recoveryUntil
@@ -102,15 +103,15 @@ export function syncHabitTasks(
 
       // 3c. 0.32: a sick day. Today's habit tasks are skipped (closed, nothing logged) so they come back on their next
       //     day instead of waiting overdue. Only today's own occurrence, and only once: one already handled is left alone.
-      if (isSickDay(settings.sick, today)) {
-        for (const h of settings.habits.filter((x) => linked(x) && !x.queued)) {
-          if (repo.habitTask(h.id, today)) continue
-          const task = taskDueOn(tasks, h.todoistTaskIds!, today)
-          if (!task || task.due?.date.slice(0, 10) !== today) continue
-          await td.closeTask(task.id)
-          repo.saveHabitTask(h.id, today, task.id, 'skipped')
-          log('sick day: habit task skipped', h.id, today)
-        }
+      //     Praxis 6.4: the same for each habit resting while you're away.
+      const sick = isSickDay(settings.sick, today)
+      for (const h of settings.habits.filter((x) => linked(x) && !x.queued && (sick || restsOn(settings.away, x.id, today)))) {
+        if (repo.habitTask(h.id, today)) continue
+        const task = taskDueOn(tasks, h.todoistTaskIds!, today)
+        if (!task || task.due?.date.slice(0, 10) !== today) continue
+        await td.closeTask(task.id)
+        repo.saveHabitTask(h.id, today, task.id, 'skipped')
+        log(sick ? 'sick day: habit task skipped' : 'away: habit task skipped', h.id, today)
       }
 
       // 4. Done here (or synced from Hevy, Concept2 or Garmin): tick its task, which moves it on.

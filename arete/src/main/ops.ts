@@ -16,6 +16,7 @@ import { inRecovery, keepHabit, startQueuedHabit } from './habitSync.ts'
 import { doneLevel, restarting } from '../shared/habits.ts'
 import { announceWins } from './announce.ts'
 import { applySickDay } from './sickDay.ts'
+import { setAway, validAway, type Away } from '../shared/away.ts'
 import { buildDayView, buildTrainingHistory, buildWeekReview } from './today.ts'
 import { checkVault, ensureBookNote, keepPassage, markFinished } from './vault.ts'
 import { obsidianLink } from '../shared/bookNotes.ts'
@@ -396,6 +397,16 @@ export function buildOps(e: Engine): Ops {
   // 0.32: a sick day, taken or taken back (Praxis's record leads and tells the engine).
   op('setSickDay', (on: boolean) => {
     applySickDay(settings, on === true, toLocalDate(new Date()), new Date().toISOString(), 'arete')
+    void runHabitSync(e)
+    return settings.public()
+  })
+
+  // Praxis 6.4: time away, told by Praxis (which owns it): the chosen habits rest over the range, the old range's rest goes.
+  op('setAway', (away: Away | null) => {
+    if (away !== null && !validAway(away)) throw new Error('That time away isn’t a date range Arete can use.')
+    const next = setAway(settings.habits, settings.away, away, toLocalDate(new Date()))
+    settings.setAway(next.away, next.habits)
+    log('time away', next.away ? `${next.away.from}..${next.away.to}, ${next.away.habits.length} habits` : 'none')
     void runHabitSync(e)
     return settings.public()
   })

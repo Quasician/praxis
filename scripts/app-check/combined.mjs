@@ -87,6 +87,28 @@ try {
   await page.clock.install({ time: now });
   page.setDefaultTimeout(10000);
 
+  await check("time away: set from the menu for the coming days, the engine rests the habit, and calling it off takes the rest back", async () => {
+    const plus = (n) => { const d = new Date(now); d.setDate(d.getDate() + n); return ymd(d); };
+    await page.goto(BASE); await page.waitForSelector("#canvas"); await tick(3000);
+    await page.click("#menu-btn"); await page.click("#away-btn"); await tick(1500);
+    await waitFor(async () => (await page.locator("#away-dialog #away-habits").count()) > 0, "the habits to rest, from the engine");
+    if (!(await page.locator("#away-habits").innerText()).includes("Morning row")) throw new Error("the habit isn't offered");
+    await page.fill("#away-from", plus(1)); await page.fill("#away-to", plus(3));
+    await page.click("#away-save"); await tick(1500);
+    await waitFor(async () => (await page.locator("#away-chip").count()) > 0, "the Away chip");
+    const set = await waitFor(async () => (await op("getSettings")).away, "the engine told of the time away");
+    const rowId = (await op("getSettings")).habits.find((h) => h.name === "Morning row")?.id;
+    if (set.from !== plus(1) || set.to !== plus(3) || !set.habits.includes(rowId)) throw new Error(`the engine has ${JSON.stringify(set)}`);
+    if ((await config()).planner?.away?.to !== plus(3)) throw new Error("Praxis didn't keep the stay");
+    const pauses = (await op("getSettings")).habits.find((h) => h.id === rowId)?.pauses ?? [];
+    if (!pauses.some((p) => p.from === plus(1) && p.to === plus(4))) throw new Error(`the habit's pauses: ${JSON.stringify(pauses)}`);
+    await page.click("#away-chip"); await tick(500); await page.waitForSelector("#away-end");
+    await page.click("#away-end"); await tick(1500);
+    await waitFor(async () => (await page.locator("#away-chip").count()) === 0, "the chip gone after calling it off");
+    await waitFor(async () => (await op("getSettings")).away === null, "the engine told the stay is over");
+    const after = (await op("getSettings")).habits.find((h) => h.id === rowId)?.pauses ?? [];
+    if (after.some((p) => p.from === plus(1))) throw new Error("the rest is still there after calling it off");
+  });
   await check("ticking a habit's task tells the engine, which logs it and closes the task in Todoist; no bridge file", async () => {
     await page.goto(BASE); await page.waitForSelector("#canvas"); await tick(3000);
     const row = page.locator("#list li.task", { hasText: "Morning row" });

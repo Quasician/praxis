@@ -3,6 +3,7 @@ import { addDays, startOfToday, ymd } from "../lib/dates";
 import { blockMinutes, willpower } from "../lib/tasks";
 import type { Area, Config, DayRecord, PlannedItem, PlannerSettings, Sample, Task } from "../lib/types";
 import { sickDays } from "./sick";
+import { awayDays } from "./away";
 
 export const HISTORY_KEEP = 70;   // days of plan history kept in settings
 export const SAMPLES_KEEP = 200;
@@ -106,7 +107,7 @@ export function effectiveFill(cfg: PlannerSettings, config: Config | undefined, 
 export function habitStreak(config: Config | undefined, completed: Task[]) {
   const h = config?.history || {};
   const done = completionSet(completed);
-  const sick = sickDays(config);   // 5.18: a sick day is stepped over: it neither counts nor is a miss
+  const sick = new Set([...sickDays(config), ...awayDays(config)]);   // 5.18: a sick day (6.4: a day away) is stepped over: it neither counts nor is a miss
   const counts = (day: string) => {
     const r = h[day];
     if (!r) return false;
@@ -136,7 +137,7 @@ export function habitStreak(config: Config | undefined, completed: Task[]) {
  */
 export function streak(config: Config | undefined, key: "shutdown" | "committedAt") {
   const h = config?.history || {};
-  const sick = sickDays(config);   // 5.18: stepped over, like a day that didn't happen
+  const sick = new Set([...sickDays(config), ...awayDays(config)]);   // 5.18, 6.4: stepped over, like a day that didn't happen
   let n = 0, misses = 0;
   let d = startOfToday();
   if (!h[ymd(d)]?.[key]) d = addDays(d, -1);

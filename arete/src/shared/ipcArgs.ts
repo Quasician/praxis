@@ -125,6 +125,7 @@ export const IPC_ARGS = {
   logHabit: v.tuple([taskId, v.picklist(['full', 'minimum'])]),
   keepHabit: v.tuple([taskId, v.picklist(['restart', 'retire']), v.optional(ymd)]),
   setSickDay: v.tuple([v.boolean()]),
+  setAway: v.tuple([v.nullable(v.object({ from: ymd, to: ymd, habits: v.pipe(v.array(taskId), v.maxLength(100)) }))]),
   startHabit: v.tuple([
     taskId,
     v.object({
@@ -198,6 +199,7 @@ export const OP_KINDS = {
   logHabit: 'write',
   keepHabit: 'write',
   setSickDay: 'write',
+  setAway: 'write',
   startHabit: 'write',
   routineExercises: 'read',
   previewProgression: 'read',
