@@ -4,6 +4,10 @@
 export interface News { v: string; title: string; lines: string[] }
 
 export const NEWS: News[] = [
+  { v: "6.2.0", title: "Sync now", lines: [
+    "Settings › Connections has Sync now: Todoist, your calendars and Arete's side all at once, then a note on what synced.",
+    "Progress › Connections has one too, beside your keys, with when each of Hevy, Concept2, Garmin, Withings and Todoist last synced.",
+  ] },
   { v: "6.1.1", title: "Withings and Garmin come over too", lines: [
     "Your Withings sign-in and Garmin key now move over from Arete by themselves, like the other keys.",
     "Keep Arete open for a minute after this update: Praxis asks it again for just those two.",

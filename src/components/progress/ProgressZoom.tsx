@@ -75,7 +75,7 @@ export function ProgressZoom({ phase, engine }: { phase: Phase; engine: AreteEng
           ? <ProgressView heading="Planning" />
           : (
             <Suspense fallback={<p className="pv-loading">Opening {SECTION_NAMES[section]}…</p>}>
-              <AreteScreens section={section as AreteSection} phase={phase} changes={engine.changes} onGo={setSection} />
+              <AreteScreens section={section as AreteSection} phase={phase} changes={engine.changes} onGo={setSection} canSync={engine.mode === "on"} />
             </Suspense>
           )}
       </main>
