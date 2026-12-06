@@ -101,14 +101,14 @@ function MorningBody() {
       await bulkPlace(spreadTasks(cfg, rest, days, activeQ.data || [], []), "over the rest of the week");
     }
     useUi.getState().celebrate("", "sunrise");
-    if (star) toast(`Committed. The one that matters: “${plain(star.task.content).slice(0, 60)}”. It's p1 in Todoist today, so your phone shows it first.`);
+    if (star) toast(`Day started. The one that matters: “${plain(star.task.content).slice(0, 60)}”. It's p1 in Todoist today, so your phone shows it first.`);
   };
 
-  if (loading) return <div className="morning-form"><h2>Commit to today</h2><p className="dialog-sub">Drafting your plan…</p></div>;
+  if (loading) return <div className="morning-form"><h2>Start the day</h2><p className="dialog-sub">Drafting your plan…</p></div>;
   if (!items.length) {
     return (
       <div className="morning-form">
-        <h2>Commit to today</h2>
+        <h2>Start the day</h2>
         <p className="dialog-sub">{plan.unplaced.some((c) => !c.setAside) ? "There's no free time left in today's planning window." : plan.unplaced.length ? `Today's Deep work is set aside for a fuller day: ${plan.unplaced.map((c) => plain(c.task.content)).join(" · ")}.` : "Nothing is due today. Pull something from your Inbox, or enjoy the space."}</p>
         <div className="dialog-actions"><button type="button" className="primary" onClick={() => closeDialog("morning")}>OK</button></div>
       </div>
@@ -119,10 +119,10 @@ function MorningBody() {
     const wp = willpower(it.task, cfg);
     return (
       <li key={it.task.id} className={`mc-row ${it.committed ? "on" : ""}`} data-id={it.task.id}>
-        <button type="button" className="mc-toggle" title={it.committed ? "Make it a bonus" : "Commit to it"} onClick={() => toggle(it.task.id)}>{it.committed ? "★" : "☆"}</button>
+        <button type="button" className="mc-toggle" title={it.committed ? "Make it a bonus" : "Make it a must-do"} onClick={() => toggle(it.task.id)}>{it.committed ? "★" : "☆"}</button>
         <div className="mc-main">
           <div className="mc-title">{plain(it.task.content)}</div>
-          <div className="mc-meta">{fmtMin(it.start)} · {fmtSpan(it.dur)}{wp === 3 ? " · Deep" : wp === 1 ? " · Light" : ""}{it.source === "milestone" && it.milestone ? ` · ◆ ${plain(it.milestone.content).slice(0, 30)}` : ""}{it.late ? <span className="mc-late" title={`Blocks that start after ${fmtMin(plan.weakFrom ?? 0)} rarely get done, going by your record`}> · late slot</span> : null}</div>
+          <div className="mc-meta">{fmtMin(it.start)} · {fmtSpan(it.dur)}{wp === 3 ? " · Deep" : wp === 1 ? " · Light" : ""}{it.source === "milestone" && it.milestone ? ` · ◆ ${plain(it.milestone.content).slice(0, 30)}` : ""}{it.late ? <span className="mc-late" title={`Planned tasks that start after ${fmtMin(plan.weakFrom ?? 0)} rarely get done, going by your past days`}> · late slot</span> : null}</div>
           {it.tiny && areteTiny(it.task.id, areteNow()) && <label className="mc-tiny" title="This habit's minimum is set in Arete, where it's tracked"><span>Tiny version</span><input key={it.tiny} value={it.tiny} readOnly aria-label="Tiny version (set in Arete)" /></label>}
           {it.tiny && !areteTiny(it.task.id, areteNow()) && <label className="mc-tiny"><span>Tiny version</span><input key={it.tiny} defaultValue={it.tiny} aria-label="Tiny version" onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== it.tiny) { setTiny(it.task.id, v); setPlan({ items: useUi.getState().plan.items.map((x) => (x.task.id === it.task.id ? { ...x, tiny: v } : x)) }); } }} /></label>}
         </div>
@@ -137,8 +137,8 @@ function MorningBody() {
     <div className="morning-form">
       <RitualSky kind="sunrise" progress={Math.min(1, committed.length / Math.max(1, cfg.commitCount)) * 0.8 + (theOne ? 0.2 : 0)} />
       <div>
-        <h2>{hour < 12 ? "Good morning." : "Commit to today."}</h2>
-        <p className="dialog-sub">Here's today's plan. ★ are your commitments, a day you can actually win. Bonus tasks only if you have energy left. Pick the one that matters most.</p>
+        <h2>{hour < 12 ? "Good morning." : "Start the day."}</h2>
+        <p className="dialog-sub">Here's today's plan. ★ are your must-dos, a day you can actually win. The rest are bonus, only if you have energy left. Pick the one that matters most.</p>
       </div>
       <div className="mc-energy" role="radiogroup" aria-label="Energy today" id="mc-energy">
         <span className="mc-energy-q">How's today?</span>
@@ -152,19 +152,19 @@ function MorningBody() {
       {lowDay && status.data?.claude && needTiny.length > 0 && (
         <button type="button" id="mc-make-tiny" className="ghost-btn mc-tiny-btn" disabled={tinyBusy} onClick={makeTiny}>{tinyBusy ? "Thinking…" : "✦ Have Claude write tiny versions"}</button>
       )}
-      {committed.length > cfg.commitCount && <p className="mc-warn">That's {committed.length} commitments. Fewer is easier to finish; {cfg.commitCount} is your setting.</p>}
+      {committed.length > cfg.commitCount && <p className="mc-warn">That's {committed.length} must-dos. Fewer is easier to finish; {cfg.commitCount} is your setting.</p>}
       {cap !== null && (
         <div className={`mc-capacity${over ? " over" : ""}`} id="mc-capacity">
           <span className="mc-cap-bar" aria-hidden="true"><i style={{ width: `${Math.min(100, (committedMin / Math.max(cap, committedMin)) * 100)}%` }} /><b style={{ left: `${Math.min(100, (cap / Math.max(cap, committedMin)) * 100)}%` }} /></span>
           <span className="mc-cap-text">{over
-            ? <>Your commitments add up to <b>{fmtSpan(committedMin)}</b>. {plan.capacityWhy ? <>{plan.capacityWhy[0]?.toUpperCase()}{plan.capacityWhy.slice(1)} you usually finish about <b>{fmtSpan(cap)}</b>.</> : <>On a day like this you usually finish about <b>{fmtSpan(cap)}</b>.</>}</>
-            : <>Commitments: <b>{fmtSpan(committedMin)}</b> of the roughly <b>{fmtSpan(cap)}</b> you usually finish {plan.capacityWhy ?? "on a day like this"}.</>}</span>
+            ? <>Your must-dos add up to <b>{fmtSpan(committedMin)}</b>. {plan.capacityWhy ? <>{plan.capacityWhy[0]?.toUpperCase()}{plan.capacityWhy.slice(1)} you usually finish about <b>{fmtSpan(cap)}</b>.</> : <>On a day like this you usually finish about <b>{fmtSpan(cap)}</b>.</>}</>
+            : <>Must-dos: <b>{fmtSpan(committedMin)}</b> of the roughly <b>{fmtSpan(cap)}</b> you usually finish {plan.capacityWhy ?? "on a day like this"}.</>}</span>
           {over && <button type="button" id="mc-trim" className="ghost-btn" onClick={trim}>Trim to fit</button>}
         </div>
       )}
-      {lateCommitted > 0 && plan.weakFrom != null && <p className="mc-warn" id="mc-late-warn">{lateCommitted === 1 ? "One commitment starts" : `${lateCommitted} commitments start`} after {fmtMin(plan.weakFrom)}, when your blocks rarely get done. Move {lateCommitted === 1 ? "it" : "them"} earlier on the timeline, or make {lateCommitted === 1 ? "it" : "them"} a bonus.</p>}
-      {plan.weakAll && plan.weakFrom != null && <p className="mc-later" id="mc-weak-all">All of today's free time is after {fmtMin(plan.weakFrom)}, when your blocks rarely get done. Keep today small.</p>}
-      <section><h3>Committed <span className="n">{committed.length}</span></h3><ul className="mc-list" id="mc-committed">{committed.map(row)}</ul></section>
+      {lateCommitted > 0 && plan.weakFrom != null && <p className="mc-warn" id="mc-late-warn">{lateCommitted === 1 ? "One must-do starts" : `${lateCommitted} must-dos start`} after {fmtMin(plan.weakFrom)}, when your planned tasks rarely get done. Move {lateCommitted === 1 ? "it" : "them"} earlier on the timeline, or make {lateCommitted === 1 ? "it" : "them"} a bonus.</p>}
+      {plan.weakAll && plan.weakFrom != null && <p className="mc-later" id="mc-weak-all">All of today's free time is after {fmtMin(plan.weakFrom)}, when your planned tasks rarely get done. Keep today small.</p>}
+      <section><h3>Must-do <span className="n">{committed.length}</span></h3><ul className="mc-list" id="mc-committed">{committed.map(row)}</ul></section>
       {bonus.length > 0 && <section><h3>Bonus <span className="n">{bonus.length}</span></h3><ul className="mc-list bonus" id="mc-bonus">{bonus.map(row)}</ul></section>}
       {rest.length > 0 && <label className="mc-spread"><input type="checkbox" id="mc-spread" checked={spreadRest} onChange={(e) => setSpreadRest(e.target.checked)} /> Move the other {rest.length} task{rest.length === 1 ? "" : "s"} due today to the rest of the week</label>}
       {plan.unplaced.some((c) => c.setAside) && energy !== "slammed" && <p className="mc-later" id="mc-set-aside">Deep work set aside for a fuller day, still on today's list: {plan.unplaced.filter((c) => c.setAside).slice(0, 5).map((c) => plain(c.task.content)).join(" · ")}</p>}
@@ -178,9 +178,9 @@ function MorningBody() {
       })()}
       {plan.fillWhy && <p className="mc-later">Plan size: {plan.fillWhy}.</p>}
       <div className="dialog-actions">
-        <button type="button" id="mc-adjust" className="ghost-btn" title="Close this and drag blocks around on the timeline" onClick={() => closeDialog("morning")}>Adjust on the timeline</button>
+        <button type="button" id="mc-adjust" className="ghost-btn" title="Close this and drag tasks around on the timeline" onClick={() => closeDialog("morning")}>Adjust on the timeline</button>
         <span className="spacer" />
-        <button type="button" id="mc-commit" className="primary" disabled={!committed.length} onClick={commit}>Commit to {committed.length}</button>
+        <button type="button" id="mc-commit" className="primary" disabled={!committed.length} onClick={commit}>Start with {committed.length} must-do{committed.length === 1 ? "" : "s"}</button>
       </div>
     </div>
   );

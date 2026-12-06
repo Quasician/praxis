@@ -154,7 +154,7 @@ export function useTrayDial() {
       const nextAll = nextBlocks(blocks, nowMin), next = nextAll[0];
       const tip = [
         "Praxis",
-        committedCount ? (left ? `${left} of ${committedCount} commitment${committedCount > 1 ? "s" : ""} left` : "All commitments done ✓") : "No commitments yet today",
+        committedCount ? (left ? `${left} of ${committedCount} must-do${committedCount > 1 ? "s" : ""} left` : "All must-dos done ✓") : "No must-dos yet today",
         next ? `next: ${title(next).slice(0, 40)}${nextAll.length > 1 ? ` (+${nextAll.length - 1})` : ""} at ${fmtMin(next.start)}` : "",
         up ? `sunset ${fmtMin(set)}` : `sunrise ${fmtMin(rise)}`,
       ].filter(Boolean).join(" · ");

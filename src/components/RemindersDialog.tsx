@@ -45,10 +45,10 @@ export function RemindersBody() {
     <form id="reminders-form" className="planner-form reminders-form" onSubmit={(e) => { e.preventDefault(); save(); }}>
       <h2>Reminders and focus</h2>
       <p className="dialog-sub">When you're deep in something, Praxis taps you on the shoulder: a small card at the top of the screen, on top of everything (full-screen apps too), without taking your keyboard.</p>
-      {!desktop && <p className="dialog-note">These work in the Praxis desktop app. In a browser tab you'll get ordinary notifications when a block starts.</p>}
+      {!desktop && <p className="dialog-note">These work in the Praxis desktop app. In a browser tab you'll get ordinary notifications when a planned task starts.</p>}
 
       <div className="rem-list">
-        <label className="switch-row"><input type="checkbox" id="rem-blocks" checked={r.blocks} onChange={(e) => set("blocks", e.target.checked)} /> <span>When a planned block starts</span></label>
+        <label className="switch-row"><input type="checkbox" id="rem-blocks" checked={r.blocks} onChange={(e) => set("blocks", e.target.checked)} /> <span>When a planned task starts</span></label>
         <label className={`rem-sub ${r.blocks ? "" : "off"}`}>A heads-up
           <select id="rem-headsup" value={r.headsUp} disabled={!r.blocks} onChange={(e) => set("headsUp", Number(e.target.value))}>
             <option value={0}>no heads-up</option><option value={2}>2 min before</option><option value={5}>5 min before</option><option value={10}>10 min before</option><option value={15}>15 min before</option>
@@ -78,9 +78,9 @@ export function RemindersBody() {
         <label className="switch-row"><input type="checkbox" id="rem-sound" checked={r.sound} onChange={(e) => set("sound", e.target.checked)} /> <span>Play a soft chime</span></label>
       </Fold>
 
-      <h3 className="form-section" id="gate-settings">Block gate and focus lock</h3>
-      <label className="switch-row"><input type="checkbox" id="fl-gate" checked={fl.gate} onChange={(e) => setF("gate", e.target.checked)} /> <span>When a block starts, cover the screen until I start, move or skip it</span></label>
-      <label className={`rem-sub ${fl.gate ? "" : "off"}`}><input type="checkbox" id="fl-committed" checked={fl.committedOnly} disabled={!fl.gate} onChange={(e) => setF("committedOnly", e.target.checked)} /> Only for blocks I committed to in the morning</label>
+      <h3 className="form-section" id="gate-settings">Start screen and focus lock</h3>
+      <label className="switch-row"><input type="checkbox" id="fl-gate" checked={fl.gate} onChange={(e) => setF("gate", e.target.checked)} /> <span>When a planned task starts, cover the screen until I start, move or skip it</span></label>
+      <label className={`rem-sub ${fl.gate ? "" : "off"}`}><input type="checkbox" id="fl-committed" checked={fl.committedOnly} disabled={!fl.gate} onChange={(e) => setF("committedOnly", e.target.checked)} /> Only for my must-dos</label>
       <label className="switch-row"><input type="checkbox" id="fl-lock" checked={fl.lock} onChange={(e) => setF("lock", e.target.checked)} /> <span>While a focus timer runs, lock these apps and sites</span></label>
       <label className={`form-row ${fl.lock ? "" : "off"}`}><span className="form-label">Apps</span>
         <input id="fl-apps" value={apps} disabled={!fl.lock} placeholder="firefox, steam" onChange={(e) => setApps(e.target.value)} />
@@ -88,8 +88,8 @@ export function RemindersBody() {
       <label className={`form-row ${fl.lock ? "" : "off"}`}><span className="form-label">Sites</span>
         <input id="fl-sites" value={sites} disabled={!fl.lock} placeholder="reddit" onChange={(e) => setSites(e.target.value)} />
       </label>
-      {isMac && desktop && <p className="dialog-note" id="fl-mac">On a Mac the block gate works, but locking apps and sites is Windows only for now.</p>}
-      <p className="dialog-note">Apps by program name (firefox is firefox.exe; steam covers Steam and its games). Sites by a word in the tab's title, in any browser. A locked app is minimised and covered while the timer runs; unlocking early takes a minute's wait and goes in your record.{!desktop && " Works in the Praxis desktop app."}</p>
+      {isMac && desktop && <p className="dialog-note" id="fl-mac">On a Mac the start screen works, but locking apps and sites is Windows only for now.</p>}
+      <p className="dialog-note">Apps by program name (firefox is firefox.exe; steam covers Steam and its games). Sites by a word in the tab's title, in any browser. A locked app is minimised and covered while the timer runs; unlocking early takes a minute's wait and is remembered.{!desktop && " Works in the Praxis desktop app."}</p>
 
       <div className="dialog-actions">
         {desktop && <button type="button" className="ghost-btn" id="rem-test" onClick={test}>Show a test reminder</button>}
