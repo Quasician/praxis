@@ -4,6 +4,11 @@
 export interface News { v: string; title: string; lines: string[] }
 
 export const NEWS: News[] = [
+  { v: "6.3.0", title: "Simpler settings", lines: [
+    "Settings has six sections instead of ten, and each shows only what you'd change.",
+    "Options you set once (contexts, playlists, time windows, Obsidian, extras) are folded underneath: click one open, or search.",
+    "Calendars and Claude are under Connections now, the wallpaper under Look, and backups under App and backups.",
+  ] },
   { v: "6.2.0", title: "Sync now", lines: [
     "Settings › Connections has Sync now: Todoist, your calendars and Arete's side all at once, then a note on what synced.",
     "Progress › Connections has one too, beside your keys, with when each of Hevy, Concept2, Garmin, Withings and Todoist last synced.",
