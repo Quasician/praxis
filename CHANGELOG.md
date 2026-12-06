@@ -2,6 +2,11 @@
 
 What changed in each version of Praxis, newest first. How to use Praxis today is in the [README](README.md).
 
+## 6.3: Simpler settings
+
+- **Six sections instead of ten.** Connections (with Calendars, Claude and What you use), Look (with the wallpaper), Planner, Reminders and focus, Arete in Praxis, and App and backups.
+- **Only the basics on show.** Each page shows what you'd change; the options you set once and leave are folded under a one-line summary. Searching opens the folds that match. The shutdown time now lives only in Reminders and focus. Nothing was removed.
+
 ## 6.2: Sync now
 
 - **Sync now in Connections.** Settings › Connections syncs Todoist, your calendars and (once Arete lives in Praxis) Hevy, Concept2, Garmin, Withings and your habits at once, then says what synced and what didn't. Progress › Connections has the same button beside your keys, with each one's last sync.
