@@ -150,7 +150,7 @@ export interface Focus { taskId: string; content: string; startedAt: string; min
 }
 
 /** canvas: the one canvas instead of the four tabs (4.1 preview; the default since 4.4, false = the tabs). */
-export interface Appearance { theme?: "auto" | "dark" | "light"; warmEvenings?: boolean; focus?: boolean; dayLayout?: "horizon" | "classic"; canvas?: boolean }
+export interface Appearance { theme?: "auto" | "dark" | "light"; warmEvenings?: boolean; focus?: boolean }
 
 export interface Config {
   areas?: Area[];

@@ -82,10 +82,10 @@ try {
   page.setDefaultTimeout(10000);
   console.log(`Praxis ${PKG.version}: release checks`);
 
-  await check("settings from before 4.3 are upgraded (versioned, the canvas on)", async () => {
+  await check("settings from before 4.3 are upgraded (versioned, the old layout switches gone)", async () => {
     const c = await config();
-    if (!(c.configVersion >= 2)) throw new Error(`configVersion is ${c.configVersion}`);
-    if (c.ui?.canvas !== true) throw new Error("the canvas wasn't switched on");
+    if (!(c.configVersion >= 3)) throw new Error(`configVersion is ${c.configVersion}`);
+    if (c.ui && ("canvas" in c.ui || "dayLayout" in c.ui)) throw new Error("the old layout switches are still in the settings");
     if (Object.keys(c.history || {}).length !== 10) throw new Error("history was not kept");
   });
   await check("the day opens on the canvas with today's tasks", async () => {
@@ -397,7 +397,7 @@ try {
     await page.keyboard.press("Escape"); await tick(500);
     if (await page.locator(".ritual-panel").count()) throw new Error("the panel didn't close");
   });
-  await check("the canvas zooms, and the four tabs are still there when it's switched off", async () => {
+  await check("the canvas zooms, and areas can be edited from the sky", async () => {
     await page.click('[data-view="week"]'); await tick(); await page.waitForSelector(".cv-bottom.week #week-view");
     await page.click('[data-view="areas"]'); await tick(); await page.waitForSelector('#canvas[data-zoom="sky"]');
     await page.click('[data-view="progress"]'); await tick(); await page.waitForSelector("#cv-drawer #pv-says");
@@ -410,14 +410,20 @@ try {
     await page.click("#cv-areas"); await page.waitForSelector("#cv-drawer");
     await page.mouse.click(60, 400); await tick(500);          // the sky, left of the panel
     if (await page.locator("#cv-drawer").count()) throw new Error("a click outside didn't close the areas panel");
+    // Editing areas lives in the areas panel now that the Sky tab is gone.
+    await page.click("#cv-areas"); await page.waitForSelector("#cv-drawer #edit-areas-btn"); await page.click("#edit-areas-btn");
+    await page.waitForSelector("#areas-dialog[open] #areas-form .area-edit");
+    await page.click("#areas-dialog [value=cancel]"); await tick(500);
+    if (await page.locator("#areas-dialog[open]").count()) throw new Error("the area editor didn't close");
+    await page.click("#cv-drawer-close"); await tick(500);
     await page.click('[data-view="day"]'); await tick(500);
     // 5.6: a setting written outside the window (here straight to the server) survives the window's next save.
     await fetch(`${BASE}/api/config/patch`, { method: "POST", headers: { "Content-Type": "application/json", "X-Planner": "1" }, body: JSON.stringify({ set: { contextMusic: { body: "spotify:playlist:0BDbaNoELziaHCH2UpK54o" } }, unset: [] }) });
-    await page.click("#menu-btn"); await page.click("#settings-btn"); await page.click('[data-section="look"]'); await page.click("#set-layout > summary"); await page.click("#canvas-layout"); await page.click("#settings-close"); await tick(1500);   // off: the tabs
+    await page.click("#menu-btn"); await page.click("#settings-btn"); await page.click('[data-section="look"]'); await page.click("#warm-evenings");
+    if (await page.locator("#canvas-layout, #horizon-layout").count()) throw new Error("the old layout switches are still in Settings");
+    await page.click("#settings-close"); await tick(1500);   // off
     if ((await config()).contextMusic?.body !== "spotify:playlist:0BDbaNoELziaHCH2UpK54o") throw new Error("a save from the window rolled back a setting written elsewhere");
-    await page.waitForSelector("main.layout #list li.task");
-    await page.click('[data-view="areas"]'); await tick(); await waitFor(async () => (await page.locator(".sky-con").count()) >= 2, "the Sky tab");
-    await page.click("#menu-btn"); await page.click("#settings-btn"); await page.click("#set-layout > summary"); await page.click("#canvas-layout"); await page.click("#settings-close"); await tick(1500);   // and back on
+    await page.click("#menu-btn"); await page.click("#settings-btn"); await page.click('[data-section="look"]'); await page.click("#warm-evenings"); await page.click("#settings-close"); await tick(1500);   // and back on
     await page.waitForSelector("#canvas");
   });
   await check("overlapping blocks: separate rows on the day, lanes on the edge strip, all of them named", async () => {

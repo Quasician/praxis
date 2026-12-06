@@ -19,21 +19,16 @@ import { SettingsDialog } from "./SettingsDialog";
 import { AwayDialog } from "./AwayDialog";
 import { useData } from "../data/useData";
 import { toast, useUi } from "../state/ui";
-import { AreasView } from "./AreasView";
+import { AreaEditor } from "./AreasView";
 import { CalendarsDialog } from "./CalendarsDialog";
 import { DragGhost, Toast } from "./common";
 import { cancelDrag, isDragging } from "./drag";
 import { PlannerSettingsDialog } from "./PlannerSettings";
 import { Setup } from "./Setup";
-import { TasksPane } from "./TasksPane";
-import { TimelinePane } from "./Timeline";
-import { HorizonPane } from "./Horizon";
-import { TopBar } from "./TopBar";
 import { TriageDialog } from "./TriageDialog";
 import { BrainDumpDialog, ClaudeDialog } from "./BrainDump";
 import { ShutdownDialog } from "./ShutdownDialog";
 import { HelpDialog } from "./HelpDialog";
-import { ProgressView } from "./ProgressView";
 import { useAppearance } from "./useAppearance";
 import { MorningDialog } from "./MorningDialog";
 import { useAreteBridge } from "../data/arete";
@@ -43,8 +38,7 @@ import { RemindersDialog } from "./RemindersDialog";
 import { ConstellationDialog } from "./ConstellationDialog";
 import { daysAway } from "../data/habits";
 import { BacklogDialog } from "./BacklogDialog";
-import { useMedia } from "./useNow";
-import { WeekView, useWeeklyAuto } from "./WeekView";
+import { useWeeklyAuto } from "./WeekView";
 import { useTrayDial } from "./Glance";
 import { WallpaperDialog } from "./WallpaperDialog";
 import { startPending } from "../data/pending";
@@ -68,15 +62,7 @@ let pendingStarted = false;
 function Shell() {
   if (!pendingStarted) { pendingStarted = true; startPending(); watchUsage(); }
   useMirrorContexts();
-  const view = useUi((s) => s.view);
-  const wide = useMedia("(min-width: 2200px)"); // ultrawide: show areas beside the day
-  const { config } = useData();
-  const canvas = config?.ui?.canvas !== false;   // 4.4: the one canvas is the default; the tabs are still there if you switch it off
-  const phase = usePhase();              // in the canvas the sky sets light or dark, for its dialogs too
-  // Day → Week zooms out, Week → Day zooms in (the new view animates as it mounts).
-  const ZOOM = { day: 0, week: 1, areas: 1, progress: 2 } as Record<string, number>;
-  const prev = useRef(view), dir = useRef("");
-  if (prev.current !== view) { dir.current = (ZOOM[view] ?? 1) > (ZOOM[prev.current] ?? 1) ? "out" : (ZOOM[view] ?? 1) < (ZOOM[prev.current] ?? 1) ? "in" : "fade"; prev.current = view; }
+  const phase = usePhase();              // the sky sets light or dark, for the dialogs too
   useBackgroundJobs();
   useAppearance();
   useBlockNotifications();
@@ -89,16 +75,11 @@ function Shell() {
   useShortcuts();
   useRewards();
   return (
-    <div id="app" className={`app${canvas ? " cv-app" : ""}`} data-anim={canvas ? undefined : dir.current} data-theme={canvas ? (isLit(phase) ? "light" : "dark") : undefined}>
-      {canvas ? <CanvasView /> : <>
-      <TopBar />
-      {view === "day" && <main className={`layout${wide ? " wide" : ""}`}><TasksPane />{config?.ui?.dayLayout === "classic" ? <TimelinePane /> : <HorizonPane />}{wide && <AreasView side />}</main>}
-      {view === "week" && <WeekView />}
-      {view === "areas" && <AreasView />}
-      {view === "progress" && <ProgressView />}
-      </>}
+    <div id="app" className="app cv-app" data-theme={isLit(phase) ? "light" : "dark"}>
+      <CanvasView />
       <CommandBar />
       <SettingsDialog />
+      <AreaEditor />
       <AwayDialog />
       <TriageDialog />
       <PlannerSettingsDialog />

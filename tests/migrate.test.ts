@@ -17,7 +17,7 @@ test("migrate: a file with no version is brought up to the current one, and noth
   for (const k of Object.keys(old)) assert.deepEqual(m.config[k], (old as Record<string, unknown>)[k]);
 });
 test("migrate: a current file is left as it is; a newer one (after going back a version) is untouched", () => {
-  const cur = { configVersion: CONFIG_VERSION, ui: { canvas: true } };
+  const cur = { configVersion: CONFIG_VERSION, ui: { theme: "dark" } };
   assert.equal(migrate(cur).changed, false);
   const newer = { configVersion: CONFIG_VERSION + 5, future: true };
   const m = migrate(newer);
@@ -48,11 +48,21 @@ test("store: no file yet means empty settings, and nothing is created by reading
   assert.deepEqual(fs.readdirSync(dir).filter((n) => n.endsWith(".json")), []);
 });
 
-test("migrate 2 (4.4): the canvas becomes the default and a valley wallpaper moves to the city", () => {
+test("migrate 2 (4.4): a valley wallpaper moves to the city", () => {
   const m = migrate({ configVersion: 1, ui: { theme: "dark", canvas: false }, wallpaper: { enabled: true, scene: "valley", live: true } });
-  assert.deepEqual(m.config.ui, { theme: "dark", canvas: true });
+  assert.deepEqual(m.config.ui, { theme: "dark" });
   assert.deepEqual(m.config.wallpaper, { enabled: true, scene: "city", live: true });
   const none = migrate({ configVersion: 1 });
-  assert.deepEqual(none.config.ui, { canvas: true });
+  assert.equal("ui" in none.config, false);
   assert.equal("wallpaper" in none.config, false);   // no wallpaper settings: none are made up
+});
+test("migrate 3: the four-tab and top-to-bottom switches go; the rest of the look stays", () => {
+  const m = migrate({ configVersion: 2, ui: { theme: "light", warmEvenings: false, focus: true, canvas: false, dayLayout: "classic" }, planner: { fill: 70 } });
+  assert.deepEqual(m.config.ui, { theme: "light", warmEvenings: false, focus: true });
+  assert.deepEqual(m.config.planner, { fill: 70 });
+  assert.equal(m.config.configVersion, 3);
+  const only = migrate({ configVersion: 2, ui: { canvas: true } });
+  assert.equal("ui" in only.config, false);   // nothing else was in it
+  const none = migrate({ configVersion: 2, planner: { fill: 70 } });
+  assert.deepEqual(none.config, { configVersion: 3, planner: { fill: 70 } });
 });
