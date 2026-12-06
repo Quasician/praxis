@@ -4,6 +4,10 @@
 export interface News { v: string; title: string; lines: string[] }
 
 export const NEWS: News[] = [
+  { v: "6.12.1", title: "One layout, and Edit areas is back", lines: [
+    "The canvas is Praxis's only layout now: the old four tabs and the top-to-bottom day are gone, with their switches in Settings.",
+    "Edit areas is back: open Sky, then Areas in detail, and it's at the top of the panel.",
+  ] },
   { v: "6.12.0", title: "Your cookbook, inside Praxis", lines: [
     "Pick a meal in Food's plan and its ingredients and steps show right there, no sign-in.",
     "Food has a Cookbook: search all your recipes by dish, cuisine or ingredient, or by meal.",

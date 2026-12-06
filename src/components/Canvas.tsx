@@ -73,7 +73,7 @@ export function CanvasView() {
         {zoom === "progress" ? <ProgressZoom phase={phase} engine={engine} /> : <ConstellationLayer lit={lit} labels={zoom === "sky"} onArea={() => setDrawer("areas")} />}
         {zoom === "day" && <RecordSlot />}
       </div>
-      {(zoom === "day" || zoom === "week") && <div className={`cv-bottom ${zoom}`}>{zoom === "day" ? <HorizonPane compact /> : <WeekView />}</div>}
+      {(zoom === "day" || zoom === "week") && <div className={`cv-bottom ${zoom}`}>{zoom === "day" ? <HorizonPane /> : <WeekView />}</div>}
       {zoom === "sky" && (
         <div className="cv-sky-actions">
           <button type="button" className="ghost-btn" id="cv-areas" onClick={() => setDrawer("areas")}>Areas in detail</button>
@@ -90,7 +90,7 @@ export function CanvasView() {
               <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
             </button>
           </div>
-          {numbers ? <ProgressView /> : <AreasView side />}
+          {numbers ? <ProgressView /> : <AreasView />}
         </div>
       )}
     </div>

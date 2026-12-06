@@ -153,12 +153,6 @@ kbd {
 }
 .menu a:hover, .menu button:hover { background: var(--bg); }
 #disconnect-btn { color: var(--p4); }
-
-.layout {
-  flex: 1; min-height: 0;
-  display: grid; grid-template-columns: minmax(380px, 460px) minmax(0, 1fr); gap: 18px;
-  padding: 0 28px 24px;
-}
 .tasks-pane, .timeline-pane {
   background: var(--panel);
   border: 1px solid var(--line);
@@ -259,12 +253,6 @@ kbd {
 .timeline-head .hint { color: var(--ink-3); font-size: 12px; margin-left: auto; }
 .timeline { flex: 1; overflow-y: auto; position: relative; }
 .tl-grid { position: relative; margin: 10px 20px 24px 64px; }
-.tl-hour { height: var(--hour); border-top: 1px solid var(--line-2); position: relative; }
-.tl-hour::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px dashed var(--line-2); opacity: .7; }
-.tl-hour span {
-  position: absolute; left: -56px; top: -8px; width: 46px; text-align: right;
-  font-size: 11px; color: var(--ink-3);
-}
 .tl-now { position: absolute; left: -6px; right: 0; height: 2px; background: var(--now); z-index: 4; pointer-events: none; }
 .tl-now::before { content: ""; position: absolute; left: -4px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--now); }
 
@@ -342,7 +330,6 @@ body.resizing, body.resizing * { cursor: ns-resize !important; }
 @media (prefers-color-scheme: dark) { .toast button { color: #b5502f; } }
 
 @media (max-width: 900px) {
-  .layout { grid-template-columns: 1fr; }
   .timeline-pane { display: none; }
 }
 
@@ -503,14 +490,6 @@ li:hover > .mini.ghost, .ms-steps li:hover .mini.ghost { opacity: 1; }
 .plan-unplaced span { background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; }
 .plan-hint { margin-top: 6px; color: var(--ink-3); font-size: 11.5px; }
 
-.tl-band {
-  position: absolute; left: 0; right: 0; z-index: 1; pointer-events: none;
-  background: repeating-linear-gradient(135deg, transparent 0 7px, color-mix(in srgb, var(--ink-3) 10%, transparent) 7px 8px);
-  border-radius: 6px;
-}
-.tl-band span { position: absolute; right: 8px; top: 6px; font-size: 11px; font-weight: 600; color: var(--ink-3); }
-.tl-band.off { background: color-mix(in srgb, var(--ink-3) 7%, transparent); }
-
 .tl-block.proposed {
   border-style: dashed; border-width: 1.5px; border-left-width: 3px; border-left-style: solid;
   background: color-mix(in srgb, var(--c) 9%, var(--panel));
@@ -549,8 +528,6 @@ li:hover > .mini.ghost, .ms-steps li:hover .mini.ghost { opacity: 1; }
 }
 .tl-block.event.free { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 10%, var(--panel)) 0 6px, var(--panel) 6px 12px); }
 .tl-block.event:hover { box-shadow: none; }
-.ev-icon { flex: none; color: var(--c); margin-top: 2px; }
-.tl-block.event.compact .ev-icon { margin-top: 0; }
 .tl-allday { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 .allday-chip {
   font-size: 11.5px; font-weight: 500; padding: 1px 8px; border-radius: 999px;
@@ -685,14 +662,13 @@ li:hover > .mini.ghost, .ms-steps li:hover .mini.ghost { opacity: 1; }
 @media (max-width: 1100px) { .week-board { overflow-x: auto; } .week-lanes { grid-template-columns: 1fr; } }
 
 /* ---------- Wide and ultrawide screens (e.g. 5120×2160) ---------- */
-.layout.wide { grid-template-columns: minmax(420px, 540px) minmax(0, 1fr) minmax(460px, 620px); }
 .areas-view.side { padding: 0 4px 0 0; min-height: 0; }
 .areas-view.side .areas-head { margin: 0 0 12px; }
 .areas-view.side .areas-head h2 { font-size: 19px; }
 .areas-view.side .areas-grid { grid-template-columns: 1fr; gap: 12px; }
 @media (min-width: 2200px) {
   .areas-grid { grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); }
-  .layout, .week-view, .areas-view:not(.side) { padding-left: 36px; padding-right: 36px; }
+  .week-view { padding-left: 36px; padding-right: 36px; }
   .topbar { padding-left: 36px; padding-right: 36px; }
 }
 
@@ -1021,18 +997,6 @@ body.mini-body #root { height: 100%; }
 /* Timeline: the sky follows the day (dawn, daylight, golden hour, dusk, night). */
 .timeline-head h2 { font: 650 20px var(--display); letter-spacing: -.015em; }
 .tl-grid { margin-left: 70px; }
-.tl-hour { border-top-color: color-mix(in srgb, var(--line) 55%, transparent); }
-.tl-hour::after { border-top-color: color-mix(in srgb, var(--line) 35%, transparent); }
-.tl-hour span { font-size: 11.5px; font-variant-numeric: tabular-nums; left: -62px; width: 50px; }
-.tl-sky {
-  position: absolute; top: 0; bottom: 0; left: -66px; right: 0; z-index: 0; pointer-events: none; border-radius: 14px;
-  background: linear-gradient(to bottom, var(--sky-dawn) 0%, var(--sky-day) 14%, var(--sky-day) 52%, var(--sky-gold) 66%, var(--sky-dusk) 76%, var(--sky-night) 86%, var(--sky-night) 100%);
-  opacity: .5;
-  -webkit-mask-image: linear-gradient(to right, #000 0, #000 52px, rgba(0, 0, 0, .28) 150px, rgba(0, 0, 0, .1) 100%);
-  mask-image: linear-gradient(to right, #000 0, #000 52px, rgba(0, 0, 0, .28) 150px, rgba(0, 0, 0, .1) 100%);
-}
-.tl-past { position: absolute; top: 0; left: -66px; right: 0; z-index: 1; pointer-events: none; background: color-mix(in srgb, var(--panel) 55%, transparent); border-radius: 14px 14px 0 0; }
-.tl-band { z-index: 1; }
 .tl-now { height: 2px; left: -10px; background: linear-gradient(to right, var(--star), color-mix(in srgb, var(--star) 15%, transparent)); }
 .tl-now::before { width: 14px; height: 14px; left: -6px; top: -6px; background: radial-gradient(circle at 40% 40%, #fff6dd, var(--star) 60%);
   box-shadow: 0 0 0 5px color-mix(in srgb, var(--star) 18%, transparent), 0 0 22px color-mix(in srgb, var(--star) 55%, transparent); animation: sun 5s ease-in-out infinite; }
@@ -1072,8 +1036,7 @@ body.mini-body #root { height: 100%; }
 .dialog h2, .areas-head h2, .week-head h2 { font-family: var(--display); letter-spacing: -.02em; }
 
 /* Focus mode: only what's next. */
-[data-focus] .layout.wide { grid-template-columns: minmax(420px, 560px) minmax(0, 1fr); }
-[data-focus] .summary, [data-focus] .dump-btn, [data-focus] .areas-view.side, [data-focus] .tl-band span, [data-focus] .plan-hint { display: none !important; }
+[data-focus] .summary, [data-focus] .dump-btn, [data-focus] .plan-hint { display: none !important; }
 [data-focus] .tl-block.past, [data-focus] .tl-block.proposed.bonus { opacity: .25; }
 .focus-list { list-style: none; margin: 4px 0 0; padding: 0 8px; display: flex; flex-direction: column; gap: 4px; }
 .focus-title { margin: 14px 18px 4px; font-size: 13px; font-weight: 650; color: var(--ink-2); }
@@ -1147,50 +1110,11 @@ body.mini-body #root { height: 100%; }
 /* ---------- The night sky (Progress) ---------- */
 :root, [data-theme="light"] { --night-top: #1d2540; --night-low: #34405f; --night-ground: #20283c; --night-ink: #eef1f8; --night-ink-2: #aab3c8; }
 [data-theme="dark"] { --night-top: #0f1424; --night-low: #1f2840; --night-ground: #121827; --night-ink: #e6e9f2; --night-ink-2: #98a2b8; }
-.sky-wrap { display: flex; flex-direction: column; gap: 12px; margin-bottom: 26px; }
-.sky-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
-.sky-head h2 { font: 650 24px var(--display); letter-spacing: -.02em; margin: 0 0 4px; }
-.sky-legend { margin: 0; max-width: 520px; font-size: 13px; color: var(--ink-3); text-align: right; }
-.sky { position: relative; height: clamp(420px, 62vh, 760px); border-radius: 22px; overflow: hidden; background: var(--night-top); box-shadow: var(--shadow); user-select: none; }
-.sky-svg { display: block; width: 100%; height: 100%; }
-.sky-top { stop-color: var(--night-top); } .sky-low { stop-color: var(--night-low); }
-.sky-ground { fill: var(--night-ground); }
-.sky-region { font-family: var(--sans); font-weight: 600; opacity: .7; }
-.sky-dust circle { fill: #c9d3ea; }
-.sky-dust circle.fresh { fill: #fff3d6; }
-.sky-milky { cursor: pointer; }
-.sky-milky line { stroke: #f3e3bf; stroke-opacity: .35; stroke-width: .6; }
-.sky-milky circle { fill: #f6e8c8; opacity: .8; }
-.sky-milky:hover circle { opacity: 1; }
-.sky-con { cursor: pointer; }
-.sky-hit { fill: transparent; }
-.sky-link { stroke: var(--c); stroke-opacity: .4; stroke-dasharray: .04 .045; }
-.sky-link.lit { stroke-opacity: .8; stroke-dasharray: none; }
-.sky-star .core { fill: color-mix(in srgb, var(--c) 30%, #fff); }
-.sky-star.dim .core { fill: color-mix(in srgb, var(--c) 18%, transparent); stroke: color-mix(in srgb, var(--c) 55%, #fff); stroke-opacity: .75; }
-.sky-star .halo { opacity: .9; }
-.sky-star.next .ring { fill: none; stroke: var(--star); opacity: .95; }
-.sky-star.next.today .ring { animation: sky-pulse 2.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
-@keyframes sky-pulse { 50% { opacity: .35; transform: scale(1.35); } }
-.sky-con.late .sky-star.dim .core, .sky-con.late .sky-link { stroke: var(--late); }
-.sky-con:hover .sky-link.lit, .sky-con.picked .sky-link.lit { stroke-opacity: 1; }
-.sky-con:hover .sky-star.lit .core, .sky-con.picked .sky-star.lit .core { fill: #fff; }
-.sky-label .name { fill: var(--night-ink); font-family: var(--display); font-weight: 650; }
-.sky-label .sub { fill: var(--night-ink-2); font-family: var(--sans); }
-.sky-con.late .sky-label .sub { fill: var(--late); }
-.sky-label .bar { fill: rgba(255, 255, 255, .12); }
-.sky-label .bar-fill { fill: var(--c); }
-/* Stars you lit since your last look light up in front of you. */
-.sky-star .hit { fill: transparent; }
-.sky-star.fresh .star-in { animation: ignite 1.1s var(--ease) both; transform-box: fill-box; transform-origin: center; }
+
 @keyframes ignite { 0% { opacity: 0; transform: scale(.2); } 55% { opacity: 1; transform: scale(1.6); } 100% { transform: scale(1); } }
-.sky-link.fresh { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw-line .9s var(--ease) forwards; }
-@keyframes draw-line { to { stroke-dashoffset: 0; } }
 .sky-tip { position: absolute; pointer-events: none; z-index: 3; max-width: 320px; display: flex; flex-direction: column; gap: 2px; padding: 8px 11px; border-radius: 10px;
   background: rgba(14, 18, 32, .92); color: var(--night-ink); font-size: 13px; box-shadow: 0 8px 22px rgba(0, 0, 0, .35); }
 .sky-tip span { color: var(--night-ink-2); font-size: 12px; }
-.sky-empty { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 6px; color: var(--night-ink-2); font-size: 14px; }
-.sky-empty b { color: var(--night-ink); font: 650 19px var(--display); }
 .sky-card.right { left: auto; right: 22px; }
 .sky-card { position: absolute; left: 22px; bottom: 22px; z-index: 2; width: min(380px, 40%); max-height: calc(100% - 44px); overflow: auto; padding: 18px 18px 16px; border-radius: 18px;
   background: rgba(16, 21, 36, .9); color: var(--night-ink); border: 1px solid color-mix(in srgb, var(--c) 40%, transparent); box-shadow: 0 14px 40px rgba(0, 0, 0, .4); animation: rise .25s var(--ease); }
@@ -1236,8 +1160,6 @@ body.mini-body #root { height: 100%; }
 [data-focus] .focus-pane .now-card.over .now-ring .fill { stroke: var(--late); }
 
 /* ---------- New project (draw a constellation) ---------- */
-.sky-head-right { display: flex; align-items: flex-end; gap: 18px; }
-.sky-empty .primary { justify-self: center; margin-top: 8px; }
 .constellation-dialog { width: min(980px, 92vw); }
 .cons-form { display: flex; flex-direction: column; gap: 12px; }
 .cons-form h2 { margin: 0; }
@@ -1335,7 +1257,6 @@ body.mini-body #root { height: 100%; }
 .timeline.hz .tl-block.event { cursor: default; }
 .timeline.hz .blk-check { flex: none; }
 body.dragging.resizing { cursor: ew-resize; }
-[data-layout="horizon"] body.dragging.resizing, html[data-layout="horizon"] .dragging.resizing { cursor: ew-resize; }
 
 /* ---------- Week: seven skies ---------- */
 .day-sky { position: relative; height: 64px; margin: -2px -2px 8px; border-radius: 12px; overflow: hidden;
@@ -1359,9 +1280,6 @@ body.dragging.resizing { cursor: ew-resize; }
 .view-anim.out { animation-name: zoom-out; } .view-anim.in { animation-name: zoom-in; } .view-anim.fade { animation-name: rise; }
 @keyframes zoom-out { from { opacity: 0; transform: scale(1.05); } }
 @keyframes zoom-in { from { opacity: 0; transform: scale(.95); } }
-.app[data-anim="out"] > main { animation: zoom-out .38s var(--ease) both; }
-.app[data-anim="in"] > main { animation: zoom-in .38s var(--ease) both; }
-.app[data-anim="fade"] > main { animation: rise .3s var(--ease) both; }
 .horizon-pane { min-width: 0; overflow: hidden; }
 .timeline.hz { min-width: 0; width: 100%; }
 
@@ -1468,19 +1386,8 @@ body { background-image: linear-gradient(180deg, color-mix(in srgb, var(--sky-no
 .letter-suggestion p { margin-bottom: 8px; }
 .letter-sign { text-align: right; font-style: italic; color: var(--muted); }
 .sky-card-legend { font-style: italic; color: var(--muted); margin: 6px 0 10px; line-height: 1.45; }
-.sky-aurora { animation: aur-breathe 7s ease-in-out infinite alternate; }
-@keyframes aur-breathe { from { opacity: .7; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .sky-aurora { animation: none; } }
 
 /* 3.8: areas in the sky */
-.sky-region-hit { fill: transparent; cursor: pointer; transition: fill .2s; }
-.sky-region-hit:hover { fill: color-mix(in srgb, var(--c) 5%, transparent); }
-.sky-region-hit.on { fill: color-mix(in srgb, var(--c) 5%, transparent); }
-.sky-region.pick { cursor: pointer; opacity: .75; }
-.sky-region.pick:hover, .sky-region.pick:focus-visible { opacity: 1; outline: none; text-decoration: underline; }
-.sky-region.on { opacity: 1; font-weight: 700; }
-.sky-areas .area-summary { margin: 14px 2px 10px; }
-.area-panel .area-card { max-width: 1100px; }
 
 /* 3.8: the day's weather and ideas as clouds */
 .horizon-pane { position: relative; }
@@ -1533,7 +1440,6 @@ body { background-image: linear-gradient(180deg, color-mix(in srgb, var(--sky-no
 :where(.dialog-body > div, .dialog-body > form, .dialog-body > article) { display: flex; flex-direction: column; gap: 12px; }
 .dialog .switch-row { display: flex; align-items: flex-start; gap: 10px; line-height: 1.4; }
 .dialog .switch-row input[type=checkbox] { margin: 2px 0 0; flex: none; }
-
 
 /* ---------- 4.0: the feedback loop (the record, plans that adjust, the weekly review) ---------- */
 .mc-capacity { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; font-size: 12.5px; color: var(--ink-2); }
@@ -1610,8 +1516,6 @@ body { background-image: linear-gradient(180deg, color-mix(in srgb, var(--sky-no
 .review-card .letter-seal { font-size: 16px; }
 
 /* A project with no star lit for a while fades; one set down in a review is faintest. Hover or pick it to see it clearly. */
-.sky-con.faded { opacity: var(--fade, 1); transition: opacity .25s; }
-.sky-con.faded:hover, .sky-con.faded.picked { opacity: 1; }
 .sky-card-quiet { margin: -4px 0 12px; font-size: 13px; color: var(--night-ink-2); }
 
 /* ---------- 5.0: one canvas ---------- */

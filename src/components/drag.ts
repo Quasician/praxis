@@ -10,11 +10,8 @@ import { adjustProposal } from "../data/planActions";
 import { useUi, type DragState } from "../state/ui";
 
 const SNAP = 15;
-/** The Horizon runs the day left to right; the classic timeline runs top to bottom. */
-export const horizontal = () => document.documentElement.dataset.layout === "horizon";
-export const hourPx = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(horizontal() ? "--hour-x" : "--hour")) || 64;
-export const minToY = (min: number) => (min / 60 - TL_START) * hourPx();
-export const minToX = minToY;
+/** The day runs left to right; the Horizon sets how wide an hour is. */
+const hourPx = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--hour-x")) || 64;
 const gridEl = () => document.querySelector(".tl-grid") as HTMLElement | null;
 const inside = (el: Element | null, e: { clientX: number; clientY: number }) => {
   if (!el) return false;
@@ -25,7 +22,7 @@ export function pointerMin(e: { clientX: number; clientY: number }) {
   const g = gridEl();
   if (!g) return TL_START * 60;
   const r = g.getBoundingClientRect();
-  return TL_START * 60 + (((horizontal() ? e.clientX - r.left : e.clientY - r.top)) / hourPx()) * 60;
+  return TL_START * 60 + ((e.clientX - r.left) / hourPx()) * 60;
 }
 const snap = (m: number) => Math.round(m / SNAP) * SNAP;
 const clampStart = (start: number, dur: number) => Math.max(TL_START * 60, Math.min(start, TL_END * 60 - dur));
@@ -69,7 +66,7 @@ function update(e: PointerEvent) {
   useUi.getState().setDrag({ ...drag, x: e.clientX, y: e.clientY, overTimeline, target, unschedule: drag.kind === "move" && overList });
 }
 
-// Scroll the timeline while dragging near its top or bottom edge.
+// Scroll the day while dragging near its left or right edge.
 function autoScroll() {
   const drag = useUi.getState().drag;
   if (!drag || !pending) return;
@@ -77,11 +74,11 @@ function autoScroll() {
   const tl = document.querySelector("#timeline") as HTMLElement | null;
   if (e && tl && (inside(tl, e) || drag.kind === "resize")) {
     const r = tl.getBoundingClientRect(), edge = 48;
-    const [p, lo, hi] = horizontal() ? [e.clientX, r.left, r.right] : [e.clientY, r.top, r.bottom];
+    const [p, lo, hi] = [e.clientX, r.left, r.right];
     let d = 0;
     if (p < lo + edge) d = -Math.ceil((lo + edge - p) / 4);
     else if (p > hi - edge) d = Math.ceil((p - (hi - edge)) / 4);
-    if (d) { if (horizontal()) tl.scrollLeft += d; else tl.scrollTop += d; update(e); }
+    if (d) { tl.scrollLeft += d; update(e); }
   }
   requestAnimationFrame(autoScroll);
 }

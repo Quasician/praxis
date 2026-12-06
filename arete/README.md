@@ -16,11 +16,10 @@ for you is described in [Praxis's README](../README.md#arete-inside-praxis); how
 src/main/       The engine: database, settings and keys, syncs (Hevy, Concept2, Garmin, Withings, Todoist habits),
                 and every operation the screens can ask for (ops.ts), hosted by ../server/arete.ts
 src/main/sync/  Hevy and Concept2 importers, and mapping for Garmin activities
-src/renderer/   The screens Progress shows
 src/shared/     Pure rules and types, used by the engine, the screens and Praxis
 tests/          Tests (node --test), run by the repo root's `npm test`
 docs/           Mutation testing notes
 ```
 
-Its Lean proofs are in the repo's one Lean project, `../lean/Arete/`. Commands and rules for working here are in
+Its screens are Praxis code now, in `../src/components/progress/arete/`. Its Lean proofs are in the repo's one Lean project, `../lean/Arete/`. Commands and rules for working here are in
 `CLAUDE.md`; everything runs from the repo root.

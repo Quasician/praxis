@@ -39,7 +39,7 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), "praxis-desktop-"));
 fs.writeFileSync(path.join(dir, "praxis.config.json"), JSON.stringify({
   configVersion: 2, lastOpen: ymd(now), lastSeenVersion: PKG.version,
   planner: { lastAuto: ymd(now), morningCommit: false, selfHeal: false, sundayLetter: false, weeklyAuto: false, dayStart: "00:00", dayEnd: "23:59" },
-  ui: { theme: "dark", canvas: true }, reminders: { style: "overlay", sound: false, timeChecks: 0, shutdown: false, windDown: false },
+  ui: { theme: "dark" }, reminders: { style: "overlay", sound: false, timeChecks: 0, shutdown: false, windDown: false },
   focusLock: { gate: true, lock: true, apps: ["notepad"], sites: ["reddit"] },
   wallpaper: { enabled: false },
 }));
