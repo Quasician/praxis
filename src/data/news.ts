@@ -4,6 +4,11 @@
 export interface News { v: string; title: string; lines: string[] }
 
 export const NEWS: News[] = [
+  { v: "6.11.0", title: "Your day shows the whole day", lines: [
+    "Your day now shows last night's sleep, the day's meals, the workouts you did and tonight's bedtime along the bottom of its sky.",
+    "Planned meals have a dashed edge until you log them. Workouts sit at the time you did them, as long as they took.",
+    "Hover any of them for the details.",
+  ] },
   { v: "6.10.0", title: "Every Progress section, charts first", lines: [
     "Each section of Progress now looks like the rest of Praxis: its numbers and charts first, then the details.",
     "What you can set, such as your goals and the reading plan, sits in its own panel at the bottom.",
