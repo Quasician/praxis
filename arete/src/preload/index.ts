@@ -37,6 +37,7 @@ const api: AreteApi = {
   listNights: call('listNights'),
   addMeal: call('addMeal'),
   plannedMeals: call('plannedMeals'),
+  mealPlan: call('mealPlan'),
   mealFeedback: call('mealFeedback'),
   mealReason: call('mealReason'),
   readingPlan: call('readingPlan'),

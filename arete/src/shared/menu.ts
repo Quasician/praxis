@@ -102,3 +102,96 @@ export function plannedToOffer(planned: PlannedMeal[], logged: Meal[], date: str
 export function plannedEaten(planned: PlannedMeal[], logged: Meal[], date: string): PlannedMeal[] {
   return planned.filter((p) => p.date === date && (p.feedback?.ate || logged.some((m) => m.slot === p.slot && m.source === 'plan' && m.description === p.description)))
 }
+
+/** 0.36: a task the grocery autopilot labels @cook-day ("Cook: Sheet-Pan Baked Salmon"), with its notes. */
+export interface CookTask {
+  id: string
+  content: string
+  description?: string
+  /** The day it's due, when it has one. */
+  due?: string | null
+}
+
+/** What to do for one meal: the cook task that makes it, and its instructions. */
+export interface CookNote {
+  taskId: string
+  /** The task's title without "Cook:", e.g. "Shrimp & Black Bean Bowl + bake Veggie, Broccoli & Feta Frittata". */
+  title: string
+  /** The task's notes, without the autopilot's "· Order …" tag. */
+  steps: string
+  due: string | null
+}
+
+export interface PlanMeal extends PlannedMeal {
+  cook?: CookNote
+  /** The meal is on the plan an earlier day too (a second portion): that day. */
+  madeOn?: string
+}
+
+export interface PlanDay {
+  date: string
+  meals: PlanMeal[]
+  /** Cook-day tasks due this day that no meal names (putting groceries away, roasting a tray). */
+  prep: CookNote[]
+}
+
+const SLOT_ORDER: Record<MealSlot, number> = { breakfast: 0, lunch: 1, snack: 2, dinner: 3 }
+/** Lower case, "&" as "and", letters and digits only: "Veggie, Broccoli & Feta" and "veggie broccoli and feta" meet. */
+const norm = (s: string): string => s.toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim()
+
+/** The dishes a cook task names: "Cook: A + bake B (2 portions)" → ["a", "b"], normalised. */
+export function cookDishes(title: string): string[] {
+  return title
+    .replace(/^\s*cook\s*:\s*/i, '')
+    .split(/\s\+\s/)
+    .map((d) => norm(d.replace(/\([^)]*\)/g, '').replace(/^\s*(bake|make|roast|prep|cook|start)\s+/i, '')))
+    .filter(Boolean)
+}
+
+/** The task's notes without the autopilot's trailing "· Order 2026-12-03, Week 1". */
+export const cookSteps = (description: string | undefined): string => (description ?? '').replace(/\s*·\s*Order \d{4}-\d{2}-\d{2}[^\n]*$/, '').trim()
+
+const note = (t: CookTask): CookNote => ({
+  taskId: t.id,
+  title: t.content.replace(/^\s*cook\s*:\s*/i, '').trim(),
+  steps: cookSteps(t.description),
+  due: t.due ?? null
+})
+
+/**
+ * 0.36: the week's meal plan, one day per row from `from` on (earlier days drop off), meals in the order you eat them.
+ * Each meal carries the cook task that makes it (matched by the dish's name, not the date, since cook tasks get moved),
+ * and a meal already on an earlier day says so. Cook tasks that make no meal show as prep on the day they're due.
+ */
+export function mealPlanDays(meals: PlannedMeal[], tasks: CookTask[], from: string): PlanDay[] {
+  const cooks = tasks.map((t) => ({ t, dishes: cookDishes(t.content) }))
+  const used = new Set<string>()
+  const cookFor = (description: string): CookNote | undefined => {
+    const d = norm(description)
+    if (!d) return undefined
+    const hit = cooks.find((c) => c.dishes.some((x) => x === d || x.includes(d) || d.includes(x)))
+    if (!hit) return undefined
+    used.add(hit.t.id)
+    return note(hit.t)
+  }
+  const firstDay = new Map<string, string>()
+  const byDate = new Map<string, PlanMeal[]>()
+  const sorted = [...meals].sort((a, b) => a.date.localeCompare(b.date) || SLOT_ORDER[a.slot] - SLOT_ORDER[b.slot])
+  for (const m of sorted) {
+    const key = `${m.slot}|${norm(m.description)}`
+    const earlier = firstDay.get(key)
+    if (earlier === undefined) firstDay.set(key, m.date)
+    const cook = cookFor(m.description)
+    const meal: PlanMeal = { ...m, ...(cook ? { cook } : {}), ...(earlier !== undefined ? { madeOn: earlier } : {}) }
+    byDate.set(m.date, [...(byDate.get(m.date) ?? []), meal])
+  }
+  const prepOn = new Map<string, CookNote[]>()
+  for (const { t } of cooks) {
+    if (used.has(t.id) || !t.due) continue
+    prepOn.set(t.due, [...(prepOn.get(t.due) ?? []), note(t)])
+  }
+  const dates = [...new Set([...byDate.keys(), ...[...prepOn.keys()].filter((d) => byDate.size > 0 && d <= ([...byDate.keys()].pop() ?? ''))])]
+    .filter((d) => d >= from)
+    .sort()
+  return dates.map((date) => ({ date, meals: byDate.get(date) ?? [], prep: prepOn.get(date) ?? [] }))
+}

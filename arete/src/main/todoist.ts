@@ -88,6 +88,17 @@ export class Todoist {
     ).then((ts) => ts.filter((t) => !t.checked && !t.is_deleted))
   }
 
+  /** 0.36: open tasks labelled @cook-day (the grocery autopilot's cook nights), with their notes and due day. */
+  cookTasks(): Promise<{ id: string; content: string; description?: string; due: string | null }[]> {
+    return this.all<{ id: string; content: string; description?: string; due?: { date?: string } | null; checked?: boolean; is_deleted?: boolean }>(
+      `/tasks/filter?query=${encodeURIComponent('@cook-day')}`
+    ).then((ts) =>
+      ts
+        .filter((t) => !t.checked && !t.is_deleted)
+        .map((t) => ({ id: t.id, content: t.content, description: t.description ?? '', due: t.due?.date?.slice(0, 10) ?? null }))
+    )
+  }
+
   /** 0.19: a task's comments (text only), oldest first. */
   comments(taskId: string): Promise<string[]> {
     return this.all<{ content?: string; is_deleted?: boolean }>(`/comments?task_id=${encodeURIComponent(taskId)}`).then((cs) =>
