@@ -122,3 +122,8 @@ test('property: a routine page reads without throwing, and only exact routines c
     assert.equal(r.items.length, r.raw.length)
   }), PROPS)
 })
+
+test('a Hevy set with absurd numbers counts no volume rather than an infinite one', () => {
+  const row = mapHevyWorkout({ id: 'x', start_time: '2026-12-01T10:00:00Z', exercises: [{ sets: [{ reps: -32689.65, weight_kg: -5.5e303 }] }] } as Parameters<typeof mapHevyWorkout>[0])
+  assert.equal(row?.detail.volumeKg, 0)
+})
