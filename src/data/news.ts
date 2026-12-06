@@ -4,6 +4,12 @@
 export interface News { v: string; title: string; lines: string[] }
 
 export const NEWS: News[] = [
+  { v: "6.14.0", title: "Your body steers the plan", lines: [
+    "Set a weight goal and Food shows today's calories and protein against a daily target, worked out from where you are now.",
+    "The record now says how much of the plan you finish after a short night, and on days you train.",
+    "After a short night that usually costs you, the morning plan commits to less, and says why.",
+    "Shutting down the day now covers your habits, today's food, when to be asleep and tomorrow's training.",
+  ] },
   { v: "6.13.0", title: "Catching up after falling behind", lines: [
     "Fallen behind? A missed habit or chore waits for its next turn instead of piling onto today.",
     "Missed training waits for its own day next week: two sessions never land on one day.",
