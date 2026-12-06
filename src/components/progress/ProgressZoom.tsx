@@ -1,6 +1,6 @@
-// The combined app's Progress (look-only or on): its own zoom of the canvas, like Day, Week and Sky. A glass list of
-// sections on the left, each with a line on where it stands, and the section on the right: Planning is Praxis's own
-// numbers, the rest are Arete's screens (./AreteScreens, loaded only here). With the switch off, Progress stays the
+// The combined app's Progress: its own zoom of the canvas, like Day, Week and Sky. A glass list of sections on the left,
+// each with a line on where it stands, and the section on the right. It opens on the overview (./Overview: every section
+// as a tile with its chart); Planning is Praxis's own numbers, the rest are Arete's screens (./AreteScreens, loaded only here). With the switch off, Progress stays the
 // Numbers panel it has always been (ProgressView in a drawer).
 import { lazy, Suspense, useCallback, useState } from "react";
 import { PROGRESS_SECTIONS, SECTION_NAMES, SECTION_SOURCES, SERVICE_NAMES, sectionLines, serviceState, type ProgressSection, type ServiceId } from "../../domain/progressSections";
@@ -10,15 +10,11 @@ import { useArete } from "../../data/arete";
 import type { AreteEngineState } from "../../data/areteEngine";
 import type { Phase } from "../../canvas/backdrop";
 import { ProgressView } from "../ProgressView";
+import { Overview } from "./Overview";
 import type { AreteSection } from "./AreteScreens";
 
 const AreteScreens = lazy(() => import("./AreteScreens"));
-const SECTION_KEY = "praxis.progress.section";
 const SERVICES = Object.keys(SERVICE_NAMES) as ServiceId[];
-const readSection = (): ProgressSection => {
-  try { const s = localStorage.getItem(SECTION_KEY); return (PROGRESS_SECTIONS as readonly string[]).includes(s ?? "") ? s as ProgressSection : "planning"; }
-  catch { return "planning"; }
-};
 
 /** Todoist is Praxis's own connection: fine whenever Arete's last Todoist sync was, Praxis talks to it directly. */
 const stateOf = (sync: AreteToday["sync"] | undefined, id: ServiceId) => (id === "todoist" && serviceState(sync, id) === "none" ? "ok" : serviceState(sync, id));
@@ -26,8 +22,9 @@ const DOT = { ok: "", failed: "warn", none: "off" } as const;
 const SAYS = { ok: "syncing", failed: "last sync failed", none: "not connected here" } as const;
 
 export function ProgressZoom({ phase, engine }: { phase: Phase; engine: AreteEngineState }) {
-  const [section, setSectionState] = useState<ProgressSection>(readSection);
-  const setSection = useCallback((s: ProgressSection) => { setSectionState(s); try { localStorage.setItem(SECTION_KEY, s); } catch { /* ignore */ } }, []);
+  // Progress always opens on the overview: everything at a glance first, a section when you pick one.
+  const [section, setSectionState] = useState<ProgressSection>("overview");
+  const setSection = useCallback((s: ProgressSection) => { setSectionState(s); document.getElementById("pv-main")?.scrollTo({ top: 0 }); }, []);
   const q = useArete();
   const arete = q.data?.arete ?? null;
   const lines = sectionLines(arete, q.data?.training ?? null, ymd(new Date()));
@@ -41,7 +38,7 @@ export function ProgressZoom({ phase, engine }: { phase: Phase; engine: AreteEng
           <h3 className="pv-nav-title">Progress</h3>
           {PROGRESS_SECTIONS.filter((x) => x !== "connections").map((x) => (
             <button type="button" key={x} data-section={x} className={`pv-nav-item ${section === x ? "active" : ""}`} onClick={() => setSection(x)}>
-              <b>{SECTION_NAMES[x]}</b>{lines[x] ? <span>{lines[x]}</span> : null}
+              <b>{SECTION_NAMES[x]}</b>{(lines[x] ?? (x === "overview" ? "Everything at a glance" : null)) ? <span>{lines[x] ?? "Everything at a glance"}</span> : null}
             </button>
           ))}
           <button type="button" data-section="connections" id="pv-connections" className={`pv-nav-item pv-nav-conn ${section === "connections" ? "active" : ""}`} onClick={() => setSection("connections")}>
@@ -64,7 +61,9 @@ export function ProgressZoom({ phase, engine }: { phase: Phase; engine: AreteEng
             })}
           </div>
         )}
-        {section === "planning"
+        {section === "overview"
+          ? <Overview onOpen={setSection} changes={engine.changes} engineOn={engine.mode === "on"} />
+          : section === "planning"
           ? <ProgressView heading="Planning" />
           : (
             <Suspense fallback={<p className="pv-loading">Opening {SECTION_NAMES[section]}…</p>}>

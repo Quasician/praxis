@@ -3,17 +3,17 @@
 import type { AreteSync, AreteToday } from "./arete";
 import type { AreteTraining } from "./training";
 
-export const PROGRESS_SECTIONS = ["planning", "habits", "training", "sleep", "body", "food", "reading", "connections"] as const;
+export const PROGRESS_SECTIONS = ["overview", "planning", "habits", "training", "sleep", "body", "food", "reading", "connections"] as const;
 export type ProgressSection = (typeof PROGRESS_SECTIONS)[number];
 
 export const SECTION_NAMES: Record<ProgressSection, string> = {
-  planning: "Planning", habits: "Habits", training: "Training", sleep: "Sleep", body: "Body", food: "Food", reading: "Reading", connections: "Connections",
+  overview: "Overview", planning: "Planning", habits: "Habits", training: "Training", sleep: "Sleep", body: "Body", food: "Food", reading: "Reading", connections: "Connections",
 };
 
 /** The services each section reads from, for the chips under its title and the dots in the side list. */
 export type ServiceId = "todoist" | "hevy" | "concept2" | "garmin" | "withings" | "claude" | "obsidian";
 export const SECTION_SOURCES: Record<ProgressSection, ServiceId[]> = {
-  planning: ["todoist"], habits: ["todoist", "hevy", "concept2", "garmin"], training: ["hevy", "concept2", "garmin"], sleep: ["garmin"],
+  overview: [], planning: ["todoist"], habits: ["todoist", "hevy", "concept2", "garmin"], training: ["hevy", "concept2", "garmin"], sleep: ["garmin"],
   body: ["withings"], food: ["claude"], reading: ["todoist", "obsidian"], connections: [],
 };
 export const SERVICE_NAMES: Record<ServiceId, string> = {

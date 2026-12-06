@@ -136,7 +136,7 @@ try {
     await waitFor(async () => { await tick(61_000); return (await op("dayView")).sick?.on === false; }, "the window telling the engine again", 130_000);
     if ((await config()).history?.[today]?.sick?.on !== false) throw new Error("Praxis followed the engine instead of leading it");
   });
-  await check("Progress is its own zoom: Planning is Praxis's numbers, each other section is Arete's own screen", async () => {
+  await check("Progress is its own zoom: it opens on the overview, Planning is Praxis's numbers, each other section is Arete's own screen", async () => {
     // Made-up readings, so the screens have something to draw.
     for (let i = 0; i < 14; i++) {
       const d = new Date(now); d.setDate(d.getDate() - i);
@@ -148,6 +148,13 @@ try {
     if (await page.locator("#cv-drawer").count()) throw new Error("the numbers drawer opened instead");
     const label = (await page.locator('[data-view="progress"]').textContent())?.trim();
     if (label !== "Progress") throw new Error(`the tab says ${label}`);
+    // 6.7 it opens on the overview: a tile per section, weight and training drawn from the engine; a tile opens its section.
+    await page.waitForSelector("#pv-main #pv-overview");
+    await waitFor(async () => (await page.locator('[data-tile="body"] .pvo-line').count()) === 1, "the weight trend on the overview");
+    await waitFor(async () => (await page.locator('[data-tile="training"] .pvo-bar i').count()) >= 7, "the training bars on the overview");
+    for (const t of ["habits", "training", "sleep", "body", "food", "reading", "planning"]) if (!(await page.locator(`[data-tile="${t}"]`).count())) throw new Error(`no ${t} tile`);
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "combined-progress-overview.png") });
+    await page.click('[data-tile="body"] .pvo-open'); await page.waitForSelector("#pv-arete-body");
     await page.click('[data-section="planning"]'); await page.waitForSelector("#pv-main #progress-view #pv-record");
     for (const s of ["habits", "training", "sleep", "body", "food", "reading", "connections"]) {
       await page.click(`[data-section="${s}"]`);
