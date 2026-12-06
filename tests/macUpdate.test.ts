@@ -43,7 +43,8 @@ const runSwap = (s: ReturnType<typeof setup>, pid: number) => {
   fs.writeFileSync(script, swapScript({ pid, app: s.app, fresh: s.fresh, old: s.old, dir: s.dir, log: s.log, relaunch: false }))
   execFileSync('/bin/bash', [script], { timeout: 70_000 })
 }
-const deadPid = () => { const p = spawnSync('/bin/true'); return p.pid ?? 999_999 }
+// A process that has already exited (process.execPath runs everywhere; /bin/true isn't on a Mac).
+const deadPid = () => { const p = spawnSync(process.execPath, ['-e', '']); assert.ok(p.pid !== undefined && p.pid > 1); return p.pid }
 
 test('once Praxis has quit, the new copy takes the old one\'s place and the update folder goes', () => {
   const s = setup()
