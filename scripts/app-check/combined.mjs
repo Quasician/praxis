@@ -219,7 +219,7 @@ try {
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "combined-week-recap.png") });
     await page.click('[data-view="day"]'); await tick(300);
   });
-  await check("6.7: the Sky draws your goals beside your projects; a goal's card opens where it is kept in Progress", async () => {
+  await check("6.9: the Sky draws your goals beside your projects; a goal's card opens where it is kept in Progress", async () => {
     const by = new Date(now); by.setDate(by.getDate() + 60);
     await op("updateSettings", [{ weightGoal: { targetKg: 78, by: ymd(by) } }]);
     await page.click('[data-view="areas"]'); await tick(1500);

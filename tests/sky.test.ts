@@ -105,7 +105,7 @@ test("compact: a short band shows the projects that matter now, and says how man
   assert.ok(lay.constellations.some((c) => c.id === "p7"), "a late project is never the one left out");
 });
 
-// 6.7: Arete's goals as constellations beside the projects.
+// 6.9: Arete's goals as constellations beside the projects.
 import { goalConstellations, GOALS_REGION } from "../src/domain/sky";
 import type { SkyGoal } from "../arete/src/shared/skyGoals";
 

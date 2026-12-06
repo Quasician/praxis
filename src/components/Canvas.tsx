@@ -155,7 +155,7 @@ function Backdrop({ phase }: { phase: Phase }) {
 function ConstellationLayer({ lit, labels, onArea }: { lit: boolean; labels: boolean; onArea: (id: string) => void }) {
   const { config } = useData();
   const { sky, active } = useSkyRecord();
-  // 6.7: the full Sky draws your goals beside your projects; Day and Week keep to projects.
+  // 6.9: the full Sky draws your goals beside your projects; Day and Week keep to projects.
   const goals = useSkyGoals(labels);
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 1200, h: 500, land: 0.88 });

@@ -483,7 +483,7 @@ export function buildOps(e: Engine): Ops {
     return { started: true }
   })
 
-  // 6.7: your goals as constellations in Praxis's Sky. The reading plan comes from its ten-minute cache; a failure there
+  // 6.9: your goals as constellations in Praxis's Sky. The reading plan comes from its ten-minute cache; a failure there
   // (no Todoist, offline) only leaves it out.
   op('skyGoals', async () => {
     const today = toLocalDate(new Date())

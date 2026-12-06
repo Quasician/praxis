@@ -342,7 +342,7 @@ export interface AreteApi {
   weekReview(): Promise<BridgeWeek | null>
   /** The last four weeks of training and sleep, the weekly plan and the program, for Praxis's weekly planner. */
   trainingHistory(): Promise<BridgeTraining>
-  /** 6.7: strength goals, the weight goal, the reading plan, forming habits and sleep, drawn as constellations in Praxis's Sky. */
+  /** 6.9: strength goals, the weight goal, the reading plan, forming habits and sleep, drawn as constellations in Praxis's Sky. */
   skyGoals(): Promise<import('./skyGoals.ts').SkyGoal[]>
   /**
    * A habit's task ticked in Praxis (the combined app): done or its tiny version is logged at once; the task is closed
