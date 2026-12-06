@@ -56,3 +56,15 @@ test("didn't fit: one-offs and weekly repeats move; daily repeats, p1s, deadline
   ];
   assert.deepEqual(unfitToMove(unfit).map((x) => x.id), ["Switch out bath towel", "Pick this month's Headspace course", "Overdue errand"]);
 });
+
+test("a cook day stays on its day: the day limit and what didn't fit never move a @cook-day task", async (t) => {
+  at(t);
+  const { unfitToMove, pinnedToDay } = await import("../src/domain/load");
+  const cook = task("Groceries arrive: put away + roast veggie tray", 60, { labels: ["cook-day", "grocery-autopilot"] });
+  const overdueCook = task("Cook: chili + bake bread", 90, { labels: ["Cook-Day"], due: { date: "2026-11-27" } as Task["due"] });
+  const today = [cook, overdueCook, task("shoes", 30), task("bigthing", 120)];
+  assert.ok(pinnedToDay(cook) && pinnedToDay(overdueCook), "the label matches whatever its case");
+  assert.deepEqual(overload(today, 120)!.move.map((x) => x.id), ["bigthing", "shoes"], "only the other one-offs move");
+  assert.deepEqual(overload([cook, overdueCook], 60)!.move, [], "over the limit with only cook days: nothing moves");
+  assert.deepEqual(unfitToMove(today).map((x) => x.id), ["shoes", "bigthing"]);
+});
