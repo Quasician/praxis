@@ -43,22 +43,18 @@ jobs:
           path: reports/mutation/
           retention-days: 30
 
-  # Arete's rules (arete/src/shared), with its own Stryker config. A `files` glob that names src/domain skips this job,
+  # Arete's rules (arete/src/shared), with its own Stryker config (arete/stryker.config.mjs: its tests run from arete/). A `files` glob that names src/domain skips this job,
   # and one that names src/shared skips the job above.
   mutate-arete:
     if: ${{ !startsWith(inputs.files, 'src/domain') }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
-    defaults:
-      run:
-        working-directory: arete
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: arete/package-lock.json
       - run: npm ci
         env:
           ELECTRON_SKIP_BINARY_DOWNLOAD: 1
@@ -66,10 +62,10 @@ jobs:
         env:
           FILES: ${{ inputs.files }}
         run: |
-          if [ -n "$FILES" ]; then npm run mutate -- --mutate "$FILES"; else npm run mutate; fi
+          if [ -n "$FILES" ]; then npm run mutate:arete -- --mutate "$FILES"; else npm run mutate:arete; fi
       - name: Scores in the run summary
         if: always()
-        run: node scripts/mutation-summary.mjs reports/mutation/mutation.json >> "$GITHUB_STEP_SUMMARY"
+        run: node scripts/mutation-summary.mjs arete/reports/mutation/mutation.json >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
