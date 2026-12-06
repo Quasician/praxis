@@ -1916,3 +1916,21 @@ select.goal-select {
 .backup-newer p {
   margin: 0 0 8px;
 }
+
+/* 0.36 the week's meal plan */
+.meal-plan { margin-bottom: 16px; }
+.meal-plan .row.between { justify-content: space-between; align-items: baseline; }
+.plan-days { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 14px; }
+.plan-day h3 { margin: 0 0 6px; font-size: 15px; }
+.plan-day.today h3 { color: var(--accent); }
+.plan-day-meals { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.plan-meal-head, .plan-prep { width: 100%; display: grid; grid-template-columns: 90px 1fr auto; gap: 12px; align-items: baseline; text-align: left; }
+.plan-meal-head { background: none; border: 1px solid transparent; border-radius: 8px; padding: 6px 8px; color: inherit; font: inherit; cursor: pointer; }
+.plan-meal-head:hover, .plan-meal.open .plan-meal-head { border-color: var(--panel-border); background: var(--hover); }
+.plan-meal-head:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.plan-prep { padding: 6px 9px; }
+.plan-how { margin: 4px 8px 8px 110px; padding: 10px 12px; border-left: 3px solid var(--accent-line); background: var(--tile); border-radius: 0 8px 8px 0; }
+.plan-how p { margin: 2px 0; }
+.plan-cook-title { font-weight: 600; }
+.plan-steps { display: block; white-space: pre-wrap; }
+.plan-prep .plan-steps { margin-top: 2px; opacity: 0.8; font-size: 0.92em; }
