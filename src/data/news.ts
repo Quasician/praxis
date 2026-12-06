@@ -4,6 +4,11 @@
 export interface News { v: string; title: string; lines: string[] }
 
 export const NEWS: News[] = [
+  { v: "6.7.0", title: "Day fits your laptop", lines: [
+    "Today's list now runs the full height of the window, so on a laptop you see your tasks, not just the Now card.",
+    "On a smaller screen the record folds to a chip at the top right of the sky: click it to see the whole record.",
+    "A check-in card no longer pushes the list off the screen.",
+  ] },
   { v: "6.6.0", title: "Time away", lines: [
     "Going away? ⋯ › Time away… takes the first and last day: those days plan as days off, with no work hours.",
     "Your streaks wait for you, and the habits you leave ticked rest: no misses and no dip in strength while you're away.",

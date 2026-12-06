@@ -146,6 +146,7 @@ Praxis is built to be easy on the eyes on a big monitor all day:
 - **Theme**: follows Windows dark/light by default. Change it under ⋯ → Theme.
 - **Warmer colors after 8 PM**: the screen shifts warmer in the evening so it's gentler before bed (on by default).
 - **The sky**: the timeline is tinted by the time of day (dawn, daylight, golden hour, dusk, night), and the now line is a small sun. The Now card takes on the color of the current sky.
+- **Fits a laptop (6.7)**: on Day, today's list runs the full height of the window at the left, with the sky and Your day beside it. In a window smaller than about 1800 by 960 (a 13-inch laptop) the record folds to a chip at the top right of the sky: the last seven days as bars and how much of the plan got done. Click it for the whole record; click away or press Esc to fold it.
 - **Focus mode (F)**: hides everything except Now and the next three tasks. Press F again to see everything.
 - **Readable type**: Atkinson Hyperlegible for text (designed for legibility) and Bricolage Grotesque for headings, bundled so they work offline.
 - **Calm motion**: finishing a task fills the circle and folds the row away; the focus timer is a ring that fills. If Windows has "Show animations" turned off, Praxis stops animating too.
