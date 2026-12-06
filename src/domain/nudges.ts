@@ -118,10 +118,7 @@ export function dueNudges(input: NudgeInput, sent: Set<string>): Nudge[] {
     }
   }
 
-  const shut = at(now, input.shutdownAt);
-  if (r.shutdown && !input.shutdownDone && t >= shut && t < shut + EVENING_GRACE) {
-    push({ key: `shutdown:${day}`, kind: "shutdown", title: "Time to shut down the day", body: "Two minutes: what got done, a home for the leftovers, a look at tomorrow.", at: shut, sticky: true });
-  }
+  // 6.15 No evening shutdown reminder: the evening routine folded into the morning's catch-up.
   const wind = at(now, input.windDownAt);
   if (r.windDown && t >= wind && t < wind + EVENING_GRACE) {
     push({ key: `wind-down:${day}`, kind: "wind-down", title: "Wind down", body: "Your day ends now. Save your work, dim the screen, and let tomorrow handle the rest.", at: wind, sticky: true });

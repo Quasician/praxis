@@ -11,9 +11,9 @@ export type CheerKind = "confetti" | "meteor" | "aurora" | "sunrise" | "sunset";
 export type View = "day" | "week" | "areas" | "progress";
 export type DialogName = "settings" | "triage" | "planner" | "calendars" | "areas" | "dump" | "claude" | "shutdown" | "help" | "morning" | "backlog" | "fresh" | "reminders" | "constellation" | "wallpaper" | "letter" | "review" | "away" | "sunday";
 
-/** The routines open in one docked panel at the side (one at a time), not as pop-ups over everything. 6.15: two routines
- *  (the morning and Sunday) and the evening shutdown; the tasks to decide on open there too. */
-export const RITUALS: DialogName[] = ["morning", "sunday", "shutdown", "triage"];
+/** The routines open in one docked panel at the side (one at a time), not as pop-ups over everything. 6.15: two routines,
+ *  the morning and Sunday (the evening shutdown folded into the morning's catch-up); the tasks to decide on open there too. */
+export const RITUALS: DialogName[] = ["morning", "sunday", "triage"];
 /** 6.15 What used to be routines of their own are steps now: asking for one opens its routine at that step. */
 const STEP_OF: Partial<Record<DialogName, { in: DialogName; sunday?: "look" | "letter" | "plan" | "tidy"; fresh?: boolean }>> = {
   review: { in: "sunday", sunday: "look" }, letter: { in: "sunday", sunday: "letter" }, backlog: { in: "sunday", sunday: "tidy" },
@@ -91,6 +91,7 @@ export const useUi = create<UiState>((set) => ({
     // The old settings dialogs live in the one settings page now; asking for one opens that section.
     const at = ({ planner: "planner", reminders: "reminders", wallpaper: "wallpaper", calendars: "calendars" } as Record<string, string>)[d];
     if (at) return { dialogs: { ...s.dialogs, settings: true }, settingsAt: at };
+    if (d === "shutdown") return {};   // 6.15 no evening routine (an old tray menu or command may still ask)
     const step = STEP_OF[d];
     if (step) d = step.in;
     const dialogs = { ...s.dialogs };

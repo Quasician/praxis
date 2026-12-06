@@ -722,6 +722,12 @@ li:hover > .mini.ghost, .ms-steps li:hover .mini.ghost { opacity: 1; }
 .sd-section h3 .n { color: var(--ink-3); font-weight: 500; }
 .sd-bulk { margin-left: auto; display: flex; gap: 6px; }
 .sd-section h3 .ghost-btn { text-transform: none; letter-spacing: 0; font-weight: 500; }
+/* 6.15 Tonight: a quiet note at the top of Today in the evening, in place of the shutdown */
+.tonight-note { margin: 0 0 10px; padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, #6b6bb8 8%, var(--panel)); border: 1px solid color-mix(in srgb, #6b6bb8 22%, var(--line)); font-size: 13px; }
+.tonight-note > summary { list-style: none; cursor: pointer; }
+.tonight-note > summary::-webkit-details-marker { display: none; }
+.tonight-note > summary h3 { margin: 0; }
+.tonight-note[open] > summary h3 { margin-bottom: 6px; }
 .sd-time, .sd-sub { text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--ink-3); }
 .sd-empty { margin: 0; font-size: 13px; color: var(--ink-3); }
 .sd-done, .sd-open, .sd-tom, .sd-events { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13.5px; }
@@ -1567,7 +1573,7 @@ body { background-image: linear-gradient(180deg, color-mix(in srgb, var(--sky-no
 .cv[data-zoom="day"] .cv-right { grid-column: 5; grid-row: 2; margin: 0 0 14px 18px; width: clamp(300px, 20vw, 400px); }
 .cv[data-zoom="day"] > .cv-bottom { grid-column: 4 / 6; grid-row: 3; height: auto; padding: 0 0 20px; }
 /* One ask at a time never takes the list's room: past about a third of the window it scrolls inside itself. */
-.cv-left .tasks-pane > :is(.needs-you, .check-in, .overload, .stale, .whats-new, .catch-up) { flex: none; max-height: 34vh; overflow-y: auto; overscroll-behavior: contain; }
+.cv-left .tasks-pane > :is(.needs-you, .tonight-note, .check-in, .overload, .stale, .whats-new, .catch-up) { flex: none; max-height: 34vh; overflow-y: auto; overscroll-behavior: contain; }
 .cv-left .tasks-pane > .list { min-height: 160px; }
 /* A short window (a 13" laptop): the same list, set a little tighter, and a finished block's buttons on its own line. */
 @media (max-height: 959px) {

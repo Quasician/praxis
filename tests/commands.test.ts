@@ -38,7 +38,7 @@ test("sentences: move, push, done, skip with a reason, focus, add, open, stop", 
   assert.deepEqual(p("start the report"), { kind: "focus", q: "the report" });
   assert.deepEqual(p("add Call Mom tomorrow"), { kind: "add", text: "Call Mom tomorrow" });
   assert.deepEqual(p("plan my day"), { kind: "open", what: "plan" });
-  assert.deepEqual(p("shutdown"), { kind: "open", what: "shutdown" });
+  assert.notDeepEqual(p("shutdown"), { kind: "open", what: "shutdown" }, "6.15: no evening routine to open");
   assert.deepEqual(p("settings"), { kind: "open", what: "settings" });
   assert.deepEqual(p("stop timer"), { kind: "stop" });
   assert.equal(p("what should I do about my career"), null);   // left for Claude

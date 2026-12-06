@@ -19,7 +19,6 @@ export function RemindersBody() {
   const { config, cfg } = useData();
   const close = useUi((s) => s.closeDialog);
   const [r, setR] = useState<Reminders>(reminderCfg(config?.reminders));
-  const [shutdownAt, setShutdownAt] = useState(cfg.shutdownAt || PLANNER_DEFAULTS.shutdownAt);
   const [dayEnd, setDayEnd] = useState(cfg.dayEnd || PLANNER_DEFAULTS.dayEnd);
   const set = <K extends keyof Reminders>(k: K, v: Reminders[K]) => setR((x) => ({ ...x, [k]: v }));
   const [fl, setFl] = useState<FocusLockCfg>(lockCfg(config?.focusLock));
@@ -31,7 +30,7 @@ export function RemindersBody() {
   const save = async () => {
     try {
       const focusLock: FocusLockCfg = { ...fl, apps: splitList(apps), sites: splitList(sites) };
-      await updateConfig((c) => ({ ...c, reminders: r, focusLock, planner: { ...(c.planner || {}), shutdownAt, dayEnd } }));
+      await updateConfig((c) => ({ ...c, reminders: r, focusLock, planner: { ...(c.planner || {}), dayEnd } }));
       toast("Reminders saved");
       close("reminders");
     } catch (e) { toast(`Couldn't save: ${(e as Error).message}`); }
@@ -56,8 +55,6 @@ export function RemindersBody() {
         </label>
         <label className={`rem-sub ${r.blocks ? "" : "off"}`}><input type="checkbox" id="rem-blockend" checked={r.blockEnd} disabled={!r.blocks} onChange={(e) => set("blockEnd", e.target.checked)} /> When it ends, ask how it went</label>
         <label className="switch-row"><input type="checkbox" id="rem-focus" checked={r.focusEnd} onChange={(e) => set("focusEnd", e.target.checked)} /> <span>When a focus timer runs out</span></label>
-        <label className="switch-row"><input type="checkbox" id="rem-shutdown" checked={r.shutdown} onChange={(e) => set("shutdown", e.target.checked)} /> <span>Shut down the day at</span>
-          <input type="time" id="rem-shutdown-at" step={900} value={shutdownAt} onChange={(e) => setShutdownAt(e.target.value)} /></label>
         <label className="switch-row"><input type="checkbox" id="rem-wind" checked={r.windDown} onChange={(e) => set("windDown", e.target.checked)} /> <span>Wind down at</span>
           <input type="time" id="rem-wind-at" step={900} value={dayEnd} onChange={(e) => setDayEnd(e.target.value)} /></label>
         <label className="switch-row rem-select"><span>Time checks when nothing is planned</span>
