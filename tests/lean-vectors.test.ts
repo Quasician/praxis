@@ -8,6 +8,7 @@ import { buildPlan, carve, fitsIn, PLANNER_DEFAULTS, subtractBusy } from "../src
 import { nextDate } from "../src/domain/triage";
 import { spreadOver } from "../src/domain/week";
 import { overload } from "../src/domain/load";
+import { catchUpPlan, nextTurn } from "../src/domain/catchup";
 import { addDays, fromYmd, ymd } from "../src/lib/dates";
 import type { Task } from "../src/lib/types";
 
@@ -20,6 +21,8 @@ const vectors = JSON.parse(fs.readFileSync("tests/lean-vectors.json", "utf8")) a
   nextDate: ["tomorrow" | "weekend" | "nextweek", number, number][];
   spread: [[number, number, number, number][], [number, number][], boolean, [number, number][], number[]][];
   overload: [number, [number, number, boolean][], [number, number[]] | null][];
+  nextTurn: [number, number | null, string, number, number, number | null][];
+  catchUp: [number, [number, number | null, string, boolean, boolean, boolean][], [number, number][], number[], number[]][];
 };
 
 test("free time matches the proved Lean model", () => {
@@ -119,6 +122,49 @@ test("the day limit matches the proved Lean model, for each reason a task stays"
       assert.equal(got.load, want[0], label);
       assert.equal(got.limit, limit, label);
       assert.deepEqual(got.move.map((x) => +x.id.slice(1)), want[1], label);
+    }
+  }
+});
+
+// Catching up: the models count days from day 1001, a Sunday. Put it a week before each of Los Angeles's clock changes
+// (and on an ordinary week), so day 1008 is the day the clocks go forward or back.
+const CATCH_EPOCHS = [new Date(2026, 0, 4), new Date(2026, 2, 1), new Date(2026, 9, 25)];
+const pad = (n: number) => String(n).padStart(2, "0");
+const dayOf = (epoch: Date, n: number) => addDays(epoch, n - 1001);
+const numOf = (epoch: Date, date: string) => 1001 + Math.round((+fromYmd(date.slice(0, 10)) - +epoch) / 864e5);
+const dueAt = (epoch: Date, day: number, time: number | null, phrase: string, recurring: boolean) => ({
+  date: ymd(dayOf(epoch, day)) + (time === null ? "" : `T${pad(Math.floor(time / 60))}:${pad(time % 60)}:00`),
+  string: phrase, ...(recurring ? { is_recurring: true } : {}), lang: "en" });
+const nowAt = (epoch: Date, day: number, min: number) => { const d = dayOf(epoch, day); d.setHours(0, min, 0, 0); return d; };
+
+test("a missed repeat's next turn matches the proved Lean model, across clock changes", () => {
+  assert.ok(vectors.nextTurn.length > 5000);
+  for (const epoch of CATCH_EPOCHS) {
+    for (const row of vectors.nextTurn) {
+      const [first, time, phrase, today, nowMin, want] = row;
+      const due = dueAt(epoch, first, time, phrase, true);
+      const got = nextTurn(due, nowAt(epoch, today, nowMin));
+      const label = `${ymd(epoch)} ${JSON.stringify(row)}`;
+      assert.equal(got === null ? null : numOf(epoch, got.date), want, label);
+      if (got) assert.deepEqual({ ...got, date: got.date.slice(10) }, { ...due, date: due.date.slice(10) }, `time and rule kept: ${label}`);
+    }
+  }
+});
+
+test("sorting what was left behind matches the proved Lean model", () => {
+  assert.ok(vectors.catchUp.length > 1000);
+  for (const epoch of CATCH_EPOCHS) {
+    for (const row of vectors.catchUp) {
+      const [today, items, wait, onToday, oneOff] = row;
+      // A task that stays is tied to its day or set aside for someday, in turn.
+      const tasks = items.map(([day, time, phrase, recurring, bound, stays], i) => ({
+        id: String(i), content: bound ? "Pay the rent" : `Task ${i}`, description: "", project_id: "p", priority: 1,
+        labels: stays ? [i % 2 ? "someday" : "cook-day"] : [], due: dueAt(epoch, day, time, phrase, recurring) } as Task));
+      const p = catchUpPlan(tasks, nowAt(epoch, today, 391));
+      const label = `${ymd(epoch)} ${JSON.stringify(row)}`;
+      assert.deepEqual(p.wait.map((w) => [+w.task.id, numOf(epoch, w.to.date)]), wait, label);
+      assert.deepEqual(p.today.map((t) => +t.id), onToday, label);
+      assert.deepEqual(p.oneOff.map((t) => +t.id), oneOff, label);
     }
   }
 });
