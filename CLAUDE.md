@@ -186,7 +186,7 @@ are, what state something is in, or what to do next.** "It looked plain without 
 - **An icon means something, and there is one way to draw it.** No emoji in headings, buttons, labels or toasts. A
   symbol on a button stands for one thing everywhere it appears (the sparkle is "Claude does this", the star a must-do).
 - **Show a change in the real UI, never a mock-up:** screenshots from the app checks (`PRAXIS_CHECK_SHOTS=<folder>`),
-  before and after, at 1920×1000 and 1440×900, in the PR.
+  before and after, at 1920×1000 and 1440×900, shown to the user along with the PR.
 
 ## Releases and PRs
 

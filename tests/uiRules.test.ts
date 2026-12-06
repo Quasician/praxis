@@ -14,11 +14,9 @@ const LOOPS: Record<string, string> = {
   shimmer: "in flight: the list is still loading",
   breathe: "in flight: a focus timer is running",
   "sun-breathe": "in flight: the focus screen, while its timer runs",
-  "sun-glow": "the sky: the sun over Your day",
   "wcloud-sway": "the sky: the weather's clouds",
   "idea-drift": "the sky: kept ideas drifting by",
   "celebrate-glow": "older than these rules (the mark on a habit that has formed): don't copy it",
-  sun: "older than these rules (the now marker and the reminder dot pulse all day): don't copy it",
 };
 
 test("only what is in flight, or the sky, loops for ever", () => {

@@ -91,6 +91,13 @@ try {
   await check("the day opens on the canvas with today's tasks", async () => {
     await page.goto(BASE); await page.waitForSelector("#canvas"); await tick(3000);
     await waitFor(async () => (await page.locator("#list li.task").count()) >= 4, "four tasks in the list");
+    // Status only when it is news: no version pill beside the day, and nothing about syncing while it works
+    // (the version is in the ⋯ menu).
+    if (await page.locator("#version-tag").count()) throw new Error("the version pill is back beside the day's name");
+    if (await page.locator("#sync-status").count()) throw new Error(`the top bar says "${await page.locator("#sync-status").innerText()}" while syncing works`);
+    await page.click("#menu-btn");
+    if (!/Praxis\s+\d+\.\d+\.\d+/.test(await page.locator("#menu-version").innerText())) throw new Error("the ⋯ menu doesn't say the version");
+    await page.keyboard.press("Escape"); await page.mouse.click(700, 500); await tick(300);
   });
   await check("on a 13-inch laptop (1440 by 900) today's tasks show and the record folds to a chip", async () => {
     await page.setViewportSize({ width: 1440, height: 900 }); await tick(800);

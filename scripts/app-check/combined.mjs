@@ -162,8 +162,13 @@ try {
       await tick(1200);
       const text = await page.locator(`#pv-arete-${s}`).innerText();
       if (/Arete's engine is off|couldn't read that request|no operation called/i.test(text)) throw new Error(`${s}: ${text.slice(0, 160)}`);
+      // Status only when it is news: a section names a service only when its last sync failed, never one that
+      // just isn't connected, and Connections in the side list has no row of dots.
+      const chips = await page.locator("#pv-main .pva-src").allInnerTexts();
+      if (chips.some((c) => !/last sync failed/.test(c))) throw new Error(`${s} shows a chip for a service that isn't failing: ${chips.join(", ")}`);
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `combined-progress-${s}.png`) });
     }
+    if (await page.locator("#pv-connections i").count()) throw new Error("Connections in the side list still has a dot per service");
     // Sleep, Body and Reading in Praxis's look: charts first, the goals in their own panel at the foot.
     await page.click('[data-section="body"]'); await page.waitForSelector("#pvs-body #pvs-weight-chart canvas");
     await page.waitForSelector("#pvs-body-goals #pvs-weight-goal");
