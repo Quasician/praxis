@@ -209,7 +209,11 @@ export function fitTasks(cfg: PlannerSettings, tasks: Task[], days: Date[], acti
     const key = ymd(date);
     const onDay = active.filter((t) => !moving.has(t.id) && parseDue(t.due) && ymd(parseDue(t.due)!.d) === key);
     const evs = events.filter((e) => !e.allDay && eventSpanOn(e, date));
-    const cap = dayCapacity(cfg, date, evs, onDay.filter((t) => parseDue(t.due)!.hasTime));
+    const timed = onDay.filter((t) => parseDue(t.due)!.hasTime);
+    // never past the day's limit either (domain/load.ts), which counts every task on the day, timed ones too.
+    const limit = cfg.dayLimit ?? 300;
+    const room = limit > 0 ? Math.max(0, limit - timed.reduce((s, t) => s + blockMinutes(t), 0)) : Infinity;
+    const cap = Math.min(dayCapacity(cfg, date, evs, timed), room);
     return { key, cap, load: onDay.filter((t) => !parseDue(t.due)!.hasTime).reduce((s, t) => s + blockMinutes(t), 0),
       deep: onDay.filter((t) => willpower(t, cfg) === 3).length, deepMax: workBand(cfg, date) ? 1 : 2 };
   });

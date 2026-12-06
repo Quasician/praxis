@@ -164,7 +164,7 @@ What Arete's side changes in the rest of Praxis:
 - **Mornings that know how you slept.** With Garmin connected, the morning commit opens on Full or Low and says why under "How's today?": last night's sleep against your own average, your HRV status and yesterday's training. Picking another keeps yours. Slammed is never suggested; that's about your calendar.
 - **The habit week in the weekly review.** Last week's habit review (each habit's kept count, what slipped, its suggestions) is part of Praxis's weekly review, so there's one weekly review.
 - **One sick day.** A sick day clears your day and sets today's habits aside (no misses, no dip in strength) and skips their Todoist tasks. Taking it back brings both back.
-- **Training in the weekly planner.** Your last four weeks of training (time asleep, which training habits were scheduled, what you did and whether it was hard), the weekly plan and your training program feed the week view: each day's training under its header, a session marked hard when that kind has usually been hard on that weekday, and a Training line with the program's week and up to three notes: two hard days in a row (counting a hard day just before the plan starts), a week with far more or fewer sessions than you've done lately, and, when your own history shows it clearly, how often you miss planned training after a short night. The planner never moves a workout: change the plan in Progress › Training. The one exception is a missed routine of a split, which moves to the weekend.
+- **Training in the weekly planner.** Your last four weeks of training (time asleep, which training habits were scheduled, what you did and whether it was hard), the weekly plan and your training program feed the week view: each day's training under its header, a session marked hard when that kind has usually been hard on that weekday, and a Training line with the program's week and up to three notes: two hard days in a row (counting a hard day just before the plan starts), a week with far more or fewer sessions than you've done lately, and, when your own history shows it clearly, how often you miss planned training after a short night. The planner never moves a workout: change the plan in Progress › Training. The one exception is a routine of a split you skip, which moves to a free weekend day.
 - **An old Arete app still installed** steps aside each time Praxis starts; the first time, Praxis copies its data (never its keys) if it has none of Arete's yet, and takes the keys it hands over. Then you can uninstall it.
 
 ### What Progress's sections hold
@@ -268,17 +268,24 @@ The smallest possible day should still count.
   stays open, but the day still counts.
 - **Never miss twice.** The streak in the top bar counts days where you did a committed thing (tiny counts) or
   closed the day. One missed day is allowed, and the chip turns amber to say "keep it alive today". Two in a row ends it.
+- **Catching up (6.13).** Fallen behind? The first time Praxis opens each day it sorts what was left on past days by one
+  rule. A repeat that comes round often (daily, weekly, on set weekdays) counts as missed and waits for its next turn,
+  at its usual time: doing it twice to make up for once would only pile today up. A turn earlier today whose time has
+  gone is missed too, so nothing asks how a 6:30 AM row went at 9. Training is the same and is never doubled up: a
+  missed lift waits for its own day next week. A repeat that comes round rarely (monthly, every few weeks), a bill, or
+  anything that reads oddly stays on today, and a `@cook-day` task stays on its day. One-off tasks go to days with room
+  over the next week, never past a day's limit; the first time, Praxis asks before it moves them (**⋯ → Planner
+  settings** changes it later). One **Catch up** card at the top of Today says what was missed and when each comes
+  round again, what's still to do today and where things went, with one **Undo** for all of it. The day's plan and the
+  morning commit wait until you've said OK, so only one thing asks at a time.
 - **Fresh start.** Come back after a couple of days away to a pile of overdue tasks, and Praxis offers one button:
-  spread them over the next week (or park them in Someday). Missed repeating tasks just start again today, except
-  routines of a split, which go to the weekend (next point).
-- **Missed routines go to the weekend (5.17).** A split keeps its days and its order: `Lifting: Upper A` on Mondays,
+  spread them over the next week (or park them in Someday). Missed repeating tasks are caught up the same way.
+- **Skipping a routine (5.17).** A split keeps its days and its order: `Lifting: Upper A` on Mondays,
   `Lifting: Lower A` on Tuesdays, `Lifting: Upper B` on Thursdays, `Lifting: Lower B` on Fridays (each a `@habit` task
   repeating on fixed weekdays, its routine named on a `Hevy routine: …` line or after the colon, ending in a variant such
-  as A, B or 2). Miss one, or skip it, and it moves to the coming weekend at its usual time: Saturday, or Sunday when
-  Saturday already has one of the split. Nothing else moves, and once it's done it's back on its own day the next week.
-  Before, a missed repeat came back the next day on top of that day's own session, and the rest of the week ran a day
-  late. Missed on the weekend too? Sunday if there's room, else it just waits for its own next day. A note at the top
-  of Today says what moved, with an undo.
+  as A, B or 2). Skip one and it moves to the coming weekend at its usual time: Saturday, or Sunday when Saturday
+  already has a session (6.13: of any routine, so a lift never lands on a row's day). Both taken, or its own next day
+  sooner? It just waits for that day. Nothing else moves, and the toast has an undo.
 - **Less friction.** Notifications when a planned block starts (click to open the Now pop-out). **Ctrl+Alt+D**
   marks the Now task done from anywhere. **The one that matters** becomes p1 in Todoist for the day, so your phone
   shows it first; it goes back at shutdown.

@@ -9,10 +9,10 @@ import type { Proposal } from "../domain/dump";
 export type CheerKind = "confetti" | "meteor" | "aurora" | "sunrise" | "sunset";
 
 export type View = "day" | "week" | "areas" | "progress";
-export type DialogName = "settings" | "triage" | "planner" | "calendars" | "areas" | "dump" | "claude" | "shutdown" | "help" | "morning" | "backlog" | "fresh" | "reminders" | "constellation" | "wallpaper" | "heal" | "letter" | "review" | "away";
+export type DialogName = "settings" | "triage" | "planner" | "calendars" | "areas" | "dump" | "claude" | "shutdown" | "help" | "morning" | "backlog" | "fresh" | "reminders" | "constellation" | "wallpaper" | "letter" | "review" | "away";
 
 /** The rituals open in one docked panel at the side (one at a time), not as pop-ups over everything. */
-export const RITUALS: DialogName[] = ["morning", "shutdown", "review", "letter", "triage", "backlog", "fresh", "heal"];
+export const RITUALS: DialogName[] = ["morning", "shutdown", "review", "letter", "triage", "backlog", "fresh"];
 
 export interface Toast { id: number; msg: string; action?: { label: string; run: () => void } }
 
@@ -51,6 +51,8 @@ interface UiState {
   cheer: { n: number; msg: string; kind?: CheerKind }; celebrate: (msg: string, kind?: CheerKind) => void;
   nowTaskId: string | null; setNowTask: (id: string | null) => void;
   awayDays: number;
+  /** the morning commit waits for the Catch up card, then opens once it's answered. */
+  morningAfterCatchUp: boolean;
 }
 
 /** The brain dump survives closing the dialog, so nothing typed or sorted is lost. */
@@ -72,7 +74,7 @@ export const useUi = create<UiState>((set) => ({
     toastTimer = setTimeout(() => set({ toast: null }), 5000);
   },
   hideToast: () => set({ toast: null }),
-  dialogs: { settings: false, triage: false, planner: false, calendars: false, areas: false, dump: false, claude: false, shutdown: false, help: false, morning: false, backlog: false, fresh: false, reminders: false, constellation: false, wallpaper: false, heal: false, letter: false, review: false, away: false },
+  dialogs: { settings: false, triage: false, planner: false, calendars: false, areas: false, dump: false, claude: false, shutdown: false, help: false, morning: false, backlog: false, fresh: false, reminders: false, constellation: false, wallpaper: false, letter: false, review: false, away: false },
   openDialog: (d) => set((s) => {
     // The old settings dialogs live in the one settings page now; asking for one opens that section.
     const at = ({ planner: "planner", reminders: "reminders", wallpaper: "wallpaper", calendars: "calendars" } as Record<string, string>)[d];
@@ -93,6 +95,7 @@ export const useUi = create<UiState>((set) => ({
   cheer: { n: 0, msg: "" }, celebrate: (msg, kind) => set((s) => ({ cheer: { n: s.cheer.n + 1, msg, kind } })),
   nowTaskId: null, setNowTask: (nowTaskId) => set({ nowTaskId }),
   awayDays: 0,
+  morningAfterCatchUp: false,
 }));
 
 export const toast = (msg: string, action?: Toast["action"]) => useUi.getState().showToast(msg, action);

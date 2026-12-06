@@ -75,7 +75,7 @@ function FreshBody() {
         <button type="button" id="fresh-someday" className="ghost-btn" disabled={busy} onClick={() => go("someday")}>Park them all in Someday</button>
         <button type="button" id="fresh-look" className="ghost-btn" disabled={busy} onClick={() => { close("fresh"); useUi.getState().openDialog("triage"); }}>Let me look through them</button>
       </div>
-      {repeats > 0 && <p className="fresh-note">Missed repeating tasks ({repeats}) just start again today either way.</p>}
+      {repeats > 0 && <p className="fresh-note">Missed repeating tasks ({repeats}) count as missed and wait for their next turn either way (a monthly one comes back on today).</p>}
     </div>
   );
 }
