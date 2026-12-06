@@ -235,3 +235,30 @@ export function readingTimeline(plan: ReadingPlan | null, today: string): Timeli
   });
   return { rows, from: first, to: last, today: today >= first && today <= last ? at(today) : null };
 }
+
+// ---------- training, in its section ----------
+
+export interface TrainingWeek { key: string; n: number; sessions: number }
+/**
+ * Minutes trained (`n`) and sessions in each of the last `weeks` weeks (Monday first; `key` the Monday), oldest first,
+ * from the sessions that count as training. A session without a length counts its sessions but no minutes.
+ */
+export function trainingWeeks(sessions: { date: string; durationSec: number | null; training: boolean }[], today: string, weeks = 12): TrainingWeek[] {
+  const monday = mondayOf(today);
+  return Array.from({ length: weeks }, (_, i) => {
+    const key = addDays(monday, -7 * (weeks - 1 - i)), end = addDays(key, 6);
+    const mine = sessions.filter((s) => s.training && s.date >= key && s.date <= end);
+    return { key, n: Math.round(mine.reduce((m, s) => m + (s.durationSec ?? 0), 0) / 60), sessions: mine.length };
+  });
+}
+
+// ---------- habits, in their section ----------
+
+export type HabitCell = "full" | "minimum" | "missed" | "off" | "today";
+/** A habit's last days as cells: kept in full, the minimum, missed (scheduled, not done), not scheduled, or today still open. */
+export function habitCells(days: { date: string; scheduled: boolean; level: "full" | "minimum" | "none" }[], today: string): { date: string; cell: HabitCell }[] {
+  return days.map((d) => ({
+    date: d.date,
+    cell: d.level === "full" ? "full" : d.level === "minimum" ? "minimum" : !d.scheduled ? "off" : d.date >= today ? "today" : "missed",
+  }));
+}

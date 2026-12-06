@@ -2227,7 +2227,7 @@ dialog.settings-dialog { width: min(980px, calc(100vw - 40px)); max-width: none;
 .pvs-cbar-col { flex: 1; width: 100%; display: flex; align-items: flex-end; justify-content: center; border-bottom: 1px solid var(--line); }
 .pvs-cbar-col i { width: 70%; max-width: 22px; border-radius: 4px 4px 0 0; background: color-mix(in srgb, var(--done) 50%, var(--panel)); }
 .pvs-cbar-col i.now { background: var(--done); }
-.pvs-cbar-x { font-size: 10.5px; color: var(--ink-3); white-space: nowrap; overflow: hidden; max-width: 100%; }
+.pvs-cbar-x { font-size: 10.5px; color: var(--ink-3); white-space: nowrap; overflow: visible; width: 0; display: flex; justify-content: center; }
 .pvs-timeline { display: flex; flex-direction: column; gap: 8px; position: relative; margin-top: 6px; }
 .pvs-tl-row { display: grid; grid-template-columns: 64px 1fr; align-items: center; gap: 10px; font-size: 12px; color: var(--ink-2); }
 .pvs-tl-row.now > span:first-child { color: var(--accent); font-weight: 600; }
@@ -2253,3 +2253,26 @@ dialog.settings-dialog { width: min(980px, calc(100vw - 40px)); max-width: none;
 .pvs-embed-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 14px; align-items: start; }
 .pvs-embed-grid > div { display: flex; flex-direction: column; gap: 14px; }
 @container (max-width: 900px) { .pvs-embed-grid { grid-template-columns: minmax(0, 1fr); } }
+.pvs-cbar-col { position: relative; }
+.pvs-cbar-col i.met { background: var(--done); }
+.pvs-cbar-goal { position: absolute; left: -2px; right: -2px; border-top: 1.5px dashed color-mix(in srgb, var(--ink-3) 80%, transparent); pointer-events: none; }
+.pvs-hgrid { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+.pvs-hgrid-row { display: grid; grid-template-columns: minmax(110px, 180px) minmax(0, 1fr) 110px 40px 64px; align-items: center; gap: 12px; font-size: 12.5px; }
+.pvs-hgrid-name { color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pvs-hgrid-days { display: grid; grid-template-columns: repeat(28, minmax(0, 1fr)); gap: 2px; }
+.pvs-hgrid-days i { aspect-ratio: 1; max-height: 16px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.pvs-hgrid-days i.full { background: var(--done); }
+.pvs-hgrid-days i.minimum { background: color-mix(in srgb, var(--done) 45%, var(--panel)); }
+.pvs-hgrid-days i.missed { background: color-mix(in srgb, var(--late) 70%, var(--panel)); }
+.pvs-hgrid-days i.today { box-shadow: inset 0 0 0 1.5px var(--accent); background: none; }
+.pvs-hgrid-meter { height: 8px; border-radius: 99px; background: var(--line-2); overflow: hidden; }
+.pvs-hgrid-meter i { display: block; height: 100%; border-radius: 99px; background: color-mix(in srgb, var(--done) 55%, var(--panel)); }
+.pvs-hgrid-meter i.formed { background: var(--done); }
+.pvs-hgrid-row b { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pvs-hgrid-stage { color: var(--ink-3); font-size: 12px; }
+@container (max-width: 760px) { .pvs-hgrid-row { grid-template-columns: 110px minmax(0, 1fr) 40px; } .pvs-hgrid-meter, .pvs-hgrid-stage { display: none; } }
+/* Arete's whole page inside a section: its title is the section's own, so only its tools stay. */
+.pvs-embed-page .page { max-width: none; padding: 0; }
+.pvs-habits-page .page-header h1, .pvs-habits-page .page-header > div:first-child > p { display: none; }
+.pvs-food-day .page-header h1 { font: 650 18px/1.2 var(--display); }
+.pvs-embed .banner { border-radius: var(--radius); }

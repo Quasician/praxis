@@ -1,7 +1,7 @@
 // Progress's overview (src/domain/progressOverview.ts): each tile's headline and chart, from made-up data.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { booksByMonth, foodTile, habitsTile, readingTimeline, sessionsByWeek, hm, lastDays, planningTile, readingTile, signed, sleepTile, trainingTile, weightTile } from "../src/domain/progressOverview";
+import { booksByMonth, foodTile, habitCells, habitsTile, trainingWeeks, readingTimeline, sessionsByWeek, hm, lastDays, planningTile, readingTile, signed, sleepTile, trainingTile, weightTile } from "../src/domain/progressOverview";
 import type { AreteHabit, AreteToday } from "../src/domain/arete";
 import type { AreteTraining } from "../src/domain/training";
 import type { DayStat } from "../src/domain/progress";
@@ -171,4 +171,21 @@ test("reading timeline: each round's place on the plan's span, and today's", () 
   assert.equal(Math.round((t.today ?? 0) * 59), 38);
   assert.deepEqual(t.rows[0]?.books, [{ title: "a", done: true }]);
   assert.equal(readingTimeline(plan, "2027-02-01")?.today, null);
+});
+
+test("training weeks: minutes and sessions a week, training only", () => {
+  const w = trainingWeeks([
+    { date: "2026-12-07", durationSec: 3000, training: true }, { date: "2026-12-09", durationSec: null, training: true },
+    { date: "2026-12-08", durationSec: 1200, training: false }, { date: "2026-12-01", durationSec: 1800, training: true },
+  ], TODAY, 2);
+  assert.deepEqual(w, [{ key: "2026-11-30", n: 30, sessions: 1 }, { key: "2026-12-07", n: 50, sessions: 2 }]);
+});
+
+test("habit cells: kept, the minimum, missed, not planned, and today still open", () => {
+  const cells = habitCells([
+    { date: "2026-12-06", scheduled: true, level: "full" }, { date: "2026-12-07", scheduled: true, level: "minimum" },
+    { date: "2026-12-08", scheduled: true, level: "none" }, { date: "2026-12-08", scheduled: false, level: "none" },
+    { date: TODAY, scheduled: true, level: "none" }, { date: TODAY, scheduled: false, level: "full" },
+  ], TODAY);
+  assert.deepEqual(cells.map((c) => c.cell), ["full", "minimum", "missed", "off", "today", "full"]);
 });

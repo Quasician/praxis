@@ -97,14 +97,15 @@ export function GoalsLink({ to, children = "Goals" }: { to: string; children?: R
 }
 
 /** Bars for counts (books a month, sessions a week): the count over each bar, a label under it, the latest in the stronger colour. */
-export function CountBars({ items, label, name, height = 120, every = 1 }: { items: { key: string; n: number }[]; label: (key: string) => string; name: string; height?: number; every?: number }) {
-  const max = Math.max(1, ...items.map((i) => i.n));
+export function CountBars({ items, label, name, height = 120, every = 1, goal, say = String }: { items: { key: string; n: number }[]; label: (key: string) => string; name: string; height?: number; every?: number; goal?: number | null | undefined; say?: (n: number) => string }) {
+  const max = Math.max(1, ...items.map((i) => i.n), goal ?? 0);
   return (
     <div className="pvs-cbars" role="img" aria-label={name} style={{ height }}>
       {items.map((i, k) => (
-        <div key={i.key} className="pvs-cbar" title={`${label(i.key)}: ${i.n}`}>
-          <span className="pvs-cbar-n">{i.n || ""}</span>
-          <span className="pvs-cbar-col"><i className={k === items.length - 1 ? "now" : ""} style={{ height: i.n ? `${(i.n / max) * 100}%` : 0 }} /></span>
+        <div key={i.key} className="pvs-cbar" title={`${label(i.key)}: ${say(i.n)}`}>
+          {items.length <= 16 && <span className="pvs-cbar-n">{i.n ? say(i.n) : ""}</span>}
+          <span className="pvs-cbar-col"><i className={`${k === items.length - 1 ? "now" : ""}${goal && i.n >= goal ? " met" : ""}`} style={{ height: i.n ? `${(i.n / max) * 100}%` : 0 }} />
+            {goal ? <em className="pvs-cbar-goal" style={{ bottom: `${(goal / max) * 100}%` }} /> : null}</span>
           <span className="pvs-cbar-x">{(items.length - 1 - k) % every === 0 ? label(i.key) : "\u00a0"}</span>
         </div>
       ))}
