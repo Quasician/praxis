@@ -39,3 +39,16 @@ test("property: whatever comes back is one of the allowed kinds, unchanged", () 
     return r === null || (r === s.trim() && allowed.test(r));
   }), { numRuns: 2000 });
 });
+
+test("6.8 Claude pages (the cookbook) open in Praxis; the window stays on Claude and its sign-in", async () => {
+  const { inAppPage, inAppPageMayGo } = await import("../src/domain/links");
+  for (const u of ["https://claude.ai/artifact/AbC123_x-Y", "https://claude.ai/artifact/AbC123#recipe-sheet-pan-baked-salmon", "https://claude.ai/public/artifacts/abc-123"])
+    assert.equal(inAppPage(u), u, u);
+  for (const u of ["https://claude.ai/chat/abc", "https://claude.ai.evil.com/artifact/abc", "http://claude.ai/artifact/abc", "https://evil.com/artifact/abc",
+    "https://claude.ai:8443/artifact/abc", "https://user@claude.ai/artifact/abc", "https://claude.ai/artifact/a/b", "javascript:alert(1)", 42])
+    assert.equal(inAppPage(u), null, String(u));
+  for (const u of ["https://claude.ai/login", "https://claude.ai/artifact/x", "https://accounts.google.com/o/oauth2/auth", "https://appleid.apple.com/auth"])
+    assert.ok(inAppPageMayGo(u), u);
+  for (const u of ["https://www.wholefoodsmarket.com/product/x", "http://claude.ai/login", "https://claude.ai.evil.com/", "https://google.com/", "file:///C:/x", null])
+    assert.ok(!inAppPageMayGo(u), String(u));
+});
