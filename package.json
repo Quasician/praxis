@@ -31,6 +31,7 @@
     "dist:mac": "npm run build && electron-builder --mac --publish never",
     "check:desktop": "node scripts/app-check/desktop.mjs",
     "check:packaged": "node scripts/app-check/packaged.mjs",
+    "check:mac-update": "node scripts/app-check/mac-update.mjs",
     "verify": "node scripts/verify.mjs"
   },
   "build": {

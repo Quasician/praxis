@@ -117,6 +117,9 @@ jobs:
           CSC_FOR_PULL_REQUEST: 'true'
       - run: npm run check:packaged
         timeout-minutes: 5
+      # 6.4: the packaged app updates itself from a newer zip (and refuses one whose checksum is wrong).
+      - run: npm run check:mac-update
+        timeout-minutes: 10
 
   # The Lean proofs in lean/ (the scheduling core) and arete/lean/ (habit strength, double progression): every proof
   # must check, and each tests/lean-vectors.json must be what the models print now. Runs alongside the build; `npm test`

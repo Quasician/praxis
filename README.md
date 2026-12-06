@@ -47,9 +47,13 @@ Praxis runs on an Apple Silicon Mac too, from the same code.
 
 What's different on a Mac:
 
-- **No self-updating.** An unsigned Mac app can't replace itself, so Praxis checks for a new release on the same schedule
-  and asks once per version: **Download** opens the new `.dmg`; drag it into Applications over the old one. **Praxis →
-  Check for Updates…** in the menu bar checks now.
+- **It updates itself (6.4), its own way.** Apple's updater only takes signed apps, so Praxis checks GitHub on the same
+  schedule, downloads the new version in the background, checks it against GitHub's checksum and that it is Praxis at
+  that version with its signature intact, then swaps it in: right away if Praxis is only in the menu bar, otherwise it
+  asks **Restart now** or **Later** (and updates when you quit). No **Open Anyway** again. It falls back to the old
+  notice (**Download** the `.dmg` and drag it over the old one) when it can't: if Praxis was opened straight from the
+  disk image or Downloads instead of Applications, or your account can't change Applications. **Praxis → Check for
+  Updates…** in the menu bar checks now. Updating to 6.4 itself is the last download by hand.
 - **The menu bar, not the tray.** Praxis's icon and menu sit in the menu bar at the top of the screen. Closing the
   window keeps Praxis running; click it in the Dock to bring it back, **⌘Q** to quit. Right-click it in the Dock for
   Quick add, Brain dump, Shut down the day and Check for updates.

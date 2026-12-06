@@ -3,7 +3,7 @@
 //   • One window, no browser bars; closing it keeps Praxis in the system tray (the menu bar on a Mac)
 //   • Ctrl+Shift+Space (⇧⌘Space on a Mac) from anywhere → quick add
 //   • Opens at login (toggle in the tray menu)
-//   • Updates itself from GitHub Releases in the background on Windows; on a Mac (5.19, unsigned) says when one is out
+//   • Updates itself from GitHub Releases in the background (on a Mac since 6.4, with its own updater: it's unsigned)
 import { app, BrowserWindow, clipboard, dialog, globalShortcut, Menu, nativeImage, nativeTheme, net, Notification, powerMonitor, safeStorage, screen, Tray } from "electron";
 import { autoUpdater } from "electron-updater";
 import fs from "fs";
@@ -18,7 +18,8 @@ import { openExternal } from "./open";
 import { createErrorLog } from "../server/errorlog";
 import { pageOf } from "../src/domain/errorlog";
 import { desktopKeys, desktopOs } from "../src/domain/desktopKeys";
-import { isNewer, LATEST_RELEASE_URL, readLatestRelease } from "../src/domain/macRelease";
+import { isNewer, LATEST_RELEASE_URL, LOCAL_FEED, readLatestRelease, type MacRelease } from "../src/domain/macRelease";
+import { prepare, replaceable, startSwap, type Prepared } from "./macUpdate";
 
 const isMac = process.platform === "darwin";
 const KEYS = desktopKeys(desktopOs(process.platform));
@@ -656,7 +657,9 @@ let manualCheck = false;
 function setupUpdates() {
   if (!app.isPackaged || process.env.PRAXIS_NO_UPDATES) return; // the release checks run the installed app without updating it
   if (isMac) {
-    // 5.19: unsigned, so no self-updater on the Mac: the same schedule, but only to say a new version is out.
+    // 6.4: Praxis's own updater (unsigned, so not electron-updater's), on the same schedule. Chosen "Later", the new
+    // copy goes in when you quit.
+    app.on("will-quit", () => { if (macReady && !macSwapping) { macSwapping = true; startSwap(macReady, false, path.join(app.getPath("userData"), "praxis.log")); } });
     checkForUpdates(false);
     setInterval(() => checkForUpdates(false), UPDATE_EVERY);
     app.on("browser-window-focus", () => { if (Date.now() - lastCheck > 5 * 60_000) checkForUpdates(false); });
@@ -698,34 +701,86 @@ function checkForUpdates(manual: boolean) {
   autoUpdater.checkForUpdates().catch((e) => log("update check failed", e?.message || e));
 }
 
-// ---------- the Mac's "a new version is out" (5.19) ----------
-// An unsigned Mac app can't replace itself, so Praxis reads the latest release on GitHub and, when it's newer, asks once
-// per version (or whenever you check yourself): Download opens the Mac disk image in your browser, and you drag the new
-// Praxis into Applications over this one. Your data stays in ~/Library/Application Support/Praxis.
+// ---------- the Mac's updates (5.19, self-updating since 6.4) ----------
+// Praxis reads the latest release on GitHub. When it's newer and carries the Mac zip, Praxis downloads and checks it in
+// the background (electron/macUpdate.ts), then, like Windows: sitting in the menu bar it updates and reopens right away;
+// in use, it asks "Restart now" or "Later" (and updates when you quit). When it can't (opened straight from the disk
+// image, an account that can't change Applications, a release without the zip, a failed check), it says a new version
+// is out once per version: Download opens the disk image and you drag Praxis into Applications over this one. Your
+// data stays in ~/Library/Application Support/Praxis either way.
+// PRAXIS_UPDATE_FEED (the release checks only, and only on 127.0.0.1) stands in for GitHub and updates without asking.
+const updateFeed = LOCAL_FEED.test(process.env.PRAXIS_UPDATE_FEED ?? "") ? process.env.PRAXIS_UPDATE_FEED ?? "" : "";
 let macOffered = "";
+let macReady: Prepared | null = null;
+let macPreparing = "";
+let macSwapping = false;
 async function macCheck(manual: boolean) {
   if (!app.isPackaged) return;
   lastCheck = Date.now();
   const tell = (type: "info" | "warning", message: string, detail: string) => { if (manual) void dialog.showMessageBox({ type, message, detail }); };
   let latest: ReturnType<typeof readLatestRelease>;
   try {
-    const res = await net.fetch(LATEST_RELEASE_URL, { headers: { Accept: "application/vnd.github+json" } });
+    const res = await net.fetch(updateFeed || LATEST_RELEASE_URL, { headers: { Accept: "application/vnd.github+json" } });
     if (!res.ok) throw new Error(`GitHub answered ${res.status}`);
-    latest = readLatestRelease(await res.json());
+    latest = readLatestRelease(await res.json(), !!updateFeed);
   } catch (e) {
     log("update check failed", (e as Error)?.message || e);
     return tell("warning", "Couldn't check for updates", String((e as Error)?.message || e));
   }
   if (!latest.ok) { log("update check: unexpected answer", latest.error); return tell("warning", "Couldn't check for updates", "GitHub's answer wasn't as expected."); }
-  const { version, url } = latest.value;
-  if (!isNewer(version, app.getVersion())) return tell("info", "Praxis is up to date", `You have the latest version (${app.getVersion()}).`);
-  if (!manual && macOffered === version) return;
-  macOffered = version;
-  log("update available", version);
+  const release = latest.value;
+  if (!isNewer(release.version, app.getVersion())) return tell("info", "Praxis is up to date", `You have the latest version (${app.getVersion()}).`);
+  if (macReady?.version === release.version) { if (manual) void offerRestart(macReady); return; }
+  if (macPreparing === release.version) return tell("info", `Downloading Praxis ${release.version}`, "It will be ready in a minute or two.");
+  const where = replaceable();
+  const why = !release.zip ? "this release has no Mac zip" : "why" in where ? where.why : "";
+  if (!why && "app" in where) {
+    macPreparing = release.version;
+    tell("info", `Downloading Praxis ${release.version}`, "Praxis will ask to restart when it's ready.");
+    try {
+      macReady = await prepare(release, where.app, log);
+    } catch (e) {
+      log("update failed", release.version, (e as Error)?.message || e);
+      return macNotice(release, manual, `Praxis couldn't update itself (${(e as Error)?.message || e}).`);
+    } finally {
+      macPreparing = "";
+    }
+    return offerRestart(macReady);
+  }
+  log("update: can't update itself:", why);
+  return macNotice(release, manual, why ? `Praxis can't update itself here: ${why}.` : "");
+}
+
+async function offerRestart(p: Prepared) {
+  // Sitting in the menu bar (or under the release checks): nobody is using it, so update right away and reopen.
+  if (updateFeed || !win || !win.isVisible()) return macInstall(p, true);
+  if (macOffered === p.version) return;
+  macOffered = p.version;
+  const { response } = await dialog.showMessageBox({
+    type: "info", buttons: ["Restart now", "Later"], defaultId: 0, cancelId: 1,
+    message: `Praxis ${p.version} is ready`,
+    detail: "Restart to update now, or it will update the next time you quit Praxis.",
+  });
+  if (response === 0) macInstall(p, true);
+}
+
+function macInstall(p: Prepared, relaunch: boolean) {
+  if (macSwapping) return;
+  macSwapping = true;
+  log("update: installing", p.version);
+  startSwap(p, relaunch, path.join(app.getPath("userData"), "praxis.log"));
+  quitting = true;
+  app.quit();
+}
+
+async function macNotice(release: MacRelease, manual: boolean, why: string) {
+  if (!manual && macOffered === release.version) return;
+  macOffered = release.version;
+  log("update available", release.version);
   const { response } = await dialog.showMessageBox({
     type: "info", buttons: ["Download", "Later"], defaultId: 0, cancelId: 1,
-    message: `Praxis ${version} is out`,
-    detail: `You have ${app.getVersion()}. Download it, open the file, and drag Praxis into Applications to replace this one.`,
+    message: `Praxis ${release.version} is out`,
+    detail: `You have ${app.getVersion()}. ${why ? why + " " : ""}Download it, open the file, and drag Praxis into Applications to replace this one.`,
   });
-  if (response === 0) void openExternal(url, log);
+  if (response === 0) void openExternal(release.url, log);
 }

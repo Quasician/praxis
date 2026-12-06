@@ -61,3 +61,45 @@ test('versions compare part by part, as numbers', () => {
   assert.equal(isNewer('0.32.9', '0.33.0'), false)
   assert.equal(isNewer('0.33.0', '0.33.10'), false)
 })
+
+// 6.4: the Mac copy updates itself from the release's zip, checked against GitHub's sha256 of it.
+const SHA = 'ab'.repeat(32)
+const zipAsset = (over: Record<string, unknown> = {}) => ({
+  name: 'Praxis-0.34.0-arm64.zip',
+  browser_download_url: 'https://github.com/Quasician/praxis/releases/download/v0.34.0/Praxis-0.34.0-arm64.zip',
+  digest: `sha256:${SHA}`,
+  size: 1234,
+  ...over
+})
+
+test('a release with the Mac zip and its checksum can be installed by Praxis itself', () => {
+  const r = readLatestRelease(release({ assets: [...release().assets, zipAsset()] }))
+  assert.ok(r.ok)
+  assert.deepEqual(r.value.zip, { url: zipAsset().browser_download_url, sha256: SHA, size: 1234 })
+  assert.ok(r.value.url.endsWith('-arm64.dmg'), 'the disk image is still the fallback')
+  // GitHub may write the checksum in capitals; it is compared in lowercase.
+  const upper = readLatestRelease(release({ assets: [zipAsset({ digest: `SHA256:${SHA.toUpperCase()}`, size: null })] }))
+  assert.ok(upper.ok)
+  assert.deepEqual(upper.value.zip, { url: zipAsset().browser_download_url, sha256: SHA })
+})
+
+test('no checksum, a wrong one, another version or another host: no self-update, only the notice', () => {
+  const zipOf = (a: Record<string, unknown>) => { const r = readLatestRelease(release({ assets: [...release().assets, a] })); return r.ok ? r.value.zip : 'error' }
+  assert.equal(zipOf(zipAsset({ digest: undefined })), undefined)
+  assert.equal(zipOf(zipAsset({ digest: null })), undefined)
+  assert.equal(zipOf(zipAsset({ digest: 'sha512:' + SHA })), undefined)
+  assert.equal(zipOf(zipAsset({ digest: 'sha256:' + SHA.slice(2) })), undefined)
+  assert.equal(zipOf(zipAsset({ name: 'Praxis-0.33.0-arm64.zip' })), undefined)
+  assert.equal(zipOf(zipAsset({ name: 'Praxis-0.34.0-x64.zip' })), undefined)
+  // A link off GitHub makes the asset unreadable, so it is dropped, never followed.
+  assert.equal(zipOf(zipAsset({ browser_download_url: 'https://example.com/Praxis-0.34.0-arm64.zip' })), undefined)
+})
+
+test('only the release checks\' stand-in on 127.0.0.1 is accepted, and only when asked for', () => {
+  const local = { tag_name: 'v0.34.0', html_url: 'http://127.0.0.1:4800/release', assets: [zipAsset({ browser_download_url: 'http://127.0.0.1:4800/Praxis-0.34.0-arm64.zip' })] }
+  assert.equal(readLatestRelease(local).ok, false)
+  const r = readLatestRelease(local, true)
+  assert.ok(r.ok && r.value.zip?.url === 'http://127.0.0.1:4800/Praxis-0.34.0-arm64.zip')
+  assert.equal(readLatestRelease({ ...local, html_url: 'http://localhost:4800/release' }, true).ok, false)
+  assert.equal(readLatestRelease({ ...local, html_url: 'http://127.0.0.1.evil.test:4800/release' }, true).ok, false)
+})
