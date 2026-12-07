@@ -3,6 +3,12 @@
 What changed in each version of Praxis, newest first. How to use Praxis today is in the [README](README.md).
 
 
+## 6.18: Fewer boxes
+
+- **Week is plain columns.** The seven days sit side by side with a thin line between them, not as seven cards inside the panel. "Your week", Training and the lists under the days (Didn't fit, Someday, Resurfaced from Someday) lose their boxes too. Tasks are still cards, because they are what you drag; a day you drag over is tinted.
+- **Weather as a word.** The small sky tile on each day in Week is gone. A day that is filling up says so beside its name ("Some clouds", "Full", "Stormy"), and a clear day says nothing.
+- **Progress is headings and lines.** Stats, charts and goals sit under a heading and a line instead of each in its own card, in every section. The panel behind them is a little more solid, so text reads without a card under it. Dialogs keep their border.
+
 ## 6.17: Plainer words, one set of icons
 
 - **Copy about your task, not the machinery.** Nothing on screen names Arete, a kind of key, a Todoist label or priority code, or where Praxis is running. "Day started. First: Viewings." replaces three sentences; Connections says "Signed in", "Using a key" or "Not set"; the weekly review's headings no longer say where their numbers come from.
