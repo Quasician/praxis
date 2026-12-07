@@ -4,6 +4,11 @@
 export interface News { v: string; title: string; lines: string[] }
 
 export const NEWS: News[] = [
+  { v: "6.18.0", title: "Fewer boxes", lines: [
+    "Week is seven plain columns with a line between them, not seven cards in a panel. Tasks are still cards you can drag.",
+    "A day in Week that is filling up says so in a word beside its name (Some clouds, Full, Stormy). A clear day says nothing.",
+    "Progress puts its numbers, charts and goals under a heading and a line instead of a card each.",
+  ] },
   { v: "6.17.0", title: "Plainer words, one set of icons", lines: [
     "Screens talk about your task, not about how Praxis is built: no key names, label names or priority codes.",
     "Progress says less: no paragraph under every heading, and the rules behind habits are in Help › How it works.",
