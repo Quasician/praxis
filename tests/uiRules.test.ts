@@ -193,9 +193,10 @@ test("space and rules before boxes: Week's columns and Progress's sections are n
   // Inside the Week panel only a task card is a box; inside the Progress panel nothing is (a dialog floats above it).
   const FLAT = [".day-col", ".lane", ".lookback", ".training-strip", ".pvs-card", ".pvs-stat", ".pvs-goals", "  .card"];
   for (const sel of FLAT) {
-    const rule = new RegExp(`^${sel.replace(/\./g, "\\.")} \\{([^}]*)\\}`, "m").exec(css);
-    assert.ok(rule, `${sel.trim()} has no rule of its own any more: take it off FLAT`);
-    const box = (rule[1] ?? "").split(";").map((d) => d.split(":")[0]?.trim() ?? "").filter((prop) => ["background", "border", "border-radius", "box-shadow"].includes(prop));
+    const head = `\n${sel} {`, at = `\n${css}`.indexOf(head);
+    assert.ok(at >= 0, `${sel.trim()} has no rule of its own any more: take it off FLAT`);
+    const body = `\n${css}`.slice(at + head.length).split("}")[0] ?? "";
+    const box = body.split(";").map((d) => d.split(":")[0]?.trim() ?? "").filter((prop) => ["background", "border", "border-radius", "box-shadow"].includes(prop));
     assert.deepEqual(box, [], `${sel.trim()} is drawn as a box again: separate it with space or a rule (border-top, border-left)`);
   }
 });
