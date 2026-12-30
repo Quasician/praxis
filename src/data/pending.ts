@@ -8,6 +8,7 @@ import type { SyncCommand } from "../lib/types";
 import type { Task } from "../lib/types";
 import { plain } from "../lib/text";
 import { queryClient, qk } from "./queries";
+import { refusedIds, sentNote } from "../domain/waiting";
 import { toast } from "../state/ui";
 
 export interface Pending { id: string; at: string; kind: "sync" | "close" | "reopen" | "quick"; commands?: SyncCommand[]; taskId?: string; text?: string; base?: Record<string, string | null> }
@@ -35,10 +36,11 @@ let timer: ReturnType<typeof setTimeout> | undefined, flushing = false;
 function schedule(ms: number) { clearTimeout(timer); if (items.length) timer = setTimeout(() => { flush().catch(() => undefined); }, ms); }
 
 /** Sends what's waiting, oldest first. Stops (and tries again later) if Todoist is still down. */
-export async function flush(): Promise<{ sent: number; skipped: string[] }> {
-  if (flushing || !items.length) return { sent: 0, skipped: [] };
+export async function flush(): Promise<{ sent: number; skipped: string[]; refused: string[] }> {
+  if (flushing || !items.length) return { sent: 0, skipped: [], refused: [] };
   flushing = true;
-  let sent = 0; const skipped: string[] = [];
+  let sent = 0; const skipped: string[] = [], refused: string[] = [];
+  const name = (id: string) => plain(cachedTask(id)?.content || "a task").slice(0, 50);
   try {
     while (items.length) {
       const p = items[0];
@@ -56,12 +58,15 @@ export async function flush(): Promise<{ sent: number; skipped: string[] }> {
           if ((e as { status?: number }).status === 404) gone.add(id);
         }
       }
-      const name = (id: string) => plain(cachedTask(id)?.content || "a task").slice(0, 50);
       for (const id of changedElsewhere) skipped.push(name(id));
       if (p.kind === "sync") {
         for (const c of p.commands || []) { const id = String((c.args as { id?: string })?.id || ""); if (!changedElsewhere.has(id) && !gone.has(id)) keepCmds.push(c); }
-        if (keepCmds.length) await api("/api/todoist/sync", { method: "POST", body: { commands: keepCmds } });
-        sent += keepCmds.length;
+        if (keepCmds.length) {
+          const res = await api<{ sync_status?: Record<string, unknown> }>("/api/todoist/sync", { method: "POST", body: { commands: keepCmds } });
+          const no = refusedIds(keepCmds, res?.sync_status);
+          refused.push(...no.map(name));
+          sent += keepCmds.length - no.length;
+        }
       } else if (p.kind === "close" || p.kind === "reopen") {
         if (p.taskId && !changedElsewhere.has(p.taskId) && !gone.has(p.taskId)) { await api(`/api/todoist/tasks/${encodeURIComponent(p.taskId)}/${p.kind}`, { method: "POST" }); sent++; }
       } else if (p.kind === "quick" && p.text) {
@@ -71,15 +76,19 @@ export async function flush(): Promise<{ sent: number; skipped: string[] }> {
       persist();
     }
   } catch (e) {
-    if (!todoistDown(e)) { items = items.slice(1); persist(); }        // a change Todoist refuses for good: drop it rather than retry forever
+    if (!todoistDown(e)) {        // a change Todoist refuses for good: say so and drop it rather than retry forever
+      const p = items[0];
+      if (p) refused.push(...(p.kind === "quick" ? [plain(p.text || "a task").slice(0, 50)] : idsOf(p).map(name)));
+      items = items.slice(1);
+      persist();
+    }
     schedule(30_000);
   } finally { flushing = false; }
-  if (sent || skipped.length) {
-    for (const k of [qk.today, qk.inbox, qk.active, qk.completed]) queryClient.invalidateQueries({ queryKey: k });
-    if (skipped.length) toast(`Todoist is back. Sent ${sent} change${sent === 1 ? "" : "s"}; kept Todoist's version of “${skipped.slice(0, 2).join("”, “")}”${skipped.length > 2 ? ` and ${skipped.length - 2} more` : ""} (changed there while it was down).`);
-    else toast(`Todoist is back: sent ${sent} waiting change${sent === 1 ? "" : "s"}.`);
+  if (sent || skipped.length || refused.length) {
+    for (const k of [qk.today, qk.inbox, qk.active, qk.completed]) void queryClient.invalidateQueries({ queryKey: k });
+    toast(sentNote(sent, skipped, refused));
   }
-  return { sent, skipped };
+  return { sent, skipped, refused };
 }
 
 /** Turns the queue on (main window only: the pop-outs leave sending to it). */
