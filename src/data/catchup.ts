@@ -6,6 +6,7 @@
 import { itemUpdate, syncOrThrow } from "../lib/api";
 import { addDays, parseDue, sameDay, startOfToday, ymd } from "../lib/dates";
 import type { CalEvent, CatchUpNote, Config, DayRecord, Due, Task } from "../lib/types";
+import { dueBack } from "../lib/tasks";
 import { catchUpMoves, catchUpPlan } from "../domain/catchup";
 import { plannerCfg } from "../domain/planner";
 import { fitTasks } from "../domain/week";
@@ -123,7 +124,7 @@ export async function undoCatchUp() {
   // Marked first, so the day limit's spreading (which waits on an undone catch-up) never sees the pile back without it.
   const mark = (undone: boolean) => updateConfigFresh((c) => { const r = rec(c, day); return r.catchUp ? put(c, day, { ...r, catchUp: { ...r.catchUp, undone } }) : c; });
   await mark(true);
-  try { await setDues(note.moved.map((m): [string, Due | null] => [m.id, m.from ? { date: m.from.date, ...(m.from.is_recurring ? { string: m.from.string, is_recurring: true } : {}) } as Due : null])); }
+  try { await setDues(note.moved.map((m): [string, Due | null] => [m.id, dueBack(m.from)])); }
   catch (e) { await mark(false).catch(() => undefined); toast(`Couldn't undo: ${(e as Error).message}`); return; }
   toast(`Put ${note.moved.length} task${note.moved.length === 1 ? "" : "s"} back where they were.`);
 }
