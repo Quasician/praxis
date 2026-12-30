@@ -2,17 +2,18 @@
 import { addDays, fmtMin, minOfDay, parseDue, startOfToday, ymd } from "../lib/dates";
 import { captureToVault } from "./vault";
 import { blockMinutes, dueFor, dueKey, lockFor, timedDue } from "../lib/tasks";
-import { api, itemUpdate, syncOrThrow } from "../lib/api";
+import { undoNote } from "../domain/changes";
+import { api, changeOrThrow } from "../lib/api";
 import type { Config, Task } from "../lib/types";
 import { blockOf } from "../domain/actuals";
 import { findTask, parseCommand, type Command } from "../domain/commands";
 import { plannerCfg } from "../domain/planner";
 import { plain } from "../lib/text";
 import { answerBlock } from "./actuals";
-import { completeTask, quickAdd, unscheduleTask, updateConfigFresh, reconcileSoon } from "./actions";
+import { completeTask, quickAdd, takeBack, unscheduleTask, updateConfigFresh, reconcileSoon } from "./actions";
 import { proposePlan } from "./planActions";
 import { queryClient, qk, refreshTodoist } from "./queries";
-import { useUi, type DialogName } from "../state/ui";
+import { toast, useUi, type DialogName } from "../state/ui";
 
 export type Result =
   | { ok: true; msg: string; undo?: () => Promise<unknown> }
@@ -59,11 +60,10 @@ async function execute(cmd: Command, task: Task): Promise<Result> {
       // A new day without a time keeps the time it had (if any).
       if (at == null) { const d = parseDue(task.due); if (d?.hasTime) at = minOfDay(d.d); }
       const due = at != null ? timedDue(task, day, at) : dueFor(task, ymd(day));
-      const before = { due: task.due ? dueFor(task, task.due.date) : null, duration: task.duration ?? null };
-      await syncOrThrow([itemUpdate({ id: task.id, due, ...(at != null ? { duration: { amount: dur, unit: "minute" } } : {}) })]);
+      const change = await changeOrThrow("move", [{ id: task.id, due, ...(at != null ? { duration: { amount: dur, unit: "minute" } } : {}) }]);
       refreshTodoist(); reconcileSoon(1500);
       const when = `${cmd.day ? (cmd.day === 1 ? "tomorrow" : day.toLocaleDateString([], { weekday: "long" })) : "today"}${at != null ? ` at ${fmtMin(at)}` : ""}`;
-      return { ok: true, msg: `Moved ${name(task)} to ${when}.`, undo: async () => { await syncOrThrow([itemUpdate({ id: task.id, due: before.due, duration: before.duration })]); refreshTodoist(); } };
+      return { ok: true, msg: `Moved ${name(task)} to ${when}.`, undo: async () => { const note = undoNote(await takeBack(change)); if (note) toast(note); refreshTodoist(); } };
     }
     case "unschedule": await unscheduleTask(task); return { ok: true, msg: `Took the time off ${name(task)}.` };
     case "done": await completeTask(task); return { ok: true, msg: "" };   // completeTask has its own note with Undo

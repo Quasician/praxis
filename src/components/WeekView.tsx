@@ -7,10 +7,11 @@ import { plannerCfg } from "../domain/planner";
 import { isWorkDay } from "../domain/away";
 import { changed, dayLabel, dayLoad, draftWeek, dueOnDay, isNextWeek, leadDays, targetWeek, weekKey, type Lane, type WeekCard, type WeekDay } from "../domain/week";
 import { addDays, fmtMin, fmtSpan, fromYmd, minOfDay, parseDue, toMin, ymd } from "../lib/dates";
-import { itemUpdate, sync } from "../lib/api";
+import { sendChange } from "../lib/api";
+import type { Move } from "../domain/changes";
 import { SOMEDAY_LABEL } from "../lib/tasks";
 import { colorOf, plain } from "../lib/text";
-import { reconcileSoon, updateConfig } from "../data/actions";
+import { reconcileSoon, undoAction, updateConfig } from "../data/actions";
 import { useActive, useCompleted, useEvents } from "../data/queries";
 import { useData } from "../data/useData";
 import { useArete } from "../data/arete";
@@ -58,15 +59,16 @@ export function acceptedText(cards: WeekCard[]): string {
 }
 async function acceptWeek(cards: WeekCard[], key: string) {
   const todo = cards.filter(changed);
-  const commands = todo.map((c) => {
+  const moves = todo.map((c): Move => {
     const labels = c.task.labels || [];
-    if (c.lane === "someday") return itemUpdate({ id: c.task.id, due: null, labels: [...new Set([...labels, SOMEDAY_LABEL])] });
-    return itemUpdate({ id: c.task.id, due: dueOnDay(c.task, c.day!), ...(c.source === "someday" ? { labels: labels.filter((l) => l.toLowerCase() !== SOMEDAY_LABEL) } : {}) });
+    if (c.lane === "someday") return { id: c.task.id, due: null, labels: [...new Set([...labels, SOMEDAY_LABEL])] };
+    return { id: c.task.id, due: dueOnDay(c.task, c.day!), ...(c.source === "someday" ? { labels: labels.filter((l) => l.toLowerCase() !== SOMEDAY_LABEL) } : {}) };
   });
   try {
-    const rejected = commands.length ? await sync(commands) : [];
+    const { id: change, rejected } = await sendChange("week", moves);
     await updateConfig((c) => ({ ...c, planner: { ...(c.planner || {}), lastWeekPlan: key } }));
-    toast(rejected.length ? `Saved ${commands.length - rejected.length} of ${commands.length} changes. Todoist rejected ${rejected.length}.` : acceptedText(cards));
+    toast(rejected.length ? `Saved ${moves.length - rejected.length} of ${moves.length} changes. Todoist rejected ${rejected.length}.` : acceptedText(cards),
+      moves.length > rejected.length ? undoAction(change) : undefined);
     useUi.getState().setWeek(null);
     reconcileSoon(0);
   } catch (e) { toast(`Couldn't save the week: ${(e as Error).message}`); }

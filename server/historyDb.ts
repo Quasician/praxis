@@ -10,6 +10,8 @@
 // settings file, as before.
 import fs from "fs";
 import type { DatabaseSync } from "node:sqlite";
+import type { ChangeLog } from "./changes";
+import type { Change } from "../src/domain/changes";
 
 /** The parts of the settings that move into the database: each is an object keyed by a day or a week. */
 export const MOVED_KEYS = ["history", "reviews", "letters"] as const;
@@ -19,6 +21,9 @@ export type MovedKey = (typeof MOVED_KEYS)[number];
 const SCHEMA = [
   `CREATE TABLE entries (map TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY (map, key));
    CREATE TABLE maps (map TEXT PRIMARY KEY);`,
+  // Changes made to tasks in Todoist, for undo (server/changes.ts): the whole change as JSON.
+  `CREATE TABLE changes (id TEXT PRIMARY KEY, at TEXT NOT NULL, value TEXT NOT NULL);
+   CREATE INDEX changes_at ON changes (at);`,
 ];
 
 export const isPlainObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
@@ -39,6 +44,8 @@ export interface HistoryDb {
   write(maps: Partial<Record<MovedKey, Record<string, unknown>>>): void;
   /** Adds or replaces entries without removing any (moving an old settings file's history in). */
   merge(maps: Partial<Record<MovedKey, Record<string, unknown>>>): void;
+  /** The changes made to tasks, for undo. */
+  changes: ChangeLog;
   close(): void;
 }
 
@@ -71,6 +78,9 @@ export function openHistoryDb(file: string, warn: (msg: string) => void = consol
     removeMap: db.prepare("DELETE FROM entries WHERE map = ?"),
     addMap: db.prepare("INSERT OR IGNORE INTO maps (map) VALUES (?)"),
     dropMap: db.prepare("DELETE FROM maps WHERE map = ?"),
+    change: db.prepare("SELECT value FROM changes WHERE id = ?"),
+    saveChange: db.prepare("INSERT INTO changes (id, at, value) VALUES (?, ?, ?) ON CONFLICT (id) DO UPDATE SET at = excluded.at, value = excluded.value"),
+    pruneChanges: db.prepare("DELETE FROM changes WHERE at < ?"),
   };
 
   // What's on disk, as JSON text per entry, so a write can tell what changed without reading the file again. Another
@@ -131,6 +141,11 @@ export function openHistoryDb(file: string, warn: (msg: string) => void = consol
     merge(maps) {
       load();
       tx(() => { for (const k of MOVED_KEYS) { const m = maps[k]; if (isPlainObject(m)) put(k, m, false); } });
+    },
+    changes: {
+      get(id) { const r = q.change.get(id) as { value: string } | undefined; return r ? JSON.parse(r.value) as Change : null; },
+      save(c) { q.saveChange.run(c.id, c.at, JSON.stringify(c)); },
+      prune(before) { q.pruneChanges.run(before); },
     },
     close() { try { db.close(); } catch { /* already closed */ } },
   };

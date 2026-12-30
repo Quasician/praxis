@@ -6,7 +6,7 @@ import type { Config, Task } from "../lib/types";
 import { plannerCfg } from "../domain/planner";
 import { spreadTasks } from "../domain/week";
 import { sickMoves, withSick } from "../domain/sick";
-import { placeQuiet, restoreDues, updateConfigFresh, errMsg } from "./actions";
+import { placeQuiet, undoAction, updateConfigFresh, errMsg } from "./actions";
 import { unstarToday } from "./habits";
 import { queryClient, qk, type EventsResult } from "./queries";
 import { toast, useUi } from "../state/ui";
@@ -25,12 +25,11 @@ export async function moveForSickDay(today: Task[], lead = "Sick day. "): Promis
   const active = queryClient.getQueryData<Task[]>(qk.active) || [];
   const events = queryClient.getQueriesData<EventsResult>({ queryKey: ["events"] }).flatMap(([, d]) => d?.events || []);
   const pairs = spreadTasks(plannerCfg(cfgNow()), tasks, days, active, events);
-  const olds = pairs.map(([t]) => ({ id: t.id, due: t.due }));
-  await placeQuiet(pairs);
+  const change = await placeQuiet("sick", pairs);
   const one = pairs.length === 1 && pairs[0] ? `“${plain(pairs[0][0].content).slice(0, 50)}”` : `${pairs.length} tasks`;
   toast(`${lead}Moved ${one} to the coming days. Rest.`, {
     label: "Put them back",
-    run: () => { restoreDues(olds).catch((e) => toast(errMsg(e))); },
+    run: undoAction(change).run,
   });
   return pairs.length;
 }
