@@ -257,7 +257,12 @@ try {
     if (!/Row · 1h 5m/.test(await page.locator("#tl-allday").innerText())) throw new Error("the row logged without a time isn't beside Your day");
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "combined-your-day.png") });
     await page.click('[data-view="week"]'); await tick(1500);
-    await waitFor(async () => (await page.locator('#lookback [data-recap="sessions"]').count()) > 0, "sessions in the week recap");
+    // The recap looks back on the week from Friday to Sunday, when Week plans the next one; before that there is none.
+    if ([5, 6, 0].includes(now.getDay())) await waitFor(async () => (await page.locator('#lookback [data-recap="sessions"]').count()) > 0, "sessions in the week recap");
+    else {
+      await page.waitForSelector("#week-view .week-board");
+      if (await page.locator("#lookback").count()) throw new Error("the week recap shows before Friday");
+    }
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "combined-week-recap.png") });
     await page.click('[data-view="day"]'); await tick(300);
   });
