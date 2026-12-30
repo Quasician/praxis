@@ -118,7 +118,8 @@ function Backdrop({ phase }: { phase: Phase }) {
   const sun = sunPos(m, rise, set);
   const moon = !isLit(phase) ? moonPos(m, rise, set) : null;
   return (
-    <div className="cv-back" aria-hidden="true">
+    // The sky's lowest colour goes on behind the mountains, so a low ridge never shows the page under it.
+    <div className="cv-back" aria-hidden="true" style={{ background: p.sky[p.sky.length - 1]?.[0] }}>
       <svg className="cv-skybox" ref={box} viewBox={`0 0 ${W} 900`} preserveAspectRatio="none">
         <defs>
           <linearGradient id="cv-sky" x1="0" y1="0" x2="0" y2="1">{p.sky.map(([c, o]) => <stop key={o} offset={`${o}%`} stopColor={c} />)}</linearGradient>

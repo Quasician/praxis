@@ -232,6 +232,11 @@ try {
     await page.click('[data-view="progress"]'); await tick(800);
     await page.click('[data-section="habits"]');
     await page.waitForSelector("#pv-arete-habits #sick-day");
+    // A form opens over the whole window, and Escape closes it.
+    await page.locator("#pv-arete-habits button", { hasText: "+ New habit" }).click(); await tick(300);
+    if (!(await page.locator("dialog.modal[open]").evaluate((d) => d.matches(":modal") && getComputedStyle(d).backgroundColor !== "rgba(0, 0, 0, 0)"))) throw new Error("the new habit form isn't a solid dialog over the window");
+    await page.keyboard.press("Escape"); await tick(300);
+    if (await page.locator("dialog.modal").count()) throw new Error("Escape doesn't close the new habit form");
     await page.click("#pv-arete-habits #sick-day"); await tick(2000);
     await page.waitForSelector("#sick-chip");
     if ((await config()).history?.[today]?.sick?.on !== true) throw new Error("Praxis's day record wasn't marked sick");

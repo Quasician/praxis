@@ -13,6 +13,7 @@ import { monthDay, weekday } from '../format'
 import { StrengthRow, TodayCard } from './HabitsPage'
 import { isMac } from '../platform'
 import { Icon } from '../../../Icon'
+import { Modal } from '../components/Modal'
 
 const ALL = '1900-01-01'
 const KEY = ['reading'] as const
@@ -680,8 +681,7 @@ export function BookEditor({ view, today, editing, onClose, onDone }: { view: Re
     : ''
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <form className="card modal" onClick={(e) => e.stopPropagation()} onSubmit={save}>
+    <Modal onClose={onClose} onSubmit={save}>
         <h2>{book ? 'Edit book' : 'Add a book'}</h2>
         <div className="form-row">
           <label className="grow">
@@ -782,8 +782,7 @@ export function BookEditor({ view, today, editing, onClose, onDone }: { view: Re
             <button type="button" className="button ghost danger-button" disabled={busy} onClick={remove}>Delete</button>
           )}
         </div>
-      </form>
-    </div>
+    </Modal>
   )
 }
 

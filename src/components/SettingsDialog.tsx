@@ -19,6 +19,7 @@ import { syncEverything, useConnections } from "../data/health";
 import { usageReport } from "../domain/usage";
 import { ymd } from "../lib/dates";
 import { Icon } from "./Icon";
+import { isMac } from "../lib/platform";
 
 /** Whether each thing Praxis depends on is working. */
 function ConnectionsSection() {
@@ -151,7 +152,7 @@ function AppSection() {
   const open = useUi((s) => s.openDialog);
   return (
     <div className="settings-app">
-      <p className="dialog-note">Praxis {VERSION}. Updates install by themselves; the tray icon's menu has <b>Check for updates</b>, <b>Open at login</b> and the <b>Edge horizon</b> strip at the top of the screen.</p>
+      <p className="dialog-note">Praxis {VERSION}. Updates install by themselves; {isMac ? "the menu bar icon has" : "the tray icon's menu has"} <b>Check for updates</b>, <b>Open at login</b> and the <b>Edge horizon</b> strip at the top of the screen.</p>
       <div className="settings-row">
         <button type="button" className="ghost-btn" id="settings-news" onClick={() => useUi.setState({ newsOpen: true })}>What's new</button>
         <button type="button" className="ghost-btn" onClick={() => open("help")}>Keyboard shortcuts</button>

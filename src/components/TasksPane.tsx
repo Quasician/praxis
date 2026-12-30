@@ -213,7 +213,7 @@ function QuickAdd({ forToday }: { forToday: boolean }) {
     }}>
       <span className="plus">+</span>
       <input id="quick-input" ref={ref} type="text" disabled={busy}
-             placeholder={forToday ? "Add anything for today: “Call landlord 3pm”, “lunch salad 600”" : "Add to Inbox — e.g. “Return boots friday”"} />
+             placeholder={forToday ? "Add for today: “Call landlord 3pm”" : "Add to Inbox: “Return boots friday”"} />
       <kbd>Q</kbd>
     </form>
   );

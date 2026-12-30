@@ -24,6 +24,7 @@ import { Chart, baseOption } from '../components/Chart'
 import { BodyMap, type RegionState } from '../components/BodyMap'
 import { useChartPalette } from '../theme'
 import { useWide } from '../useWide'
+import { Modal } from '../components/Modal'
 
 const ALL = '1900-01-01'
 
@@ -617,8 +618,7 @@ function GoalEditor({
   }
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <form className="card modal" onClick={(e) => e.stopPropagation()} onSubmit={save}>
+    <Modal onClose={onClose} onSubmit={save}>
         <h2>{goal ? 'Edit goal' : 'New goal'}</h2>
         <div className="form-row">
           <label className="grow">
@@ -703,7 +703,6 @@ function GoalEditor({
             </button>
           )}
         </div>
-      </form>
-    </div>
+    </Modal>
   )
 }

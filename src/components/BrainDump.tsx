@@ -9,7 +9,7 @@ import { useData } from "../data/useData";
 import { EMPTY_DUMP, toast, useUi } from "../state/ui";
 import { keepIdeas } from "../data/ideas";
 import { Dialog } from "./common";
-import { keys } from "../lib/platform";
+import { isMac, keys } from "../lib/platform";
 import { Icon } from "./Icon";
 
 export function BrainDumpDialog() {
@@ -189,8 +189,8 @@ export function ClaudeKey({ intro = false, onDone }: { intro?: boolean; onDone: 
         <p className={`ai-status ${cliReady ? "ok" : ""}`} id="ai-cli-status">{cliLine}</p>
         {ai && !cliReady && (
           <ol className="claude-steps" id="ai-cli-steps">
-            {!cli!.installed && <li>Install Claude Code. In PowerShell, run <code>winget install Anthropic.ClaudeCode</code> (or the installer on <a href="https://code.claude.com/docs/en/setup" target="_blank" rel="noopener">the setup page</a>).</li>}
-            <li>Open a <b>new</b> PowerShell window, type <code>claude</code> and sign in with the same account you use for Claude, then <code>/exit</code>.</li>
+            {!cli!.installed && <li>Install Claude Code. In {isMac ? "Terminal" : "PowerShell"}, run <code>{isMac ? "curl -fsSL https://claude.ai/install.sh | bash" : "winget install Anthropic.ClaudeCode"}</code> (or the installer on <a href="https://code.claude.com/docs/en/setup" target="_blank" rel="noopener">the setup page</a>).</li>}
+            <li>Open a <b>new</b> {isMac ? "Terminal" : "PowerShell"} window, type <code>claude</code> and sign in with the same account you use for Claude, then <code>/exit</code>.</li>
             <li>Come back here and click <b>Check again</b>.</li>
           </ol>
         )}

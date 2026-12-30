@@ -54,7 +54,7 @@ function TriageBody() {
         </div>
         <div className="triage-side">
           {status.data?.claude && stuck.length > 0 && <button type="button" id="suggest-steps" className="ghost-btn" disabled={busy} title="Claude writes one small, concrete first step for each stuck task" onClick={suggest}>{busy ? "Thinking…" : <><Icon name="sparkles" /> Suggest first steps</>}</button>}
-          <span id="triage-count" className="triage-count">{tray.length ? `${tray.length} to decide` : "All clear"}</span>
+          {tray.length > 0 && <span id="triage-count" className="triage-count">{tray.length} to decide</span>}
         </div>
       </div>
       <Steps.Provider value={steps}>
