@@ -1,5 +1,6 @@
 // Low-energy days, tiny versions, the fresh start, "the one" on your phone, and celebrations.
-import { itemUpdate, sync, api } from "../lib/api";
+import type { Move } from "../domain/changes";
+import { itemUpdate, sendChange, sync, api } from "../lib/api";
 import { addDays, parseDue, startOfToday, ymd } from "../lib/dates";
 import { SOMEDAY_LABEL, dueFor, hasLabel, willpower } from "../lib/tasks";
 import { plain } from "../lib/text";
@@ -9,7 +10,7 @@ import { spreadTasks } from "../domain/week";
 import { catchUpPlan } from "../domain/catchup";
 import { areteTiny } from "../domain/arete";
 import { areteNow } from "./arete";
-import { completeTask, reconcileSoon, updateConfig } from "./actions";
+import { completeTask, reconcileSoon, undoAction, updateConfig } from "./actions";
 import { queryClient, qk } from "./queries";
 import { toast, useUi } from "../state/ui";
 import type { EventsResult } from "./queries";
@@ -135,17 +136,16 @@ export async function freshStart(tasks: Task[], mode: "spread" | "someday") {
   const cfg = plannerCfg(cfgNow());
   // a repeat that comes round often waits for its next turn (training too); a rare one comes back on today.
   const plan = catchUpPlan(tasks), oneOff = plan.oneOff;
-  const cmds = [...plan.wait.map((w) => itemUpdate({ id: w.task.id, due: w.to })), ...plan.today.map((t) => itemUpdate({ id: t.id, due: dueFor(t, today()) }))];
+  const moves: Move[] = [...plan.wait.map((w) => ({ id: w.task.id, due: w.to })), ...plan.today.map((t) => ({ id: t.id, due: dueFor(t, today()) }))];
   const repeats = plan.today;
-  if (mode === "someday") cmds.push(...oneOff.map((t) => itemUpdate({ id: t.id, due: null, labels: [...new Set([...(t.labels || []), SOMEDAY_LABEL])] })));
+  if (mode === "someday") moves.push(...oneOff.map((t) => ({ id: t.id, due: null, labels: [...new Set([...(t.labels || []), SOMEDAY_LABEL])] })));
   else {
     const days = Array.from({ length: 7 }, (_, i) => addDays(startOfToday(), i + 1));
     const active = queryClient.getQueryData<Task[]>(qk.active) || [];
     const events = queryClient.getQueriesData<EventsResult>({ queryKey: ["events"] }).flatMap(([, d]) => d?.events || []);
-    cmds.push(...spreadTasks(cfg, oneOff, days, active, events).map(([t, d]) => itemUpdate({ id: t.id, due: dueFor(t, d) })));
+    moves.push(...spreadTasks(cfg, oneOff, days, active, events).map(([t, d]) => ({ id: t.id, due: dueFor(t, d) })));
   }
-  let rejected = 0;
-  for (let i = 0; i < cmds.length; i += 90) rejected += (await sync(cmds.slice(i, i + 90))).length;
-  toast(rejected ? `Mostly done; Todoist rejected ${rejected}.` : `Fresh start: ${oneOff.length} ${mode === "spread" ? "spread over the next week" : "parked in Someday"}${plan.wait.length ? `, ${plan.wait.length} missed repeat${plan.wait.length === 1 ? "" : "s"} waiting for ${plan.wait.length === 1 ? "its" : "their"} next turn` : ""}${repeats.length ? `, ${repeats.length} repeating task${repeats.length === 1 ? "" : "s"} back on today` : ""}.`);
+  const r = await sendChange("catchup", moves), rejected = r.rejected.length;
+  toast(rejected ? `Mostly done; Todoist rejected ${rejected}.` : `Fresh start: ${oneOff.length} ${mode === "spread" ? "spread over the next week" : "parked in Someday"}${plan.wait.length ? `, ${plan.wait.length} missed repeat${plan.wait.length === 1 ? "" : "s"} waiting for ${plan.wait.length === 1 ? "its" : "their"} next turn` : ""}${repeats.length ? `, ${repeats.length} repeating task${repeats.length === 1 ? "" : "s"} back on today` : ""}.`, moves.length ? undoAction(r.id) : undefined);
   reconcileSoon(0);
 }

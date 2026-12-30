@@ -1,7 +1,7 @@
 // Proposing, adjusting and accepting the auto-planner's plan.
-import { itemUpdate, sync } from "../lib/api";
+import { sendChange } from "../lib/api";
 import { timedDue } from "../lib/tasks";
-import type { Config, Project, Task } from "../lib/types";
+import type { Config, PlannedItem, Project, Task } from "../lib/types";
 import { contextOf } from "../domain/contexts";
 import { areteTiny } from "../domain/arete";
 import { areteNow, areteTrainingNow } from "./arete";
@@ -15,7 +15,7 @@ import { unfitToMove } from "../domain/load";
 import { fitTasks, restOfWeek } from "../domain/week";
 import { addLeftovers } from "./spread";
 import { plain } from "../lib/text";
-import { placeQuiet, restoreDues, updateConfig, updateConfigFresh } from "./actions";
+import { placeQuiet, undoAction, updateConfig, updateConfigFresh } from "./actions";
 import { triageItems } from "../domain/triage";
 import { fetchCompleted, queryClient, qk, refreshTodoist } from "./queries";
 
@@ -163,6 +163,17 @@ export async function freshenPlan(): Promise<{ kept: PlanItem[]; dropped: PlanIt
   return { kept, dropped };
 }
 
+interface PlanUndo { change: string; record: () => void }
+/** An undone plan leaves the day's record too, or its tasks would count as planned and not done. What was planned before stays. */
+function unplan(day: string, before: PlannedItem[], ids: string[]) {
+  updateConfig((c) => {
+    const r = c.history?.[day];
+    if (!r) return c;
+    const old = new Map(before.map((p) => [p.id, p])), mine = new Set(ids);
+    return { ...c, history: { ...c.history, [day]: { ...r, planned: r.planned.flatMap((p) => (!mine.has(p.id) ? [p] : old.has(p.id) ? [old.get(p.id)!] : [])) } } };
+  }).catch(() => undefined);
+}
+
 /** Saves the plan's times to Todoist and remembers what was planned (and committed) today. Returns what was saved. */
 export async function acceptPlan(opts: { committed?: boolean } = {}): Promise<PlanItem[]> {
   const { kept: items, dropped } = await freshenPlan();
@@ -173,6 +184,7 @@ export async function acceptPlan(opts: { committed?: boolean } = {}): Promise<Pl
   if (!items.length) { discardPlan(); return []; }
   const cfg = plannerCfg(queryClient.getQueryData<Config>(qk.config));
   const day = ymd(new Date());
+  const before = queryClient.getQueryData<Config>(qk.config)?.history?.[day]?.planned || [];
   updateConfig((c) => ({
     ...c,
     history: recordPlan(c.history, day, items.map((it) => ({
@@ -180,20 +192,23 @@ export async function acceptPlan(opts: { committed?: boolean } = {}): Promise<Pl
     })), opts.committed),
   })).catch(() => undefined);
   const unfit = useUi.getState().plan.unplaced.filter((c) => !c.setAside).map((c) => c.task).filter((t) => !items.some((it) => it.task.id === t.id));
-  const commands = items.map((it) => itemUpdate({ id: it.task.id, due: timedDue(it.task, new Date(), it.start), duration: { amount: it.dur, unit: "minute" } }));
-  let lead = "";
+  const moves = items.map((it) => ({ id: it.task.id, due: timedDue(it.task, new Date(), it.start), duration: { amount: it.dur, unit: "minute" as const } }));
+  let lead = "", undoPlan: PlanUndo | null = null;
   try {
-    const rejected = await sync(commands);
+    const { id: change, rejected, gone } = await sendChange("plan", moves);
+    const saved = moves.length - rejected.length - gone.length;
     discardPlan();
+    undoPlan = saved ? { change, record: () => { if (!opts.committed) unplan(day, before, items.map((it) => it.task.id)); } } : null;
+    const action = undoPlan ? { label: "Undo", run: () => { undoAction(change).run(); undoPlan?.record(); } } : undefined;
     toast(rejected.length
-      ? `Planned ${commands.length - rejected.length} of ${commands.length}. Todoist rejected ${rejected.length}.`
-      : `Planned ${commands.length} block${commands.length > 1 ? "s" : ""}. Your phone will remind you as each one starts.`);
-    if (!rejected.length) lead = `Planned ${commands.length} block${commands.length > 1 ? "s" : ""}. `;
+      ? `Planned ${saved} of ${moves.length}. Todoist rejected ${rejected.length}.`
+      : `Planned ${saved} block${saved === 1 ? "" : "s"}. Your phone will remind you as each one starts.`, action);
+    if (!rejected.length) lead = `Planned ${saved} block${saved === 1 ? "" : "s"}. `;
   } catch (e) {
     toast(`Couldn't save the plan: ${(e as Error).message}`);
     return [];
   }
-  const moved = await moveUnfit(unfit, lead).catch(() => 0);
+  const moved = await moveUnfit(unfit, lead, undoPlan).catch(() => 0);
   if (!moved) reconcileSoon(0);
   return items;
 }
@@ -207,7 +222,7 @@ export async function acceptPlan(opts: { committed?: boolean } = {}): Promise<Pl
  * Only to a day this week that really has room. What fits nowhere this week stays on today and waits for you in the
  * leftovers card (take it today, or next week).
  */
-async function moveUnfit(unfit: Task[], lead: string): Promise<number> {
+async function moveUnfit(unfit: Task[], lead: string, undoPlan: PlanUndo | null): Promise<number> {
   const config = queryClient.getQueryData<Config>(qk.config) || {};
   const cfg = plannerCfg(config);
   const energy = config.history?.[ymd(new Date())]?.energy || "full";
@@ -221,12 +236,12 @@ async function moveUnfit(unfit: Task[], lead: string): Promise<number> {
   } catch { return 0; }   // offline: leave them on today
   if (!move.length) return 0;
   const { placed, homeless } = fitTasks(cfg, move, restOfWeek(), await activeTasks(), inputs().events);
-  try { await placeQuiet(placed); }
+  let change: string;
+  try { change = await placeQuiet("plan", placed); }
   catch (e) { toast(`${lead}Couldn't move what didn't fit: ${(e as Error).message}`); return 0; }
   const day = ymd(new Date());
   if (homeless.length) await updateConfigFresh((c) => addLeftovers(c, day, homeless.map((t) => t.id))).catch(() => undefined);
   const parts = [placed.length ? `${placed.length} that didn't fit moved to days with room` : "", homeless.length ? `${homeless.length} with no room this week wait for you` : ""].filter(Boolean);
-  const olds = placed.map(([t]) => ({ id: t.id, due: t.due }));
-  toast(`${lead}${parts.join("; ")}.`, olds.length ? { label: "Undo", run: () => restoreDues(olds).catch((e) => toast((e as Error).message)) } : undefined);
+  toast(`${lead}${parts.join("; ")}.`, placed.length || undoPlan ? { label: "Undo", run: () => { undoAction(...(undoPlan ? [undoPlan.change] : []), ...(placed.length ? [change] : [])).run(); undoPlan?.record(); } } : undefined);
   return move.length;
 }
