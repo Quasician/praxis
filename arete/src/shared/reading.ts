@@ -86,7 +86,7 @@ export interface Round {
   n: number
   books: Book[]
   state: RoundState
-  /** The round's start (its earliest book date) and finish (its latest deadline). */
+  /** The round's start (its earliest book date) and finish (its latest deadline), from the books still to read if any. */
   start: string | null
   finishBy: string | null
 }
@@ -122,11 +122,14 @@ export function readingPlan(books: Book[]): ReadingPlan {
   const planned = all.filter((b) => b.round !== null)
   const numbers = [...new Set(planned.map((b) => b.round!))].sort((a, b) => a - b)
   const current = numbers.find((n) => planned.some((b) => b.round === n && !b.finished)) ?? null
+  const next = numbers.find((n) => current !== null && n > current && planned.some((b) => b.round === n && !b.finished)) ?? null
   const rounds: Round[] = numbers.map((n) => {
     const bs = planned.filter((b) => b.round === n).sort((a, b) => typeOrder(a) - typeOrder(b) || (a.start ?? '').localeCompare(b.start ?? ''))
     const state: RoundState = bs.every((b) => b.finished) ? 'done' : n === current ? 'now'
-      : current !== null && n === numbers[numbers.indexOf(current) + 1] ? 'next' : 'later'
-    return { n, books: bs, state, start: firstOf(bs.map((b) => b.start)), finishBy: lastOf(bs.map((b) => b.finishBy)) }
+      : n === next ? 'next' : 'later'
+    // A finished book keeps the dates it had, so a round part read goes by the books left.
+    const dated = stillToRead(bs, (b) => !!b.finished)
+    return { n, books: bs, state, start: firstOf(dated.map((b) => b.start)), finishBy: lastOf(dated.map((b) => b.finishBy)) }
   })
   return {
     rounds,
@@ -138,6 +141,12 @@ export function readingPlan(books: Book[]): ReadingPlan {
     booksDone: planned.filter((b) => b.finished).length,
     endsOn: lastOf(rounds.map((r) => r.finishBy))
   }
+}
+
+/** A round's books still to read, or all of them once the round is finished. */
+export function stillToRead<T>(books: T[], finished: (b: T) => boolean): T[] {
+  const open = books.filter((b) => !finished(b))
+  return open.length ? open : books
 }
 
 const typeOrder = (b: Book) => (b.type === 'fiction' ? 0 : b.type === 'nonfiction' ? 1 : 2)

@@ -6,7 +6,7 @@ import { useQuery } from '@tanstack/react-query'
 import { addDays, daysBetween, toLocalDate, weekStartOf } from '@shared/logic'
 import { habitStatus } from '@shared/habits'
 import { daysLeft, type Book, type BookType, type ReadingPlan, type ReadingView, type Round } from '@shared/reading'
-import { allBooks, findDuplicate, normalTitle, placeDates, searchBooks, type BookPlace, type EditOptions, type PlanEdit } from '@shared/readingEdit'
+import { allBooks, canMoveRound, findDuplicate, normalTitle, placeDates, searchBooks, type BookPlace, type EditOptions, type PlanEdit } from '@shared/readingEdit'
 import { api, errorText, keys, useInvalidate, useSettings } from '../api'
 import { useUi } from '../store'
 import { monthDay, weekday } from '../format'
@@ -209,7 +209,7 @@ async function sendEdit(edit: PlanEdit, opts?: EditOptions): Promise<string> {
   return r.changed ? `${r.summary} · ${r.changed} change${r.changed === 1 ? '' : 's'} in Todoist` : `${r.summary} · nothing to change`
 }
 
-/** The round you're reading now (and any with a finished book): rounds can't move into or be put in before it. */
+/** The round you're reading now (and any with a finished book): a new round can't go in before it. */
 const lockedUpTo = (plan: ReadingPlan) => Math.max(0, plan.current?.n ?? 0, ...plan.rounds.filter((r) => r.books.some((b) => b.finished)).map((r) => r.n))
 const roundLabel = (r: Round) => `Round ${r.n}: ${r.books.map((b) => b.title).join(' + ')}`
 const KIND_NAMES: Record<BookType, string> = { fiction: 'Novel', nonfiction: 'Nonfiction', other: 'Book' }
@@ -293,39 +293,46 @@ export function NowReading({ view, today, onEdit, onChanged }: { view: ReadingVi
           {error && <p className="error small">{error}</p>}
         </div>
       )}
-      {cur && cur.books.filter((b) => !b.finished).map((b) => <BookRow key={b.id} book={b} today={today} notes={!!view.vault} onEdit={() => onEdit({ book: b })} />)}
+      {cur && cur.books.filter((b) => !b.finished).map((b) => <BookRow key={b.id} book={b} today={today} notes={!!view.vault} onEdit={() => onEdit({ book: b })} onChanged={onChanged} />)}
       {cur && cur.books.filter((b) => b.finished).map((b) => <p key={b.id} className="subtle small"><Icon name="check" /> {b.title}, finished {monthDay(b.finished!)}</p>)}
       {plan.offPlan.length > 0 && (
         <>
           <h3 className="reading-sub">Also reading</h3>
-          {plan.offPlan.map((b) => <BookRow key={b.id} book={b} today={today} notes={!!view.vault} onEdit={() => onEdit({ book: b })} />)}
+          {plan.offPlan.map((b) => <BookRow key={b.id} book={b} today={today} notes={!!view.vault} onEdit={() => onEdit({ book: b })} onChanged={onChanged} />)}
         </>
       )}
       {plan.current && (() => {
         const next = plan.rounds.find((r) => r.state === 'next')
-        return next ? <p className="subtle small">Up next: {next.books.map((b) => b.title).join(' + ')}{next.start ? `, from ${shortDate(next.start, today)}` : ''}.</p> : null
+        return next ? <p className="subtle small">Up next: {next.books.filter((b) => !b.finished).map((b) => b.title).join(' + ')}{next.start ? `, from ${shortDate(next.start, today)}` : ''}.</p> : null
       })()}
     </section>
   )
 }
 
-function BookRow({ book: b, today, notes, onEdit }: { book: Book; today: string; notes: boolean; onEdit: () => void }) {
+/** Ticks a book's task off in Todoist and reads the plan again, from wherever the book is listed. */
+function FinishButton({ book, className, onChanged, onError }: { book: Book; className: string; onChanged: (s: string) => void; onError: (s: string | null) => void }) {
   const invalidate = useInvalidate()
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const left = daysLeft(b, today)
   async function finish() {
     setBusy(true)
-    setError(null)
+    onError(null)
     try {
-      await api.finishBook(b.id)
+      await api.finishBook(book.id)
+      onChanged(`Finished “${book.title}”`)
       await api.readingPlan(true)
       invalidate('reading')
     } catch (err) {
-      setError(errorText(err))
+      onError(errorText(err))
+    } finally {
       setBusy(false)
     }
   }
+  return <button type="button" className={className} aria-label={`Finished “${book.title}”`} disabled={busy} onClick={finish}>{busy ? 'Saving…' : 'Finished'}</button>
+}
+
+function BookRow({ book: b, today, notes, onEdit, onChanged }: { book: Book; today: string; notes: boolean; onEdit: () => void; onChanged: (s: string) => void }) {
+  const [error, setError] = useState<string | null>(null)
+  const left = daysLeft(b, today)
   return (
     <div className={`book-row${left !== null && left < 0 ? ' late' : ''}`}>
       <span className={`book-type ${b.type}`}>{KIND_NAMES[b.type]}</span>
@@ -342,7 +349,7 @@ function BookRow({ book: b, today, notes, onEdit }: { book: Book; today: string;
       </div>
       {notes && <button className="link" title="Open this book's note in Obsidian" onClick={() => api.openBookNote(b.id).catch((err) => setError(errorText(err)))}>Notes</button>}
       <button className="link" onClick={onEdit}>Edit</button>
-      <button className="button ghost small" disabled={busy} onClick={finish}>{busy ? '…' : 'Finished'}</button>
+      <FinishButton book={b} className="button ghost small" onChanged={onChanged} onError={setError} />
     </div>
   )
 }
@@ -416,7 +423,7 @@ export function PlanCard({
       {error && <p className="error small">{error}</p>}
 
       {query.trim() ? (
-        <SearchResults plan={plan} results={results} query={query} today={today} onEdit={onEdit} />
+        <SearchResults plan={plan} results={results} query={query} today={today} onEdit={onEdit} onChanged={onChanged} onError={setError} />
       ) : (
         <>
           {!plan.rounds.length && <p className="subtle">No books in rounds yet. Add one to start the plan.</p>}
@@ -429,7 +436,7 @@ export function PlanCard({
                     className="round-head"
                     disabled={r.state === 'done'}
                     aria-expanded={openRound === r.n}
-                    title={r.state === 'done' ? undefined : 'Change this round'}
+                    title={r.state === 'done' ? undefined : 'Finish a book or change this round'}
                     onClick={() => setOpenRound((x) => (x === r.n ? null : r.n))}
                   >
                     <div>
@@ -447,7 +454,7 @@ export function PlanCard({
                       {r.books[0]?.note && ` · ${[...new Set(r.books.map((b) => b.note).filter(Boolean))].join(' · ')}`}
                     </div>
                   </button>
-                  {openRound === r.n && <RoundTools plan={plan} round={r} today={today} onEdit={onEdit} onChanged={onChanged} />}
+                  {openRound === r.n && r.state !== 'done' && <RoundTools plan={plan} round={r} today={today} onEdit={onEdit} onChanged={onChanged} />}
                 </div>
               </li>
             ))}
@@ -464,7 +471,7 @@ export function PlanCard({
             </>
           )}
           <p className="subtle small reading-tidy">
-            Click a round to change it. Changed the list in Todoist?{' '}
+            Click a round to finish a book or change it. Changed the list in Todoist?{' '}
             <button className="link-button" disabled={tidying} onClick={tidy}>{tidying ? 'Tidying…' : 'Tidy the plan'}</button> to put the round
             numbers, pairings and dates back in step.
           </p>
@@ -475,7 +482,7 @@ export function PlanCard({
 }
 
 /** Books matching the search, each with where it is in the plan. */
-function SearchResults({ plan, results, query, today, onEdit }: { plan: ReadingPlan; results: Book[]; query: string; today: string; onEdit: (e: Editing) => void }) {
+function SearchResults({ plan, results, query, today, onEdit, onChanged, onError }: { plan: ReadingPlan; results: Book[]; query: string; today: string; onEdit: (e: Editing) => void; onChanged: (s: string) => void; onError: (s: string | null) => void }) {
   const stateOf = (b: Book) => plan.rounds.find((r) => r.n === b.round)?.state
   if (!results.length)
     return (
@@ -503,6 +510,7 @@ function SearchResults({ plan, results, query, today, onEdit }: { plan: ReadingP
               </div>
             </div>
             {!b.finished && <button className="link" onClick={() => onEdit({ book: b })}>Edit</button>}
+            {!b.finished && <FinishButton book={b} className="button ghost small" onChanged={onChanged} onError={onError} />}
           </li>
         )
       })}
@@ -517,10 +525,8 @@ function RoundTools({ plan, round: r, today, onEdit, onChanged }: { plan: Readin
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const lock = lockedUpTo(plan)
-  const ns = plan.rounds.map((x) => x.n)
-  const i = ns.indexOf(r.n)
-  const canEarlier = i > 0 && ns[i - 1] > lock && r.n > lock
-  const canLater = i < ns.length - 1 && r.n > lock
+  const canEarlier = canMoveRound(plan, r.n, -1)
+  const canLater = canMoveRound(plan, r.n, 1)
   async function run(label: string, edit: PlanEdit) {
     setBusy(label)
     setError(null)
@@ -544,12 +550,13 @@ function RoundTools({ plan, round: r, today, onEdit, onChanged }: { plan: Readin
               {b.finished ? `, finished ${monthDay(b.finished)}` : b.finishBy ? `, finish by ${shortDate(b.finishBy, today)}` : ''}
             </span>
             {!b.finished && <button className="link" onClick={() => onEdit({ book: b })}>Edit</button>}
+            {!b.finished && <FinishButton book={b} className="button ghost small" onChanged={onChanged} onError={setError} />}
           </li>
         ))}
       </ul>
       <div className="form-row tight">
         <button className="button ghost small" onClick={() => onEdit({ place: { kind: 'round', n: r.n } })}>Add a book to this round</button>
-        <button className="button ghost small" onClick={() => onEdit({ place: { kind: 'new', after: r.n } })}>New round after it</button>
+        <button className="button ghost small" disabled={r.n < lock} onClick={() => onEdit({ place: { kind: 'new', after: r.n } })}>New round after it</button>
         <button className="button ghost small" disabled={!canEarlier || !!busy} onClick={() => run('earlier', { op: 'moveRound', n: r.n, dir: -1 })}>
           {busy === 'earlier' ? 'Moving…' : <><Icon name="arrow-up" /> Earlier</>}
         </button>

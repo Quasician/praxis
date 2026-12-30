@@ -75,3 +75,12 @@ test('a reading habit gets the read type, and an older "Other" one takes it on',
   const old: Habit = { ...fresh, kind: 'other', todoistTaskIds: ['r'] }
   assert.equal(mergeTodoistHabits([old], [task], '2026-11-29').habits[0].kind, 'read')
 })
+
+test('a round part read goes by the books left: a finished one keeps the dates it had', () => {
+  const b = (id: string, start: string, by: string, done?: string) =>
+    parseBook({ id, content: id, description: 'Round 1/1', due: { date: start }, deadline: { date: by }, completed_at: done ?? null })
+  const half = readingPlan([b('a', '2026-12-01', '2027-03-01', '2026-12-05T20:00:00Z'), b('c', '2026-12-10', '2026-12-31')]).rounds[0]!
+  assert.deepEqual([half.start, half.finishBy], ['2026-12-10', '2026-12-31'])
+  const all = readingPlan([b('a', '2026-12-01', '2027-03-01', '2026-12-05T20:00:00Z')]).rounds[0]!
+  assert.deepEqual([all.start, all.finishBy], ['2026-12-01', '2027-03-01'])
+})

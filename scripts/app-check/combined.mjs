@@ -28,7 +28,7 @@ fs.writeFileSync(path.join(dataDir, "praxis.config.json"), JSON.stringify({
 }));
 const bridgeDir = path.join(dataDir, "bridge");
 
-const fake = startFakeTodoist(FAKE_PORT, now);
+const fake = startFakeTodoist(FAKE_PORT, now, { reading: true });
 const todoist = `http://127.0.0.1:${FAKE_PORT}`;
 const app = spawn(process.execPath, ["dist/server/standalone.cjs"], {
   env: { ...process.env, PORT: String(APP_PORT), PRAXIS_DATA_DIR: dataDir, TODOIST_TOKEN: "check", TODOIST_BASE: todoist, ARETE_TODOIST_BASE: todoist,
@@ -175,6 +175,22 @@ try {
     await page.click('[data-section="sleep"]'); await page.waitForSelector("#pvs-sleep #pvs-sleep-goals #sleep-goal-minutes select");
     await page.click('[data-section="reading"]'); await page.waitForSelector("#pvs-reading #pvs-reading-plan");
     if (await page.locator("#pv-main .arete-scope .page").count()) throw new Error("Reading still shows Arete's page");
+    // Any unread book can be finished from the list: in its round (Deep Work, round 3) or from the search (Earthsea, round 4).
+    await page.click('#pvs-reading-plan .round-head:has-text("Deep Work")');
+    const deepWork = page.locator("#pvs-reading-plan .round-books li", { hasText: "Deep Work" });
+    if (SHOTS) { await deepWork.scrollIntoViewIfNeeded(); await page.screenshot({ path: path.join(SHOTS, "combined-reading-round-open.png") }); }
+    await deepWork.getByRole("button", { name: "Finished" }).click();
+    await waitFor(async () => /Deep Work[^]*finished/.test(await deepWork.innerText().catch(() => "")), "Deep Work to show as finished in its round");
+    await page.fill("#pvs-reading-plan .reading-search", "Earthsea");
+    const found = page.locator("#pvs-reading-plan .search-results li", { hasText: "Earthsea" });
+    if (SHOTS) { await found.waitFor(); await page.screenshot({ path: path.join(SHOTS, "combined-reading-search.png") }); }
+    await found.getByRole("button", { name: "Finished" }).click();
+    await waitFor(async () => /Finished [^]*round 4/.test(await found.innerText().catch(() => "")), "Earthsea to show as finished in the search");
+    if (/Up next:.*Deep Work/.test(await page.locator("#pvs-reading-plan").innerText())) throw new Error("Up next still names a finished book");
+    if (fake.sent.filter((c) => c.type === "close" && ["book7", "book10"].includes(c.id)).length !== 2) throw new Error("the two books weren't each ticked once in Todoist");
+    await page.fill("#pvs-reading-plan .reading-search", "");
+    await waitFor(async () => (await page.locator("#pvs-reading-stats").innerText()).includes("6 of 12"), "the count of books read to go up by two");
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "combined-reading-finished.png") });
     // 6.4 Food shows the week's meal plan; a meal opens its cooking instructions on focus.
     await page.click('[data-section="food"]');
     await waitFor(async () => (await page.locator("#meal-plan > .plan-days > .plan-day").count()) === 3, "the meal plan's three days ahead");
@@ -257,7 +273,9 @@ try {
     if (!/Row · 1h 5m/.test(await page.locator("#tl-allday").innerText())) throw new Error("the row logged without a time isn't beside Your day");
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "combined-your-day.png") });
     await page.click('[data-view="week"]'); await tick(1500);
-    await waitFor(async () => (await page.locator('#lookback [data-recap="sessions"]').count()) > 0, "sessions in the week recap");
+    // The recap opens the planning of next week, so it is there from Friday to Sunday only.
+    if ([5, 6, 0].includes(now.getDay())) await waitFor(async () => (await page.locator('#lookback [data-recap="sessions"]').count()) > 0, "sessions in the week recap");
+    else if (await page.locator("#lookback").count()) throw new Error("the week recap shows before Friday");
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "combined-week-recap.png") });
     await page.click('[data-view="day"]'); await tick(300);
   });
