@@ -7,7 +7,7 @@
 // changes nothing sends nothing. Finished books are history: they're never rewritten.
 // Pure functions, so they can be tested without Todoist.
 import { addDays, daysBetween } from './logic.ts'
-import { parseBook, type Book, type BookTask, type BookType, type ReadingPlan } from './reading.ts'
+import { parseBook, stillToRead, type Book, type BookTask, type BookType, type ReadingPlan } from './reading.ts'
 
 /** Where a book goes: into a round, into a new round after round `after` (0: before them all), or off the plan. */
 export type BookPlace = { kind: 'round'; n: number } | { kind: 'new'; after: number } | { kind: 'off' }
@@ -81,8 +81,10 @@ function roundsOf(ds: Draft[]): number[] {
   return [...new Set(ds.filter((d) => d.round !== null).map((d) => d.round!))].sort((a, b) => a - b)
 }
 const inRound = (ds: Draft[], n: number) => ds.filter((d) => d.round === n)
-const roundStart = (ds: Draft[], n: number) => firstOf(inRound(ds, n).map((d) => d.start))
-const roundFinish = (ds: Draft[], n: number) => lastOf(inRound(ds, n).map((d) => d.finishBy))
+/** The books that give a round its dates: those still to read. A finished one keeps its old dates, which never move. */
+const dated = (ds: Draft[], n: number) => stillToRead(inRound(ds, n), (d) => d.finished)
+const roundStart = (ds: Draft[], n: number) => firstOf(dated(ds, n).map((d) => d.start))
+const roundFinish = (ds: Draft[], n: number) => lastOf(dated(ds, n).map((d) => d.finishBy))
 
 /** The last round with a finished book: it and the ones before keep their numbers. */
 const lockedUpTo = (ds: Draft[]) => Math.max(0, ...ds.filter((d) => d.finished && d.round !== null).map((d) => d.round!))
@@ -101,9 +103,9 @@ function shiftRound(ds: Draft[], n: number, days: number) {
   }
 }
 
-/** Each round after `from` starts the day the round before it is due to end. */
+/** Each round after `from` starts the day the round before it is due to end. A round read early, out of turn, takes no time. */
 function chainAfter(ds: Draft[], from: number) {
-  const ns = roundsOf(ds)
+  const ns = roundsOf(ds.filter((d) => !d.finished))
   for (let i = 1; i < ns.length; i++) {
     const n = ns[i], before = ns[i - 1]
     if (n === undefined || before === undefined || n <= from) continue
@@ -144,7 +146,7 @@ function placeBook(ds: Draft[], d: Draft, place: BookPlace, today: string, book:
   const ns = roundsOf(ds.filter((x) => x !== d))
   if (place.kind === 'round') {
     if (!ns.includes(place.n)) throw new PlanEditError(`There's no round ${place.n} in the plan.`)
-    if (place.n < lock) throw new PlanEditError(`Round ${place.n} is finished.`)
+    if (place.n < lock && inRound(ds, place.n).every((x) => x.finished)) throw new PlanEditError(`Round ${place.n} is finished.`)
   }
   if (place.kind === 'new' && place.after < started) throw new PlanEditError(`A new round can't go before round ${started}, which you've started.`)
   const others = ds.filter((x) => x !== d)
@@ -257,7 +259,7 @@ export function planChanges(
       break
     }
     case 'moveRound': {
-      const lock = startedUpTo(ds)
+      const started = currentRound(ds) ?? lockedUpTo(ds)
       const ns = roundsOf(ds)
       const i = ns.indexOf(edit.n)
       const j = i + edit.dir
@@ -265,7 +267,9 @@ export function planChanges(
       if (j < 0 || j >= ns.length) throw new PlanEditError(`Round ${edit.n} is already ${edit.dir < 0 ? 'first' : 'last'}.`)
       const a = ns[Math.min(i, j)], b = ns[Math.max(i, j)]
       if (a === undefined || b === undefined) throw new PlanEditError(`There's no round ${edit.n} in the plan.`)   // never: i and j are checked above
-      if (a <= lock) throw new PlanEditError(`Round ${a} is started; rounds can only move among the ones you haven't started.`)
+      // A finished book is never rewritten, so its round keeps its number.
+      const fixed = a <= started ? a : [a, b].find((n) => inRound(ds, n).some((d) => d.finished))
+      if (fixed !== undefined) throw new PlanEditError(`Round ${fixed} is started; rounds can only move among the ones you haven't started.`)
       // The earlier slot keeps its start date: the round moving into it takes it, then the other follows on.
       const slotStart = roundStart(ds, a)
       const aBooks = inRound(ds, a)
@@ -305,7 +309,7 @@ export function planChanges(
   renumber(ds)
   if (forceChainFrom !== null) {
     // A reorder or a new start: the rounds after follow on, whatever the option says.
-    chainAfter(ds, Math.max(lockedUpTo(ds), forceChainFrom))
+    chainAfter(ds, forceChainFrom)
   } else if (chain) {
     const cur = currentRound(ds)
     if (cur !== null) chainAfter(ds, cur)
@@ -358,6 +362,13 @@ function sharedLabels(open: BookTask[]): string[] {
   const sets = planned.map((t) => new Set((t.labels ?? []).map((l) => l.toLowerCase()).filter((l) => !TYPE_LABELS.has(l))))
   const firstLabels = (first.labels ?? []).filter((l) => !TYPE_LABELS.has(l.toLowerCase()))
   return firstLabels.filter((l) => sets.every((s) => s.has(l.toLowerCase())))
+}
+
+/** Whether a round can swap with the one before (-1) or after (+1): neither is the one you're reading, nor has a finished book. */
+export function canMoveRound(plan: ReadingPlan, n: number, dir: -1 | 1): boolean {
+  const i = plan.rounds.findIndex((r) => r.n === n)
+  const pair = i < 0 ? [] : [plan.rounds[i], plan.rounds[i + dir]]
+  return pair.length === 2 && pair.every((r) => !!r && r.n > (plan.current?.n ?? 0) && !r.books.some((b) => b.finished))
 }
 
 // ---- Search and duplicates ----
