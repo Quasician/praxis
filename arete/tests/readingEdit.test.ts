@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { parseBook, readingPlan, type BookTask } from '../src/shared/reading.ts'
-import { findDuplicate, planChanges, placeDates, searchBooks, PlanEditError, type TaskChange } from '../src/shared/readingEdit.ts'
+import { canMoveRound, findDuplicate, planChanges, placeDates, searchBooks, PlanEditError, type TaskChange } from '../src/shared/readingEdit.ts'
 
 const t = (id: string, content: string, description: string, due: string | null, deadline: string, fiction: boolean): BookTask => ({
   id,
@@ -222,4 +222,57 @@ test('a book that is gone, or finished, is refused by name; a finished copy of a
   assert.equal(both.summary, 'Saved “The War of Art!”')
   assert.equal(planChanges(open, [], { op: 'remove', id: 'b9' }, TODAY).summary, 'Removed “The Power of Nuclear”')
   assert.equal(planChanges(open, [], { op: 'add', book: { title: 'Dune', type: 'fiction', note: null }, place: { kind: 'off' } }, TODAY).summary, 'Added “Dune”')
+})
+
+// Books finished out of turn: round 3 is part read (or wholly read) while round 1 is still open.
+const readEarly = (...ids: string[]) => ({
+  left: open.filter((x) => !ids.includes(x.id)),
+  done: open.filter((x) => ids.includes(x.id)).map((x) => parseBook({ ...x, completed_at: '2026-11-28T20:00:00Z' }))
+})
+/** The open tasks after an edit's changes reach Todoist. */
+const applied = (tasks: BookTask[], cs: TaskChange[]): BookTask[] => {
+  const u = updates(cs)
+  return tasks.map((x) => {
+    const f = u.get(x.id)
+    return {
+      ...x,
+      ...(f?.description !== undefined ? { description: f.description } : {}),
+      ...(f?.due !== undefined ? { due: f.due ? { date: f.due } : null } : {}),
+      ...(f?.deadline !== undefined ? { deadline: f.deadline ? { date: f.deadline } : null } : {})
+    }
+  })
+}
+
+test('a later round part read: its other book moves with the plan once, not again with every edit', () => {
+  const { left, done } = readEarly('b5')
+  const first = planChanges(left, done, { op: 'startRound', n: 2, date: '2026-12-10' }, TODAY).changes
+  // Round 2 now ends Jan 15, so round 3's other book starts then, and round 4 follows it.
+  assert.equal(updates(first).get('b6')!.due, '2027-01-15')
+  assert.equal(updates(first).get('b7')!.due, '2027-02-01')
+  assert.equal(updates(first).has('b5'), false, 'the finished book is never rewritten')
+  const after = applied(left, first)
+  assert.deepEqual(planChanges(after, done, { op: 'startRound', n: 2, date: '2026-12-10' }, TODAY).changes, [])
+})
+
+test('a later round wholly read early takes no time: the one after follows the round before it', () => {
+  const { left, done } = readEarly('b5', 'b6')
+  const u = updates(planChanges(left, done, { op: 'tidy' }, TODAY).changes)
+  assert.equal(u.get('b7')!.due, '2027-02-05')
+  const plan = readingPlan([...left.map((x) => parseBook(x)), ...done])
+  assert.deepEqual(plan.rounds.map((r) => r.state), ['now', 'next', 'done', 'later'])
+})
+
+test('a book read early leaves the rounds before it open to new books, and fixes only its own round in place', () => {
+  const { left, done } = readEarly('b7')
+  const add = (n: number) => planChanges(left, done, { op: 'add', book: { title: 'Jade City', type: 'fiction', note: null }, place: { kind: 'round', n } }, TODAY)
+  assert.equal(created(add(2).changes)[0]!.description.startsWith('Round 2/4'), true)
+  const plan = readingPlan([...left.map((x) => parseBook(x)), ...done])
+  const can = plan.rounds.map((r) => [canMoveRound(plan, r.n, -1), canMoveRound(plan, r.n, 1)])
+  assert.deepEqual(can, [[false, false], [false, true], [true, false], [false, false]])
+  assert.equal(planChanges(left, done, { op: 'moveRound', n: 2, dir: 1 }, TODAY).summary, 'Moved round 2 later')
+  assert.throws(() => planChanges(left, done, { op: 'moveRound', n: 3, dir: 1 }, TODAY), /Round 4 is started/)
+  assert.throws(() => planChanges(left, done, { op: 'moveRound', n: 2, dir: -1 }, TODAY), /Round 1 is started/)
+  const all = readEarly('b5', 'b6', 'b7')
+  assert.throws(() => planChanges(all.left, all.done, { op: 'add', book: { title: 'Jade City', type: 'fiction', note: null }, place: { kind: 'round', n: 3 } }, TODAY), /Round 3 is finished/)
+  assert.equal(canMoveRound(plan, 9, 1), false)
 })

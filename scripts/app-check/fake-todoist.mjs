@@ -103,6 +103,8 @@ export function startFakeTodoist(port, now = new Date(), opts = {}) {
         return res.end(page(activity.filter((e) => !type || e.event_type === type).slice(0, lim)));
       }
       const close = p.match(/^\/tasks\/([^/]+)\/close$/);
+      const book = close && reading.open.find((x) => x.id === close[1]);
+      if (book) { reading.open = reading.open.filter((x) => x !== book); reading.done.push({ ...book, completed_at: stamp() }); }
       if (close) { const t = tasks.find((x) => x.id === close[1]); if (t) { tasks = tasks.filter((x) => x !== t); completed.push({ ...t, completed_at: stamp() }); logDone(t); } sent.push({ type: "close", id: close[1] }); res.statusCode = 204; return res.end(); }
       if (p === "/sync") {
         const { commands = [] } = JSON.parse(body || "{}");
