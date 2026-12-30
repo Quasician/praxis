@@ -84,3 +84,9 @@ test('a round part read goes by the books left: a finished one keeps the dates i
   const all = readingPlan([b('a', '2026-12-01', '2027-03-01', '2026-12-05T20:00:00Z')]).rounds[0]!
   assert.deepEqual([all.start, all.finishBy], ['2026-12-01', '2027-03-01'])
 })
+
+test('next is the first round after now with a book left: one already read is passed over', () => {
+  const b = (round: number, done = false) =>
+    parseBook({ id: `r${round}`, content: `Book ${round}`, description: `Round ${round}/4`, completed_at: done ? '2026-12-05T20:00:00Z' : null })
+  assert.deepEqual(readingPlan([b(1), b(2, true), b(3), b(4)]).rounds.map((r) => r.state), ['now', 'done', 'next', 'later'])
+})
