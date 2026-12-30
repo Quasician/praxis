@@ -3,7 +3,7 @@
 import { api, closeTask, itemUpdate, reopenTask, syncOrThrow } from "../lib/api";
 import { todoistDown } from "../lib/api";
 import { parseDue, sameDay, startOfToday, ymd } from "../lib/dates";
-import { DROPPED_LABEL, MILESTONE_LABEL, SOMEDAY_LABEL, dueFor, floatingDate, isPinned, timedDue } from "../lib/tasks";
+import { DROPPED_LABEL, MILESTONE_LABEL, SOMEDAY_LABEL, dueBack, dueFor, floatingDate, isPinned, timedDue } from "../lib/tasks";
 import { plain } from "../lib/text";
 import type { Config, Due, Duration, Task } from "../lib/types";
 import { queryClient, qk } from "./queries";
@@ -267,7 +267,7 @@ export async function setTaskDate(task: Task, date: string, label: string) {
     toast(`“${short(task, 40)}” → ${label}`, {
       label: "Undo",
       run: async () => {
-        try { await syncOrThrow([itemUpdate({ id: task.id, due: oldDue ? { date: oldDue.date, ...(oldDue.is_recurring ? { string: oldDue.string, is_recurring: true } : {}) } : null })]); }
+        try { await syncOrThrow([itemUpdate({ id: task.id, due: dueBack(oldDue) })]); }
         catch (e) { toast(`Couldn't undo: ${errMsg(e)}`); }
         reconcileSoon(0);
       },
@@ -283,20 +283,20 @@ export async function moveToSomeday(task: Task) {
   try { await syncOrThrow([itemUpdate({ id: task.id, due: null, labels })]); } catch (e) { undo(); toast(errMsg(e)); return; }
   toast(`“${short(task, 40)}” parked in Someday`, {
     label: "Undo",
-    run: async () => { await syncOrThrow([itemUpdate({ id: task.id, due: old.due ? { date: old.due.date } : null, labels: old.labels })]).catch((e) => toast(errMsg(e))); reconcileSoon(0); },
+    run: async () => { await syncOrThrow([itemUpdate({ id: task.id, due: dueBack(old.due), labels: old.labels })]).catch((e) => toast(errMsg(e))); reconcileSoon(0); },
   });
   reconcileSoon();
 }
 
 export async function bulkSomeday(tasks: Task[]) {
-  const olds = tasks.map((t) => ({ id: t.id, date: t.due?.date, labels: t.labels || [] }));
+  const olds = tasks.map((t) => ({ id: t.id, due: t.due, labels: t.labels || [] }));
   const cmds = tasks.map((t) => itemUpdate({ id: t.id, due: null, labels: [...new Set([...(t.labels || []), SOMEDAY_LABEL])] }));
   try {
     await syncOrThrow(cmds);
     for (const t of tasks) removeTask(t.id);
     toast(`Moved ${tasks.length} tasks to Someday`, {
       label: "Undo",
-      run: async () => { await syncOrThrow(olds.map((o) => itemUpdate({ id: o.id, due: o.date ? { date: o.date } : null, labels: o.labels }))).catch((e) => toast(errMsg(e))); reconcileSoon(0); },
+      run: async () => { await syncOrThrow(olds.map((o) => itemUpdate({ id: o.id, due: dueBack(o.due), labels: o.labels }))).catch((e) => toast(errMsg(e))); reconcileSoon(0); },
     });
     reconcileSoon();
   } catch (e) { toast(`Couldn't move them: ${errMsg(e)}`); reconcileSoon(0); }
@@ -371,7 +371,7 @@ export async function bulkPlace(pairs: [Task, string][], label: string, lead = "
     toast(`${lead}Moved ${tasks.length} task${tasks.length === 1 ? "" : "s"} ${label}`, {
       label: "Undo",
       run: async () => {
-        await syncOrThrow(olds.map((o) => itemUpdate({ id: o.id, due: o.due ? { date: o.due.date, ...(o.due.is_recurring ? { string: o.due.string, is_recurring: true } : {}) } : null }))).catch((e) => toast(errMsg(e)));
+        await syncOrThrow(olds.map((o) => itemUpdate({ id: o.id, due: dueBack(o.due) }))).catch((e) => toast(errMsg(e)));
         reconcileSoon(0);
       },
     });
@@ -393,7 +393,7 @@ export async function setRepeat(task: Task, str: string) {
 }
 /** Put tasks back on the dates they had. */
 export async function restoreDues(olds: { id: string; due: Due | null }[]) {
-  await syncOrThrow(olds.map((o) => itemUpdate({ id: o.id, due: o.due ? { date: o.due.date, ...(o.due.is_recurring ? { string: o.due.string, is_recurring: true } : {}) } : null })));
+  await syncOrThrow(olds.map((o) => itemUpdate({ id: o.id, due: dueBack(o.due) })));
   reconcileSoon(0);
 }
 
@@ -424,7 +424,7 @@ export async function editTask(task: Task, edit: import("../domain/taskEdit").Ta
   const before: Record<string, unknown> = {};
   if (edit.update) {
     for (const k of Object.keys(edit.update)) {
-      if (k === "due") before.due = task.due ? { date: task.due.date, ...(task.due.is_recurring ? { string: task.due.string, is_recurring: true } : {}) } : null;
+      if (k === "due") before.due = dueBack(task.due);
       else if (k === "duration") before.duration = task.duration ?? null;
       else before[k] = (task as unknown as Record<string, unknown>)[k] ?? (k === "description" ? "" : null);
     }
