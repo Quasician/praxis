@@ -3,6 +3,13 @@
 What changed in each version of Praxis, newest first. How to use Praxis today is in the [README](README.md).
 
 
+## 6.19: Undo for every move
+
+- **Undo where there was none.** Accepting the week, the times from the day's plan, dragging a task to a new time, taking its time off, and *Welcome back* after days away each show **Undo**, and one click puts everything back. The note stays up for ten seconds instead of five.
+- **Undo never overwrites your own change.** A task you've moved since, on your phone say, stays where you put it, and Praxis tells you so.
+- **Fixed:** undoing Someday on a repeating task brings its repeat back, not only its date.
+- **Fixed:** when Todoist was down and then refuses a change that was waiting, Praxis names the task and says it wasn't saved. It used to count it as sent.
+
 ## 6.18: Fewer boxes
 
 - **Week is plain columns.** The seven days sit side by side with a thin line between them, not as seven cards inside the panel. "Your week", Training and the lists under the days (Didn't fit, Someday, Resurfaced from Someday) lose their boxes too. Tasks are still cards, because they are what you drag; a day you drag over is tinted.
