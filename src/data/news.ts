@@ -4,6 +4,12 @@
 export interface News { v: string; title: string; lines: string[] }
 
 export const NEWS: News[] = [
+  { v: "6.20.0", title: "Room to breathe", lines: [
+    "On a laptop screen nothing in Day touches the edge of its panel, and the Now card gives your task its full width.",
+    "The forms for habits, books and goals open over the whole window, and Escape closes them.",
+    "Settings and Progress have even gaps between boxes, rows and columns.",
+    "Finish any book from the reading list: click its round in the plan, or search for it, and press Finished.",
+  ] },
   { v: "6.19.0", title: "Undo for every move", lines: [
     "Accepting the week or the day's plan, and dragging a task to a new time, now have Undo. It stays up for ten seconds.",
     "Undo leaves a task alone if you've moved it since, on your phone say, and tells you.",

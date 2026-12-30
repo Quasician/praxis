@@ -3,6 +3,15 @@
 What changed in each version of Praxis, newest first. How to use Praxis today is in the [README](README.md).
 
 
+## 6.20: Room to breathe
+
+- **Day on a laptop.** "Needs you" sits clear of the panel's edges, and a long card scrolls inside its own border instead of being cut off, with OK and Undo always in reach. The Now card gives the task the whole width, with its buttons on a line of their own.
+- **Forms in Progress.** New habit, Edit habit, Start a habit, Add or Edit a book and the goal forms opened see-through and trapped in the panel. They open over the whole window now, and Escape closes them.
+- **Settings and dialogs.** Playlist links, app and site lists, the backup folder, the theme choice and the dates in Time away have the same look as every other box, with even gaps between rows.
+- **Progress and Sky.** More room around the page and between columns. A project's card in Sky no longer sits under the buttons, and no pale band shows between the sky and the mountains.
+- **Finish any book from the list.** Every unread book in Progress → Reading has a Finished button, in its round in the plan and in the search, not only under Now reading. A book read out of turn keeps the rest of the plan's dates right.
+- **On a Mac,** connecting Claude says Terminal and gives the Mac's install command.
+
 ## 6.19: Undo for every move
 
 - **Undo where there was none.** Accepting the week, the times from the day's plan, dragging a task to a new time, taking its time off, and *Welcome back* after days away each show **Undo**, and one click puts everything back. The note stays up for ten seconds instead of five.
