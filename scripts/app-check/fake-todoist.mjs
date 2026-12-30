@@ -121,5 +121,7 @@ export function startFakeTodoist(port, now = new Date(), opts = {}) {
     });
   });
   server.listen(port, "127.0.0.1");
-  return { server, sent, tasks: () => tasks, completeOutside, addTask: (t) => { tasks.push(T(t)); } };
+  /** Moves a task as if on another device. */
+  const moveOutside = (id, date) => { tasks = tasks.map((t) => (t.id === id ? { ...t, due: { ...t.due, date } } : t)); };
+  return { server, sent, tasks: () => tasks, completeOutside, moveOutside, addTask: (t) => { tasks.push(T(t)); } };
 }

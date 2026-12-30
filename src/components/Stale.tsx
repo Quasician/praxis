@@ -5,7 +5,7 @@ import { staleTasks } from "../domain/stale";
 import { useData } from "../data/useData";
 import { completeTask, reconcileSoon, updateConfigFresh } from "../data/actions";
 import { setTiny } from "../data/habits";
-import { itemUpdate, sync } from "../lib/api";
+import { changeOrThrow } from "../lib/api";
 import { SOMEDAY_LABEL } from "../lib/tasks";
 import { plain } from "../lib/text";
 import { ymd } from "../lib/dates";
@@ -43,7 +43,7 @@ export function StaleCard({ more }: { more: number }) {
           <button type="button" className="primary" id="stale-today" disabled={busy} onClick={() => run(() => decide(t.id), "Kept for today")}>Do it today</button>
           <button type="button" className="ghost-btn" id="stale-shrink" disabled={busy} onClick={() => setShrink(true)}>Make it smaller</button>
           <button type="button" className="ghost-btn" id="stale-someday" disabled={busy} onClick={() => run(async () => {
-            await sync([itemUpdate({ id: t.id, due: null, labels: [...new Set([...(t.labels || []), SOMEDAY_LABEL])] })]);
+            await changeOrThrow("someday", [{ id: t.id, due: null, labels: [...new Set([...(t.labels || []), SOMEDAY_LABEL])] }]);
             await decide(t.id); reconcileSoon(0);
           }, "Parked in Someday (no date)")}>Someday</button>
           <button type="button" className="ghost-btn" id="stale-done" disabled={busy} onClick={() => run(async () => { await completeTask(t); await decide(t.id); })}>Done already</button>

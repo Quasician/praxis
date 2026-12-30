@@ -1,8 +1,10 @@
 // Everything that changes Todoist or your settings. Changes show up instantly
 // (optimistic) and are rolled back if Todoist rejects them.
-import { api, closeTask, itemUpdate, reopenTask, syncOrThrow } from "../lib/api";
+import { api, changeOrThrow, closeTask, itemUpdate, reopenTask, sendUndo, syncOrThrow, uuid } from "../lib/api";
+import { joinUndos, undoNote, type ChangeKind, type UndoResult } from "../domain/changes";
+import { dropWaiting } from "./pending";
 import { todoistDown } from "../lib/api";
-import { parseDue, sameDay, startOfToday, ymd } from "../lib/dates";
+import { fmtMin, parseDue, sameDay, startOfToday, ymd } from "../lib/dates";
 import { DROPPED_LABEL, MILESTONE_LABEL, SOMEDAY_LABEL, dueBack, dueFor, floatingDate, isPinned, timedDue } from "../lib/tasks";
 import { plain } from "../lib/text";
 import type { Config, Due, Duration, Task } from "../lib/types";
@@ -52,6 +54,19 @@ export function reconcileSoon(ms = 3500) {
 
 const short = (t: Task, n = 50) => plain(t.content).slice(0, n);
 export const errMsg = (e: unknown) => (todoistDown(e) ? "Todoist is having trouble right now (not Praxis), so it wasn't saved. Try again in a few minutes." : e instanceof Error ? e.message : String(e));
+
+// ---------- taking a change back ----------
+/** Takes changes back (the last first). One still waiting for Todoist is dropped instead of sent. */
+export async function takeBack(...ids: string[]): Promise<UndoResult> {
+  const done: UndoResult[] = [];
+  for (const id of [...ids].reverse()) if (!dropWaiting(id)) done.push(await sendUndo(id));
+  return joinUndos(done);
+}
+/** The Undo on a toast: takes the changes back, and says so when something stays as it is. */
+export const undoAction = (...ids: string[]) => ({
+  label: "Undo",
+  run: () => void takeBack(...ids).then((r) => { const note = undoNote(r); if (note) toast(note); }, (e: unknown) => toast(`Couldn't undo: ${errMsg(e)}`)).finally(() => reconcileSoon(0)),
+});
 
 // ---------- settings ----------
 let saveChain: Promise<unknown> = Promise.resolve();
@@ -235,7 +250,8 @@ export async function scheduleTask(task: Task, startMin: number, dur: number) {
   const duration: Duration = { amount: dur, unit: "minute" };
   const undo = patchTask(task.id, (t) => ({ due: { ...(t.due || {}), ...due, datetime: undefined } as Due, duration }));
   try {
-    await syncOrThrow([itemUpdate({ id: task.id, due, duration })]);
+    const change = await changeOrThrow("time", [{ id: task.id, due, duration }]);
+    toast(`“${short(task, 40)}” at ${fmtMin(startMin)}`, undoAction(change));
     reconcileSoon(4000);
   } catch (e) {
     undo();
@@ -248,8 +264,8 @@ export async function unscheduleTask(task: Task) {
   const date = ymd(new Date());
   const undo = patchTask(task.id, (t) => ({ due: { ...(t.due || {}), date, datetime: undefined } as Due, duration: null }));
   try {
-    await syncOrThrow([itemUpdate({ id: task.id, due: { date }, duration: null })]);
-    toast(`Unscheduled “${short(task)}”. Still due today.`);
+    const change = await changeOrThrow("time", [{ id: task.id, due: { date }, duration: null }]);
+    toast(`Unscheduled “${short(task)}”. Still due today.`, undoAction(change));
     reconcileSoon(4000);
   } catch (e) {
     undo();
@@ -259,45 +275,29 @@ export async function unscheduleTask(task: Task) {
 
 /** Set a (date-only, or keep-the-time) due date. Used by triage, Do today and the weekly planner. */
 export async function setTaskDate(task: Task, date: string, label: string) {
-  const oldDue = task.due;
   const due = dueFor(task, date);
   const undo = patchTask(task.id, (t) => ({ due: { ...(t.due || {}), ...due, datetime: undefined } as Due }));
   try {
-    await syncOrThrow([itemUpdate({ id: task.id, due })]);
-    toast(`“${short(task, 40)}” → ${label}`, {
-      label: "Undo",
-      run: async () => {
-        try { await syncOrThrow([itemUpdate({ id: task.id, due: dueBack(oldDue) })]); }
-        catch (e) { toast(`Couldn't undo: ${errMsg(e)}`); }
-        reconcileSoon(0);
-      },
-    });
+    const change = await changeOrThrow("move", [{ id: task.id, due }]);
+    toast(`“${short(task, 40)}” → ${label}`, undoAction(change));
     reconcileSoon();
   } catch (e) { undo(); toast(errMsg(e)); }
 }
 
 export async function moveToSomeday(task: Task) {
   const labels = [...new Set([...(task.labels || []), SOMEDAY_LABEL])];
-  const old = { due: task.due, labels: task.labels || [] };
   const undo = removeTask(task.id);
-  try { await syncOrThrow([itemUpdate({ id: task.id, due: null, labels })]); } catch (e) { undo(); toast(errMsg(e)); return; }
-  toast(`“${short(task, 40)}” parked in Someday`, {
-    label: "Undo",
-    run: async () => { await syncOrThrow([itemUpdate({ id: task.id, due: dueBack(old.due), labels: old.labels })]).catch((e) => toast(errMsg(e))); reconcileSoon(0); },
-  });
+  let change: string;
+  try { change = await changeOrThrow("someday", [{ id: task.id, due: null, labels }]); } catch (e) { undo(); toast(errMsg(e)); return; }
+  toast(`“${short(task, 40)}” parked in Someday`, undoAction(change));
   reconcileSoon();
 }
 
 export async function bulkSomeday(tasks: Task[]) {
-  const olds = tasks.map((t) => ({ id: t.id, due: t.due, labels: t.labels || [] }));
-  const cmds = tasks.map((t) => itemUpdate({ id: t.id, due: null, labels: [...new Set([...(t.labels || []), SOMEDAY_LABEL])] }));
   try {
-    await syncOrThrow(cmds);
+    const change = await changeOrThrow("someday", tasks.map((t) => ({ id: t.id, due: null, labels: [...new Set([...(t.labels || []), SOMEDAY_LABEL])] })));
     for (const t of tasks) removeTask(t.id);
-    toast(`Moved ${tasks.length} tasks to Someday`, {
-      label: "Undo",
-      run: async () => { await syncOrThrow(olds.map((o) => itemUpdate({ id: o.id, due: dueBack(o.due), labels: o.labels }))).catch((e) => toast(errMsg(e))); reconcileSoon(0); },
-    });
+    toast(`Moved ${tasks.length} tasks to Someday`, undoAction(change));
     reconcileSoon();
   } catch (e) { toast(`Couldn't move them: ${errMsg(e)}`); reconcileSoon(0); }
 }
@@ -352,8 +352,8 @@ export async function doToday(task: Task) {
   if (task.due && task.due.is_recurring) { toast("That one repeats, so it already has its own schedule."); return; }
   const undo = patchTask(task.id, () => ({ due: { date: ymd(new Date()) } }));
   try {
-    await api(`/api/todoist/tasks/${encodeURIComponent(task.id)}`, { method: "POST", body: { due_string: "today" } });
-    toast(`Added to today: “${short(task)}”`);
+    const change = await changeOrThrow("move", [{ id: task.id, due: { date: ymd(new Date()) } }]);
+    toast(`Added to today: “${short(task)}”`, undoAction(change));
     reconcileSoon(0);
   } catch (e) { undo(); toast(`Couldn't add it to today: ${errMsg(e)}`); }
 }
@@ -364,26 +364,21 @@ export const bulkMove = (tasks: Task[], date: string, label: string) => bulkPlac
 /** Give each task its own date, all in one batch. */
 export async function bulkPlace(pairs: [Task, string][], label: string, lead = "") {
   const tasks = pairs.map(([t]) => t);
-  const olds = tasks.map((t) => ({ id: t.id, due: t.due }));
   const undos = pairs.map(([t, date]) => patchTask(t.id, () => ({ due: { ...dueFor(t, date) } as Due })));
   try {
-    await syncOrThrow(pairs.map(([t, date]) => itemUpdate({ id: t.id, due: dueFor(t, date) })));
-    toast(`${lead}Moved ${tasks.length} task${tasks.length === 1 ? "" : "s"} ${label}`, {
-      label: "Undo",
-      run: async () => {
-        await syncOrThrow(olds.map((o) => itemUpdate({ id: o.id, due: dueBack(o.due) }))).catch((e) => toast(errMsg(e)));
-        reconcileSoon(0);
-      },
-    });
+    const change = await placeAll("move", pairs);
+    toast(`${lead}Moved ${tasks.length} task${tasks.length === 1 ? "" : "s"} ${label}`, undoAction(change));
     reconcileSoon();
   } catch (e) { undos.forEach((u) => u()); toast(`Couldn't move them: ${errMsg(e)}`); }
 }
 
-/** The same as bulkPlace without its toast (the caller says what happened). Throws when Todoist says no. */
-export async function placeQuiet(pairs: [Task, string][]) {
-  if (!pairs.length) return;
+const placeAll = (what: ChangeKind, pairs: [Task, string][], id?: string) => changeOrThrow(what, pairs.map(([t, date]) => ({ id: t.id, due: dueFor(t, date) })), id);
+/** The same as bulkPlace without its toast (the caller says what happened). Returns the change, for its undo. Throws when Todoist says no. */
+export async function placeQuiet(what: ChangeKind, pairs: [Task, string][]): Promise<string> {
+  const id = uuid();
+  if (!pairs.length) return id;
   const undos = pairs.map(([t, date]) => patchTask(t.id, () => ({ due: { ...dueFor(t, date) } as Due })));
-  try { await syncOrThrow(pairs.map(([t, date]) => itemUpdate({ id: t.id, due: dueFor(t, date) }))); reconcileSoon(); }
+  try { await placeAll(what, pairs, id); reconcileSoon(); return id; }
   catch (e) { undos.forEach((u) => u()); throw new Error(errMsg(e)); }
 }
 /** Change a repeating task's rule (Todoist works out the next date from it). */
@@ -391,9 +386,9 @@ export async function setRepeat(task: Task, str: string) {
   await syncOrThrow([itemUpdate({ id: task.id, due: { string: str, ...(task.due?.lang ? { lang: task.due.lang } : {}) } })]);
   reconcileSoon(0);
 }
-/** Put tasks back on the dates they had. */
+/** Puts tasks back on the dates a note kept (one made before changes were remembered). */
 export async function restoreDues(olds: { id: string; due: Due | null }[]) {
-  await syncOrThrow(olds.map((o) => itemUpdate({ id: o.id, due: dueBack(o.due) })));
+  await changeOrThrow("move", olds.map((o) => ({ id: o.id, due: dueBack(o.due) })));
   reconcileSoon(0);
 }
 

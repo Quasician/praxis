@@ -124,6 +124,13 @@ task went, what Praxis moved while you were behind, a day that was too full, a t
 tasks to decide on, and what's new after an update. The first one is open; the rest wait in a row above it, in plain
 words, and a click on any of them answers it first. Nothing asks while a routine is open.
 
+## Undo
+
+Moving a task, giving it a time, parking it in Someday, accepting the day's plan or the week's: each shows a note with
+**Undo** for ten seconds, and one click puts everything it moved back, with its repeat and its length. A task you have
+moved since, on your phone say, stays where you put it, and Praxis tells you so. What Praxis moved by itself (catching up,
+a day over its limit) keeps its undo on its card.
+
 ## Nothing gets lost: tasks to decide on
 
 Overdue tasks don't pile up silently. A task waits under **Needs you** as one to decide on when it is:

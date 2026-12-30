@@ -1,3 +1,4 @@
+import type { ChangeKind, ChangeResult, Move, UndoResult } from "../domain/changes";
 import type { SyncCommand } from "./types";
 
 export class ApiError extends Error {
@@ -56,8 +57,9 @@ async function postSync<T>(body: unknown): Promise<T> {
     return api<T>("/api/todoist/sync", { method: "POST", body });
   }
 }
+export interface SentChange { id: string; what?: ChangeKind; moves?: Move[] }
 /** While Todoist is down, changes are kept and sent later (see data/pending.ts). */
-type OfflineHandler = (kind: "sync" | "close" | "reopen" | "quick", payload: { commands?: SyncCommand[]; taskId?: string; text?: string }) => boolean;
+type OfflineHandler = (kind: "sync" | "close" | "reopen" | "quick" | "change" | "undo", payload: { commands?: SyncCommand[]; taskId?: string; text?: string; change?: SentChange }) => boolean;
 let offline: OfflineHandler | null = null;
 export const setOfflineHandler = (h: OfflineHandler | null) => { offline = h; };
 export async function sync(commands: SyncCommand[]): Promise<SyncCommand[]> {
@@ -84,3 +86,24 @@ const taskAction = async (id: string, kind: "close" | "reopen") => {
 };
 export const closeTask = (id: string) => taskAction(id, "close");
 export const reopenTask = (id: string) => taskAction(id, "reopen");
+
+/**
+ * Changes tasks' dates and times through the server's one path, which remembers what they were (server/changes.ts).
+ * Give it an id to note the change before it is made. Kept for later while Todoist is down.
+ */
+export async function sendChange(what: ChangeKind, moves: Move[], id: string = uuid()): Promise<ChangeResult> {
+  if (!moves.length) return { id, rejected: [], gone: [] };
+  try { return await api<ChangeResult>("/api/changes", { method: "POST", body: { id, what, moves } }); }
+  catch (e) { if (todoistDown(e) && offline?.("change", { change: { id, what, moves } })) return { id, rejected: [], gone: [] }; throw e; }
+}
+/** The same, failing when Todoist refused any of it, or when none of the tasks is still open there. */
+export async function changeOrThrow(what: ChangeKind, moves: Move[], id?: string): Promise<string> {
+  const r = await sendChange(what, moves, id);
+  if (r.rejected.length) throw new Error(`Todoist rejected ${r.rejected.length} change${r.rejected.length > 1 ? "s" : ""}`);
+  if (moves.length && r.gone.length === moves.length) throw new Error(`${moves.length === 1 ? "That task is" : "Those tasks are"} finished or deleted in Todoist`);
+  return r.id;
+}
+export async function sendUndo(id: string): Promise<UndoResult> {
+  try { return await api<UndoResult>("/api/changes/undo", { method: "POST", body: { id } }); }
+  catch (e) { if (todoistDown(e) && offline?.("undo", { change: { id } })) return { back: 0, left: [] }; throw e; }
+}

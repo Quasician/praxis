@@ -3,7 +3,8 @@
 // card: take it today, or punt it to next week (to the day there with the most room).
 // Plans do the same with what didn't fit (planActions.moveUnfit): days with room this week, the rest to you.
 import { queryClient, qk } from "./queries";
-import { placeQuiet, restoreDues, updateConfigFresh } from "./actions";
+import { placeQuiet, reconcileSoon, restoreDues, takeBack, undoAction, updateConfigFresh } from "./actions";
+import { undoNote } from "../domain/changes";
 import { fitTasks, restOfWeek, weekAfter, dayLabel } from "../domain/week";
 import { plannerCfg } from "../domain/planner";
 import { parseDue, ymd } from "../lib/dates";
@@ -41,11 +42,12 @@ export async function autoSpread(move: Task[], active: Task[], events: CalEvent[
   const timed = move.filter((t) => parseDue(t.due)?.hasTime);
   const { placed, homeless: none } = fitTasks(cfg, move.filter((t) => !timed.includes(t)), restOfWeek(), active, events);
   const homeless = [...none, ...timed];
-  try { await placeQuiet(placed); }
+  let change: string;
+  try { change = await placeQuiet("spread", placed); }
   catch (e) { toast(`Couldn't spread today out: ${(e as Error).message}`); return false; }
   await updateConfigFresh((c) => {
     const r = rec(c, day);
-    const next = put(c, day, { ...r, spread: { moved: placed.map(([t, to]) => ({ id: t.id, content: t.content, to, due: t.due })) } });
+    const next = put(c, day, { ...r, spread: { moved: placed.map(([t, to]) => ({ id: t.id, content: t.content, to, due: t.due })), ...(placed.length ? { change } : {}) } });
     return { ...addLeftovers(next, day, homeless.map((t) => t.id)), usage: recordUse(c.usage, "ask:overload", day) || c.usage };
   });
   return true;
@@ -56,10 +58,11 @@ export async function undoSpread() {
   const day = ymd(new Date());
   const note = queryClient.getQueryData<Config>(qk.config)?.history?.[day]?.spread;
   if (!note || note.undone) return;
-  try { await restoreDues(note.moved); }
+  let said: string | null = null;
+  try { if (note.change) { said = undoNote(await takeBack(note.change)); reconcileSoon(0); } else await restoreDues(note.moved); }
   catch (e) { toast(`Couldn't undo: ${(e as Error).message}`); return; }
   await updateConfigFresh((c) => { const r = rec(c, day); return put(c, day, { ...r, spread: r.spread && { ...r.spread, undone: true, seen: true } }); });
-  toast(`Put ${note.moved.length === 1 ? "it" : `all ${note.moved.length}`} back on today.`);
+  toast(said ?? `Put ${note.moved.length === 1 ? "it" : `all ${note.moved.length}`} back on today.`);
 }
 
 export const seeSpread = () => { const day = ymd(new Date()); return updateConfigFresh((c) => { const r = rec(c, day); return r.spread ? put(c, day, { ...r, spread: { ...r.spread, seen: true } }) : c; }); };
@@ -77,11 +80,11 @@ export async function decideLeftovers(tasks: Task[], choice: "today" | "next", a
   if (choice === "next") {
     const where = nextWeekFor(tasks, active, events);
     const pairs = tasks.map((t) => [t, where.get(t.id)!] as [Task, string]).filter(([, d]) => d);
-    try { await placeQuiet(pairs); }
+    let change: string;
+    try { change = await placeQuiet("move", pairs); }
     catch (e) { toast(`Couldn't move ${tasks.length === 1 ? "it" : "them"}: ${(e as Error).message}`); return; }
-    const olds = tasks.map((t) => ({ id: t.id, due: t.due }));
     toast(pairs.length === 1 ? `“${plain(pairs[0][0].content).slice(0, 50)}” moved to ${dayLabel(pairs[0][1])}.` : `Moved ${pairs.length} to next week.`,
-      { label: "Undo", run: async () => { await restoreDues(olds).catch((e) => toast((e as Error).message)); await undecide(tasks.map((t) => t.id)); } });
+      { label: "Undo", run: () => { undoAction(change).run(); void undecide(tasks.map((t) => t.id)); } });
   }
   await updateConfigFresh((c) => {
     const r = rec(c, day);

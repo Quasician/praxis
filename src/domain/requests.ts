@@ -1,6 +1,7 @@
 // The shape of every request body the window sends to the local server (server/app.ts), checked before the server acts
 // on it. Fields the window doesn't send are kept but ignored; text is cut to the lengths the server always used; a wrong
 // type is refused with a 400 that says which field, never what was in it.
+import { CHANGE_KINDS } from "./changes";
 import * as v from "valibot";
 import { optNum, optText, optTexts, plainObject } from "./validate";
 
@@ -84,6 +85,23 @@ export const VaultLogBody = loose({
     note: optText(300),
   }),
 });
+
+/** A change to tasks' dates and times (server/changes.ts). */
+const TaskId = v.pipe(v.string(), v.regex(/^[A-Za-z0-9_-]{1,64}$/, "a task id"));
+const ChangeId = v.pipe(v.string(), v.regex(/^[A-Za-z0-9-]{8,64}$/, "a change id"));
+const DueBody = v.object({
+  date: v.pipe(v.string(), v.regex(/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/, "a date")),
+  string: v.exactOptional(str(0, 300)), is_recurring: v.exactOptional(v.boolean()), lang: v.exactOptional(str(0, 10)),
+});
+export const ChangeBody = loose({
+  id: ChangeId, what: v.picklist(CHANGE_KINDS),
+  moves: v.pipe(v.array(v.object({
+    id: TaskId, due: v.nullable(DueBody),
+    duration: v.optional(v.nullable(v.object({ amount: v.pipe(v.number(), v.integer(), v.minValue(1)), unit: v.picklist(["minute", "day"]) }))),
+    labels: v.optional(v.pipe(v.array(str(1, 100)), v.maxLength(500))),
+  })), v.minLength(1), v.maxLength(500)),
+});
+export const UndoBody = loose({ id: ChangeId });
 
 export const ConfigPatchBody = loose({ set: v.nullish(plainObject), unset: v.nullish(v.array(v.string())) });
 export const ConfigBody = plainObject;

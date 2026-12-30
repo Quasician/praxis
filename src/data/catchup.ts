@@ -3,14 +3,15 @@
 // that comes round often is recorded missed and waits for its next turn, training too (never doubled up), a rare repeat
 // stays on today, and one-off tasks go to days with room this week. One Catch up card says what happened, with one undo.
 // One-offs move only once you've said yes (asked once, on the card, the first time); repeats always catch up.
-import { itemUpdate, syncOrThrow } from "../lib/api";
+import { undoNote } from "../domain/changes";
+import { changeOrThrow, uuid } from "../lib/api";
 import { addDays, parseDue, sameDay, startOfToday, ymd } from "../lib/dates";
 import type { CalEvent, CatchUpNote, Config, DayRecord, Due, Task } from "../lib/types";
 import { dueBack } from "../lib/tasks";
 import { catchUpMoves, catchUpPlan } from "../domain/catchup";
 import { plannerCfg } from "../domain/planner";
 import { fitTasks } from "../domain/week";
-import { patchTask, reconcileSoon, updateConfigFresh } from "./actions";
+import { patchTask, reconcileSoon, takeBack, updateConfigFresh } from "./actions";
 import { addLeftovers } from "./spread";
 import { AWAY_DAYS, daysAway, overdueNow } from "./habits";
 import { queryClient, qk, type EventsResult } from "./queries";
@@ -44,14 +45,14 @@ function showDues(pairs: [string, Due | null][]): () => void {
   return () => undos.reverse().forEach((u) => u());
 }
 /** Sends the new dues to Todoist. */
-async function sendDues(pairs: [string, Due | null][]) {
-  for (let i = 0; i < pairs.length; i += 90) await syncOrThrow(pairs.slice(i, i + 90).map(([id, due]) => itemUpdate({ id, due })));
+async function sendDues(pairs: [string, Due | null][], change?: string) {
+  await changeOrThrow("catchup", pairs.map(([id, due]) => ({ id, due })), change);
   reconcileSoon(0);
 }
-async function setDues(pairs: [string, Due | null][]) {
+async function setDues(pairs: [string, Due | null][], change?: string) {
   if (!pairs.length) return;
   const back = showDues(pairs);
-  try { await sendDues(pairs); } catch (e) { back(); throw e; }
+  try { await sendDues(pairs, change); } catch (e) { back(); throw e; }
 }
 
 const openTasks = () => queryClient.getQueryData<Task[]>(qk.active) || [];
@@ -79,16 +80,16 @@ export async function catchUp(today: Task[]): Promise<number> {
   const pairs = moved.map((m): [string, Due | null] => [m.id, m.to]);
   // On screen first, then the claim and the note in one write: nothing that looks at today (the day limit's spreading)
   // ever sees the claim with the old pile still on today.
-  const back = showDues(pairs);
+  const back = showDues(pairs), change = uuid();
   let claimed = false;
   await updateConfigFresh((c) => {
     if (caughtUpOn(c) === day) return c;
     claimed = true;
-    const next = put({ ...c, planner: { ...(c.planner || {}), healedOn: day } }, day, { ...rec(c, day), catchUp: { moved, ...(ask.length ? { ask } : {}) } });
+    const next = put({ ...c, planner: { ...(c.planner || {}), healedOn: day } }, day, { ...rec(c, day), catchUp: { moved, ...(moved.length ? { changes: [change] } : {}), ...(ask.length ? { ask } : {}) } });
     return spread.homeless.length ? addLeftovers(next, day, spread.homeless.map((t) => t.id)) : next;
   }).catch((e: unknown) => { back(); throw e; });
   if (!claimed) { back(); return 0; }
-  try { await sendDues(pairs); }
+  try { await sendDues(pairs, change); }
   catch (e) {
     back();
     await updateConfigFresh((c) => { const r = rec(c, day); return r.catchUp ? put(c, day, { ...r, catchUp: { ...r.catchUp, moved: [], undone: true, seen: true } }) : c; }).catch(() => undefined);
@@ -107,11 +108,12 @@ export async function answerCatchUp(yes: boolean) {
   const tasks = (note?.ask || []).map((id) => today.find((t) => t.id === id)).filter((t): t is Task => !!t);
   const spread = yes ? spreadOneOffs(config, tasks) : { placed: [], homeless: [] };
   const moves = catchUpMoves({ wait: [], today: [], oneOff: [] }, day, spread.placed);
-  try { await setDues(moves.map((m): [string, Due | null] => [m.id, m.to])); }
+  const change = uuid();
+  try { await setDues(moves.map((m): [string, Due | null] => [m.id, m.to]), change); }
   catch (e) { toast(`Couldn't spread them: ${(e as Error).message}`); return; }
   await updateConfigFresh((c) => {
     const r = rec(c, day), n = r.catchUp || { moved: [] };
-    const next = put({ ...c, planner: { ...(c.planner || {}), selfHeal: yes } }, day, { ...r, catchUp: { ...n, moved: [...n.moved, ...moves], ask: [] } });
+    const next = put({ ...c, planner: { ...(c.planner || {}), selfHeal: yes } }, day, { ...r, catchUp: { ...n, moved: [...n.moved, ...moves], ...(moves.length ? { changes: [...(n.changes || []), change] } : {}), ask: [] } });
     return spread.homeless.length ? addLeftovers(next, day, spread.homeless.map((t) => t.id)) : next;
   });
 }
@@ -124,9 +126,17 @@ export async function undoCatchUp() {
   // Marked first, so the day limit's spreading (which waits on an undone catch-up) never sees the pile back without it.
   const mark = (undone: boolean) => updateConfigFresh((c) => { const r = rec(c, day); return r.catchUp ? put(c, day, { ...r, catchUp: { ...r.catchUp, undone } }) : c; });
   await mark(true);
-  try { await setDues(note.moved.map((m): [string, Due | null] => [m.id, dueBack(m.from)])); }
+  const pairs = note.moved.map((m): [string, Due | null] => [m.id, dueBack(m.from)]);
+  let said: string | null = null;
+  try {
+    if (note.changes) {
+      const back = showDues(pairs);
+      try { said = undoNote(await takeBack(...note.changes)); } catch (e) { back(); throw e; }
+      reconcileSoon(0);
+    } else await setDues(pairs);   // a note made before changes were remembered
+  }
   catch (e) { await mark(false).catch(() => undefined); toast(`Couldn't undo: ${(e as Error).message}`); return; }
-  toast(`Put ${note.moved.length} task${note.moved.length === 1 ? "" : "s"} back where they were.`);
+  toast(said ?? `Put ${note.moved.length} task${note.moved.length === 1 ? "" : "s"} back where they were.`);
 }
 
 export const seeCatchUp = () => { const day = ymd(new Date()); return updateConfigFresh((c) => { const r = rec(c, day); return r.catchUp ? put(c, day, { ...r, catchUp: { ...r.catchUp, seen: true } }) : c; }); };
