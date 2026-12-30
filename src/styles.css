@@ -1570,6 +1570,8 @@ body { background-image: linear-gradient(180deg, color-mix(in srgb, var(--sky-no
 /* The card scrolls, not the block: the row of what's waiting stays put and the card keeps its corners. */
 .cv-left .needs-you { display: flex; flex-direction: column; gap: 10px; }
 .cv-left .needs-you > .ny-head { flex: none; }
+/* Its last row of buttons stays in reach at the bottom while the rest scrolls behind it. */
+.cv-left .needs-you > :is(.catch-up, .stale) > .ol-row:last-child { position: sticky; bottom: -12px; margin: 0 -14px -12px; padding: 8px 14px 12px; background: inherit; }
 /* In this narrow column the task gets the card's whole width, and its buttons a line of their own. */
 .cv-left .tasks-pane:not(.focus-pane) .now-card { flex-wrap: wrap; gap: 10px; }
 .cv-left .tasks-pane:not(.focus-pane) .now-main { flex: 1 1 100%; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 4px 12px; }
