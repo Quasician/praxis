@@ -24,6 +24,7 @@ import { combinedMode, opNameOf } from "../src/domain/combined";
 import type { AreteEngine } from "./arete";
 import { clearKeysAsk, ownerNow, writeClaim, writeKeysAsk } from "./areteOwner";
 import { HANDOVER_SECRETS, type HandoverSecret } from "../arete/src/shared/owner";
+import { NoSuchChange, TodoistRefused, createChanges, memoryLog } from "./changes";
 import crypto from "crypto";
 import type { KeyVault } from "../arete/src/main/host";
 
@@ -153,6 +154,10 @@ export function createPraxisServer(opts: ServerOptions) {
     });
     return { status: r.status, text: await r.text(), type: r.headers.get("content-type") || "application/json" };
   }
+
+  // Changes to tasks' dates and times go through here, so each can be undone (server/changes.ts).
+  const noDb = memoryLog();
+  const changes = createChanges({ call: (method, p, body) => todoist(method, p, store.getToken(), body), log: () => store.changeLog() ?? noDb });
 
   type Provider = "auto" | "cli" | "api";
   const provider = (): Provider => { const p = (store.readConfig().ai as { provider?: Provider } | undefined)?.provider; return p === "cli" || p === "api" ? p : "auto"; };
@@ -618,6 +623,22 @@ export function createPraxisServer(opts: ServerOptions) {
     if (route === "POST /api/calendar/test") {
       const body = await bodyOf(B.CalendarTestBody); if (!body) return;
       try { return sendJSON(res, 200, await testCalendar(body.url)); } catch (e) { return sendJSON(res, 400, { error: (e as Error).message }); }
+    }
+
+    if (route === "POST /api/changes" || route === "POST /api/changes/undo") {
+      if (!store.getToken()) return sendJSON(res, 401, { error: "Not connected to Todoist yet." });
+      try {
+        if (route === "POST /api/changes") {
+          const body = await bodyOf(B.ChangeBody); if (!body) return;
+          return sendJSON(res, 200, await changes.apply(body.id, body.what, body.moves));
+        }
+        const body = await bodyOf(B.UndoBody); if (!body) return;
+        return sendJSON(res, 200, await changes.undo(body.id));
+      } catch (e) {
+        if (e instanceof TodoistRefused) return sendJSON(res, e.status, { error: e.message });
+        if (e instanceof NoSuchChange) return sendJSON(res, 404, { error: e.message });
+        throw e;   // couldn't reach Todoist: answered below
+      }
     }
 
     if (url.pathname.startsWith("/api/todoist/")) {

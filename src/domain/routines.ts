@@ -94,4 +94,4 @@ export function willMove(task: Task, now = new Date()): boolean {
 }
 
 /** Today's moved routines in the day's record, for the note and its undo. */
-export interface RoutineNote { moved: (RoutineMove & { undone?: boolean | undefined })[]; seen?: boolean | undefined }
+export interface RoutineNote { moved: (RoutineMove & { undone?: boolean | undefined; change?: string | undefined })[]; seen?: boolean | undefined }

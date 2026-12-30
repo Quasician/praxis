@@ -88,7 +88,7 @@ export const useUi = create<UiState>((set) => ({
   showToast: (msg, action) => {
     clearTimeout(toastTimer);
     set({ toast: { id: Date.now(), msg, action } });
-    toastTimer = setTimeout(() => set({ toast: null }), 5000);
+    toastTimer = setTimeout(() => set({ toast: null }), action ? 10_000 : 5000);
   },
   hideToast: () => set({ toast: null }),
   dialogs: { settings: false, triage: false, planner: false, calendars: false, areas: false, dump: false, claude: false, shutdown: false, help: false, morning: false, backlog: false, fresh: false, reminders: false, constellation: false, wallpaper: false, letter: false, review: false, away: false, sunday: false },

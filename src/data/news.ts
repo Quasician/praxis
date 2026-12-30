@@ -4,6 +4,12 @@
 export interface News { v: string; title: string; lines: string[] }
 
 export const NEWS: News[] = [
+  { v: "6.19.0", title: "Undo for every move", lines: [
+    "Accepting the week or the day's plan, and dragging a task to a new time, now have Undo. It stays up for ten seconds.",
+    "Undo leaves a task alone if you've moved it since, on your phone say, and tells you.",
+    "Undoing Someday on a repeating task brings its repeat back too.",
+    "If Todoist was down and then refuses a change that was waiting, Praxis says which task wasn't saved.",
+  ] },
   { v: "6.18.0", title: "Fewer boxes", lines: [
     "Week is seven plain columns with a line between them, not seven cards in a panel. Tasks are still cards you can drag.",
     "A day in Week that is filling up says so in a word beside its name (Some clouds, Full, Stormy). A clear day says nothing.",

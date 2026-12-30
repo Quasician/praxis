@@ -190,6 +190,17 @@ try {
     await page.click("#toast button");
     await waitFor(() => fake.sent.filter((c) => c.type === "item_update" && c.args?.id === id && c.args?.due).at(-1)?.args?.due?.date?.startsWith(today), "the move undone");
     await tick(1500);
+    // Moved again, and then moved somewhere else on the phone: Undo leaves it where you put it and says so.
+    const was = fake.tasks().find((t) => t.id === id).due.date, phone = ymd(new Date(now.getTime() + 5 * 86_400_000));
+    await page.click(`.cv-left .task[data-id="${id}"] .content`, { button: "right" });
+    await page.click("#task-menu #tm-tomorrow");
+    await waitFor(() => fake.tasks().find((t) => t.id === id).due.date.startsWith(tomorrow), "the second move sent");
+    await page.waitForSelector("#toast button"); await tick(500);
+    fake.moveOutside(id, phone);
+    await page.click("#toast button");
+    await page.waitForSelector("#toast:has-text('has changed since')");
+    if (fake.tasks().find((t) => t.id === id).due.date !== phone) throw new Error("the undo overwrote a change made on the phone");
+    fake.moveOutside(id, was); await tick(500);
   });
   await check("one thing asks at a time; after an update, a short what's-new card", async () => {
     const cfg = await config();
@@ -404,6 +415,15 @@ try {
     const accept = await page.locator("#week-accept").count(), set = await page.locator("#week-set").count();
     if (accept + set !== 1) throw new Error(`expected Accept or the already-set note, got ${accept} and ${set}`);
     if (accept && !/\(\d+ change/.test(await page.locator("#week-accept").innerText())) throw new Error("Accept without a change count");
+    // Accepting the week moves tasks, and one Undo puts every one back.
+    if (accept) {
+      const dues = () => JSON.stringify(fake.tasks().map((t) => [t.id, t.due?.date ?? null, (t.labels || []).includes("someday")])), was = dues();
+      await page.click("#week-accept");
+      await waitFor(() => dues() !== was, "the week's moves sent");
+      await page.click("#toast button");
+      await waitFor(() => dues() === was, "every task back after undoing the week");
+      await tick(1000);
+    }
   });
   await check("the sky shows the projects as constellations", async () => {
     await page.click('[data-view="areas"]'); await tick();

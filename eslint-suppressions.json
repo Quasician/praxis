@@ -9,26 +9,6 @@
       "count": 1
     }
   },
-  "src/components/progress/arete/pages/GoalsPage.tsx": {
-    "react-hooks/exhaustive-deps": {
-      "count": 1
-    }
-  },
-  "src/components/progress/arete/pages/SettingsPage.tsx": {
-    "react-hooks/exhaustive-deps": {
-      "count": 1
-    }
-  },
-  "src/components/progress/arete/pages/SleepPage.tsx": {
-    "react-hooks/exhaustive-deps": {
-      "count": 4
-    }
-  },
-  "src/components/progress/arete/theme.ts": {
-    "react-hooks/exhaustive-deps": {
-      "count": 1
-    }
-  },
   "arete/tests/progression.test.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 2
@@ -69,7 +49,7 @@
   },
   "src/components/App.tsx": {
     "@typescript-eslint/no-floating-promises": {
-      "count": 4
+      "count": 3
     },
     "@typescript-eslint/no-misused-promises": {
       "count": 2
@@ -176,11 +156,6 @@
       "count": 4
     }
   },
-  "src/components/ShutdownDialog.tsx": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 1
-    }
-  },
   "src/components/SkyClouds.tsx": {
     "@typescript-eslint/no-floating-promises": {
       "count": 1
@@ -198,7 +173,7 @@
   },
   "src/components/TopBar.tsx": {
     "@typescript-eslint/no-floating-promises": {
-      "count": 2
+      "count": 1
     },
     "react-hooks/exhaustive-deps": {
       "count": 2
@@ -227,12 +202,27 @@
       "count": 2
     }
   },
+  "src/components/progress/arete/pages/GoalsPage.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "src/components/progress/arete/pages/SettingsPage.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "src/components/progress/arete/pages/SleepPage.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 4
+    }
+  },
   "src/data/actions.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 1
     },
     "@typescript-eslint/no-misused-promises": {
-      "count": 7
+      "count": 3
     }
   },
   "src/data/commands.ts": {
@@ -250,16 +240,8 @@
       "count": 1
     }
   },
-  "src/data/pending.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 1
-    }
-  },
   "src/data/planActions.ts": {
     "@typescript-eslint/no-floating-promises": {
-      "count": 1
-    },
-    "@typescript-eslint/no-misused-promises": {
       "count": 1
     }
   },
@@ -273,11 +255,6 @@
   },
   "src/data/review.ts": {
     "@typescript-eslint/no-floating-promises": {
-      "count": 1
-    }
-  },
-  "src/data/spread.ts": {
-    "@typescript-eslint/no-misused-promises": {
       "count": 1
     }
   },

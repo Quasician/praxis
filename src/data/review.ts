@@ -1,5 +1,5 @@
 // 4.0 The weekly review's decisions, carried out: in Todoist where a task changes, in Praxis's own record otherwise.
-import { itemUpdate, syncMapped, syncOrThrow, uuid } from "../lib/api";
+import { syncMapped, changeOrThrow, uuid } from "../lib/api";
 import { dueFor } from "../lib/tasks";
 import { plain } from "../lib/text";
 import type { Config, SyncCommand, Task } from "../lib/types";
@@ -23,7 +23,7 @@ const stamp = () => new Date().toISOString();
 export async function keepGoing(id: string, day: string) {
   const next = openSteps(id)[0];
   if (!next) throw new Error("That project has no open step left in Todoist.");
-  if (!next.due?.is_recurring) await syncOrThrow([itemUpdate({ id: next.id, due: dueFor(next, day) })]);
+  if (!next.due?.is_recurring) await changeOrThrow("move", [{ id: next.id, due: dueFor(next, day) }]);
   await setCon(id, ({ rest: _rest, ...c }) => ({ ...c, kept: stamp() }));
   reconcileSoon(0);
   return plain(next.content);
@@ -55,7 +55,7 @@ export async function shrink(id: string, day: string, claude: boolean) {
 /** Set it down: the project rests. It stays in Todoist and in the sky (faint); its steps lose their dates and stay out of plans. */
 export async function setDown(id: string) {
   const dated = openSteps(id).filter((t) => t.due && !t.due.is_recurring);
-  if (dated.length) await syncOrThrow(dated.map((t) => itemUpdate({ id: t.id, due: null })));
+  if (dated.length) await changeOrThrow("project", dated.map((t) => ({ id: t.id, due: null })));
   await setCon(id, (c) => ({ ...c, rest: stamp() }));
   reconcileSoon(0);
   return dated.length;

@@ -149,9 +149,11 @@ export interface CatchUpNote {
   ask?: string[] | undefined;
   seen?: boolean | undefined;
   undone?: boolean | undefined;
+  /** The changes that moved them, for the undo. */
+  changes?: string[] | undefined;
 }
 /** Tasks Praxis moved off a too-busy day, with where they were (for the undo). */
-export interface SpreadNote { moved: { id: string; content: string; to: string; due: Due | null }[]; seen?: boolean; undone?: boolean }
+export interface SpreadNote { moved: { id: string; content: string; to: string; due: Due | null }[]; seen?: boolean; undone?: boolean; change?: string }
 /** A finished focus session: how long a task really took vs. its estimate. */
 export interface Sample { wp: number; est: number; actual: number; at: string; guess?: number }
 export interface Focus { taskId: string; content: string; startedAt: string; minutes: number; guess?: number;
