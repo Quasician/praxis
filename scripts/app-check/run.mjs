@@ -221,6 +221,9 @@ try {
       if (items.length < 2) throw new Error("the list doesn't show what else is waiting");
       if (items.some((i) => /block|commit|ritual|triage|stale|overload/i.test(i.text))) throw new Error(`jargon in the list: ${items.map((i) => i.text).join(" · ")}`);
       if (SHOTS) await page.locator(".cv-left #needs-you").screenshot({ path: path.join(SHOTS, "needs-you.png") });
+      // It keeps clear of the panel's edges, as the tabs under it do.
+      const room = await page.evaluate(() => { const [p, n] = [".cv-left .tasks-pane", ".cv-left #needs-you"].map((s) => document.querySelector(s).getBoundingClientRect()); return Math.min(n.left - p.left, p.right - n.right); });
+      if (room < 10) throw new Error(`what needs you sits ${room}px from the panel's edge`);
       const other = items.find((i) => i.ask !== "check-in");
       await page.click(`.cv-left #ny-list [data-ask="${other.ask}"]`); await tick(500);
       if ((await page.locator(".cv-left #needs-you").getAttribute("data-open")) !== other.ask) throw new Error("clicking another item doesn't open it");

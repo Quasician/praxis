@@ -28,6 +28,7 @@ import { useUi } from '../store'
 import { formatWeight, longDate, monthDay, weekday } from '../format'
 import { TREND_DAYS } from '../components/TrendCharts'
 import { Icon } from '../../../Icon'
+import { Modal } from '../components/Modal'
 
 const ALL = '1900-01-01'
 const DAY_SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
@@ -720,8 +721,7 @@ function StartDialog({ habit, today, onClose }: { habit: Habit; today: string; o
     }
   }
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <form className="card modal" onClick={(e) => e.stopPropagation()} onSubmit={start}>
+    <Modal onClose={onClose} onSubmit={start}>
         <h2>Start {habit.name}</h2>
         <p className="subtle small">
           Two or three short sessions a week is plenty to begin with.
@@ -768,8 +768,7 @@ function StartDialog({ habit, today, onClose }: { habit: Habit; today: string; o
             Cancel
           </button>
         </div>
-      </form>
-    </div>
+    </Modal>
   )
 }
 
@@ -952,8 +951,7 @@ function HabitEditor({
   }
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <form className="card modal" onClick={(e) => e.stopPropagation()} onSubmit={save}>
+    <Modal onClose={onClose} onSubmit={save}>
         <h2>{habit ? 'Edit habit' : 'New habit'}</h2>
         <div className="form-row">
           <label className="grow">
@@ -1066,7 +1064,6 @@ function HabitEditor({
             </button>
           )}
         </div>
-      </form>
-    </div>
+    </Modal>
   )
 }

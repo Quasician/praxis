@@ -216,6 +216,11 @@ try {
     await page.click('[data-view="progress"]'); await tick(800);
     await page.click('[data-section="habits"]');
     await page.waitForSelector("#pv-arete-habits #sick-day");
+    // A form opens over the whole window, and Escape closes it.
+    await page.locator("#pv-arete-habits button", { hasText: "+ New habit" }).click(); await tick(300);
+    if (!(await page.locator("dialog.modal[open]").evaluate((d) => d.matches(":modal") && getComputedStyle(d).backgroundColor !== "rgba(0, 0, 0, 0)"))) throw new Error("the new habit form isn't a solid dialog over the window");
+    await page.keyboard.press("Escape"); await tick(300);
+    if (await page.locator("dialog.modal").count()) throw new Error("Escape doesn't close the new habit form");
     await page.click("#pv-arete-habits #sick-day"); await tick(2000);
     await page.waitForSelector("#sick-chip");
     if ((await config()).history?.[today]?.sick?.on !== true) throw new Error("Praxis's day record wasn't marked sick");
@@ -257,7 +262,9 @@ try {
     if (!/Row · 1h 5m/.test(await page.locator("#tl-allday").innerText())) throw new Error("the row logged without a time isn't beside Your day");
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "combined-your-day.png") });
     await page.click('[data-view="week"]'); await tick(1500);
-    await waitFor(async () => (await page.locator('#lookback [data-recap="sessions"]').count()) > 0, "sessions in the week recap");
+    // The recap comes with planning the next week, from Friday to Sunday; before that Week plans the rest of this one.
+    if ([5, 6, 0].includes(now.getDay())) await waitFor(async () => (await page.locator('#lookback [data-recap="sessions"]').count()) > 0, "sessions in the week recap");
+    else if (await page.locator("#lookback").count()) throw new Error("the week recap shows before Friday");
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "combined-week-recap.png") });
     await page.click('[data-view="day"]'); await tick(300);
   });

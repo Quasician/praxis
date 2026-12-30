@@ -66,11 +66,11 @@ function Body() {
         <label className="cons-field">What do you want to get done?
           <textarea id="cons-goal" rows={2} autoFocus value={goal} onChange={(e) => setGoal(e.target.value)} placeholder="e.g. Plan the Christmas trip for Dad's 60th" />
         </label>
-        <label className="cons-field">Anything Claude should know? <span className="optional">optional</span>
+        <label className="cons-field"><span>Anything Claude should know? <span className="optional">optional</span></span>
           <textarea id="cons-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Constraints, what's done already, who's involved…" />
         </label>
         <div className="cons-row">
-          <label className="cons-field">Deadline <span className="optional">optional</span><input type="date" id="cons-deadline" value={deadline} onChange={(e) => setDeadline(e.target.value)} /></label>
+          <label className="cons-field"><span>Deadline <span className="optional">optional</span></span><input type="date" id="cons-deadline" value={deadline} onChange={(e) => setDeadline(e.target.value)} /></label>
           <label className="cons-field">Todoist project
             <select id="cons-project" value={projectId} onChange={(e) => setProjectId(e.target.value)}>
               {projectList.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}

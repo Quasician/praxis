@@ -27,10 +27,9 @@ test("only what is in flight, or the sky, loops for ever", () => {
 });
 
 test("no eyebrows: uppercase labels don't grow", () => {
-  // Six were there when the rules were written (settings subheads, the routine panel's title, the start screen, a
-  // recipe's subheads). A new small uppercase label above a heading is an eyebrow: use sentence case and the type scale.
+  // Three are left (the start screen's, mostly). A new small uppercase label above a heading is an eyebrow: use sentence case and the type scale.
   const n = (css.match(/text-transform:\s*uppercase/g) ?? []).length;
-  assert.ok(n <= 6, `${n} uppercase rules in src/styles.css, 6 at most: lower this number when you remove one`);
+  assert.ok(n <= 3, `${n} uppercase rules in src/styles.css, 3 at most: lower this number when you remove one`);
 });
 
 test("monospace is for keys and code the user pastes, nowhere else", () => {
@@ -199,4 +198,19 @@ test("space and rules before boxes: Week's columns and Progress's sections are n
     const box = body.split(";").map((d) => d.split(":")[0]?.trim() ?? "").filter((prop) => ["background", "border", "border-radius", "box-shadow"].includes(prop));
     assert.deepEqual(box, [], `${sel.trim()} is drawn as a box again: separate it with space or a rule (border-top, border-left)`);
   }
+});
+
+// ---------- room ----------
+test("a box to type in is never the browser's own: every kind has a style in a dialog", () => {
+  // The base covers any input but the ones that aren't boxes; naming types one by one is how the playlist links, the
+  // app lists and the backup folder were each left bare and tight.
+  assert.match(css, /:where\(\.dialog\) :where\(input:not\(\[type=checkbox\], \[type=radio\], \[type=range\], \[type=color\], \[type=file\]\), select, textarea\) \{/);
+  assert.match(css, /\n\.seg button, [^{]*\{[^}]*padding:/, "a row of choices has its own look wherever it is");
+});
+
+test("a form over Progress is a real dialog, on a solid ground", () => {
+  // Drawn as a fixed box it was caught inside the panel, scrolled away with the page and let the page show through.
+  const found = sources("src/components").filter((f) => /className="[^"]*\bmodal\b/.test(uncommented(fs.readFileSync(f, "utf8"))));
+  assert.deepEqual(found, ["src/components/progress/arete/components/Modal.tsx"]);
+  assert.match(css, /\n {2}\.modal \{[^}]*background: var\(--p-raised\)/);
 });
