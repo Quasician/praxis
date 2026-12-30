@@ -67,6 +67,13 @@ export function dueFor(task: Task, date: string): Due {
   return due;
 }
 
+/** A due to send back to Todoist when a change is undone: the date it had, with its repeat rule. */
+export function dueBack(due: Due | null | undefined): Due | null {
+  if (!due) return null;
+  if (!due.is_recurring) return { date: due.date };
+  return { date: due.date, ...(due.string !== undefined ? { string: due.string } : {}), is_recurring: true, ...(due.lang ? { lang: due.lang } : {}) };
+}
+
 /** Local wall-clock time, "2026-11-23T18:00:00", with no time zone attached. */
 export function floatingDate(d: Date) {
   const pad = (n: number) => String(n).padStart(2, "0");
