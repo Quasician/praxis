@@ -3,6 +3,15 @@
 What changed in each version of Praxis, newest first. How to use Praxis today is in the [README](README.md).
 
 
+## 6.21: Undo for everything you do to a task
+
+- **Undo for finishing, adding and editing.** Skipping a task, adding one or a step, breaking a task down, a new repeat, a brain dump and the backlog clean-up now have **Undo** too, and one click takes back the whole of it. Undoing something you added deletes it, unless you have worked on it since.
+- **Fixed:** undoing a finished repeating task puts it back on its date. Before, nothing happened.
+- **Undoing an edit** leaves alone what you changed since, and puts a task you moved to another project back in its section.
+- **Nothing lost while Todoist is down.** New projects, steps and brain dumps now wait like other changes do, across restarts, and are sent in order once it's back.
+- **Fixed:** a repeating task can't skip a turn when Todoist's answer gets lost.
+- **Fixed:** two things saved at almost the same moment, such as setting a project down while Praxis updates your sky, are both kept. One could be lost.
+
 ## 6.20: Room to breathe
 
 - **Day on a laptop.** "Needs you" sits clear of the panel's edges, and a long card scrolls inside its own border instead of being cut off, with OK and Undo always in reach. The Now card gives the task the whole width, with its buttons on a line of their own.

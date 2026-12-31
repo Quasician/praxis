@@ -4,6 +4,12 @@
 export interface News { v: string; title: string; lines: string[] }
 
 export const NEWS: News[] = [
+  { v: "6.21.0", title: "Undo for everything you do to a task", lines: [
+    "Skipping, adding, breaking down, a brain dump and the backlog clean-up have Undo now. One click takes back the whole of it.",
+    "Undoing a finished repeating task puts it back on its date.",
+    "Undoing an edit leaves alone what you've changed since.",
+    "New projects, steps and brain dumps made while Todoist is down now wait and are sent once it's back.",
+  ] },
   { v: "6.20.0", title: "Room to breathe", lines: [
     "On a laptop screen nothing in Day touches the edge of its panel, and the Now card gives your task its full width.",
     "The forms for habits, books and goals open over the whole window, and Escape closes them.",

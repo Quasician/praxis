@@ -76,6 +76,12 @@ const inFlight = new Map<string, number>();
 const hold = (patch: ConfigPatch, d: 1 | -1) => {
   for (const k of [...Object.keys(patch.set), ...patch.unset]) { const n = (inFlight.get(k) || 0) + d; if (n > 0) inFlight.set(k, n); else inFlight.delete(k); }
 };
+/** `next`, with this window's own value for every part whose save is still on its way: the server doesn't have it yet. */
+function keepInFlight(next: Config, mine: Config): Config {
+  const out = { ...next } as Record<string, unknown>;
+  for (const k of inFlight.keys()) { const v = (mine as Record<string, unknown>)[k]; if (v === undefined) delete out[k]; else out[k] = v; }
+  return out as Config;
+}
 /**
  * Send only what changed, and take the server's copy back for everything else, so a change made elsewhere (the
  * wallpaper's weather, playlists set by Claude, a second window) is never rolled back by a save from this one.
@@ -86,8 +92,7 @@ async function sendPatch(patch: ConfigPatch): Promise<Config> {
     const server = await api<Config>("/api/config/patch", { method: "POST", body: patch });
     hold(patch, -1);
     const mine = queryClient.getQueryData<Config>(qk.config) || {};
-    const merged: Config = { ...server };
-    for (const k of inFlight.keys()) { const v = (mine as Record<string, unknown>)[k]; if (v === undefined) delete (merged as Record<string, unknown>)[k]; else (merged as Record<string, unknown>)[k] = v; }
+    const merged = keepInFlight(server, mine);
     queryClient.setQueryData(qk.config, merged);
     return merged;
   } catch (e) { hold(patch, -1); throw e; }
@@ -112,6 +117,10 @@ export function updateConfig(fn: (c: Config) => Config): Promise<Config> {
       queryClient.setQueryData(qk.config, next);
       patch = diffConfig(cur as Record<string, unknown>, next as Record<string, unknown>);
       hold(patch, 1);
+    } else {
+      // The window's copy may have moved on while this waited its turn: send it as it is now, not as it was then.
+      const mine = (queryClient.getQueryData<Config>(qk.config) || {}) as Record<string, unknown>;
+      patch = { ...patch, set: Object.fromEntries(Object.entries(patch.set).map(([k, v]) => [k, mine[k] ?? v])) };
     }
     return sendPatch(patch);
   };
@@ -377,7 +386,8 @@ export async function restoreDues(olds: { id: string; due: Due | null }[]) {
 // One fresh write at a time, so two changes made together (a gate choice and its skip) never overwrite each other.
 export function updateConfigFresh(fn: (c: Config) => Config): Promise<Config> {
   const run = async () => {
-    const cur = await api<Config>("/api/config");
+    // What this window changed meanwhile counts too: left out, its next save would undo it.
+    const cur = keepInFlight(await api<Config>("/api/config"), queryClient.getQueryData<Config>(qk.config) || {});
     const next = fn(cur);
     queryClient.setQueryData(qk.config, next);
     const patch = diffConfig(cur as Record<string, unknown>, next as Record<string, unknown>);   // Only what changed
