@@ -107,7 +107,7 @@ export function NowCard({ mini = false }: { mini?: boolean }) {
       toast(noClaude ? "Connect Claude in Settings for a move that fits this task." : `Couldn't reach Claude: ${(e as Error).message}`);
     } finally { setStuckBusy(false); }
   };
-  const keepMove = async () => { if (!move) return; try { await addStep(task.id, move.text); toast("Added as a step"); setMove(null); } catch (e) { toast(`Couldn't add it: ${(e as Error).message}`); } };
+  const keepMove = async () => { if (!move) return; try { await addStep(task, move.text); setMove(null); } catch (e) { toast(`Couldn't add it: ${(e as Error).message}`); } };
   const guess = (m: number) => updateConfig((c) => (c.focus ? { ...c, focus: { ...c.focus, guess: m } } : c));
   const snooze = () => { const dd = parseDue(task.due); if (dd?.hasTime) scheduleTask(task, minOfDay(dd.d) + 10, blockMinutes(task)); };
   const skip = () => setSkipped((s) => new Set([...s, task.id]));

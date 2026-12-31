@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
-import { api, itemUpdate, sync, uuid } from "../lib/api";
+import { api, sendChange } from "../lib/api";
 import { daysOverdue, startOfToday } from "../lib/dates";
 import { DROPPED_LABEL, SOMEDAY_LABEL, hasLabel, isMilestone } from "../lib/tasks";
 import { plain } from "../lib/text";
-import type { SyncCommand, Task } from "../lib/types";
-import { reconcileSoon } from "../data/actions";
+import type { Move } from "../domain/changes";
+import type { Task } from "../lib/types";
+import { reconcileSoon, undoAction } from "../data/actions";
 import { queryClient, qk, useActive, useStatus } from "../data/queries";
 import { useData } from "../data/useData";
 import { toast, useUi } from "../state/ui";
@@ -75,26 +76,24 @@ export function BacklogBody() {
     const changes = [...decisions].filter(([, d]) => d.action !== "keep");
     if (!confirm(`Apply ${changes.length} changes?\n\n• Someday: no date\n• Drop / merge: marked complete (you can still find them in Todoist's completed list)`)) return;
     setSaving(true);
-    const cmds: SyncCommand[] = [];
+    const moves: Move[] = [];
     const notes = new Map<string, string[]>();
     for (const [id, d] of changes) {
       const t = byId.get(id);
       if (!t) continue;
-      if (d.action === "someday") cmds.push(itemUpdate({ id, due: null, labels: [...new Set([...(t.labels || []), SOMEDAY_LABEL])] }));
+      if (d.action === "someday") moves.push({ id, due: null, labels: [...new Set([...(t.labels || []), SOMEDAY_LABEL])] });
       else {
         if (d.action === "merge") notes.set(d.mergeInto!, [...(notes.get(d.mergeInto!) || []), plain(t.content)]);
-        cmds.push(itemUpdate({ id, labels: [...new Set([...(t.labels || []), DROPPED_LABEL])] }));
-        cmds.push({ type: "item_close", uuid: uuid(), args: { id } });
+        moves.push({ id, labels: [...new Set([...(t.labels || []), DROPPED_LABEL])], close: true });
       }
     }
     for (const [target, from] of notes) {
       const t = byId.get(target);
-      if (t) cmds.push(itemUpdate({ id: target, description: `${t.description ? t.description + "\n\n" : ""}Merged in: ${from.join("; ")}` }));
+      if (t) moves.push({ id: target, description: `${t.description ? t.description + "\n\n" : ""}Merged in: ${from.join("; ")}` });
     }
-    let rejected = 0;
     try {
-      for (let i = 0; i < cmds.length; i += 90) rejected += (await sync(cmds.slice(i, i + 90))).length; // Todoist takes up to 100 per request
-      toast(rejected ? `Applied most changes; Todoist rejected ${rejected}.` : `Backlog cleaned: ${counts.someday} to Someday, ${counts.merge} merged, ${counts.drop} dropped. ${counts.keep} kept.`);
+      const r = await sendChange("backlog", moves);
+      toast(r.rejected.length ? `Applied most changes; Todoist rejected ${r.rejected.length}.` : `Backlog cleaned: ${counts.someday} to Someday, ${counts.merge} merged, ${counts.drop} dropped. ${counts.keep} kept.`, undoAction(r.id));
       close("backlog");
       setDecisions(null);
       queryClient.invalidateQueries({ queryKey: qk.active });

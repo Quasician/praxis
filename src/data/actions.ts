@@ -1,11 +1,10 @@
 // Everything that changes Todoist or your settings. Changes show up instantly
 // (optimistic) and are rolled back if Todoist rejects them.
-import { api, changeOrThrow, closeTask, itemUpdate, reopenTask, sendUndo, syncOrThrow, uuid } from "../lib/api";
+import { api, changeOrThrow, sendChange, sendUndo, setVersions, uuid } from "../lib/api";
 import { joinUndos, undoNote, type ChangeKind, type UndoResult } from "../domain/changes";
-import { dropWaiting } from "./pending";
 import { todoistDown } from "../lib/api";
 import { fmtMin, parseDue, sameDay, startOfToday, ymd } from "../lib/dates";
-import { DROPPED_LABEL, MILESTONE_LABEL, SOMEDAY_LABEL, dueBack, dueFor, floatingDate, isPinned, timedDue } from "../lib/tasks";
+import { DROPPED_LABEL, MILESTONE_LABEL, SOMEDAY_LABEL, dueBack, dueFor, timedDue } from "../lib/tasks";
 import { plain } from "../lib/text";
 import type { Config, Due, Duration, Task } from "../lib/types";
 import { queryClient, qk } from "./queries";
@@ -23,6 +22,8 @@ const TASK_KEYS = [qk.today, qk.inbox, qk.active];
 type Snapshot = [readonly unknown[], Task[] | undefined][];
 const snapshot = (): Snapshot => TASK_KEYS.map((k) => [k, queryClient.getQueryData<Task[]>(k)]);
 const restore = (s: Snapshot) => { for (const [k, v] of s) queryClient.setQueryData(k, v); };
+
+setVersions((id) => (TASK_KEYS.flatMap((k) => queryClient.getQueryData<Task[]>(k) || []).find((t) => t.id === id) as (Task & { updated_at?: string }) | undefined)?.updated_at);
 
 /** Patch a task everywhere it's cached. Returns an undo. */
 export function patchTask(id: string, patch: (t: Task) => Partial<Task>) {
@@ -56,10 +57,10 @@ const short = (t: Task, n = 50) => plain(t.content).slice(0, n);
 export const errMsg = (e: unknown) => (todoistDown(e) ? "Todoist is having trouble right now (not Praxis), so it wasn't saved. Try again in a few minutes." : e instanceof Error ? e.message : String(e));
 
 // ---------- taking a change back ----------
-/** Takes changes back (the last first). One still waiting for Todoist is dropped instead of sent. */
+/** Takes changes back (the last first). One still waiting for Todoist is dropped instead. */
 export async function takeBack(...ids: string[]): Promise<UndoResult> {
   const done: UndoResult[] = [];
-  for (const id of [...ids].reverse()) if (!dropWaiting(id)) done.push(await sendUndo(id));
+  for (const id of [...ids].reverse()) done.push(await sendUndo(id));
   return joinUndos(done);
 }
 /** The Undo on a toast: takes the changes back, and says so when something stays as it is. */
@@ -144,14 +145,8 @@ export async function completeTask(task: Task): Promise<boolean> {
   if (areteTakes(task)) return handToArete(task, "done");
   const undo = removeTask(task.id);
   try {
-    await closeTask(task.id);
-    toast(`Completed “${short(task, 60)}”`, {
-      label: "Undo",
-      run: async () => {
-        try { await reopenTask(task.id); } catch { toast("Couldn't undo. Reopen it in Todoist."); }
-        reconcileSoon(0);
-      },
-    });
+    const change = await changeOrThrow("done", [{ id: task.id, close: true }]);
+    toast(`Completed “${short(task, 60)}”`, undoAction(change));
     if (task.due && task.due.is_recurring) reconcileSoon(500); // moves to its next date
     else reconcileSoon();
     import("./habits").then((h) => h.celebrateIfEarned(task.id)).catch(() => undefined);
@@ -220,27 +215,8 @@ async function undoTell(taskId: string) {
 }
 
 export async function quickAdd(text: string, forToday: boolean) {
-  let task: Task;
-  try {
-    task = await api<Task>("/api/todoist/tasks/quick", { method: "POST", body: { text } }); // Todoist's natural-language parser
-  } catch (e) {
-    // Todoist is down: keep it and add it when Todoist is back.
-    if (todoistDown(e)) {
-      const { queueQuickAdd } = await import("./pending");
-      if (queueQuickAdd(forToday && !/\b(today|tomorrow|tonight|every|next)\b/i.test(text) ? `${text} today` : text)) { toast("Todoist is down right now, so it's saved here and will be added when it's back."); return; }
-    }
-    const status = (e as { status?: number }).status;
-    if (status !== 404 && status !== 405) throw e;
-    task = await api<Task>("/api/todoist/tasks", { method: "POST", body: { content: text, ...(forToday ? { due_string: "today" } : {}) } });
-  }
-  if (forToday && task && task.id && !task.due) {
-    await api(`/api/todoist/tasks/${encodeURIComponent(task.id)}`, { method: "POST", body: { due_string: "today" } });
-  }
-  // "…6pm" comes back pinned to a time zone (stored in UTC); store it as local time so it stays on the right day.
-  if (task && task.id && isPinned(task) && !task.due!.is_recurring) {
-    await syncOrThrow([itemUpdate({ id: task.id, due: { date: floatingDate(new Date(task.due!.date)) } })]).catch(() => undefined);
-  }
-  toast("Added");
+  const r = await sendChange("add", { quick: { text, ...(forToday ? { today: ymd(new Date()) } : {}) } });
+  toast(r.waiting ? "Todoist is down right now, so it's saved here and will be added when it's back." : "Added", undoAction(r.id));
   reconcileSoon(0);
 }
 
@@ -308,13 +284,13 @@ export async function finishTask(task: Task, how: "done" | "skip" | "drop") {
   if (how === "skip" && (await import("./routineMoves").then((m) => m.skipToWeekend(task)).catch(() => false))) return;
   if (how !== "drop" && areteTakes(task)) { await handToArete(task, how); return; }   // 5.13
   const undo = removeTask(task.id);
+  let change: string;
   try {
-    if (how === "drop") await syncOrThrow([itemUpdate({ id: task.id, labels: [...new Set([...(task.labels || []), DROPPED_LABEL])] })]);
-    await closeTask(task.id);
+    change = await changeOrThrow(how, [{ id: task.id, close: true, ...(how === "drop" ? { labels: [...new Set([...(task.labels || []), DROPPED_LABEL])] } : {}) }]);
   } catch (e) { undo(); toast(`Couldn't do that: ${errMsg(e)}`); return; }
   const name = short(task, 40);
   const msg = how === "skip" ? `Skipped to the next “${name}”` : how === "drop" ? `Dropped “${name}” (still in Todoist's completed list)` : `Done: “${name}”`;
-  toast(msg, how === "skip" ? undefined : { label: "Undo", run: async () => { await reopenTask(task.id).catch(() => toast("Couldn't undo.")); reconcileSoon(0); } });
+  toast(msg, undoAction(change));
   reconcileSoon();
 }
 
@@ -322,28 +298,32 @@ export async function finishTask(task: Task, how: "done" | "skip" | "drop") {
 export async function breakDown(task: Task, step: string) {
   const labels = [...new Set([...(task.labels || []), MILESTONE_LABEL])];
   const undo = removeTask(task.id);
+  let change: string;
   try {
-    await syncOrThrow([itemUpdate({ id: task.id, due: null, labels })]);
-    await api("/api/todoist/tasks", { method: "POST", body: { content: step, parent_id: task.id, due_string: "today" } });
+    change = await changeOrThrow("breakdown", {
+      moves: [{ id: task.id, due: null, labels }],
+      adds: [{ key: uuid(), content: step, project_id: task.project_id, parent_id: task.id, due: { date: ymd(new Date()) } }],
+    });
   } catch (e) { undo(); toast(`Couldn't break it down: ${errMsg(e)}`); return; }
-  toast(`“${short(task, 36)}” is now a milestone. First step is on today.`);
+  toast(`“${short(task, 36)}” is now a milestone. First step is on today.`, undoAction(change));
   reconcileSoon(500);
 }
 
 // ---------- milestones & areas ----------
-export async function addStep(parentId: string, text: string) {
-  await api("/api/todoist/tasks", { method: "POST", body: { content: text, parent_id: parentId } });
+export async function addStep(parent: Task, text: string) {
+  const change = await changeOrThrow("add", { adds: [{ key: uuid(), content: text, project_id: parent.project_id, parent_id: parent.id }] });
+  toast("Step added", undoAction(change));
   reconcileSoon(0);
 }
 
 export async function addMilestone(projectId: string, title: string, target: string) {
-  const body = { content: title, project_id: projectId, labels: [MILESTONE_LABEL] };
-  try {
-    await api("/api/todoist/tasks", { method: "POST", body: target ? { ...body, deadline_date: target } : body });
-  } catch (e) {
-    if (!target) throw e;
-    await api("/api/todoist/tasks", { method: "POST", body: { ...body, due_date: target } }); // accounts without deadlines
-    toast("Saved the target as a due date (deadlines weren't available).");
+  const add = { content: title, project_id: projectId, labels: [MILESTONE_LABEL] };
+  const r = await sendChange("add", { adds: [{ ...add, key: uuid(), ...(target ? { deadline: { date: target } } : {}) }] });
+  if (!r.rejected.length) toast("Milestone added", undoAction(r.id));
+  else if (!target) throw new Error("Todoist didn't accept it.");
+  else {   // accounts without deadlines
+    const change = await changeOrThrow("add", { adds: [{ ...add, key: uuid(), due: { date: target } }] });
+    toast("Saved the target as a due date (deadlines weren't available).", undoAction(change));
   }
   reconcileSoon(0);
 }
@@ -383,8 +363,9 @@ export async function placeQuiet(what: ChangeKind, pairs: [Task, string][]): Pro
 }
 /** Change a repeating task's rule (Todoist works out the next date from it). */
 export async function setRepeat(task: Task, str: string) {
-  await syncOrThrow([itemUpdate({ id: task.id, due: { string: str, ...(task.due?.lang ? { lang: task.due.lang } : {}) } })]);
+  const change = await changeOrThrow("repeat", [{ id: task.id, due: { string: str, ...(task.due?.lang ? { lang: task.due.lang } : {}) } }]);
   reconcileSoon(0);
+  return change;
 }
 /** Puts tasks back on the dates a note kept (one made before changes were remembered). */
 export async function restoreDues(olds: { id: string; due: Due | null }[]) {
@@ -412,31 +393,9 @@ export function updateConfigFresh(fn: (c: Config) => Config): Promise<Config> {
 export async function editTask(task: Task, edit: import("../domain/taskEdit").TaskEdit) {
   if (!edit.update && !edit.moveTo) return;
   const undoLocal = patchTask(task.id, () => edit.patch);
-  const cmds = [
-    ...(edit.update ? [itemUpdate({ id: task.id, ...edit.update })] : []),
-    ...(edit.moveTo ? [{ type: "item_move", uuid: crypto.randomUUID(), args: { id: task.id, project_id: edit.moveTo } }] : []),
-  ];
-  const before: Record<string, unknown> = {};
-  if (edit.update) {
-    for (const k of Object.keys(edit.update)) {
-      if (k === "due") before.due = dueBack(task.due);
-      else if (k === "duration") before.duration = task.duration ?? null;
-      else before[k] = (task as unknown as Record<string, unknown>)[k] ?? (k === "description" ? "" : null);
-    }
-  }
-  try {
-    await syncOrThrow(cmds);
-  } catch (e) { undoLocal(); toast(`Couldn't save that: ${errMsg(e)}`); return; }
-  toast(`Saved “${short(task, 40)}”`, {
-    label: "Undo",
-    run: () => void (async () => {
-      const back = [
-        ...(Object.keys(before).length ? [itemUpdate({ id: task.id, ...before })] : []),
-        ...(edit.moveTo ? [{ type: "item_move", uuid: crypto.randomUUID(), args: { id: task.id, project_id: task.project_id } }] : []),
-      ];
-      try { await syncOrThrow(back); } catch (e) { toast(`Couldn't undo: ${errMsg(e)}`); }
-      reconcileSoon(0);
-    })(),
-  });
+  let change: string;
+  try { change = await changeOrThrow("edit", [{ id: task.id, ...edit.update, ...(edit.moveTo ? { project_id: edit.moveTo } : {}) }]); }
+  catch (e) { undoLocal(); toast(`Couldn't save that: ${errMsg(e)}`); return; }
+  toast(`Saved “${short(task, 40)}”`, undoAction(change));
   reconcileSoon(1500);
 }

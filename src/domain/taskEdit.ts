@@ -2,6 +2,7 @@
 import { pad2, parseDue, durationMinutes } from "../lib/dates";
 import { dueFor, floatingDate } from "../lib/tasks";
 import type { Due, Duration, Task } from "../lib/types";
+import type { Fields } from "./changes";
 
 /** What the editor shows. Empty strings mean "none"; `minutes` 0 means no length. */
 export interface TaskForm {
@@ -29,15 +30,15 @@ export function formOf(t: Task): TaskForm {
   };
 }
 
-/** The fields of one item_update (without the id) and the project to move it to, or nulls when nothing changed. */
-export interface TaskEdit { update: Record<string, unknown> | null; moveTo: string | null; patch: Partial<Task> }
+/** The fields to set and the project to move it to, or nulls when nothing changed. */
+export interface TaskEdit { update: Fields | null; moveTo: string | null; patch: Partial<Task> }
 
 const clean = (s: string) => s.trim();
 
 /** What to send Todoist for a form, compared with the task as it is now. Only changed fields go. */
 export function editOf(t: Task, form: TaskForm): TaskEdit {
   const was = formOf(t);
-  const update: Record<string, unknown> = {};
+  const update: Fields = {};
   const patch: Partial<Task> = {};
   const content = clean(form.content);
   if (content && content !== was.content) { update.content = content; patch.content = content; }

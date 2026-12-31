@@ -80,6 +80,7 @@ export function startFakeTodoist(port, now = new Date(), opts = {}) {
     logDone(t);
     return true;
   };
+  let added = 0, down = false;
   const page = (xs) => JSON.stringify({ results: xs, next_cursor: null });
   const server = http.createServer((req, res) => {
     const u = new URL(req.url, "http://x");
@@ -87,6 +88,7 @@ export function startFakeTodoist(port, now = new Date(), opts = {}) {
     req.on("data", (c) => (body += c)).on("end", () => {
       res.setHeader("content-type", "application/json");
       const p = u.pathname;
+      if (down) { res.statusCode = 503; return res.end("{}"); }
       if (p === "/projects") return res.end(page(projects));
       // Arete's engine asks for its habits by label (the combined app); Praxis asks for what's due.
       if (p === "/tasks/filter" && ["@arete-menu", "@cook-day", "@arete-cookbook"].includes(u.searchParams.get("query"))) return res.end(page(kitchen.filter((t) => t.labels.includes(u.searchParams.get("query").slice(1)))));
@@ -96,6 +98,8 @@ export function startFakeTodoist(port, now = new Date(), opts = {}) {
       if (p === "/tasks/completed/by_completion_date" && u.searchParams.get("project_id") === "reading") return res.end(JSON.stringify({ items: reading.done, next_cursor: null }));
       if (p === "/tasks" && u.searchParams.get("project_id") === "reading") return res.end(page(reading.open));
       if (p === "/tasks/completed/by_completion_date") return res.end(JSON.stringify({ items: completed, next_cursor: null }));
+      if (p === "/tasks/quick") { const t = T({ id: `new${++added}`, content: JSON.parse(body).text, project_id: "inbox" }); tasks.push(t); sent.push({ type: "quick", id: t.id }); return res.end(JSON.stringify(t)); }
+      if (p === "/tasks" && u.searchParams.get("parent_id")) return res.end(page(tasks.filter((t) => t.parent_id === u.searchParams.get("parent_id"))));
       if (p === "/tasks" && u.searchParams.get("ids")) { const ids = new Set(u.searchParams.get("ids").split(",")); return res.end(page(tasks.filter((t) => ids.has(t.id)))); }
       if (p === "/tasks") return res.end(page(u.searchParams.get("project_id") ? tasks.filter((t) => t.project_id === u.searchParams.get("project_id")) : tasks));
       if (p === "/activities") {
@@ -111,8 +115,13 @@ export function startFakeTodoist(port, now = new Date(), opts = {}) {
         const st = {}, map = {};
         for (const c of commands) {
           st[c.uuid] = "ok"; sent.push(c);
+          // Finishing is remembered as a "close", whichever way it was asked for.
+          if (c.type === "item_close") { const t = tasks.find((x) => x.id === c.args.id); if (t) { if (t.due?.is_recurring) completeOutside(t.id); else { tasks = tasks.filter((x) => x !== t); completed.push({ ...t, completed_at: stamp() }); logDone(t); } } sent.push({ type: "close", id: c.args.id }); }
+          if (c.type === "item_uncomplete") { const i = completed.findLastIndex((x) => x.id === c.args.id); if (i >= 0) { const { completed_at: _at, ...t } = completed.splice(i, 1)[0]; tasks.push(t); } else st[c.uuid] = { error: "not finished" }; }
+          if (c.type === "item_delete") tasks = tasks.filter((t) => t.id !== c.args.id && t.parent_id !== c.args.id);
+          if (c.type === "item_move") { const { id, ...to } = c.args; tasks = tasks.map((t) => (t.id === id ? { ...t, ...to } : t)); }
           if (c.type === "item_update") tasks = tasks.map((t) => (t.id === c.args.id ? { ...t, ...c.args } : t));
-          if (c.type === "item_add") { const id = `new${tasks.length}`; map[c.temp_id] = id; tasks.push(T({ id, ...c.args })); }
+          if (c.type === "item_add") { const id = `new${++added}`; map[c.temp_id] = id; tasks.push(T({ id, ...c.args, ...(map[c.args.parent_id] ? { parent_id: map[c.args.parent_id] } : {}) })); }
         }
         return res.end(JSON.stringify({ sync_status: st, temp_id_mapping: map }));
       }
@@ -123,5 +132,5 @@ export function startFakeTodoist(port, now = new Date(), opts = {}) {
   server.listen(port, "127.0.0.1");
   /** Moves a task as if on another device. */
   const moveOutside = (id, date) => { tasks = tasks.map((t) => (t.id === id ? { ...t, due: { ...t.due, date } } : t)); };
-  return { server, sent, tasks: () => tasks, completeOutside, moveOutside, addTask: (t) => { tasks.push(T(t)); } };
+  return { server, sent, tasks: () => tasks, completeOutside, moveOutside, setDown: (on) => { down = on; }, addTask: (t) => { tasks.push(T(t)); } };
 }

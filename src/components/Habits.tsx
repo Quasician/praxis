@@ -16,8 +16,7 @@ import { areteNow } from "../data/arete";
 import { answerBlock } from "../data/actuals";
 import { skipToWeekend } from "../data/routineMoves";
 import { completeTask, reconcileSoon, scheduleTask, updateConfigFresh } from "../data/actions";
-import { fetchAll, sync, uuid } from "../lib/api";
-import { pendingCount } from "../data/pending";
+import { fetchAll, sendChange, uuid } from "../lib/api";
 import { AWAY_DAYS, PILE, daysAway, freshStart, overdueNow } from "../data/habits";
 import { proposePlan } from "../data/planActions";
 import { inboxOf, qk, queryClient, useCompleted } from "../data/queries";
@@ -282,12 +281,11 @@ export function useDesktopBridge() {
       if (title.length > 300) { desc = `…${title.slice(290)}${desc ? `\n${desc}` : ""}`; title = `${title.slice(0, 290)}…`; }
       const inbox = inboxOf(queryClient.getQueryData<Project[]>(qk.projects));
       if (!inbox) return { ok: false, error: "Couldn't find your Inbox in Todoist." };
-      const before = pendingCount();
       try {
-        const failed = await sync([{ type: "item_add", uuid: uuid(), args: { content: title, description: desc.slice(0, 15000), project_id: inbox.id } }]);
-        if (failed.length) return { ok: false, error: "Todoist didn't accept it." };
+        const r = await sendChange("add", { adds: [{ key: uuid(), content: title, description: desc.slice(0, 15000), project_id: inbox.id }] });
+        if (r.rejected.length) return { ok: false, error: "Todoist didn't accept it." };
         reconcileSoon(1500);
-        return { ok: true, queued: pendingCount() > before, title };
+        return { ok: true, queued: !!r.waiting, title };
       } catch (e) { return { ok: false, error: (e as Error).message }; }
     };
     // The notes hotkey sends the clipboard here; it becomes a note in your Obsidian vault's Inbox.
