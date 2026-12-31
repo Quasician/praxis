@@ -4,6 +4,11 @@
 export interface News { v: string; title: string; lines: string[] }
 
 export const NEWS: News[] = [
+  { v: "6.22.0", title: "Undo for habits too", lines: [
+    "Undoing a habit's tick puts its task back on its date in Todoist, not only its log.",
+    "A habit you also ticked on your phone never loses its next turn.",
+    "A habit or a book finished while Todoist is down waits, and is sent once it's back.",
+  ] },
   { v: "6.21.0", title: "Undo for everything you do to a task", lines: [
     "Skipping, adding, breaking down, a brain dump and the backlog clean-up have Undo now. One click takes back the whole of it.",
     "Undoing a finished repeating task puts it back on its date.",
