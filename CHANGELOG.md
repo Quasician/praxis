@@ -3,6 +3,12 @@
 What changed in each version of Praxis, newest first. How to use Praxis today is in the [README](README.md).
 
 
+## 6.22: Undo for habits too
+
+- **Undo a habit's tick.** Undo puts the habit's task back on its date in Todoist as well as taking the log back. Before, the task stayed on its next date.
+- **Never ticked twice.** A habit you also ticked on your phone, or whose tick Todoist's answer got lost for, is finished once: its next turn stays where it is.
+- **Nothing lost while Todoist is down.** A habit or a book you finish then waits like any other change, across restarts, and is sent once Todoist is back. A habit used to wait for the next hourly sync, and a book couldn't be finished.
+
 ## 6.21: Undo for everything you do to a task
 
 - **Undo for finishing, adding and editing.** Skipping a task, adding one or a step, breaking a task down, a new repeat, a brain dump and the backlog clean-up now have **Undo** too, and one click takes back the whole of it. Undoing something you added deletes it, unless you have worked on it since.
