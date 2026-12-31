@@ -9,8 +9,9 @@ import { Repo } from "../arete/src/main/repo.ts";
 import { Settings } from "../arete/src/main/settings.ts";
 import { initLog, log } from "../arete/src/main/log.ts";
 import { buildOps, callOp, OpRefused, OP_KINDS, type OpName } from "../arete/src/main/ops.ts";
-import type { Engine, Host, KeyVault } from "../arete/src/main/host.ts";
+import type { Engine, Host, HostTasks, KeyVault } from "../arete/src/main/host.ts";
 import type { HandoverSecret } from "../arete/src/shared/owner.ts";
+import { NoSuchChange, type Changes } from "./changes";
 import { morningLook, runSync } from "../arete/src/main/engine.ts";
 
 export interface AreteHostOptions {
@@ -26,6 +27,8 @@ export interface AreteHostOptions {
   openLink?: (url: string) => Promise<void>;
   /** Praxis's Todoist token: the engine uses Praxis's connection, never a Todoist key of its own. */
   todoistToken: () => string | null;
+  /** Praxis's one path for changes to tasks (server/changes.ts): the engine finishes habits and books through it. */
+  changes: Pick<Changes, "apply" | "undo" | "waiting" | "went">;
   /** Praxis's Obsidian vault (Settings → Vault): the engine's reading notes go there, never to a vault of its own. */
   vaultPath: () => string | null;
   /**
@@ -95,6 +98,26 @@ const NO_VAULT: KeyVault = {
   decrypt: () => { throw new Error("No key vault here."); },
 };
 
+/** What the engine asks of Praxis's path for changes. */
+export function hostTasks(changes: AreteHostOptions["changes"]): HostTasks {
+  return {
+    finish: async ({ change, taskId, how, by }) => {
+      const r = await changes.apply({ id: change, what: how, moves: [{ id: taskId, close: true, ...(by ? { by } : {}) }] });
+      if (r.rejected.length) throw new Error("Todoist refused to finish that task.");
+    },
+    waits: (change) => changes.waiting().some((w) => w.key === change),
+    putBack: async (change) => {
+      try {
+        const r = await changes.undo(change);
+        return { went: changes.went(change), back: !r.left.length };
+      } catch (e) {
+        if (e instanceof NoSuchChange) return { went: false, back: false };   // there was nothing to finish
+        throw e;
+      }
+    },
+  };
+}
+
 export interface AreteEngine {
   /** Whether Arete's data was there when the engine opened, and whether it had just been copied in from the Arete app. */
   info: { found: boolean; imported: boolean };
@@ -135,6 +158,7 @@ export async function startArete(o: AreteHostOptions): Promise<AreteEngine> {
     packaged: o.packaged,
     dataDir: dir,
     keys: o.keys ?? NO_VAULT,
+    tasks: hostTasks(o.changes),
     openExternal: o.openLink ?? (() => Promise.reject(new Error("Links open from the Praxis desktop app."))),
     // Praxis's own reminders take these over in a later step; until then the engine here announces nothing.
     canNotify: () => false,

@@ -64,7 +64,12 @@ export async function runHabitSync(e: Engine, notifyWindow = true): Promise<stri
   if (host.quiet?.() || !settings.getSecret('todoist') || !settings.habitTasks) return null
   // The ticks Praxis told the engine of.
   const ticks = tickStore(host.dataDir)
-  const error = await syncHabitTasks(settings, repo, new Date(), (now) => withEngineTicks(null, ticks.list(toLocalDate(now))))
+  const now = new Date()
+  const today = toLocalDate(now)
+  const error = await syncHabitTasks(settings, repo, host.tasks, now, () => withEngineTicks(null, ticks.list(today)), {
+    changeOf: (taskId) => ticks.list(today).find((t) => t.taskId === taskId)?.change,
+    putBack: ticks.putBack(today)
+  })
   log('todoist habits', error ? `FAILED ${error}` : 'ok')
   settings.recordSync('todoist', {
     at: new Date().toISOString(),

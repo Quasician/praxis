@@ -1,12 +1,12 @@
 # 5. Changes to Todoist go through one path that remembers them
 
-Date: 2026-12-30. Status: accepted, being done in stages (1: dates and times, 2: finishing, adding, editing, bulk changes and the waiting list).
+Date: 2026-12-30. Status: accepted, being done in stages (1: dates and times, 2: finishing, adding, editing, bulk changes and the waiting list, 3: habit ticks and finished books).
 
 ## Context
 
 The window built its own Todoist commands in about a dozen places. Each wrote its own undo or had none: accepting a week
 or a day's plan couldn't be taken back, and undoing Someday lost a task's repeat. An undo also put the old date back
-without looking, over a change made on the phone meanwhile. Arete's engine closes habit tasks on a path of its own.
+without looking, over a change made on the phone meanwhile. Arete's engine closed habit tasks on a path of its own.
 
 ## Decision
 
@@ -28,5 +28,9 @@ was down is the same change when it is sent later.
   line of text Todoist reads itself (quick add), which has no id: a lost answer there can add it twice.
 - Undoing something added deletes it in Todoist, and only if nobody has touched it since. Nothing else here deletes.
 - Undoing a finished repeat puts its date back; Todoist keeps that turn in its completed history.
-- Next: Arete's engine closes habit tasks this way too; then a list of recent changes can offer Undo on each. The window
-  itself writes nothing to Todoist any more but a comment.
+- Arete's engine finishes habit and book tasks this way too, through its host (`HostTasks`). A finish can carry a day
+  (`by`): the task is finished only while it is still due by then, so a turn ticked on the phone never costs the next one.
+  Todoist's activity log keeps a tick that was taken back, so the engine remembers those and doesn't log them again.
+- The engine still adds and edits tasks itself (a habit made in Progress, a new time, the reading plan). Those are not in
+  the log. The window itself writes nothing to Todoist any more but a comment.
+- Next: a list of recent changes can offer Undo on each.

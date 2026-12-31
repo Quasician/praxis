@@ -12,6 +12,23 @@ export interface KeyVault {
   decrypt(data: Buffer): string
 }
 
+/** Finishing tasks in Todoist, done by the app around the engine on its one path for changes (Praxis's server/changes.ts). */
+export interface HostTasks {
+  /**
+   * Finishes a task (this turn of a repeating one). `change` names it: asked again with the same name it is done once.
+   * With `by`, only a task still due that day or before is finished; one that has moved on is left alone. While Todoist
+   * can't be reached it waits there, and this resolves. Rejects when Todoist refuses it.
+   */
+  finish(t: { change: string; taskId: string; how: 'done' | 'skip'; by?: string }): Promise<void>
+  /** Whether a finish still waits for Todoist to answer. */
+  waits(change: string): boolean
+  /**
+   * Puts a finished task back where it was. `went` says whether Todoist was asked to finish it at all; `back` is false
+   * when the task was already past this turn, or has changed since.
+   */
+  putBack(change: string): Promise<{ went: boolean; back: boolean }>
+}
+
 export interface Host {
   version: string
   /** An installed copy, not a development run. */
@@ -19,6 +36,7 @@ export interface Host {
   /** The data folder: the database, the settings, the log, backups' state and the bridge file live here. */
   dataDir: string
   keys: KeyVault
+  tasks: HostTasks
   /** Opens a link in the person's browser, or in the app that owns it (Obsidian). */
   openExternal(url: string): Promise<void>
   /** Whether this system can show a desktop notice. */

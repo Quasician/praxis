@@ -2,6 +2,7 @@
 // The window asks for a change (POST /api/changes); the server (server/changes.ts) reads the tasks as they are in Todoist,
 // remembers them, and sends the change. Undo compares each task with what the change left behind: one you have changed since,
 // on your phone say, stays as you left it. Pure rules; no I/O.
+import { parseDue, ymd } from "../lib/dates";
 import { dueBack } from "../lib/tasks";
 import type { Due, Duration, SyncCommand, Task } from "../lib/types";
 
@@ -17,8 +18,12 @@ export interface Fields {
   due?: Due | DueWords | null | undefined; duration?: Duration | null | undefined; labels?: string[] | undefined;
   content?: string | undefined; description?: string | undefined; priority?: number | undefined; deadline?: { date: string } | null | undefined;
 }
-/** One task's change. `seen` is the version the window knew, for a change that has to wait: a newer one in Todoist wins. */
-export interface Move extends Fields { id: string; project_id?: string | undefined; close?: boolean | undefined; seen?: string | undefined }
+/**
+ * One task's change. `seen` is the version the window knew, for a change that has to wait: a newer one in Todoist wins.
+ * `by` is for finishing a turn of a repeat: only if the task is still due that day or before, so a turn already finished
+ * elsewhere never costs the next one.
+ */
+export interface Move extends Fields { id: string; project_id?: string | undefined; close?: boolean | undefined; seen?: string | undefined; by?: string | undefined }
 /** A new task. `key` names it until Todoist gives it an id; `parent_id` is a task's id or another new one's key. */
 export interface Add extends Fields { key: string; content: string; project_id?: string | undefined; parent_id?: string | undefined; child_order?: number | undefined }
 /** A line of text for Todoist to read as a task; `today` is the day it gets when it names none. */
@@ -64,6 +69,13 @@ export function stateOf(t: LiveTask, like: Partial<TaskState> = {}): TaskState {
 }
 /** Everything about a new task that says whether you have worked on it since. */
 export const wholeState = (t: LiveTask): TaskState => stateOf(t, { content: "", description: "", deadline: null, place: placeOf(t) });
+
+/** Whether the turn a move would finish is over already: finished on your phone, say, or by a first try whose answer was lost. */
+export function turnOver(m: Move, now: LiveTask, was: ChangeItem | undefined): boolean {
+  if (!m.close || m.by === undefined) return false;
+  const due = parseDue(now.due);
+  return !due || ymd(due.d) > m.by || (!!was?.closed && !was.open);
+}
 
 const inWords = (d: Due | DueWords | null | undefined): d is DueWords => !!d && !("date" in d);
 

@@ -100,15 +100,13 @@ export function startFakeTodoist(port, now = new Date(), opts = {}) {
       if (p === "/tasks/completed/by_completion_date") return res.end(JSON.stringify({ items: completed, next_cursor: null }));
       if (p === "/tasks/quick") { const t = T({ id: `new${++added}`, content: JSON.parse(body).text, project_id: "inbox" }); tasks.push(t); sent.push({ type: "quick", id: t.id }); return res.end(JSON.stringify(t)); }
       if (p === "/tasks" && u.searchParams.get("parent_id")) return res.end(page(tasks.filter((t) => t.parent_id === u.searchParams.get("parent_id"))));
-      if (p === "/tasks" && u.searchParams.get("ids")) { const ids = new Set(u.searchParams.get("ids").split(",")); return res.end(page(tasks.filter((t) => ids.has(t.id)))); }
+      if (p === "/tasks" && u.searchParams.get("ids")) { const ids = new Set(u.searchParams.get("ids").split(",")); return res.end(page([...tasks, ...reading.open].filter((t) => ids.has(t.id)))); }
       if (p === "/tasks") return res.end(page(u.searchParams.get("project_id") ? tasks.filter((t) => t.project_id === u.searchParams.get("project_id")) : tasks));
       if (p === "/activities") {
         const type = u.searchParams.get("event_type"), lim = Number(u.searchParams.get("limit")) || 100;
         return res.end(page(activity.filter((e) => !type || e.event_type === type).slice(0, lim)));
       }
       const close = p.match(/^\/tasks\/([^/]+)\/close$/);
-      const book = close && reading.open.find((x) => x.id === close[1]);
-      if (book) { reading.open = reading.open.filter((x) => x !== book); reading.done.push({ ...book, completed_at: stamp() }); }
       if (close) { const t = tasks.find((x) => x.id === close[1]); if (t) { tasks = tasks.filter((x) => x !== t); completed.push({ ...t, completed_at: stamp() }); logDone(t); } sent.push({ type: "close", id: close[1] }); res.statusCode = 204; return res.end(); }
       if (p === "/sync") {
         const { commands = [] } = JSON.parse(body || "{}");
@@ -116,7 +114,7 @@ export function startFakeTodoist(port, now = new Date(), opts = {}) {
         for (const c of commands) {
           st[c.uuid] = "ok"; sent.push(c);
           // Finishing is remembered as a "close", whichever way it was asked for.
-          if (c.type === "item_close") { const t = tasks.find((x) => x.id === c.args.id); if (t) { if (t.due?.is_recurring) completeOutside(t.id); else { tasks = tasks.filter((x) => x !== t); completed.push({ ...t, completed_at: stamp() }); logDone(t); } } sent.push({ type: "close", id: c.args.id }); }
+          if (c.type === "item_close") { const book = reading.open.find((x) => x.id === c.args.id); if (book) { reading.open = reading.open.filter((x) => x !== book); reading.done.push({ ...book, completed_at: stamp() }); } const t = tasks.find((x) => x.id === c.args.id); if (t) { if (t.due?.is_recurring) completeOutside(t.id); else { tasks = tasks.filter((x) => x !== t); completed.push({ ...t, completed_at: stamp() }); logDone(t); } } sent.push({ type: "close", id: c.args.id }); }
           if (c.type === "item_uncomplete") { const i = completed.findLastIndex((x) => x.id === c.args.id); if (i >= 0) { const { completed_at: _at, ...t } = completed.splice(i, 1)[0]; tasks.push(t); } else st[c.uuid] = { error: "not finished" }; }
           if (c.type === "item_delete") tasks = tasks.filter((t) => t.id !== c.args.id && t.parent_id !== c.args.id);
           if (c.type === "item_move") { const { id, ...to } = c.args; tasks = tasks.map((t) => (t.id === id ? { ...t, ...to } : t)); }

@@ -3,7 +3,7 @@
 // One change at a time, in the order they were asked for, so an undo never overtakes the change it undoes.
 // While Todoist can't be reached a change waits here, on disk, and is sent once it answers again.
 import crypto from "crypto";
-import { backSteps, itemFor, stateOf, stepsOf, undoAdded, undoFor, wholeState, type AddedItem, type Change, type ChangeItem, type ChangeRequest, type ChangeResult, type LiveTask, type Step, type UndoResult } from "../src/domain/changes";
+import { backSteps, itemFor, stateOf, stepsOf, undoAdded, turnOver, undoFor, wholeState, type AddedItem, type Change, type ChangeItem, type ChangeRequest, type ChangeResult, type LiveTask, type Step, type UndoResult } from "../src/domain/changes";
 import { changedElsewhere, type SentReport, type WaitingChange } from "../src/domain/waiting";
 import { dueFor, floatingDate, isPinned } from "../src/lib/tasks";
 
@@ -149,7 +149,7 @@ export function createChanges(deps: ChangesDeps) {
     const tasks = moves.length ? await read(moves.map((m) => m.id)) : new Map<string, LiveTask>();
     const nameOf = (id: string) => tasks.get(id)?.content ?? adds.find((a) => a.key === id)?.content ?? "a task";
     const newer = waited ? moves.filter((m) => changedElsewhere(m, tasks.get(m.id), mine.get(m.id))) : [];
-    const open = moves.filter((m) => tasks.has(m.id) && !newer.includes(m));
+    const open = moves.filter((m) => tasks.has(m.id) && !newer.includes(m) && !turnOver(m, tasks.get(m.id)!, old?.items.find((i) => i.id === m.id)));
     // Finishing a task that is finished already is no failure.
     const gone = moves.filter((m) => !tasks.has(m.id) && !m.close).map((m) => m.id);
     const items = open.map((m) => { const was = old?.items.find((i) => i.id === m.id), item = itemFor(tasks.get(m.id)!, m); return was ? { ...item, before: was.before, closed: was.closed } : item; });
@@ -245,7 +245,7 @@ export function createChanges(deps: ChangesDeps) {
       if (await clear()) {
         try {
           const { result, made } = await carry(r, false);
-          if (made) void inTurn(() => settle(r.id)).catch(() => undefined);   // the window needn't wait for it
+          if (made || deps.log().get(r.id)?.items.some((i) => i.open)) void inTurn(() => settle(r.id)).catch(() => undefined);   // the window needn't wait for it
           return result;
         } catch (e) { if (!later(e)) throw e; awayAt = Date.now(); }
       }
@@ -273,6 +273,8 @@ export function createChanges(deps: ChangesDeps) {
 
     /** What waits for Todoist: one entry per change, with its tasks. */
     waiting: () => deps.log().waiting().map((w) => ({ key: w.key, ids: w.ids })),
+    /** Whether Todoist was asked to make this change: not while it waits, nor when there was nothing to do. */
+    went: (id: string): boolean => !!deps.log().get(id),
     /** Tries what waits now. */
     sendNow: () => inTurn(drain),
     /** What became of changes that waited, since this was last asked. */
@@ -282,3 +284,5 @@ export function createChanges(deps: ChangesDeps) {
     stop: () => { stopped = true; clearTimeout(timer); },
   };
 }
+
+export type Changes = ReturnType<typeof createChanges>;

@@ -4,6 +4,7 @@
 // arguments and result are the ones AreteApi (src/shared/types.ts) promises the window.
 // Operations that need the desktop itself (a file picker, the clipboard, the updater, backups) stay in ipc.ts and
 // backupIpc.ts: SHELL_CHANNELS names them.
+import crypto from 'node:crypto'
 import { log } from './log.ts'
 import { checkArgs, OP_KINDS, type IpcChannel, type OpName } from '../shared/ipcArgs.ts'
 import type { Engine } from './host.ts'
@@ -98,13 +99,13 @@ export function buildOps(e: Engine): Ops {
   // Habit ticks told directly (the combined app), kept until the habit sync closes their tasks in Todoist.
   const ticks = tickStore(host.dataDir)
   const habitOfTask = (taskId: string) => settings.habits.find((h) => h.active && !h.queued && (h.todoistTaskIds ?? []).includes(taskId))
-  /** Ticks whose habit the sync hasn't handled today (logged a Todoist tick, closed or skipped its task). */
+  /** Ticks whose task is still to be finished: its habit isn't handled today, or Todoist can't be reached. */
   const waiting = (today: string) =>
     ticks
       .list(today)
       .filter((t) => {
         const h = habitOfTask(t.taskId)
-        return !!h && !repo.habitTask(h.id, today)
+        return !!h && (!repo.habitHandled(h.id, today) || (!!t.change && host.tasks.waits(t.change)))
       })
       .map(({ taskId, how, at }) => ({ taskId, how, at }))
 
@@ -368,7 +369,7 @@ export function buildOps(e: Engine): Ops {
     if (!token) throw new Error('Add a Todoist token in Settings first.')
     if (!readingCache?.open.has(taskId)) throw new Error('That book is no longer open in Todoist.')
     const title = titleOf(taskId)
-    await new Todoist(token).closeTask(taskId)
+    await host.tasks.finish({ change: `book ${crypto.randomUUID()}`, taskId, how: 'done' })
     // Its note (if it has one) gets the day you finished.
     try {
       const vault = vaultFor()
@@ -454,26 +455,36 @@ export function buildOps(e: Engine): Ops {
   op('syncNow', () => runSync(e))
 
   // The combined app: what Praxis tells the engine instead of writing a file.
-  // A tick: done or its tiny version is logged at once (so it shows straight away); the habit sync closes the task.
-  op('tickHabitTask', (taskId: string, how: 'done' | 'tiny' | 'skip') => {
+  // A tick: done or its tiny version is logged at once, then its own task is finished in Todoist. Should Todoist refuse,
+  // the tick is kept and the habit sync tries again.
+  op('tickHabitTask', async (taskId: string, how: 'done' | 'tiny' | 'skip') => {
     const h = habitOfTask(taskId)
     if (!h) throw new Error('That task isn’t one of your habits.')
     const now = new Date()
     const today = toLocalDate(now)
     const list = ticks.list(today)
-    if (list.some((t) => habitOfTask(t.taskId)?.id === h.id)) return
+    if (list.some((t) => t.taskId === taskId)) return
     let checkInId: number | undefined
     if (how !== 'skip' && doneLevel(h, today, repo.listActivities(today, today)) === 'none') {
       const small = how === 'tiny' || inRecovery(settings, today) || restarting(h, today)
       checkInId = repo.addHabitCheckIn(h.kind, today, h.name, small ? h.minimumMinutes : h.fullMinutes).id
     }
     // Its task already closed today (ticked in Todoist, say): the check-in is all there is to do.
-    if (repo.habitTask(h.id, today)) return
-    ticks.save(today, [...list, { taskId, how, at: now.toISOString(), ...(checkInId != null ? { checkInId } : {}) }])
+    if (repo.habitHandled(h.id, today) && repo.habitTask(h.id, today)?.taskId === taskId) return
+    // Kept first, with the change's name: should Praxis stop before Todoist answers, the habit sync asks again, once.
+    const change = `tick ${crypto.randomUUID()}`
+    ticks.save(today, [...list, { taskId, how, at: now.toISOString(), change, ...(checkInId != null ? { checkInId } : {}) }])
     log('habit tick told', h.id, how)
-    habitSyncSoon(e)
+    if (host.quiet?.() || !settings.getSecret('todoist') || !settings.habitTasks) return
+    try {
+      await host.tasks.finish({ change, taskId, how: how === 'skip' ? 'skip' : 'done', by: today })
+      repo.saveHabitTask(h.id, today, taskId, how === 'skip' ? 'skipped' : 'closed')
+    } catch (err) {
+      log('habit tick FAILED', h.id, err)
+      habitSyncSoon(e)
+    }
   })
-  op('undoHabitTick', (taskId: string) => {
+  op('undoHabitTick', async (taskId: string) => {
     const today = toLocalDate(new Date())
     const list = ticks.list(today)
     const t = list.find((x) => x.taskId === taskId)
@@ -483,7 +494,19 @@ export function buildOps(e: Engine): Ops {
     if (logged) repo.deleteActivity(logged.id)
     ticks.save(today, list.filter((x) => x !== t))
     const h = habitOfTask(taskId)
-    const movedOn = !!h && !!repo.habitTask(h.id, today)
+    let movedOn = !!h && repo.habitHandled(h.id, today)
+    if (h && movedOn && t.change && !host.quiet?.()) {
+      // The mark goes first, so a habit sync meanwhile doesn't take Todoist's log of this tick for a new one.
+      const was = repo.habitTask(h.id, today)
+      const put = ticks.putBack(today)
+      repo.saveHabitTask(h.id, today, taskId, 'putBack')
+      ticks.save(today, ticks.list(today), [...put, taskId])
+      const r = await host.tasks.putBack(t.change).catch(() => ({ went: true, back: false }))
+      movedOn = r.went && !r.back
+      if (!r.went) ticks.save(today, ticks.list(today), put)
+      // Its task is past today whatever the undo did: as before, only the log is taken back.
+      if (movedOn && was) repo.saveHabitTask(h.id, today, was.taskId, was.state as 'closed' | 'skipped')
+    }
     log('habit tick taken back', h?.id ?? '-', movedOn ? 'task had moved on' : 'before it closed')
     return { undone: true, movedOn }
   })
