@@ -10,6 +10,7 @@ What changed in each version of Praxis, newest first. How to use Praxis today is
 - **Undoing an edit** leaves alone what you changed since, and puts a task you moved to another project back in its section.
 - **Nothing lost while Todoist is down.** New projects, steps and brain dumps now wait like other changes do, across restarts, and are sent in order once it's back.
 - **Fixed:** a repeating task can't skip a turn when Todoist's answer gets lost.
+- **Fixed:** two things saved at almost the same moment, such as setting a project down while Praxis updates your sky, are both kept. One could be lost.
 
 ## 6.20: Room to breathe
 
