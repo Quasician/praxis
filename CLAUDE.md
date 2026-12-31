@@ -104,7 +104,8 @@ times with that in mind, and remember DST when a test crosses March or November.
   edit, finishing or adding; the relay (`src/domain/todoistRelay.ts`) refuses anything else but a comment. The server
   (`server/changes.ts`) reads the task, logs what it was in the history database, and sends the change, so
   `undoAction(change)` can take it back; while Todoist can't be reached the change waits in that database. The rules are
-  `src/domain/changes.ts` and `waiting.ts`. See `docs/adr/0005-one-path-for-changes.md`.
+  `src/domain/changes.ts` and `waiting.ts`. Arete's engine finishes habit and book tasks through it too (`Host.tasks`); its
+  other edits (making a habit's task, the reading plan) still go on its own client, `arete/src/main/todoist.ts`. See `docs/adr/0005-one-path-for-changes.md`.
 - **Privacy.** Nothing personal goes in the repo, logs, bridge files or diagnostics: no tokens, keys, task names,
   notes or calendar addresses. Both repos are public. `npm run secrets` (first step of `verify`, CI's `build` job over the
   whole history, and a pre-push hook that `npm ci` installs from `.githooks/`) refuses anything shaped like a key or a

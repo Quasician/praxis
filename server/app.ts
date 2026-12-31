@@ -191,7 +191,7 @@ export function createPraxisServer(opts: ServerOptions) {
       dataDir: opts.dataDir, appVersion: opts.appVersion || "0.0.0", packaged: !!host.packaged, wasmFile: host.wasmFile,
       ...(host.keys ? { keys: host.keys } : {}), ...(host.openLink ? { openLink: host.openLink } : {}),
       ...(sourceDir && !process.env.PRAXIS_COMBINED ? { sourceDir } : {}),
-      todoistToken: () => store.getToken() || null,
+      todoistToken: () => store.getToken() || null, changes,
       vaultPath: () => (store.readConfig() as { vault?: VaultCfg }).vault?.path || null,
       owns: areteOwns,
       // Syncing on its own (hourly, the morning look) is for the app, not development or the checks.

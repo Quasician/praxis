@@ -31,6 +31,7 @@ async function engine(extra: Partial<Host> = {}) {
     dataDir: dir,
     // A stand-in vault: reversible, and visibly not the plain text.
     keys: { available: () => true, encrypt: (t) => Buffer.from([...t].reverse().join(''), 'utf8'), decrypt: (d) => [...d.toString('utf8')].reverse().join('') },
+    tasks: { finish: async () => undefined, waits: () => false, putBack: async () => ({ went: true, back: false }) },
     openExternal: async (url) => void seen.opened.push(url),
     canNotify: () => false,
     notify: () => undefined,

@@ -6,6 +6,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { createRequire } from 'node:module'
 import type { AddressInfo } from 'node:net'
+import type { HostTasks } from '../src/main/host.ts'
 import type { Habit } from '../src/shared/habits.ts'
 
 // A fake Todoist that records what Arete asks of it.
@@ -55,15 +56,6 @@ const server = http.createServer((req, res) => {
       tasks.push(t)
       return send(200, t)
     }
-    const close = url.pathname.match(/^\/tasks\/([^/]+)\/close$/)
-    if (req.method === 'POST' && close) {
-      const t = tasks.find((x) => x.id === close[1])!
-      // A recurring task moves to its next date (a week on, in this fake) and logs a completion.
-      events.push({ object_id: t.id, event_date: '2026-11-30T17:40:00Z', event_type: 'completed' })
-      if (t.due?.is_recurring) t.due = { ...t.due, date: '2026-12-07T16:30:00' }
-      else t.checked = true
-      return send(204)
-    }
     const one = url.pathname.match(/^\/tasks\/([^/]+)$/)
     if (req.method === 'POST' && one) {
       const t = tasks.find((x) => x.id === one[1])!
@@ -99,6 +91,21 @@ function fakeSettings(habits: Habit[]) {
   }
 }
 
+/** Finishing a task the way the app around the engine does: only one still due by that day. */
+const host: HostTasks = {
+  finish: async ({ taskId, by }) => {
+    const t = tasks.find((x) => x.id === taskId)!
+    if (by && (!t.due || t.due.date.slice(0, 10) > by)) return
+    calls.push(`POST /tasks/${taskId}/close`)
+    // A recurring task moves to its next date (a week on, in this fake) and logs a completion.
+    events.push({ object_id: t.id, event_date: '2026-11-30T17:40:00Z', event_type: 'completed' })
+    if (t.due?.is_recurring) t.due = { ...t.due, date: '2026-12-07T16:30:00' }
+    else t.checked = true
+  },
+  waits: () => false,
+  putBack: async () => ({ went: true, back: true })
+}
+
 test('habits follow @habit tasks: ticks flow both ways, no daily copies', async () => {
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r))
   process.env['ARETE_TODOIST_BASE'] = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
@@ -128,7 +135,7 @@ test('habits follow @habit tasks: ticks flow both ways, no daily copies', async 
   try {
     // Monday Nov 30, 6 AM.
     const monday = new Date(2026, 10, 30, 6, 0)
-    assert.equal(await syncHabitTasks(settings as never, repo, monday), null)
+    assert.equal(await syncHabitTasks(settings as never, repo, host, monday), null)
     const names = settings.habits.map((h) => h.name).sort()
     assert.deepEqual(names, ['Daily walk', 'Lifting', 'Music practice', 'Stretch'])
     assert.equal(settings.habits.find((h) => h.name === 'Music practice')!.queued, true)
@@ -144,8 +151,8 @@ test('habits follow @habit tasks: ticks flow both ways, no daily copies', async 
 
     // The walk is ticked in Praxis: Arete logs it, once.
     events.push({ object_id: 'w', event_date: new Date(2026, 10, 30, 7, 0).toISOString(), event_type: 'completed' })
-    await syncHabitTasks(settings as never, repo, new Date(2026, 10, 30, 8, 0))
-    await syncHabitTasks(settings as never, repo, new Date(2026, 10, 30, 8, 5))
+    await syncHabitTasks(settings as never, repo, host, new Date(2026, 10, 30, 8, 0))
+    await syncHabitTasks(settings as never, repo, host, new Date(2026, 10, 30, 8, 5))
     const walks = repo.listActivities('2026-11-30', '2026-11-30').filter((a) => a.kind === 'walk')
     assert.equal(walks.length, 1)
     assert.equal(walks[0].source, 'habit')
@@ -153,11 +160,11 @@ test('habits follow @habit tasks: ticks flow both ways, no daily copies', async 
 
     // Lifting synced from Hevy: Monday's lifting task is ticked (and moves to next week).
     repo.upsertSynced({ kind: 'lift', source: 'hevy', externalId: 'hv1', date: '2026-11-30', startedAt: null, title: 'Upper 1', durationSec: 3500, distanceM: null, detail: {} })
-    await syncHabitTasks(settings as never, repo, new Date(2026, 10, 30, 18, 0))
+    await syncHabitTasks(settings as never, repo, host, new Date(2026, 10, 30, 18, 0))
     assert.equal(tasks.find((t) => t.id === 'l1')!.due!.date, '2026-12-07T16:30:00')
     assert.equal(tasks.find((t) => t.id === 'l2')!.due!.date, '2026-12-01T16:30:00')
     // Its own completion event doesn't log a second lift.
-    await syncHabitTasks(settings as never, repo, new Date(2026, 10, 30, 18, 5))
+    await syncHabitTasks(settings as never, repo, host, new Date(2026, 10, 30, 18, 5))
     assert.equal(repo.listActivities('2026-11-30', '2026-11-30').filter((a) => a.kind === 'lift').length, 1)
 
     // A Hevy workout replaces a check-in for the same day, so time isn't counted twice.
@@ -173,11 +180,11 @@ test('habits follow @habit tasks: ticks flow both ways, no daily copies', async 
     const started = settings.habits.find((h) => h.id === music.id)!
     assert.equal(started.queued, false)
     assert.equal(started.active, true)
-    await syncHabitTasks(settings as never, repo, new Date(2026, 11, 2, 6, 0))
+    await syncHabitTasks(settings as never, repo, host, new Date(2026, 11, 2, 6, 0))
     assert.equal(settings.habits.find((h) => h.id === music.id)!.queued, false)
 
     // Sunday: the weekly review goes to the Inbox (no project).
-    await syncHabitTasks(settings as never, repo, new Date(2026, 11, 6, 9, 0))
+    await syncHabitTasks(settings as never, repo, host, new Date(2026, 11, 6, 9, 0))
     assert.ok(tasks.some((t) => t.content === 'Arete weekly review'))
     assert.equal(settings.lastReviewWeek, '2026-11-30')
 
@@ -190,7 +197,7 @@ test('habits follow @habit tasks: ticks flow both ways, no daily copies', async 
     }
     const before = calls.length
     const dec7 = new Date(2026, 11, 7, 18, 0)
-    await syncHabitTasks(settings as never, repo, dec7, () => praxis)
+    await syncHabitTasks(settings as never, repo, host, dec7, () => praxis)
     const closes = calls.slice(before).filter((c) => c.endsWith('/close'))
     assert.deepEqual(closes.sort(), ['POST /tasks/l1/close', 'POST /tasks/w/close'], 'Arete closed both tasks')
     const lifting = settings.habits.find((h) => h.name === 'Lifting')!
@@ -199,7 +206,7 @@ test('habits follow @habit tasks: ticks flow both ways, no daily copies', async 
     assert.equal(repo.habitTask(settings.habits.find((h) => h.name === 'Daily walk')!.id, '2026-12-07')!.state, 'skipped')
     // The next pass (and the completions Arete's own closes made) changes nothing: one log, one close each.
     const again = calls.length
-    await syncHabitTasks(settings as never, repo, new Date(2026, 11, 7, 18, 5), () => praxis)
+    await syncHabitTasks(settings as never, repo, host, new Date(2026, 11, 7, 18, 5), () => praxis)
     assert.equal(calls.slice(again).filter((c) => c.endsWith('/close')).length, 0)
     assert.equal(repo.listActivities('2026-12-07', '2026-12-07').length, 1)
 
@@ -210,11 +217,11 @@ test('habits follow @habit tasks: ticks flow both ways, no daily copies', async 
     tasks.find((t) => t.id === 'l1')!.due!.date = '2026-12-14T16:30:00'
     settings.sick = { date: '2026-12-08', on: true, at: '2026-12-08T15:00:00.000Z' }
     const sickStart = calls.length
-    await syncHabitTasks(settings as never, repo, new Date(2026, 11, 8, 8, 0), () => null)
+    await syncHabitTasks(settings as never, repo, host, new Date(2026, 11, 8, 8, 0), () => null)
     assert.deepEqual(calls.slice(sickStart).filter((c) => c.endsWith('/close')).sort(), ['POST /tasks/l2/close', 'POST /tasks/w/close'])
     assert.equal(repo.habitTask(settings.habits.find((h) => h.name === 'Daily walk')!.id, '2026-12-08')!.state, 'skipped')
     const sickAgain = calls.length
-    await syncHabitTasks(settings as never, repo, new Date(2026, 11, 8, 8, 5), () => null)
+    await syncHabitTasks(settings as never, repo, host, new Date(2026, 11, 8, 8, 5), () => null)
     assert.equal(calls.slice(sickAgain).filter((c) => c.endsWith('/close')).length, 0)
     assert.equal(repo.listActivities('2026-12-08', '2026-12-08').length, 0, 'a sick day logs nothing')
   } finally {

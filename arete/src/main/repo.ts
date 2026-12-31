@@ -352,11 +352,17 @@ export class Repo {
       .get()
   }
 
+  /** Whether a habit's task has been dealt with that day; one ticked and put back has not. */
+  habitHandled(habitId: string, date: string): boolean {
+    const row = this.habitTask(habitId, date)
+    return !!row && row.state !== 'putBack'
+  }
+
   openHabitTasks() {
     return this.db.select().from(habitTasks).where(eq(habitTasks.state, 'open')).all()
   }
 
-  saveHabitTask(habitId: string, date: string, taskId: string, state: 'open' | 'closed' | 'removed' | 'skipped'): void {
+  saveHabitTask(habitId: string, date: string, taskId: string, state: 'open' | 'closed' | 'removed' | 'skipped' | 'putBack'): void {
     if (this.habitTask(habitId, date)) {
       this.db
         .update(habitTasks)

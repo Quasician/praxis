@@ -15,6 +15,7 @@ import { HABIT_LABEL, dueStringFor, mergeTodoistHabits, ruleStarting, taskDueOn 
 import { reviewText, weeklyReview } from '../shared/review.ts'
 import type { Repo } from './repo.ts'
 import type { Settings } from './settings.ts'
+import type { HostTasks } from './host.ts'
 import type { TickSource } from '../shared/bridge.ts'
 import { Todoist } from './todoist.ts'
 import { minutesForTick, skippedInPraxis, ticksToApply } from '../shared/bridge.ts'
@@ -36,8 +37,11 @@ let running: Promise<string | null> | null = null
 export function syncHabitTasks(
   settings: Settings,
   repo: Repo,
+  host: HostTasks,
   now = new Date(),
-  readPraxis: (now: Date) => TickSource | null = () => null
+  readPraxis: (now: Date) => TickSource | null = () => null,
+  /** Today's ticks: the change that finishes each one's task, and the tasks put back since (TickStore). */
+  told: { changeOf: (taskId: string) => string | undefined; putBack: string[] } = { changeOf: () => undefined, putBack: [] }
 ): Promise<string | null> {
   if (running) return running
   running = (async () => {
@@ -45,6 +49,9 @@ export function syncHabitTasks(
     if (!token || !settings.habitTasks) return null
     const td = new Todoist(token)
     const today = toLocalDate(now)
+    // One name per habit, task and day, so a pass that didn't hear Todoist's answer never finishes a task twice.
+    const finish = (h: Habit, taskId: string, how: 'done' | 'skip', change = `habit ${h.id} ${taskId} ${today} ${how}`) =>
+      host.finish({ change, taskId, how, by: today })
     try {
       // 1. Habits from @habit tasks. Read and write in one step so edits made in
       //    the window meanwhile aren't overwritten.
@@ -66,11 +73,18 @@ export function syncHabitTasks(
       for (const h of settings.habits) for (const id of h.todoistTaskIds ?? []) byTask.set(id, h)
       if (byTask.size) {
         const done = await td.completions(new Date(now.getTime() - 3 * 86_400_000))
+        const putBack = [...told.putBack]
         for (const c of done.sort((a, b) => a.at.localeCompare(b.at))) {
           const h = byTask.get(c.taskId)
           if (!h) continue
           const date = toLocalDate(new Date(c.at))
-          if (date < h.startDate || date > today || repo.habitTask(h.id, date)) continue
+          if (date < h.startDate || date > today || repo.habitHandled(h.id, date)) continue
+          // Ticked and taken back: Todoist's log keeps that tick. One more today, on your phone say, still counts.
+          if (repo.habitTask(h.id, date)) {
+            const i = putBack.indexOf(c.taskId)
+            if (i >= 0) putBack.splice(i, 1)
+            if (i >= 0 || date < today) continue
+          }
           if (date === today && skippedInPraxis(c.taskId, praxis)) {
             repo.saveHabitTask(h.id, date, c.taskId, 'skipped')
             continue
@@ -87,7 +101,7 @@ export function syncHabitTasks(
 
       // 3b. Ticked in Praxis, which hands its habit ticks to Arete instead of closing the task itself.
       //     Done: log it (its tiny version counts as the minimum) and close the task. Skip: close it, log nothing.
-      for (const t of ticksToApply(settings.habits, praxis?.habitTicks ?? [], (id) => !!repo.habitTask(id, today))) {
+      for (const t of ticksToApply(settings.habits, praxis?.habitTicks ?? [], (id) => repo.habitHandled(id, today))) {
         const h = t.habit
         if (t.how === 'done' && doneLevel(h, today, repo.listActivities(today, today)) === 'none') {
           const minutes = minutesForTick(h, t.taskId, praxis, inRecovery(settings, today) || restarting(h, today))
@@ -95,9 +109,10 @@ export function syncHabitTasks(
         }
         // Close today's occurrence (or the latest one left overdue). One that has already moved on (Praxis closed it
         // itself while Arete was away) is left alone, so a repeating task never jumps two dates.
-        const task = taskDueOn(tasks, h.todoistTaskIds!, today)
-        if (task) await td.closeTask(task.id)
-        repo.saveHabitTask(h.id, today, task?.id ?? t.taskId, t.how === 'skip' ? 'skipped' : 'closed')
+        const change = told.changeOf(t.taskId)
+        const taskId = change ? t.taskId : taskDueOn(tasks, h.todoistTaskIds!, today)?.id
+        if (taskId) await finish(h, taskId, t.how, change)
+        repo.saveHabitTask(h.id, today, taskId ?? t.taskId, t.how === 'skip' ? 'skipped' : 'closed')
         log('praxis tick applied', h.id, today, t.how)
       }
 
@@ -106,10 +121,10 @@ export function syncHabitTasks(
       //     The same for each habit resting while you're away.
       const sick = isSickDay(settings.sick, today)
       for (const h of settings.habits.filter((x) => linked(x) && !x.queued && (sick || restsOn(settings.away, x.id, today)))) {
-        if (repo.habitTask(h.id, today)) continue
+        if (repo.habitHandled(h.id, today)) continue
         const task = taskDueOn(tasks, h.todoistTaskIds!, today)
         if (!task || task.due?.date.slice(0, 10) !== today) continue
-        await td.closeTask(task.id)
+        await finish(h, task.id, 'skip')
         repo.saveHabitTask(h.id, today, task.id, 'skipped')
         log(sick ? 'sick day: habit task skipped' : 'away: habit task skipped', h.id, today)
       }
@@ -117,10 +132,10 @@ export function syncHabitTasks(
       // 4. Done here (or synced from Hevy, Concept2 or Garmin): tick its task, which moves it on.
       const todays = repo.listActivities(today, today)
       for (const h of settings.habits.filter((x) => x.active && linked(x))) {
-        if (repo.habitTask(h.id, today) || doneLevel(h, today, todays) === 'none') continue
+        if (repo.habitHandled(h.id, today) || doneLevel(h, today, todays) === 'none') continue
         const task = taskDueOn(tasks, h.todoistTaskIds!, today)
         if (!task) continue
-        await td.closeTask(task.id)
+        await finish(h, task.id, 'done')
         repo.saveHabitTask(h.id, today, task.id, 'closed')
         log('todoist task ticked', h.id, today)
       }

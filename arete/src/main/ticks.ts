@@ -8,6 +8,8 @@ import type { EngineTick } from '../shared/bridge.ts'
 /** A tick as kept: with the check-in it logged, so taking it back removes that check-in. */
 export interface KeptTick extends EngineTick {
   checkInId?: number
+  /** The change that finishes its task (Host.tasks). */
+  change?: string
 }
 
 const HOW = new Set(['done', 'tiny', 'skip'])
@@ -21,28 +23,39 @@ function valid(x: unknown): x is KeptTick {
     t['taskId'].length <= 100 &&
     HOW.has(String(t['how'])) &&
     typeof t['at'] === 'string' &&
-    (t['checkInId'] === undefined || Number.isInteger(t['checkInId']))
+    (t['checkInId'] === undefined || Number.isInteger(t['checkInId'])) &&
+    (t['change'] === undefined || typeof t['change'] === 'string')
   )
 }
 
 export class TickStore {
   constructor(private readonly file: string) {}
 
-  /** Today's ticks, oldest first; none when the file is from another day, missing or not readable. */
-  list(today: string): KeptTick[] {
+  private read(today: string): Record<string, unknown> {
     try {
-      const data = JSON.parse(fs.readFileSync(this.file, 'utf8')) as { date?: unknown; ticks?: unknown }
-      if (data.date !== today || !Array.isArray(data.ticks)) return []
-      return data.ticks.filter(valid).slice(0, 100)
+      const data = JSON.parse(fs.readFileSync(this.file, 'utf8')) as Record<string, unknown> | null
+      return data?.['date'] === today ? data : {}
     } catch {
-      return []
+      return {}
     }
   }
 
-  save(today: string, ticks: KeptTick[]): void {
+  /** Today's ticks, oldest first; none when the file is from another day, missing or not readable. */
+  list(today: string): KeptTick[] {
+    const ticks = this.read(today)['ticks']
+    return Array.isArray(ticks) ? ticks.filter(valid).slice(0, 100) : []
+  }
+
+  /** Tasks finished in Todoist today and put back, once per time: its activity log still has those ticks. */
+  putBack(today: string): string[] {
+    const ids = this.read(today)['putBack']
+    return Array.isArray(ids) ? ids.filter((x): x is string => typeof x === 'string') : []
+  }
+
+  save(today: string, ticks: KeptTick[], putBack = this.putBack(today)): void {
     fs.mkdirSync(path.dirname(this.file), { recursive: true })
     const tmp = `${this.file}.tmp`
-    fs.writeFileSync(tmp, JSON.stringify({ date: today, ticks }))
+    fs.writeFileSync(tmp, JSON.stringify({ date: today, ticks, ...(putBack.length ? { putBack } : {}) }))
     fs.renameSync(tmp, this.file)
   }
 }

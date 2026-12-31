@@ -246,10 +246,6 @@ export class Todoist {
     })
   }
 
-  async closeTask(id: string): Promise<void> {
-    await this.request('POST', `/tasks/${encodeURIComponent(id)}/close`)
-  }
-
   async deleteTask(id: string): Promise<void> {
     try {
       await this.request('DELETE', `/tasks/${encodeURIComponent(id)}`)

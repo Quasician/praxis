@@ -109,6 +109,20 @@ try {
     const after = (await op("getSettings")).habits.find((h) => h.id === rowId)?.pauses ?? [];
     if (after.some((p) => p.from === plus(1))) throw new Error("the rest is still there after calling it off");
   });
+  await check("a habit's tick can be undone: its log goes and its task is back on its date", async () => {
+    await page.goto(BASE); await page.waitForSelector("#canvas"); await tick(3000);
+    const due = () => fake.tasks().find((t) => t.id === "w0").due.date, was = due();
+    const row = page.locator("#list li.task", { hasText: "Morning row" });
+    await waitFor(async () => (await row.count()) === 1, "the habit's task in today's list");
+    await row.locator("button.check").click(); await tick(500);
+    await waitFor(() => due() !== was, "the task finished in Todoist");
+    await page.getByRole("button", { name: "Undo" }).click(); await tick(1500);
+    await waitFor(() => due() === was, "the task back on its date in Todoist");
+    await waitFor(async () => { await tick(1000); return (await row.count()) === 1; }, "the task back in the list", 20000);
+    const done = (await op("dayView")).habits.find((h) => h.taskIds.includes("w0"))?.doneToday;
+    if (done !== "none") throw new Error(`the row still counts as ${done}`);
+    fake.sent.length = 0;
+  });
   await check("ticking a habit's task tells the engine, which logs it and closes the task in Todoist; no bridge file", async () => {
     await page.goto(BASE); await page.waitForSelector("#canvas"); await tick(3000);
     const row = page.locator("#list li.task", { hasText: "Morning row" });

@@ -186,8 +186,8 @@ export function areteTakes(task: Task, now = new Date()): boolean {
 export const handToArete = (task: Task, how: HabitTick["how"]): Promise<boolean> => tellArete(task, how);
 
 /**
- * A habit's tick is told to Arete's engine, which logs it at once and closes its task in Todoist (now,
- * or on its next pass if Todoist can't be reached). The task stays out of the lists until then (queries.ts).
+ * A habit's tick is told to Arete's engine, which logs it at once and closes its task in Todoist on the one path for
+ * changes, so it waits there while Todoist can't be reached. The task stays out of the lists until then (queries.ts).
  */
 async function tellArete(task: Task, how: HabitTick["how"]): Promise<boolean> {
   const undo = removeTask(task.id);
@@ -214,7 +214,7 @@ async function tellArete(task: Task, how: HabitTick["how"]): Promise<boolean> {
   return true;
 }
 
-/** Takes back a tick told to Arete's engine: its log goes; its task may already have moved on in Todoist. */
+/** Takes back a tick told to Arete's engine: its log goes and its task is put back, unless it has changed in Todoist since. */
 async function undoTell(taskId: string) {
   const r = await areteOp("undoHabitTick", taskId).catch(() => null);
   await queryClient.invalidateQueries({ queryKey: ["arete"] });

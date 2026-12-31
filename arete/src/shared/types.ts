@@ -351,7 +351,7 @@ export interface AreteApi {
    * in Todoist by the habit sync, now or on its next pass. The first tick of a habit each day counts.
    */
   tickHabitTask(taskId: string, how: 'done' | 'tiny' | 'skip'): Promise<void>
-  /** Takes a tick back: its check-in goes; `movedOn` says the task had already been closed in Todoist. */
+  /** Takes a tick back: its check-in goes and its task is put back; `movedOn` says the task had changed since and stays. */
   undoHabitTick(taskId: string): Promise<{ undone: boolean; movedOn: boolean }>
   /** Syncs now unless a sync was asked for in the last three minutes. */
   syncIfStale(): Promise<{ started: boolean }>

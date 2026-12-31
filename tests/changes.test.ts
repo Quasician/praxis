@@ -5,7 +5,7 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 import fc from "fast-check";
-import { backSteps, changeFrom, itemFor, joinUndos, moveArgs, undoFor, undoNote, type ChangeKind, stepsOf, undoAdded, wholeState, type LiveTask, type Move } from "../src/domain/changes";
+import { backSteps, changeFrom, itemFor, joinUndos, moveArgs, undoFor, undoNote, type ChangeKind, stepsOf, turnOver, undoAdded, wholeState, type LiveTask, type Move } from "../src/domain/changes";
 import { ChangeBody } from "../src/domain/requests";
 import { check } from "../src/domain/validate";
 import { NoSuchChange, createChanges, memoryLog } from "../server/changes";
@@ -275,6 +275,44 @@ test("changes: undoing a finished task opens it again with the labels it had; a 
   assert.deepEqual(await changes.undo("c1"), { back: 2, left: [] });
   assert.deepEqual(td.tasks.get("a")!.labels, ["home"]);
   assert.deepEqual(td.tasks.get("r")!.due, weekly);
+});
+
+test("changes: a turn is over once its date has passed the day, or once this change has finished it", () => {
+  const t = task("a", { due: weekly }), m: Move = { id: "a", close: true, by: "2026-12-30" };
+  const was = itemFor(t, m), { open: _open, ...settled } = was;
+  assert.equal(turnOver(m, t, undefined), false);
+  assert.equal(turnOver({ ...m, by: "2026-12-29" }, t, undefined), true);
+  assert.equal(turnOver(m, t, was), false, "sent, but Todoist's answer was never seen: ask again");
+  assert.equal(turnOver(m, t, settled), true, "finished already, even if the next turn is today too");
+  assert.equal(turnOver(m, t, itemFor(t, { id: "a", priority: 2 })), false);
+  assert.equal(turnOver({ id: "a", by: "2026-12-29" }, t, undefined), false, "only for finishing");
+  assert.equal(turnOver({ id: "a", close: true }, t, settled), false, "only when a day is given");
+});
+
+test("changes: a turn of a repeat is finished only while it is due by its day, and only once", async () => {
+  const { td, log, changes } = setup(task("a", { due: weekly }), task("b", { due: weekly }), task("c", { due: weekly }), task("d", { due: null }));
+  const turn = (id: string, by = "2026-12-30"): Move => ({ id, close: true, by });
+  assert.deepEqual(await changes.apply("early", "done", [turn("a", "2026-12-29")]), { id: "early", rejected: [], gone: [], ids: {} });
+  assert.deepEqual([td.types, log.get("early"), changes.went("early")], [[], null, false], "its turn is later: nothing to do, nothing to undo");
+  await changes.apply("one", "done", [turn("a")]);
+  await changes.apply("two", "done", [turn("a")]);
+  await changes.apply("one", "done", [turn("a", "2027-02-01")]);
+  assert.deepEqual([td.types, date(td, "a"), changes.went("one"), changes.went("two")], [["item_close"], "2027-01-06T09:00:00", true, false]);
+  await changes.apply("none", "done", [turn("d")]);
+  assert.ok(td.tasks.has("d"), "with no date there is no turn to finish");
+  // Done, but the answer never came: the same change waits, finds the turn over, and can still be taken back.
+  td.lost = 2;
+  assert.equal((await changes.apply("lost", "done", [turn("b")])).waiting, true);
+  assert.equal(await changes.sendNow(), true);
+  assert.equal(td.types.filter((t) => t === "item_close").length, 2);
+  assert.deepEqual(await changes.undo("lost"), { back: 1, left: [] });
+  assert.equal(date(td, "b"), weekly.date);
+  // It waits, and is ticked on the phone meanwhile: the next turn stays.
+  td.down = 2;
+  await changes.apply("late", "done", [turn("c")]);
+  td.put("c", { due: { ...weekly, date: "2027-01-06T09:00:00" } });
+  await changes.sendNow();
+  assert.deepEqual([td.types.filter((t) => t === "item_close").length, date(td, "c")], [2, "2027-01-06T09:00:00"]);
 });
 
 test("changes: undoing a finished repeat you have moved since leaves it, and one you opened again yourself isn't opened twice", async () => {
