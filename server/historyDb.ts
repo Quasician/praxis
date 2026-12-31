@@ -12,6 +12,7 @@ import fs from "fs";
 import type { DatabaseSync } from "node:sqlite";
 import type { ChangeLog } from "./changes";
 import type { Change } from "../src/domain/changes";
+import type { WaitingChange } from "../src/domain/waiting";
 
 /** The parts of the settings that move into the database: each is an object keyed by a day or a week. */
 export const MOVED_KEYS = ["history", "reviews", "letters"] as const;
@@ -24,6 +25,8 @@ const SCHEMA = [
   // Changes made to tasks in Todoist, for undo (server/changes.ts): the whole change as JSON.
   `CREATE TABLE changes (id TEXT PRIMARY KEY, at TEXT NOT NULL, value TEXT NOT NULL);
    CREATE INDEX changes_at ON changes (at);`,
+  // Changes waiting for Todoist to answer again, in the order they were made (server/changes.ts), as JSON.
+  `CREATE TABLE waiting (seq INTEGER PRIMARY KEY AUTOINCREMENT, key TEXT NOT NULL UNIQUE, value TEXT NOT NULL);`,
 ];
 
 export const isPlainObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
@@ -80,6 +83,9 @@ export function openHistoryDb(file: string, warn: (msg: string) => void = consol
     dropMap: db.prepare("DELETE FROM maps WHERE map = ?"),
     change: db.prepare("SELECT value FROM changes WHERE id = ?"),
     saveChange: db.prepare("INSERT INTO changes (id, at, value) VALUES (?, ?, ?) ON CONFLICT (id) DO UPDATE SET at = excluded.at, value = excluded.value"),
+    waiting: db.prepare("SELECT value FROM waiting ORDER BY seq"),
+    hold: db.prepare("INSERT INTO waiting (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value"),
+    release: db.prepare("DELETE FROM waiting WHERE key = ?"),
     pruneChanges: db.prepare("DELETE FROM changes WHERE at < ?"),
   };
 
@@ -146,6 +152,9 @@ export function openHistoryDb(file: string, warn: (msg: string) => void = consol
       get(id) { const r = q.change.get(id) as { value: string } | undefined; return r ? JSON.parse(r.value) as Change : null; },
       save(c) { q.saveChange.run(c.id, c.at, JSON.stringify(c)); },
       prune(before) { q.pruneChanges.run(before); },
+      waiting() { return (q.waiting.all() as { value: string }[]).map((r) => JSON.parse(r.value) as WaitingChange); },
+      hold(w) { q.hold.run(w.key, JSON.stringify(w)); },
+      release(key) { q.release.run(key); },
     },
     close() { try { db.close(); } catch { /* already closed */ } },
   };

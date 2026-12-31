@@ -86,21 +86,33 @@ export const VaultLogBody = loose({
   }),
 });
 
-/** A change to tasks' dates and times (server/changes.ts). */
-const TaskId = v.pipe(v.string(), v.regex(/^[A-Za-z0-9_-]{1,64}$/, "a task id"));
+/** A change to tasks (server/changes.ts): moves of tasks there are, new tasks, or a line of text to add. */
+const Id = (what: string) => v.pipe(v.string(), v.regex(/^[A-Za-z0-9_-]{1,64}$/, what));
 const ChangeId = v.pipe(v.string(), v.regex(/^[A-Za-z0-9-]{8,64}$/, "a change id"));
-const DueBody = v.object({
-  date: v.pipe(v.string(), v.regex(/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/, "a date")),
-  string: v.exactOptional(str(0, 300)), is_recurring: v.exactOptional(v.boolean()), lang: v.exactOptional(str(0, 10)),
-});
-export const ChangeBody = loose({
+const Day = v.pipe(v.string(), v.regex(/^\d{4}-\d{2}-\d{2}$/, "a date"));
+const lang = v.exactOptional(str(0, 10));
+const DueBody = v.union([
+  v.object({
+    date: v.pipe(v.string(), v.regex(/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/, "a date")),
+    string: v.exactOptional(str(0, 300)), is_recurring: v.exactOptional(v.boolean()), lang,
+  }),
+  v.strictObject({ string: str(1, 300), lang }),
+]);
+const fields = {
+  due: v.optional(v.nullable(DueBody)),
+  duration: v.optional(v.nullable(v.object({ amount: v.pipe(v.number(), v.integer(), v.minValue(1)), unit: v.picklist(["minute", "day"]) }))),
+  labels: v.optional(v.pipe(v.array(str(1, 100)), v.maxLength(500))),
+  description: v.optional(str(0, 16384)),
+  priority: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(4))),
+  deadline: v.optional(v.nullable(v.object({ date: Day }))),
+  project_id: v.optional(Id("a project id")),
+};
+export const ChangeBody = v.pipe(loose({
   id: ChangeId, what: v.picklist(CHANGE_KINDS),
-  moves: v.pipe(v.array(v.object({
-    id: TaskId, due: v.nullable(DueBody),
-    duration: v.optional(v.nullable(v.object({ amount: v.pipe(v.number(), v.integer(), v.minValue(1)), unit: v.picklist(["minute", "day"]) }))),
-    labels: v.optional(v.pipe(v.array(str(1, 100)), v.maxLength(500))),
-  })), v.minLength(1), v.maxLength(500)),
-});
+  moves: v.optional(v.pipe(v.array(v.object({ ...fields, id: Id("a task id"), content: v.optional(str(1, 2000)), close: v.optional(v.boolean()), seen: v.optional(str(1, 60)) })), v.maxLength(500)), []),
+  adds: v.optional(v.pipe(v.array(v.object({ ...fields, key: Id("a key"), content: str(1, 2000), parent_id: v.optional(Id("a task id")), child_order: v.optional(v.number()) })), v.maxLength(200)), []),
+  quick: v.optional(v.object({ text: str(1, 2000), today: v.optional(Day) })),
+}), v.check((b) => !!(b.moves.length || b.adds.length || b.quick), "a change to make"));
 export const UndoBody = loose({ id: ChangeId });
 
 export const ConfigPatchBody = loose({ set: v.nullish(plainObject), unset: v.nullish(v.array(v.string())) });

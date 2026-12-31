@@ -100,10 +100,11 @@ times with that in mind, and remember DST when a test crosses March or November.
 
 - **Todoist is the user's real task list.** Only send what changed, never rewrite finished tasks, and keep any bulk
   change behind a preview or an undo, as week spreading and the planner already do.
-- **A task's date and time change through one path.** In the window use `changeOrThrow` or `sendChange` (`src/lib/api.ts`),
-  never an `item_update` with a `due` of its own. The server (`server/changes.ts`) reads the task, logs what it was in the
-  history database, and sends the change, so `undoAction(change)` can take it back; the rules are `src/domain/changes.ts`.
-  See `docs/adr/0005-one-path-for-changes.md`; `tests/changes.test.ts` counts the few places not moved over yet.
+- **Tasks change through one path.** In the window use `changeOrThrow` or `sendChange` (`src/lib/api.ts`) for a date, an
+  edit, finishing or adding; the relay (`src/domain/todoistRelay.ts`) refuses anything else but a comment. The server
+  (`server/changes.ts`) reads the task, logs what it was in the history database, and sends the change, so
+  `undoAction(change)` can take it back; while Todoist can't be reached the change waits in that database. The rules are
+  `src/domain/changes.ts` and `waiting.ts`. See `docs/adr/0005-one-path-for-changes.md`.
 - **Privacy.** Nothing personal goes in the repo, logs, bridge files or diagnostics: no tokens, keys, task names,
   notes or calendar addresses. Both repos are public. `npm run secrets` (first step of `verify`, CI's `build` job over the
   whole history, and a pre-push hook that `npm ci` installs from `.githooks/`) refuses anything shaped like a key or a

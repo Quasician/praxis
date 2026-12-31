@@ -126,10 +126,16 @@ words, and a click on any of them answers it first. Nothing asks while a routine
 
 ## Undo
 
-Moving a task, giving it a time, parking it in Someday, accepting the day's plan or the week's: each shows a note with
-**Undo** for ten seconds, and one click puts everything it moved back, with its repeat and its length. A task you have
-moved since, on your phone say, stays where you put it, and Praxis tells you so. What Praxis moved by itself (catching up,
+Moving a task, giving it a time, finishing, skipping or dropping it, editing it, adding one, parking it in Someday,
+breaking it down, accepting the day's plan or the week's, saving a brain dump, cleaning up the backlog: each shows a note
+with **Undo** for ten seconds, and one click puts everything it changed back. A repeating task you finished or skipped goes
+back to the date it was on (Todoist still counts that turn as done in its own history). Undoing something you added deletes
+it, unless you have worked on it since. A task you have changed since, on your phone say, stays as you left it, and Praxis
+tells you so. What Praxis moved by itself (catching up,
 a day over its limit) keeps its undo on its card.
+
+If Todoist can't be reached, what you do is kept on this computer, across restarts, and sent once it answers again. The top
+bar says how many changes are waiting. A task that changed in Todoist meanwhile keeps Todoist's version.
 
 ## Nothing gets lost: tasks to decide on
 

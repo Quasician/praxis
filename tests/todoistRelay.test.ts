@@ -12,8 +12,7 @@ import { createPraxisServer } from "../server/app";
 test("the endpoints the window uses are relayed, with their query", () => {
   const ok: [string, string][] = [
     ["GET", "/projects"], ["GET", "/labels"], ["GET", "/tasks"], ["GET", "/tasks/filter"], ["GET", "/tasks/completed/by_completion_date"],
-    ["GET", "/activities"], ["GET", "/tasks/6X7rM8997g3RQmvh"], ["POST", "/sync"], ["POST", "/tasks"], ["POST", "/tasks/quick"],
-    ["POST", "/tasks/6X7rM8997g3RQmvh"], ["POST", "/tasks/123/close"], ["POST", "/tasks/123/reopen"],
+    ["GET", "/activities"], ["GET", "/tasks/6X7rM8997g3RQmvh"], ["POST", "/sync"],
   ];
   for (const [m, p] of ok) assert.deepEqual(relayRoute(m, p, "?limit=200"), { ok: true, path: `${p}?limit=200` }, `${m} ${p}`);
 });
@@ -23,7 +22,9 @@ test("everything else is refused: other endpoints, other methods, odd ids", () =
     ["DELETE", "/tasks/123", 405], ["PUT", "/tasks/123", 405], ["PATCH", "/tasks", 405],
     ["GET", "/user", 403], ["POST", "/projects", 403], ["POST", "/tasks/123/delete", 403], ["GET", "/tasks/123/close", 403],
     ["POST", "/projects/123", 403], ["GET", "/tasks/../user", 403], ["GET", "/tasks/a%2Fb", 403], ["GET", "/", 403], ["GET", "", 403],
-    ["POST", "/sync/", 403], ["GET", "/tasks//close", 403], ["POST", "/labels", 403], ["POST", "/uploads", 403],
+    ["POST", "/sync/", 403], ["GET", "/tasks//close", 403], ["POST", "/labels", 403],
+    // Tasks change only through server/changes.ts.
+    ["POST", "/tasks", 403], ["POST", "/tasks/quick", 403], ["POST", "/tasks/123", 403], ["POST", "/tasks/123/close", 403], ["POST", "/tasks/123/reopen", 403], ["POST", "/uploads", 403],
   ];
   for (const [m, p, status] of no) {
     const r = relayRoute(m, p);
@@ -36,16 +37,16 @@ const cmd = (type: string, extra: Record<string, unknown> = {}) => ({ type, uuid
 
 test("a sync must be the kinds of command Praxis sends", () => {
   for (const t of SYNC_COMMANDS) assert.deepEqual(checkRelayBody("/sync", JSON.stringify({ commands: [cmd(t, { temp_id: "t1" })] })), { ok: true }, t);
-  for (const t of ["item_delete", "project_delete", "project_add", "label_delete", "filter_add", "item_uncomplete", "user_update"]) {
-    const r = checkRelayBody("/sync", JSON.stringify({ commands: [cmd("item_add"), cmd(t)] }));
+  for (const t of ["item_add", "item_update", "item_move", "item_close", "item_delete", "project_delete", "project_add", "label_delete", "filter_add", "item_uncomplete", "user_update"]) {
+    const r = checkRelayBody("/sync", JSON.stringify({ commands: [cmd("note_add"), cmd(t)] }));
     assert.equal(r.ok, false, `${t} should be refused`);
     if (!r.ok) assert.match(r.error, /commands\.1\.type/);
   }
   assert.equal(checkRelayBody("/sync", "").ok, false);
   assert.equal(checkRelayBody("/sync", "{}").ok, false);
   assert.equal(checkRelayBody("/sync", JSON.stringify({ commands: [] })).ok, false);
-  assert.equal(checkRelayBody("/sync", JSON.stringify({ commands: [{ type: "item_add", args: {} }] })).ok, false, "no uuid");
-  assert.equal(checkRelayBody("/sync", JSON.stringify({ commands: [{ type: "item_add", uuid: "u", args: [] }] })).ok, false, "args a list");
+  assert.equal(checkRelayBody("/sync", JSON.stringify({ commands: [{ type: "note_add", args: {} }] })).ok, false, "no uuid");
+  assert.equal(checkRelayBody("/sync", JSON.stringify({ commands: [{ type: "note_add", uuid: "u", args: [] }] })).ok, false, "args a list");
   assert.equal(checkRelayBody("/sync", "{oops").ok, false);
 });
 
@@ -101,7 +102,7 @@ test("the server relays an allowed call and refuses the rest without reaching To
   const call = (method: string, p: string, body?: unknown) => fetch(`http://localhost:${port}/api/todoist${p}`, { method, headers: { "X-Planner": "1" }, body: body === undefined ? undefined : JSON.stringify(body) });
   try {
     assert.equal((await call("GET", "/tasks?limit=200")).status, 200);
-    assert.equal((await call("POST", "/sync", { commands: [cmd("item_update")] })).status, 200);
+    assert.equal((await call("POST", "/sync", { commands: [cmd("note_add")] })).status, 200);
     assert.equal((await call("DELETE", "/tasks/123")).status, 405);
     assert.equal((await call("GET", "/user")).status, 403);
     assert.equal((await call("POST", "/sync", { commands: [cmd("project_delete")] })).status, 400);

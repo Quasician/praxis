@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useData } from "../data/useData";
 import { useActive } from "../data/queries";
-import { setRepeat } from "../data/actions";
+import { setRepeat, undoAction } from "../data/actions";
 import { draftWindows, fmtRange, matches, misfits, TEMPLATES } from "../domain/windows";
 import { parseWindow } from "../domain/contexts";
 import { plain } from "../lib/text";
@@ -92,7 +92,7 @@ export function WindowsSettings({ s, set }: { s: PlannerSettings; set: (w: TimeW
               {m.newString
                 ? <button type="button" className="ghost-btn" disabled={fixing === m.task.id} onClick={async () => {
                     setFixing(m.task.id);
-                    try { await setRepeat(m.task, m.newString!); toast(`“${plain(m.task.content).slice(0, 40)}” now repeats ${m.newString}.`); }
+                    try { const change = await setRepeat(m.task, m.newString!); toast(`“${plain(m.task.content).slice(0, 40)}” now repeats ${m.newString}.`, undoAction(change)); }
                     catch (e) { toast(`Couldn't change it: ${(e as Error).message}`); }
                     finally { setFixing(null); }
                   }}>Change to “{m.newString}”</button>

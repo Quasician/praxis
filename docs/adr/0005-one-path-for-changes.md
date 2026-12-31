@@ -1,6 +1,6 @@
 # 5. Changes to Todoist go through one path that remembers them
 
-Date: 2026-12-30. Status: accepted, being done in stages (stage 1: dates and times).
+Date: 2026-12-30. Status: accepted, being done in stages (1: dates and times, 2: finishing, adding, editing, bulk changes and the waiting list).
 
 ## Context
 
@@ -22,5 +22,11 @@ was down is the same change when it is sent later.
 
 - Every change costs one more read from Todoist. The window shows it at once, so only the confirmation comes later.
 - The log holds task names. It stays in the data folder and its backups, and is in no log or diagnostics.
-- Next: finishing, adding, editing and the backlog clean-up, with the waiting list moving to the server; then Arete's
-  engine; then the relay takes only reads, and a list of recent changes can offer Undo on each.
+- A change that waits for Todoist is in the same database (table `waiting`), so it outlives a restart. The window sends the
+  version of each task it knew; one that is newer in Todoist by the time the change goes wins.
+- Each command's id is made from the change's id, so one sent again after a lost answer is done once. The exception is a
+  line of text Todoist reads itself (quick add), which has no id: a lost answer there can add it twice.
+- Undoing something added deletes it in Todoist, and only if nobody has touched it since. Nothing else here deletes.
+- Undoing a finished repeat puts its date back; Todoist keeps that turn in its completed history.
+- Next: Arete's engine closes habit tasks this way too; then a list of recent changes can offer Undo on each. The window
+  itself writes nothing to Todoist any more but a comment.

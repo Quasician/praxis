@@ -67,7 +67,7 @@ export function createStore(dataDir: string) {
       if (on) { opened?.close(); opened = undefined; }
     },
     /** The log of changes made to tasks, for undo; null while there is no database to keep it in. */
-    changeLog: () => historyDb(true)?.changes ?? null,
+    changeLog: (create = true) => historyDb(create)?.changes ?? null,
     getToken: () => process.env.TODOIST_TOKEN || env.TODOIST_TOKEN || "",
     setToken(token: string | null) { setSecret("TODOIST_TOKEN", token); },
     getClaudeKey: () => process.env.ANTHROPIC_API_KEY || env.ANTHROPIC_API_KEY || "",

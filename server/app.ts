@@ -155,7 +155,7 @@ export function createPraxisServer(opts: ServerOptions) {
     return { status: r.status, text: await r.text(), type: r.headers.get("content-type") || "application/json" };
   }
 
-  // Changes to tasks' dates and times go through here, so each can be undone (server/changes.ts).
+  // Changes to tasks go through here, so each can be undone and waits when Todoist is away (server/changes.ts).
   const noDb = memoryLog();
   const changes = createChanges({ call: (method, p, body) => todoist(method, p, store.getToken(), body), log: () => store.changeLog() ?? noDb });
 
@@ -625,19 +625,22 @@ export function createPraxisServer(opts: ServerOptions) {
       try { return sendJSON(res, 200, await testCalendar(body.url)); } catch (e) { return sendJSON(res, 400, { error: (e as Error).message }); }
     }
 
+    if (route === "GET /api/changes/waiting") return sendJSON(res, 200, changes.waiting());
+    if (route === "POST /api/changes/report") return sendJSON(res, 200, changes.takeReport());
+    if (route === "POST /api/changes/send") return sendJSON(res, 200, { all: await changes.sendNow() });
     if (route === "POST /api/changes" || route === "POST /api/changes/undo") {
       if (!store.getToken()) return sendJSON(res, 401, { error: "Not connected to Todoist yet." });
       try {
         if (route === "POST /api/changes") {
           const body = await bodyOf(B.ChangeBody); if (!body) return;
-          return sendJSON(res, 200, await changes.apply(body.id, body.what, body.moves));
+          return sendJSON(res, 200, await changes.apply(body));
         }
         const body = await bodyOf(B.UndoBody); if (!body) return;
         return sendJSON(res, 200, await changes.undo(body.id));
       } catch (e) {
         if (e instanceof TodoistRefused) return sendJSON(res, e.status, { error: e.message });
         if (e instanceof NoSuchChange) return sendJSON(res, 404, { error: e.message });
-        throw e;   // couldn't reach Todoist: answered below
+        throw e;
       }
     }
 
@@ -685,6 +688,7 @@ export function createPraxisServer(opts: ServerOptions) {
 
   /** Listen on 127.0.0.1, trying `port` first and the next few ports if it's taken. Resolves to the port used. */
   function listen(port: number, attempts = 10): Promise<number> {
+    changes.start();
     return new Promise((resolve, reject) => {
       const tryPort = (p: number, left: number) => {
         server.once("error", (e: NodeJS.ErrnoException) => {
@@ -700,6 +704,7 @@ export function createPraxisServer(opts: ServerOptions) {
   /** Stops the server and saves Arete's engine now, if it ran (the desktop app calls this on quit). */
   function close(): void {
     server.close();
+    changes.stop();
     areteOpen?.close();
   }
 

@@ -2,9 +2,9 @@ import { useMemo, useState } from "react";
 import { AREA_COLORS, computeArea, newId, type AreaStats, type MilestoneInfo } from "../domain/areas";
 import { fmtSpan, parseDue, sameDay, startOfToday } from "../lib/dates";
 import { Inline, colorOf, plain } from "../lib/text";
-import { closeTask, reopenTask } from "../lib/api";
+import { changeOrThrow } from "../lib/api";
 import type { Area, Task } from "../lib/types";
-import { addMilestone, addStep, doToday, reconcileSoon, removeTask, updateConfig } from "../data/actions";
+import { addMilestone, addStep, doToday, reconcileSoon, removeTask, undoAction, updateConfig } from "../data/actions";
 import { useActive, useCompleted } from "../data/queries";
 import { useData } from "../data/useData";
 import { toast, useUi } from "../state/ui";
@@ -93,8 +93,8 @@ function Milestone({ x }: { x: MilestoneInfo }) {
     setLeaving(true);
     const undo = removeTask(m.id);
     try {
-      await closeTask(m.id);
-      toast(`Milestone done: “${plain(m.content).slice(0, 50)}”`, { label: "Undo", run: async () => { await reopenTask(m.id); reconcileSoon(0); } });
+      const change = await changeOrThrow("done", [{ id: m.id, close: true }]);
+      toast(`Milestone done: “${plain(m.content).slice(0, 50)}”`, undoAction(change));
     } catch (e) { undo(); setLeaving(false); toast(`Couldn't complete it: ${(e as Error).message}`); }
     reconcileSoon(500);
   };
@@ -128,7 +128,7 @@ function Milestone({ x }: { x: MilestoneInfo }) {
           ))}</ul>
         </details>
       )}
-      <InlineAdd placeholder="+ Add a step" onAdd={async (v) => { await addStep(m.id, v); toast("Step added"); }} />
+      <InlineAdd placeholder="+ Add a step" onAdd={async (v) => { await addStep(m, v); }} />
     </div>
   );
 }
@@ -141,7 +141,7 @@ function NewMilestone({ area }: { area: Area }) {
     const v = title.trim();
     if (!v) return;
     setTitle(""); setTarget(""); setOpen(false);
-    try { await addMilestone(area.projects[0], v, target); toast("Milestone added"); }
+    try { await addMilestone(area.projects[0], v, target); }
     catch (e) { setTitle(v); toast(`Couldn't save: ${(e as Error).message}`); }
   };
   return (

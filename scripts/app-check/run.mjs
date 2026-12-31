@@ -202,6 +202,32 @@ try {
     if (fake.tasks().find((t) => t.id === id).due.date !== phone) throw new Error("the undo overwrote a change made on the phone");
     fake.moveOutside(id, was); await tick(500);
   });
+  await check("finishing a task has Undo; what's done while Todoist is away waits, survives a reload, and is sent once it's back", async () => {
+    const id = "u0";
+    fake.addTask({ id, content: "Water the plants", due: { date: `${today}T19:00:00` }, duration: { amount: 15, unit: "minute" }, child_order: 30 });
+    await page.click("#refresh-btn");
+    const row = page.locator(`.cv-left .task[data-id="${id}"]`), open = () => fake.tasks().some((t) => t.id === id);
+    const done = async () => { await row.locator(".content").click({ button: "right" }); await page.click("#task-menu #tm-done"); };
+    await row.waitFor();
+    await done();
+    await waitFor(() => !open(), "the task finished in Todoist");
+    await page.locator("#toast button", { hasText: "Undo" }).click();
+    await waitFor(open, "the task open again in Todoist");
+    await row.waitFor();
+    await tick(5000);   // the re-read after an undo
+    fake.setDown(true);
+    try {
+      await done();
+      await page.locator("#pending-chip", { hasText: "1 change waiting" }).waitFor({ timeout: 15_000 });
+      if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "waiting-for-todoist.png") });
+    } finally { fake.setDown(false); }
+    if (!open()) throw new Error("the stand-in took a change while it was down");
+    await page.reload();
+    await page.click("#pending-chip");
+    await waitFor(() => !open(), "the waiting change sent");
+    await page.locator("#pending-chip").waitFor({ state: "detached" });
+    if (!(await page.locator("#toast").innerText()).includes("Todoist is back")) throw new Error("nothing said the waiting change was sent");
+  });
   await check("one thing asks at a time; after an update, a short what's-new card", async () => {
     const cfg = await config();
     await fetch(`${BASE}/api/config`, { method: "POST", headers: { "Content-Type": "application/json", "X-Planner": "1" }, body: JSON.stringify({ ...cfg, lastSeenVersion: "4.6.0" }) });

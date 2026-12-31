@@ -18,10 +18,6 @@ const ALLOWED: { method: "GET" | "POST"; path: RegExp }[] = [
   { method: "GET", path: /^\/activities$/ },
   { method: "GET", path: new RegExp(`^/tasks/${ID}$`) },
   { method: "POST", path: /^\/sync$/ },
-  { method: "POST", path: /^\/tasks$/ },
-  { method: "POST", path: /^\/tasks\/quick$/ },
-  { method: "POST", path: new RegExp(`^/tasks/${ID}$`) },
-  { method: "POST", path: new RegExp(`^/tasks/${ID}/(close|reopen)$`) },
 ];
 
 export type RelayVerdict = { ok: true; path: string } | { ok: false; status: number; error: string };
@@ -36,8 +32,8 @@ export function relayRoute(method: string, pathname: string, search = ""): Relay
   return { ok: true, path: pathname + search };
 }
 
-/** The sync commands Praxis sends (see src/data and src/lib/api.ts). Anything else is refused before it reaches Todoist. */
-export const SYNC_COMMANDS = ["item_add", "item_update", "item_move", "item_close", "note_add"] as const;
+/** The one sync command the window sends itself: a comment. Tasks change only through server/changes.ts, so nothing else gets past here. */
+export const SYNC_COMMANDS = ["note_add"] as const;
 
 const SyncCommandSchema = v.looseObject({
   type: v.picklist(SYNC_COMMANDS),

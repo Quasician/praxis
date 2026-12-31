@@ -1,8 +1,8 @@
 // 4.0 The weekly review's decisions, carried out: in Todoist where a task changes, in Praxis's own record otherwise.
-import { syncMapped, changeOrThrow, uuid } from "../lib/api";
+import { changeOrThrow, uuid } from "../lib/api";
 import { dueFor } from "../lib/tasks";
 import { plain } from "../lib/text";
-import type { Config, SyncCommand, Task } from "../lib/types";
+import type { Config, Task } from "../lib/types";
 import { plannerCfg } from "../domain/planner";
 import { reviewWeek, type Decision, type Review } from "../domain/review";
 import type { SkyConstellation } from "../domain/sky";
@@ -40,12 +40,10 @@ export async function shrink(id: string, day: string, claude: boolean) {
     catch { /* the plain version is fine */ }
   }
   const cfg = plannerCfg(queryClient.getQueryData<Config>(qk.config));
-  const cmds: SyncCommand[] = [{ type: "item_add", uuid: uuid(), temp_id: uuid(), args: {
-    content: title, project_id: milestone.project_id, parent_id: id, child_order: (next.child_order ?? 1) - 1,
+  await changeOrThrow("add", { adds: [{
+    key: uuid(), content: title, project_id: milestone.project_id, parent_id: id, child_order: (next.child_order ?? 1) - 1,
     duration: { amount: 10, unit: "minute" }, labels: [cfg.lightLabel], due: { date: day },
-  } }];
-  const { failed } = await syncMapped(cmds);
-  if (failed.length) throw new Error("Todoist didn't accept the smaller step.");
+  }] });
   await setCon(id, ({ rest: _rest, ...c }) => ({ ...c, kept: stamp() }));
   reconcileSoon(0);
   queryClient.invalidateQueries({ queryKey: qk.active });

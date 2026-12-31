@@ -1,6 +1,6 @@
 // Low-energy days, tiny versions, the fresh start, "the one" on your phone, and celebrations.
+import { sendChange, api } from "../lib/api";
 import type { Move } from "../domain/changes";
-import { itemUpdate, sendChange, sync, api } from "../lib/api";
 import { addDays, parseDue, startOfToday, ymd } from "../lib/dates";
 import { SOMEDAY_LABEL, dueFor, hasLabel, willpower } from "../lib/tasks";
 import { plain } from "../lib/text";
@@ -83,16 +83,16 @@ export function celebrateIfEarned(doneId: string) {
 export async function starOnPhone(task: Task | undefined) {
   const config = cfgNow() || {};
   const day = today();
-  const cmds = [];
+  const stars: Move[] = [];
   const restored: string[] = [];
   for (const [d, rec] of Object.entries(config.history || {})) {
     if (d === day || !rec.star) continue;
-    cmds.push(itemUpdate({ id: rec.star.id, priority: rec.star.prevPriority }));
+    stars.push({ id: rec.star.id, priority: rec.star.prevPriority });
     restored.push(d);
   }
   let star: { id: string; prevPriority: number } | undefined;
-  if (task && (task.priority || 1) < 4) { cmds.push(itemUpdate({ id: task.id, priority: 4 })); star = { id: task.id, prevPriority: task.priority || 1 }; }
-  if (cmds.length) await sync(cmds).catch(() => []); // a task that's gone since can't be restored; that's fine
+  if (task && (task.priority || 1) < 4) { stars.push({ id: task.id, priority: 4 }); star = { id: task.id, prevPriority: task.priority || 1 }; }
+  await sendChange("star", stars).catch(() => null); // a task that's gone since can't be restored; that's fine
   await updateConfig((c) => {
     const h = { ...(c.history || {}) };
     for (const d of restored) { const { star: _s, ...rest } = h[d]; h[d] = rest; }
@@ -105,7 +105,7 @@ export async function starOnPhone(task: Task | undefined) {
 export async function unstarToday() {
   const rec = cfgNow()?.history?.[today()];
   if (!rec?.star) return;
-  await sync([itemUpdate({ id: rec.star.id, priority: rec.star.prevPriority })]).catch(() => []);
+  await sendChange("star", [{ id: rec.star.id, priority: rec.star.prevPriority }]).catch(() => null);
   const day = today();
   await updateConfig((c) => { const h = { ...(c.history || {}) }; if (h[day]) { const { star: _s, ...rest } = h[day]; h[day] = rest; } return { ...c, history: h }; });
 }
