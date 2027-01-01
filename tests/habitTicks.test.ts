@@ -10,6 +10,7 @@ import type { AddressInfo } from "net";
 import { startFakeTodoist } from "../scripts/app-check/fake-todoist.mjs";
 import { createPraxisServer } from "../server/app";
 import type { AreteDay } from "../arete/src/shared/bridge";
+import type { Recent } from "../src/domain/recent";
 import type { Task } from "../src/lib/types";
 
 interface Fake { server: import("http").Server; sent: { type: string; id?: string }[]; tasks: () => Task[]; completeOutside: (id: string) => boolean; setDown: (on: boolean) => void }
@@ -40,9 +41,12 @@ test("habit ticks: finished once whoever ticks, taken back whole, and kept while
     await op("tickHabitTask", "w0", "done"); await op("syncNow");
     assert.equal(closes(), 1, "a second tick and the habit pass finish nothing more");
     assert.deepEqual(await row(), { done: "full", waits: 0 });
+    const recent = async () => (await (await fetch(`http://localhost:${port}/api/changes/recent`, { headers: { "X-Planner": "1" } })).json() as Recent[]).map((r) => [r.said, r.names, r.habit, r.undo, r.undone]);
+    assert.deepEqual(await recent(), [["Finished", ["Morning row"], "w0", true, false]], "listed once, with the habit's own undo");
 
     assert.deepEqual(await op("undoHabitTick", "w0"), { undone: true, movedOn: false });
     assert.equal(due(), first, "the task is back on its date");
+    assert.deepEqual(await recent(), [["Finished", ["Morning row"], "w0", false, true]]);
     await op("syncNow");
     assert.deepEqual(await row(), { done: "none", waits: 0 }, "the tick Todoist still has in its log isn't logged again");
     assert.equal(closes(), 1);

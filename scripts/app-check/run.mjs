@@ -232,6 +232,27 @@ try {
     await page.locator("#pending-chip").waitFor({ state: "detached" });
     if (!(await page.locator("#toast").innerText()).includes("Todoist is back")) throw new Error("nothing said the waiting change was sent");
   });
+  await check("recent changes lists what was done, and takes one back long after its note is gone", async () => {
+    const id = "u1";
+    fake.addTask({ id, content: "Book the dentist", due: { date: today }, child_order: 31 });
+    await page.click("#refresh-btn");
+    const row = page.locator(`.cv-left .task[data-id="${id}"]`), due = () => fake.tasks().find((t) => t.id === id)?.due?.date;
+    await row.waitFor();
+    await row.locator(".content").click({ button: "right" }); await page.click("#task-menu #tm-tomorrow");
+    await waitFor(() => due() !== today, "the task moved in Todoist");
+    await tick(15_000);
+    await page.click("#menu-btn"); await page.click("#recent-btn");
+    const line = page.locator("#recent-dialog li", { hasText: "Book the dentist" });
+    await line.waitFor();
+    if (!/Moved to tomorrow/.test(await line.innerText())) throw new Error(`the list says: ${await line.innerText()}`);
+    if (!(await page.locator("#recent-dialog li", { hasText: "Water the plants" }).count())) throw new Error("the finished task isn't listed");
+    if (SHOTS) for (const [w, h] of [[1440, 900], [1920, 1000]]) { await page.setViewportSize({ width: w, height: h }); await page.screenshot({ path: path.join(SHOTS, `recent-changes-${w}.png`) }); }
+    await line.getByRole("button", { name: "Undo" }).click();
+    await waitFor(() => due() === today, "the task back on today in Todoist");
+    await line.getByText("Undone").waitFor();
+    await page.click("#recent-dialog .dialog-actions .primary"); await tick(1000);
+    await row.waitFor();
+  });
   await check("one thing asks at a time; after an update, a short what's-new card", async () => {
     const cfg = await config();
     await fetch(`${BASE}/api/config`, { method: "POST", headers: { "Content-Type": "application/json", "X-Planner": "1" }, body: JSON.stringify({ ...cfg, lastSeenVersion: "4.6.0" }) });

@@ -165,7 +165,7 @@ export async function freshenPlan(): Promise<{ kept: PlanItem[]; dropped: PlanIt
 
 interface PlanUndo { change: string; record: () => void }
 /** An undone plan leaves the day's record too, or its tasks would count as planned and not done. What was planned before stays. */
-function unplan(day: string, before: PlannedItem[], ids: string[]) {
+export function unplan(day: string, before: PlannedItem[], ids: string[]) {
   updateConfig((c) => {
     const r = c.history?.[day];
     if (!r) return c;
