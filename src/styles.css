@@ -2319,6 +2319,79 @@ dialog.settings-dialog { width: min(980px, calc(100vw - 40px)); max-width: none;
   }
 }
 
+/* ---------- The atlas: one island for your hobbies (components/atlas, drawn by src/island) ----------
+   In this zoom the island is the one loud thing, and it is information: your proof, the season and the hour.
+   The panel beside it stays as quiet as every other panel. */
+.atl-side { flex-basis: clamp(300px, 21vw, 380px) !important; }
+.atl-panel { flex: 1; min-height: 0; overflow-y: auto; gap: 18px !important; box-sizing: border-box; }
+.atl-panel section { display: flex; flex-direction: column; gap: 8px; }
+.atl-panel p { margin: 0; font-size: 15px; color: var(--ink-2); }
+.atl-panel h3 { margin: 0; font: 600 13px var(--sans); color: var(--ink-3); }
+.atl-title { margin: 0; font: 650 22px/1.2 var(--display); color: var(--ink); }
+.atl-sub { margin-top: 4px !important; font-size: 13px !important; color: var(--ink-3) !important; }
+.atl-fine { font-size: 13px !important; color: var(--ink-3) !important; }
+.atl-back { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; }
+.atl-start { align-self: flex-start; }
+.atl-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.atl-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.atl-chips .chip { cursor: pointer; font: inherit; font-size: 13px; padding: 5px 11px; }
+.atl-place-row { display: flex; align-items: flex-start; gap: 10px; text-align: left; border: 0; background: transparent; padding: 8px 10px; margin: 0 -10px; border-radius: 8px; cursor: pointer; color: var(--ink); font: inherit; }
+.atl-place-row:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.atl-place-row i, .atl-line i { flex: none; width: 10px; height: 10px; border-radius: 50%; margin-top: 5px; }
+.atl-place-row span, .atl-proofs span, .atl-card li span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.atl-place-row b, .atl-proofs b, .atl-card li b { font-weight: 600; font-size: 15px; }
+.atl-place-row small, .atl-proofs small, .atl-card li small { font-size: 13px; color: var(--ink-3); }
+.atl-line { display: flex; align-items: baseline; gap: 10px; font-size: 15px; color: var(--ink); }
+.atl-line i { width: 22px; height: 6px; border-radius: 4px; margin: 0; align-self: center; }
+.atl-line b { font-weight: 600; flex: 1; }
+.atl-line span { font-size: 13px; color: var(--ink-3); }
+.atl-stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px 10px; }
+.atl-stats b { font: 650 22px/1 var(--display); color: var(--ink); }
+.atl-stats span { font-size: 13px; color: var(--ink-3); }
+.atl-stats small { display: block; font-size: 12px; color: var(--ink-3); margin-top: 2px; }
+.atl-foot { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--line-2); }
+.atl-field { display: flex; flex-direction: column; gap: 6px; font: 600 13px var(--sans); color: var(--ink-2); }
+.atl-panel :is(textarea, select, input[type="text"]) { font: inherit; font-weight: 400; font-size: 15px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; outline: none; resize: vertical; }
+.atl-panel :is(textarea, select, input[type="text"]):focus { border-color: var(--accent); }
+.atl-proofs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.atl-proofs li { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+
+.atl-main { flex: 1; min-width: 0; min-height: 0; display: flex; container-type: size; align-items: center; justify-content: center; }
+.atl-stage { position: relative; width: min(100cqw, 124cqh); height: min(100cqh, 80.645cqw); border-radius: var(--radius); overflow: hidden; outline: none; box-shadow: var(--shadow); }
+.atl-land, .atl-art, .atl-art > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.atl-art svg { font-family: var(--sans); }
+.atl-art .isl-display { font-family: var(--display); }
+.atl-art [data-go] { cursor: pointer; }
+.atl-art [data-go]:focus { outline: none; }
+.atl-art [data-go]:focus-visible { outline: 3px solid var(--star); outline-offset: 3px; }
+.atl-art :is(.trail, .casing) { transition: stroke-width .15s; }
+.atl-art .isl-reg:hover .trail { stroke-width: 4.6; }
+.atl-art .isl-pl:hover > circle:first-child, .atl-art .isl-st:hover > circle:first-child { fill: rgba(255, 212, 94, .5); }
+.atl-art .isl-st .isl-lab.hover { opacity: 0; pointer-events: none; transition: opacity .12s; }
+.atl-art .isl-st:is(:hover, :focus-visible) .isl-lab.hover { opacity: 1; }
+.atl-art :is(.isl-mist, .isl-shade) { transition: opacity .4s; }
+.atl-art .isl-mist.peek { opacity: .22; }
+.atl-art .isl-shade.peek { opacity: 0; }
+/* Mist that lifts once, and what appears under it. Each plays through and stops. */
+.atl-art .isl-lift { opacity: 0; animation: atl-lift 1.9s ease-in-out both; animation-delay: var(--d, .5s); }
+@keyframes atl-lift { from { opacity: var(--o, .9); } to { opacity: 0; } }
+.atl-art .isl-pop { transform-box: fill-box; transform-origin: 50% 90%; animation: atl-pop .7s cubic-bezier(.2, 1.7, .4, 1) both; animation-delay: var(--d, 0s); }
+@keyframes atl-pop { from { transform: scale(0); opacity: 0; } }
+.atl-art .isl-fadein { animation: atl-fadein .9s ease-out both; animation-delay: var(--d, 0s); }
+@keyframes atl-fadein { from { opacity: 0; } }
+.atl-tip { position: absolute; z-index: 3; transform: translate(-50%, calc(-100% - 12px)); padding: 5px 10px; border-radius: 8px; white-space: nowrap; background: var(--raised); color: var(--ink); border: 1px solid var(--line); box-shadow: var(--shadow); font-size: 13px; font-weight: 600; pointer-events: none; }
+.atl-card-layer { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; background: color-mix(in srgb, var(--bg) 55%, transparent); }
+.atl-card { width: min(440px, 88%); max-height: 92%; overflow-y: auto; box-sizing: border-box; background: var(--raised); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 22px; display: flex; flex-direction: column; gap: 14px; animation: atl-rise .4s var(--ease); }
+@keyframes atl-rise { from { opacity: 0; transform: translateY(14px); } }
+.atl-card h2 { margin: 0; font: 650 22px/1.2 var(--display); }
+.atl-card ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.atl-card li { display: flex; gap: 12px; align-items: center; animation: atl-rise .45s ease-out both; }
+.atl-find { flex: none; width: 36px; height: 40px; }
+@media (prefers-reduced-motion: reduce) {
+  .atl-art :is(.isl-lift, .isl-pop, .isl-fadein), .atl-card, .atl-card li { animation: none; }
+  .atl-art :is(.isl-mist, .isl-shade, .trail, .casing), .atl-art .isl-st .isl-lab.hover { transition: none; }
+}
+
 .arete-scope {
   /* ---------- one look ----------
      Arete's screens are drawn in Praxis's colours, corners and type. Each of Arete's tokens is one of Praxis's, read

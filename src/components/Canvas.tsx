@@ -1,7 +1,7 @@
 // 5.0 One canvas: the sky is the backdrop, lit by the real time of day, with your projects as constellations in it.
 // Today's list sits at the left, what the record says at the right, and the day (or the week) along the bottom.
 // Day, Week and Sky are zoom levels of the same screen; the numbers pull in from the right.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CLOUDS, LAND, LAND_H, LAND_W, PALETTES, STARS, isLit, moonPos, phaseAt, sunPos, type Phase } from "../canvas/backdrop";
 import { COMPACT, layoutSky, SKY_H, type ConstellationView } from "../domain/sky";
 import { sunTimes } from "../domain/sun";
@@ -31,7 +31,9 @@ import { nextAndToday, Picked, regionClick, starTip, useSkyRecord } from "./SkyV
 import { useSkyGoals } from "../data/skyGoals";
 import { Icon } from "./Icon";
 
-type Zoom = "day" | "week" | "sky" | "progress";
+type Zoom = "day" | "week" | "sky" | "progress" | "atlas";
+// The atlas draws a whole island: loaded the first time it is opened.
+const AtlasZoom = lazy(() => import("./atlas/AtlasZoom"));
 const MIRRORS = [`translate(2 0) scale(-1 1)`, "", `translate(${LAND_W * 2 - 2} 0) scale(-1 1)`];
 
 /** The phase of the sky right now (changes every few minutes). */
@@ -53,6 +55,7 @@ export function CanvasView() {
   const last = useRef<Zoom>("day");
   if (view === "day") last.current = "day"; else if (view === "week") last.current = "week"; else if (view === "areas") last.current = "sky";
   else if (view === "progress" && combined) last.current = "progress";
+  else if (view === "atlas") last.current = "atlas";
   else if (last.current === "progress") last.current = "day";
   const zoom = last.current;
   const [drawer, setDrawer] = useState<null | "areas">(null);
@@ -71,7 +74,9 @@ export function CanvasView() {
       <TopBar />
       <div className="cv-mid">
         {zoom === "day" && <aside className="cv-left" aria-label="Today">{<TasksPane />}</aside>}
-        {zoom === "progress" ? <ProgressZoom phase={phase} engine={engine} /> : <ConstellationLayer lit={lit} labels={zoom === "sky"} onArea={() => setDrawer("areas")} />}
+        {zoom === "progress" ? <ProgressZoom phase={phase} engine={engine} />
+          : zoom === "atlas" ? <Suspense fallback={<p className="pv-loading">Opening the atlas…</p>}><AtlasZoom engine={engine} /></Suspense>
+          : <ConstellationLayer lit={lit} labels={zoom === "sky"} onArea={() => setDrawer("areas")} />}
         {zoom === "day" && <RecordSlot />}
       </div>
       {(zoom === "day" || zoom === "week") && <div className={`cv-bottom ${zoom}`}>{zoom === "day" ? <HorizonPane /> : <WeekView />}</div>}

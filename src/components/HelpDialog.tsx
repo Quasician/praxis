@@ -14,6 +14,7 @@ const KEYS: [string, string][] = [
   ["N", "New project (Claude breaks it into steps)"],
   ["+", "Add anything: a task, a meal, a weigh-in, a session, a project"],
   ["G", "Progress"],
+  ["H", "Atlas: your hobbies as one island"],
   ["F", "Focus mode: only what's next"],
   ["D · W · A", "Day, Week, Sky (your areas)"],
   ["1 · 2", "Today, Inbox"],
