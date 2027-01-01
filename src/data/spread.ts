@@ -54,15 +54,15 @@ export async function autoSpread(move: Task[], active: Task[], events: CalEvent[
 }
 
 /** Put back what the auto-spread moved. */
-export async function undoSpread() {
+export async function undoSpread(say: (msg: string) => void = toast) {
   const day = ymd(new Date());
   const note = queryClient.getQueryData<Config>(qk.config)?.history?.[day]?.spread;
   if (!note || note.undone) return;
   let said: string | null = null;
   try { if (note.change) { said = undoNote(await takeBack(note.change)); reconcileSoon(0); } else await restoreDues(note.moved); }
-  catch (e) { toast(`Couldn't undo: ${(e as Error).message}`); return; }
+  catch (e) { say(`Couldn't undo: ${(e as Error).message}`); return; }
   await updateConfigFresh((c) => { const r = rec(c, day); return put(c, day, { ...r, spread: r.spread && { ...r.spread, undone: true, seen: true } }); });
-  toast(said ?? `Put ${note.moved.length === 1 ? "it" : `all ${note.moved.length}`} back on today.`);
+  say(said ?? `Put ${note.moved.length === 1 ? "it" : `all ${note.moved.length}`} back on today.`);
 }
 
 export const seeSpread = () => { const day = ymd(new Date()); return updateConfigFresh((c) => { const r = rec(c, day); return r.spread ? put(c, day, { ...r, spread: { ...r.spread, seen: true } }) : c; }); };

@@ -4,6 +4,7 @@
 // While Todoist can't be reached a change waits here, on disk, and is sent once it answers again.
 import crypto from "crypto";
 import { backSteps, itemFor, stateOf, stepsOf, undoAdded, turnOver, undoFor, wholeState, type AddedItem, type Change, type ChangeItem, type ChangeRequest, type ChangeResult, type LiveTask, type Step, type UndoResult } from "../src/domain/changes";
+import { recentChanges } from "../src/domain/recent";
 import { changedElsewhere, type SentReport, type WaitingChange } from "../src/domain/waiting";
 import { dueFor, floatingDate, isPinned } from "../src/lib/tasks";
 
@@ -17,6 +18,8 @@ export class NoSuchChange extends Error {}
 export interface ChangeLog {
   get(id: string): Change | null;
   save(c: Change): void;
+  /** The newest changes first, this many at most. */
+  recent(most: number): Change[];
   /** Forgets changes made before this time. */
   prune(before: string): void;
   /** What waits for Todoist, oldest first. */
@@ -28,13 +31,16 @@ export interface ChangeLog {
 export function memoryLog(): ChangeLog {
   const all = new Map<string, Change>(), held = new Map<string, WaitingChange>();
   return {
-    get: (id) => all.get(id) ?? null, save: (c) => { all.set(c.id, c); }, prune: (before) => { for (const c of all.values()) if (c.at < before) all.delete(c.id); },
+    get: (id) => all.get(id) ?? null, save: (c) => { all.set(c.id, c); }, recent: (most) => [...all.values()].sort((a, b) => b.at.localeCompare(a.at)).slice(0, most),
+    prune: (before) => { for (const c of all.values()) if (c.at < before) all.delete(c.id); },
     waiting: () => [...held.values()], hold: (w) => { held.set(w.key, w); }, release: (key) => { held.delete(key); },
   };
 }
 
 /** How long a change can be taken back. */
 const KEEP_DAYS = 30;
+/** How many the list of recent changes reads. */
+const LISTED = 100;
 /** Todoist takes 100 commands in a sync; ids go in the address, so fewer of those. */
 const SYNC_AT_ONCE = 90, READ_AT_ONCE = 50;
 /** How long after Todoist failed to answer before a new change tries it again; and how often what waits is tried. */
@@ -193,8 +199,10 @@ export function createChanges(deps: ChangesDeps) {
     const { refused } = await send(`undo ${id}`, steps);
     for (const x of refused) left.push({ id: x, name: about.get(x) ?? "", why: "refused" });
     for (const x of about.keys()) { latest.set(x, `undo ${id}`); mine.delete(x); }
-    log.save({ ...c, undone: now().toISOString() });
-    return { back: about.size - refused.size, left };
+    const back = about.size - refused.size;
+    // With nothing put back it isn't undone: the list of changes still offers it.
+    if (back || !left.length) log.save({ ...c, undone: now().toISOString() });
+    return { back, left };
   }
 
   // ---------- while Todoist can't be reached ----------
@@ -275,6 +283,8 @@ export function createChanges(deps: ChangesDeps) {
     waiting: () => deps.log().waiting().map((w) => ({ key: w.key, ids: w.ids })),
     /** Whether Todoist was asked to make this change: not while it waits, nor when there was nothing to do. */
     went: (id: string): boolean => !!deps.log().get(id),
+    /** What was changed lately, newest first. */
+    recent: () => recentChanges(deps.log().recent(LISTED), deps.log().waiting(), now()),
     /** Tries what waits now. */
     sendNow: () => inTurn(drain),
     /** What became of changes that waited, since this was last asked. */

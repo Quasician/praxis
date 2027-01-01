@@ -215,11 +215,11 @@ async function tellArete(task: Task, how: HabitTick["how"]): Promise<boolean> {
 }
 
 /** Takes back a tick told to Arete's engine: its log goes and its task is put back, unless it has changed in Todoist since. */
-async function undoTell(taskId: string) {
+export async function undoTell(taskId: string, say: (msg: string) => void = toast) {
   const r = await areteOp("undoHabitTick", taskId).catch(() => null);
   await queryClient.invalidateQueries({ queryKey: ["arete"] });
-  if (!r) toast("Couldn't undo that. Try again.");
-  else if (r.movedOn) toast("Taken back. Its task had already moved on in Todoist.");
+  if (!r) say("Couldn't undo that. Try again.");
+  else if (r.movedOn) say("Taken back. Its task had already moved on in Todoist.");
   reconcileSoon(0);
 }
 

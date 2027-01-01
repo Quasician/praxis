@@ -9,7 +9,7 @@ import type { Proposal } from "../domain/dump";
 export type CheerKind = "confetti" | "meteor" | "aurora" | "sunrise" | "sunset";
 
 export type View = "day" | "week" | "areas" | "progress";
-export type DialogName = "settings" | "triage" | "planner" | "calendars" | "areas" | "dump" | "claude" | "shutdown" | "help" | "morning" | "backlog" | "fresh" | "reminders" | "constellation" | "wallpaper" | "letter" | "review" | "away" | "sunday";
+export type DialogName = "settings" | "triage" | "planner" | "calendars" | "areas" | "dump" | "claude" | "shutdown" | "help" | "morning" | "backlog" | "fresh" | "reminders" | "constellation" | "wallpaper" | "letter" | "review" | "away" | "sunday" | "recent";
 
 /** The routines open in one docked panel at the side (one at a time), not as pop-ups over everything. 6.15: two routines,
  *  the morning and Sunday (the evening shutdown folded into the morning's catch-up); the tasks to decide on open there too. */
@@ -91,7 +91,7 @@ export const useUi = create<UiState>((set) => ({
     toastTimer = setTimeout(() => set({ toast: null }), action ? 10_000 : 5000);
   },
   hideToast: () => set({ toast: null }),
-  dialogs: { settings: false, triage: false, planner: false, calendars: false, areas: false, dump: false, claude: false, shutdown: false, help: false, morning: false, backlog: false, fresh: false, reminders: false, constellation: false, wallpaper: false, letter: false, review: false, away: false, sunday: false },
+  dialogs: { settings: false, triage: false, planner: false, calendars: false, areas: false, dump: false, claude: false, shutdown: false, help: false, morning: false, backlog: false, fresh: false, reminders: false, constellation: false, wallpaper: false, letter: false, review: false, away: false, sunday: false, recent: false },
   openDialog: (d) => set((s) => {
     // The old settings dialogs live in the one settings page now; asking for one opens that section.
     const at = ({ planner: "planner", reminders: "reminders", wallpaper: "wallpaper", calendars: "calendars" } as Record<string, string>)[d];
