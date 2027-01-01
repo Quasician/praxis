@@ -775,6 +775,19 @@ li:hover > .mini.ghost, .ms-steps li:hover .mini.ghost { opacity: 1; }
 
 /* ---------- Help & crash ---------- */
 .help-dialog { width: min(560px, 94vw); }
+.recent-dialog { width: min(640px, 94vw); }
+.recent-list { max-height: 60vh; overflow-y: auto; padding-right: 12px; }
+.recent-dialog .recent-day h3 { margin: 12px 0 4px; font: 600 15px var(--display); color: var(--ink); }
+.recent-dialog .recent-day:first-child h3 { margin-top: 0; }
+.recent-day ul { list-style: none; margin: 0; padding: 0; }
+.recent-day li { display: flex; align-items: center; gap: 16px; min-height: 36px; padding: 8px 0; }
+.recent-day li + li { border-top: 1px solid var(--line); }
+.recent-day .ghost-btn { flex: none; }
+.recent-what { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.recent-names { font-size: 15px; overflow-wrap: anywhere; }
+.recent-said, .recent-undone { font-size: 13px; color: var(--ink-2); }
+.recent-note { font-size: 13px; color: var(--ink); }
+.recent-day .undone .recent-names { color: var(--ink-2); }
 .help-form { padding: 22px 24px 18px; display: flex; flex-direction: column; gap: 12px; }
 .help-form h3 { margin: 4px 0 0; font-size: 12px; font-weight: 600; color: var(--ink-2); }
 .keys { margin: 0; display: grid; grid-template-columns: 1fr; gap: 6px; }

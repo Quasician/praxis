@@ -17,6 +17,7 @@ import { CommandBar } from "./CommandBar";
 import { TaskPop } from "./TaskPop";
 import { SettingsDialog } from "./SettingsDialog";
 import { AwayDialog } from "./AwayDialog";
+import { RecentDialog } from "./RecentDialog";
 import { useData } from "../data/useData";
 import { toast, useUi } from "../state/ui";
 import { AreaEditor } from "./AreasView";
@@ -77,6 +78,7 @@ function Shell() {
       <SettingsDialog />
       <AreaEditor />
       <AwayDialog />
+      <RecentDialog />
       <TriageDialog />
       <PlannerSettingsDialog />
       <CalendarsDialog />

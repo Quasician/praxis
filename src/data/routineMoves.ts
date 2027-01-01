@@ -58,7 +58,7 @@ export async function skipToWeekend(task: Task): Promise<boolean> {
 }
 
 /** Puts one move (or all of today's) back where it was. */
-export async function undoMoves(k?: string) {
+export async function undoMoves(k?: string, say: (msg: string) => void = toast) {
   const day = ymd(new Date());
   const list = (queryClient.getQueryData<Config>(qk.config)?.history?.[day]?.routines?.moved || []).filter((m) => !m.undone && (!k || moveKey(m) === k));
   if (!list.length) return;
@@ -70,8 +70,8 @@ export async function undoMoves(k?: string) {
       return undoNote(await takeBack(...ids));
     });
   }
-  catch (e) { toast(`Couldn't undo: ${(e as Error).message}`); return; }
+  catch (e) { say(`Couldn't undo: ${(e as Error).message}`); return; }
   const keys = new Set(list.map(moveKey));
   await updateConfigFresh((c) => { const r = rec(c, day); return r.routines ? put(c, day, { ...r, routines: { ...r.routines, moved: r.routines.moved.map((m) => (keys.has(moveKey(m)) ? { ...m, undone: true } : m)) } }) : c; });
-  if (said) toast(said);
+  if (said) say(said);
 }

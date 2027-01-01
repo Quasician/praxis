@@ -134,6 +134,10 @@ it, unless you have worked on it since. A task you have changed since, on your p
 tells you so. What Praxis moved by itself (catching up,
 a day over its limit) keeps its undo on its card.
 
+**⋯ → Recent changes** lists what you and Praxis changed in your tasks, newest first, up to the last hundred changes in 30
+days, each with its own **Undo** for when the note is gone (`/` and "recent changes" opens it too). A habit can be undone
+there on the day you ticked it. One that Praxis ticked off because its workout came in is listed without an Undo.
+
 If Todoist can't be reached, what you do is kept on this computer, across restarts, and sent once it answers again. The top
 bar says how many changes are waiting. A task that changed in Todoist meanwhile keeps Todoist's version.
 

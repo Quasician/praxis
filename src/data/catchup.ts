@@ -119,7 +119,7 @@ export async function answerCatchUp(yes: boolean) {
 }
 
 /** Puts everything today's catch-up moved back where it was. */
-export async function undoCatchUp() {
+export async function undoCatchUp(say: (msg: string) => void = toast) {
   const day = ymd(new Date());
   const note = queryClient.getQueryData<Config>(qk.config)?.history?.[day]?.catchUp;
   if (!note || note.undone || !note.moved.length) return;
@@ -135,8 +135,8 @@ export async function undoCatchUp() {
       reconcileSoon(0);
     } else await setDues(pairs);   // a note made before changes were remembered
   }
-  catch (e) { await mark(false).catch(() => undefined); toast(`Couldn't undo: ${(e as Error).message}`); return; }
-  toast(said ?? `Put ${note.moved.length} task${note.moved.length === 1 ? "" : "s"} back where they were.`);
+  catch (e) { await mark(false).catch(() => undefined); say(`Couldn't undo: ${(e as Error).message}`); return; }
+  say(said ?? `Put ${note.moved.length} task${note.moved.length === 1 ? "" : "s"} back where they were.`);
 }
 
 export const seeCatchUp = () => { const day = ymd(new Date()); return updateConfigFresh((c) => { const r = rec(c, day); return r.catchUp ? put(c, day, { ...r, catchUp: { ...r.catchUp, seen: true } }) : c; }); };

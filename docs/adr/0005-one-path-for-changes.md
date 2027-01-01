@@ -1,6 +1,6 @@
 # 5. Changes to Todoist go through one path that remembers them
 
-Date: 2026-12-30. Status: accepted, being done in stages (1: dates and times, 2: finishing, adding, editing, bulk changes and the waiting list, 3: habit ticks and finished books).
+Date: 2026-12-30. Status: accepted, being done in stages (1: dates and times, 2: finishing, adding, editing, bulk changes and the waiting list, 3: habit ticks and finished books, 4: the list of recent changes).
 
 ## Context
 
@@ -33,4 +33,7 @@ was down is the same change when it is sent later.
   Todoist's activity log keeps a tick that was taken back, so the engine remembers those and doesn't log them again.
 - The engine still adds and edits tasks itself (a habit made in Progress, a new time, the reading plan). Those are not in
   the log. The window itself writes nothing to Todoist any more but a comment.
-- Next: a list of recent changes can offer Undo on each.
+- **⋯ → Recent changes** reads the log (`GET /api/changes/recent`, rules in `src/domain/recent.ts`) and offers Undo on each. A
+  change that has a note of its own in the day (catching up, the day's limit, a moved routine, the plan, a habit's log) is
+  undone through that note (`src/data/recent.ts`), or Praxis would make it again. An undo that puts nothing back leaves the
+  change as it was, so it can be tried again.
