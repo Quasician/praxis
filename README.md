@@ -398,7 +398,8 @@ island, and each small skill is a place on it, under mist until you prove it.
 
 - **Proof, not points.** A place clears when there is something to show for it: open the place, say what you made or
   played, and **Hang it here**. Rowing and lifting places clear on their own from your synced workouts and weigh-ins
-  (a 2,000 m under 8:00, a squat at your bodyweight). There are no points and no streaks.
+  (30 minutes steady, a squat at your bodyweight), as far as the gates you have opened. There are no points and no
+  streaks.
 - **What a proof uncovers.** The mist lifts off that place, the next one thins, one more is charted ahead, and about six
   places in ten hide a find. A skill two hobbies share is a **crossing**: proving one end clears both. A card lists what
   came out of the mist, and **See it on the island** shows it lifting.

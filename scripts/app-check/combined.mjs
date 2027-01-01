@@ -242,6 +242,17 @@ try {
     await page.click('[data-view="day"]'); await tick(500);
     await page.waitForSelector('#canvas[data-zoom="day"] #list');
   });
+  await check("the atlas: a synced row proves its place on the water, with nothing typed, and a closed gate holds the rest", async () => {
+    await op("addActivity", [{ kind: "row", date: today, title: "Steady", distanceM: 8000, durationSec: 2400 }]);
+    await op("addActivity", [{ kind: "row", date: today, title: "2,000 m", distanceM: 2000, durationSec: 500 }]);
+    await page.click('[data-view="atlas"]'); await tick();
+    await page.waitForSelector(".atl-art svg .isl-reg");
+    const c = await waitFor(async () => { await tick(500); const x = await config(); return x.atlas?.proofs?.some((p) => p.place === "rowing-2-0" && p.from === "rowing") ? x : null; }, "the steady row on the map", 20000);
+    // The 2,000 m in 8:20 is a level further on, past a gate that only a finished piece opens.
+    if (c.atlas.proofs.some((p) => p.place === "rowing-0-1")) throw new Error("a row cleared a place behind a closed gate");
+    if (c.atlas.proofs.some((p) => p.note && !p.from)) throw new Error("a synced workout was kept as a typed note");
+    await page.click('[data-view="day"]'); await tick(300);
+  });
   await check("one sick day: Arete's Sick today button in Progress takes Praxis's, and Not sick after all takes it back", async () => {
     await page.click('[data-view="progress"]'); await tick(800);
     await page.click('[data-section="habits"]');
