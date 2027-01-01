@@ -82,6 +82,7 @@ export function openHistoryDb(file: string, warn: (msg: string) => void = consol
     addMap: db.prepare("INSERT OR IGNORE INTO maps (map) VALUES (?)"),
     dropMap: db.prepare("DELETE FROM maps WHERE map = ?"),
     change: db.prepare("SELECT value FROM changes WHERE id = ?"),
+    recentChanges: db.prepare("SELECT value FROM changes ORDER BY at DESC, rowid DESC LIMIT ?"),
     saveChange: db.prepare("INSERT INTO changes (id, at, value) VALUES (?, ?, ?) ON CONFLICT (id) DO UPDATE SET at = excluded.at, value = excluded.value"),
     waiting: db.prepare("SELECT value FROM waiting ORDER BY seq"),
     hold: db.prepare("INSERT INTO waiting (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value"),
@@ -151,6 +152,7 @@ export function openHistoryDb(file: string, warn: (msg: string) => void = consol
     changes: {
       get(id) { const r = q.change.get(id) as { value: string } | undefined; return r ? JSON.parse(r.value) as Change : null; },
       save(c) { q.saveChange.run(c.id, c.at, JSON.stringify(c)); },
+      recent(most) { return (q.recentChanges.all(most) as { value: string }[]).map((r) => JSON.parse(r.value) as Change); },
       prune(before) { q.pruneChanges.run(before); },
       waiting() { return (q.waiting.all() as { value: string }[]).map((r) => JSON.parse(r.value) as WaitingChange); },
       hold(w) { q.hold.run(w.key, JSON.stringify(w)); },

@@ -12,6 +12,7 @@ What changed in each version of Praxis, newest first. How to use Praxis today is
 - **Two in focus.** Next comes from the hobbies you pick, the one left longest first. Today puts a lantern on the place you mean to work on.
 - **A living island.** It follows the real season and time of day, it is grown once and stays the same island, and This year's poster shows it with the year's numbers.
 - What you prove is kept with your settings, so it is in your backups.
+- **Recent changes.** ⋯ → Recent changes lists what you and Praxis changed in your tasks, newest first, each with its own **Undo** for when the note is gone.
 
 ## 6.22: Undo for habits too
 

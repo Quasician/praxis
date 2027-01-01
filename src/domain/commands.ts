@@ -13,7 +13,7 @@ export type Command =
   | { kind: "stop" }
   | { kind: "add"; text: string }
   | { kind: "note"; text: string }   // Into your Obsidian vault's Inbox
-  | { kind: "open"; what: "plan" | "morning" | "shutdown" | "review" | "settings" | "dump" | "day" | "week" | "sky" | "help" };
+  | { kind: "open"; what: "plan" | "morning" | "shutdown" | "review" | "settings" | "dump" | "day" | "week" | "sky" | "help" | "recent" };
 
 const NUM_WORDS: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, ten: 10, fifteen: 15, twenty: 20, thirty: 30, forty: 40, "forty-five": 45, half: 30 };
 const DAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
@@ -92,6 +92,7 @@ const OPEN: [RegExp, Extract<Command, { kind: "open" }>["what"]][] = [
   [/^(plan( my| the)? day|plan today|fill (my )?day)$/, "plan"], [/^(morning|commit|morning commit|start (my|the) day)$/, "morning"],
   [/^((weekly )?review|review (my|the) week)$/, "review"],
   [/^(settings|preferences|options)$/, "settings"], [/^(brain ?dump|dump)$/, "dump"], [/^(help|shortcuts|keys)$/, "help"],
+  [/^(show )?(my |the )?((recent )?changes|history)$|^undo$/, "recent"],
   [/^(show )?(the )?(day|today)$/, "day"], [/^(show )?(the )?week$/, "week"], [/^(show )?(the )?sky$/, "sky"],
 ];
 

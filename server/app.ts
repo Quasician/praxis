@@ -638,6 +638,7 @@ export function createPraxisServer(opts: ServerOptions) {
       try { return sendJSON(res, 200, await testCalendar(body.url)); } catch (e) { return sendJSON(res, 400, { error: (e as Error).message }); }
     }
 
+    if (route === "GET /api/changes/recent") return sendJSON(res, 200, changes.recent());
     if (route === "GET /api/changes/waiting") return sendJSON(res, 200, changes.waiting());
     if (route === "POST /api/changes/report") return sendJSON(res, 200, changes.takeReport());
     if (route === "POST /api/changes/send") return sendJSON(res, 200, { all: await changes.sendNow() });

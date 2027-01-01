@@ -238,7 +238,10 @@ test("changes: a second change made right behind the first is a change since, fo
   assert.deepEqual((await changes.undo("c1")).left.map((x) => x.why), ["changed"]);
   assert.deepEqual(await changes.undo("c2"), { back: 1, left: [] });
   assert.equal(td.tasks.get("a")!.duration!.amount, 45);
-  assert.deepEqual(await changes.undo("c1"), { back: 0, left: [] });
+  assert.deepEqual(changes.recent().map((r) => [r.id, r.undone]).sort(), [["c1", false], ["c2", true]], "an undo that put nothing back can be tried again");
+  assert.deepEqual(await changes.undo("c1"), { back: 1, left: [] });
+  assert.equal(td.tasks.get("a")!.duration!.amount, 30);
+  assert.ok(changes.recent().every((r) => r.undone));
 });
 
 // ---------- one path ----------
