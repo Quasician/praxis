@@ -192,6 +192,7 @@ export interface Config {
   letters?: Record<string, import("../domain/rewards").Letter>;
   ideas?: Idea[];
   reviews?: Record<string, import("../domain/review").Review>;   // The weekly review's decisions, by the week's Sunday
+  atlas?: unknown;                           // The hobby atlas: the island's seed, your proof, gates, focus (read through domain/atlas.ts)
   [key: string]: unknown;
 }
 

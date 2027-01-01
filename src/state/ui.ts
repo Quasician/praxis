@@ -8,7 +8,7 @@ import type { Proposal } from "../domain/dump";
 /** Confetti for a day's commitments, a shooting star for "the one", the aurora for a week. */
 export type CheerKind = "confetti" | "meteor" | "aurora" | "sunrise" | "sunset";
 
-export type View = "day" | "week" | "areas" | "progress";
+export type View = "day" | "week" | "areas" | "progress" | "atlas";
 export type DialogName = "settings" | "triage" | "planner" | "calendars" | "areas" | "dump" | "claude" | "shutdown" | "help" | "morning" | "backlog" | "fresh" | "reminders" | "constellation" | "wallpaper" | "letter" | "review" | "away" | "sunday";
 
 /** The routines open in one docked panel at the side (one at a time), not as pop-ups over everything. 6.15: two routines,

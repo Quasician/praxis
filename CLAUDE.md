@@ -63,6 +63,11 @@ times with that in mind, and remember DST when a test crosses March or November.
 - `src/data/`: react-query hooks and actions that talk to the local server; `news.ts` is the in-app "What's new".
 - `src/components/`: the React UI, one file per view or dialog. `src/state/ui.ts` is zustand UI state.
   `src/livingsky/` draws the living-sky wallpaper; `src/canvas/` the canvas backdrop. Styles are one file, `src/styles.css`.
+  The Atlas (the hobbies as one island, `src/components/atlas/`) is a zoom of its own, loaded lazily: its rules are
+  `src/domain/atlas.ts` (places, mist, gates, what a proof uncovers), `atlasCharts.ts` (the starting breakdown of each
+  hobby) and `atlasMeasures.ts` (rowing and lifting places proved from synced workouts); `src/island/` draws it as SVG
+  strings from a seed; `src/data/atlas.ts` keeps it in the settings file under `atlas`. In that zoom the island is the
+  one loud thing.
 - `server/`: the local server the UI talks to (`app.ts`), which relays to Todoist so the token never reaches the
   window. Settings (`store.ts`, `configMerge.ts`), settings-file upgrades (`migrate.ts`), history in SQLite
   (`historyDb.ts`), calendars (`calendar.ts`, `ics.ts`), Claude for brain dump (`claude.ts`, `claudecode.ts`), the

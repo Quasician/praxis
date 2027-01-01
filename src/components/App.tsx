@@ -200,6 +200,7 @@ function useShortcuts() {
       else if (e.key === "w") ui.setView("week");
       else if (e.key === "a") ui.setView("areas");
       else if (e.key === "g") ui.setView("progress");
+      else if (e.key === "h") ui.setView("atlas");
       else if (e.key === "p") void planDay();
       else if (e.key === "b") { e.preventDefault(); ui.openDialog("dump"); }
       else if (e.key === "?") ui.openDialog("help");

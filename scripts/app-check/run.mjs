@@ -4,7 +4,7 @@
 //   npm run build && npm run check:app
 //
 // Set PRAXIS_CHECK_CHANNEL=chrome to use an installed Chrome instead of Playwright's own Chromium,
-// and PRAXIS_CHECK_SHOTS=folder to keep a screenshot of each step.
+// PRAXIS_CHECK_SHOTS=folder to keep a screenshot of each step, and PRAXIS_CHECK_SIZE=1440x900 to run the steps after the laptop check at another window size.
 process.env.TZ = "America/Los_Angeles";
 import { chromium } from "playwright";
 import { spawn } from "child_process";
@@ -18,6 +18,8 @@ const FAKE_PORT = Number(process.env.PRAXIS_CHECK_FAKE_PORT) || 4998;
 const APP_PORT = Number(process.env.PRAXIS_CHECK_PORT) || 4597;
 const BASE = `http://localhost:${APP_PORT}`;
 const SHOTS = process.env.PRAXIS_CHECK_SHOTS || "";
+const [sizeW, sizeH] = (process.env.PRAXIS_CHECK_SIZE || "").split("x").map(Number);
+const SIZE = sizeW >= 800 && sizeH >= 600 ? { width: sizeW, height: sizeH } : { width: 1920, height: 1000 };
 const DAY = 864e5;
 const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
@@ -114,6 +116,8 @@ try {
     } finally { await page.setViewportSize({ width: 1920, height: 1000 }); await tick(800); }
     await page.locator("#cv-record").waitFor();
   });
+  // The rest runs at the size asked for (PRAXIS_CHECK_SIZE), for screenshots at a second size.
+  if (SIZE.width !== 1920 || SIZE.height !== 1000) { await page.setViewportSize(SIZE); await tick(800); }
   await check("a block that ended asks how it went; Done ticks it off and keeps the real length", async () => {
     const card = page.locator('#check-in [data-block="e0"]', { hasText: "Morning pages" });
     await card.waitFor();
@@ -459,6 +463,34 @@ try {
     await page.click('[data-view="progress"]'); await tick();
     await waitFor(async () => (await page.locator("#pv-says li").count()) >= 1, "a finding");
   });
+  await check("the atlas: proof lifts the mist off a place, and a finished piece opens the gate", async () => {
+    await page.click('[data-view="atlas"]'); await tick();
+    await page.waitForSelector(".atl-art svg .isl-reg");
+    const seed = (await waitFor(async () => { const x = await config(); return typeof x.atlas?.seed === "number" ? x : null; }, "an island grown")).atlas.seed;
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "atlas-island.png") });
+    await page.click('.isl-name[data-go="cooking"]'); await tick(300);
+    await page.waitForSelector('.atl-art .isl-st[data-go="cooking-0-0"]');
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "atlas-hobby.png") });
+    await page.locator('.atl-art [data-go="cooking-0-0"]').first().click({ force: true }); await tick(300);
+    await page.fill("#atl-note", "Check onion, diced evenly"); await page.click("#atl-hang"); await tick(500);
+    await page.waitForSelector("#atl-card");
+    const c = await waitFor(async () => { const x = await config(); return x.atlas?.proofs?.length === 1 ? x : null; }, "the proof in the settings");
+    if (c.atlas.proofs[0].place !== "cooking-0-0" || c.atlas.seed !== seed) throw new Error(`kept ${JSON.stringify(c.atlas).slice(0, 200)}`);
+    if (!(await page.locator("#atl-card li b").allTextContents()).some((t) => t === "New land: Knife work")) throw new Error("the card doesn't say what the proof uncovered");
+    if (SHOTS) { await page.waitForTimeout(1600); await page.screenshot({ path: path.join(SHOTS, "atlas-uncovered.png") }); }   // the card's lines come in one after another
+    await page.click("#atl-see"); await tick(2500);
+    await page.waitForSelector(".atl-art svg .isl-reg");
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "atlas-island-after.png") });
+    // The place after is behind a gate: it opens for a finished piece that is named.
+    await page.click('.isl-name[data-go="cooking"]'); await tick(300);
+    await page.click("#atl-to-gate"); await tick(300);
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "atlas-gate.png") });
+    await page.fill("#atl-piece", "Check dinner for four"); await page.click("#atl-open-gate"); await tick(500);
+    await waitFor(async () => (await config()).atlas?.gates?.length === 1, "the gate opened in the settings");
+    if (!(await page.locator("#atl-card li b").allTextContents()).some((t) => t === "Next up: Heat control")) throw new Error("the open gate didn't line up the next place");
+    await page.click("#atl-card-close"); await tick(300);
+    await page.click('[data-view="day"]'); await tick(500);
+  });
   await check("the morning commit opens in the ritual panel and commits", async () => {
     await page.click('[data-view="day"]'); await tick(500);
     await page.keyboard.press("m"); await tick(3000);
@@ -653,7 +685,7 @@ try {
     const d = await (await fetch(`${BASE}/api/diagnostics`, { headers: { "X-Planner": "1" } })).json();
     if (!d.settings || !(d.settings.configVersion >= 2)) throw new Error("no settings in the diagnostics");
     const text = JSON.stringify(d);
-    for (const secret of ["check", "Learn the piano piece", "Morning block"]) if (text.includes(`"${secret}"`) || text.includes(secret + "\"")) throw new Error(`diagnostics include "${secret}"`);
+    for (const secret of ["check", "Learn the piano piece", "Morning block", "Check onion", "Check dinner"]) if (text.includes(`"${secret}"`) || text.includes(secret + "\"")) throw new Error(`diagnostics include "${secret}"`);
   });
   await check("no errors in the page", async () => { if (pageErrors.length) throw new Error(pageErrors.slice(0, 3).join(" | ")); });
   // And nothing landed in errors.log (the windows' own reports, the server's uncaught errors, blocked loads).

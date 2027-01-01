@@ -73,6 +73,7 @@ What's different on a Mac:
 | `B` | Brain dump |
 | `M` | Start the day (the morning routine) |
 | `G` | Progress |
+| `H` | Atlas (your hobbies) |
 | `?` | All keyboard shortcuts (and the version you're on) |
 | `Ctrl+Shift+Space` | Quick add from anywhere (desktop app) |
 | `Ctrl+Alt+D` | Mark the Now task done from anywhere (desktop app) |
@@ -388,6 +389,31 @@ Switch to **Sky** (top of the window, or press `A`) for the bigger picture: clic
   tenth of the way to formed) and sleep (the last two weeks of nights, lit where you slept your goal). A goal off its
   pace shows like a late project; one you've reached rises into the Milky Way. Click one for its steps and **Open in
   Progress**, which goes to where it is kept.
+
+## The Atlas: your hobbies as one island
+
+Switch to **Atlas** (top of the window, or press `H`) to see what to practise next. Each hobby (drawing, photography,
+cooking, gaming, reading, piano, music creation, and rowing and exercise as the lake in the middle) is a region of one
+island, and each small skill is a place on it, under mist until you prove it.
+
+- **Proof, not points.** A place clears when there is something to show for it: open the place, say what you made or
+  played, and **Hang it here**. Rowing and lifting places clear on their own from your synced workouts and weigh-ins
+  (a 2,000 m under 8:00, a squat at your bodyweight). There are no points and no streaks.
+- **What a proof uncovers.** The mist lifts off that place, the next one thins, one more is charted ahead, and about six
+  places in ten hide a find. A skill two hobbies share is a **crossing**: proving one end clears both. A card lists what
+  came out of the mist, and **See it on the island** shows it lifting.
+- **Gates.** Each level ends at a wall with one door. Small proof clears places; only one finished piece, which you
+  name, opens the gate, and nothing past a closed gate is charted. A wonder waits at the far end of every hobby.
+- **Two in focus.** Pick up to two hobbies; **Next** then comes from those (the one left longest first), and **Today**
+  puts a lantern on the place you mean to work on. **Where you start** on a hobby's page counts the earlier levels as
+  yours already.
+- **A place fades** when it is the furthest you have got on its line and its newest proof is four months old: one new
+  proof brings it back.
+- **A living island.** It follows the real season and time of day, and it is grown once for you from a number it keeps,
+  so it is always the same island. **This year's poster** shows it as it stands with the year's numbers, and replays
+  the year's uncovering.
+
+What you prove is kept with your settings, so it is in your backups.
 
 ## Backups (5.14)
 

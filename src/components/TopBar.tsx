@@ -30,6 +30,7 @@ const VIEWS: { id: View; label: string; title: string }[] = [
   { id: "week", label: "Week", title: "Plan your week (W)" },
   { id: "areas", label: "Sky", title: "Your areas and projects, as a night sky (A)" },
   { id: "progress", label: "Progress", title: "Planned vs. done, and what Praxis has learned (G)" },
+  { id: "atlas", label: "Atlas", title: "Your hobbies as one island: what is proven, and what to work on next (H)" },
 ];
 
 export function TopBar() {
