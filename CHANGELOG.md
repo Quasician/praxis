@@ -3,6 +3,16 @@
 What changed in each version of Praxis, newest first. How to use Praxis today is in the [README](README.md).
 
 
+## 6.23: The Atlas: your hobbies as one island
+
+- **A new view, Atlas** (top of the window, or `H`). Each hobby (drawing, photography, cooking, gaming, reading, piano, music creation, and rowing and exercise as the lake in the middle) is a region of one island, and each small skill is a place on it, under mist until you prove it.
+- **Proof, not points.** Open a place, say what you made or played, and hang it there. Rowing and lifting places clear on their own from your synced workouts and weigh-ins, as far as the gates you have opened.
+- **What a proof uncovers.** The mist lifts, the next place thins, one more is charted ahead, and some places hide a find. A skill two hobbies share clears at both ends.
+- **Gates.** Each level ends at a gate that opens for one finished piece, which you name. A wonder waits at the far end of every hobby.
+- **Two in focus.** Next comes from the hobbies you pick, the one left longest first. Today puts a lantern on the place you mean to work on.
+- **A living island.** It follows the real season and time of day, it is grown once and stays the same island, and This year's poster shows it with the year's numbers.
+- What you prove is kept with your settings, so it is in your backups.
+
 ## 6.22: Undo for habits too
 
 - **Undo a habit's tick.** Undo puts the habit's task back on its date in Todoist as well as taking the log back. Before, the task stayed on its next date.

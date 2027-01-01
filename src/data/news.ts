@@ -4,6 +4,13 @@
 export interface News { v: string; title: string; lines: string[] }
 
 export const NEWS: News[] = [
+  { v: "6.23.0", title: "The Atlas: your hobbies as one island", lines: [
+    "A new view, Atlas (press H): each hobby is a region of one island, and each small skill a place under mist.",
+    "A place clears when you have something to show for it. Say what you made and hang it there.",
+    "Rowing and lifting places clear on their own from your workouts.",
+    "Each level ends at a gate that opens for one finished piece.",
+    "Pick two hobbies in focus, and Next tells you what to work on.",
+  ] },
   { v: "6.22.0", title: "Undo for habits too", lines: [
     "Undoing a habit's tick puts its task back on its date in Todoist, not only its log.",
     "A habit you also ticked on your phone never loses its next turn.",
