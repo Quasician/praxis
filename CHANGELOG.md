@@ -3,6 +3,12 @@
 What changed in each version of Praxis, newest first. How to use Praxis today is in the [README](README.md).
 
 
+## 6.23: Recent changes
+
+- **⋯ → Recent changes.** A list of what you and Praxis changed in your tasks, newest first, up to the last hundred changes in 30 days, with **Undo** on nearly all of them (a habit only on the day you ticked it). You can take something back long after the ten-second note is gone. Typing "recent changes" in the command bar opens it too.
+- **The same care as the note's Undo.** A task you have changed since is left alone, and Praxis tells you.
+- **Fixed:** an Undo that had nothing to put back counted as done. It can be tried again now.
+
 ## 6.22: Undo for habits too
 
 - **Undo a habit's tick.** Undo puts the habit's task back on its date in Todoist as well as taking the log back. Before, the task stayed on its next date.

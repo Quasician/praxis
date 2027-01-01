@@ -4,6 +4,11 @@
 export interface News { v: string; title: string; lines: string[] }
 
 export const NEWS: News[] = [
+  { v: "6.23.0", title: "Recent changes", lines: [
+    "⋯ → Recent changes lists what you and Praxis did to your tasks over the last 30 days, nearly all with their own Undo.",
+    "Take something back hours or days later, after its note is gone.",
+    "An Undo that finds nothing to put back can be tried again.",
+  ] },
   { v: "6.22.0", title: "Undo for habits too", lines: [
     "Undoing a habit's tick puts its task back on its date in Todoist, not only its log.",
     "A habit you also ticked on your phone never loses its next turn.",
