@@ -394,7 +394,7 @@ Switch to **Sky** (top of the window, or press `A`) for the bigger picture: clic
   pace shows like a late project; one you've reached rises into the Milky Way. Click one for its steps and **Open in
   Progress**, which goes to where it is kept.
 
-## The Atlas: your hobbies as one island (6.23)
+## The Atlas: your hobbies as one island (6.24)
 
 Switch to **Atlas** (top of the window, or press `H`) to see what to practise next. Each hobby (drawing, photography,
 cooking, gaming, reading, piano, music creation, and rowing and exercise as the lake in the middle) is a region of one

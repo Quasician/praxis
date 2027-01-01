@@ -4,13 +4,17 @@
 export interface News { v: string; title: string; lines: string[] }
 
 export const NEWS: News[] = [
-  { v: "6.23.0", title: "The Atlas: your hobbies as one island", lines: [
+  { v: "6.24.0", title: "The Atlas: your hobbies as one island", lines: [
     "A new view, Atlas (press H): each hobby is a region of one island, and each small skill a place under mist.",
     "A place clears when you have something to show for it. Say what you made and hang it there.",
     "Rowing and lifting places clear on their own from your workouts.",
     "Each level ends at a gate that opens for one finished piece.",
     "Pick two hobbies in focus, and Next tells you what to work on.",
-    "Also new: Recent changes in the ⋯ menu lists what was changed in your tasks, each with its own Undo.",
+  ] },
+  { v: "6.23.0", title: "Recent changes", lines: [
+    "⋯ → Recent changes lists what you and Praxis did to your tasks over the last 30 days, nearly all with their own Undo.",
+    "Take something back hours or days later, after its note is gone.",
+    "An Undo that finds nothing to put back can be tried again.",
   ] },
   { v: "6.22.0", title: "Undo for habits too", lines: [
     "Undoing a habit's tick puts its task back on its date in Todoist, not only its log.",

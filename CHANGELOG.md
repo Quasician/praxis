@@ -3,7 +3,7 @@
 What changed in each version of Praxis, newest first. How to use Praxis today is in the [README](README.md).
 
 
-## 6.23: The Atlas: your hobbies as one island
+## 6.24: The Atlas: your hobbies as one island
 
 - **A new view, Atlas** (top of the window, or `H`). Each hobby (drawing, photography, cooking, gaming, reading, piano, music creation, and rowing and exercise as the lake in the middle) is a region of one island, and each small skill is a place on it, under mist until you prove it.
 - **Proof, not points.** Open a place, say what you made or played, and hang it there. Rowing and lifting places clear on their own from your synced workouts and weigh-ins, as far as the gates you have opened.
@@ -12,7 +12,12 @@ What changed in each version of Praxis, newest first. How to use Praxis today is
 - **Two in focus.** Next comes from the hobbies you pick, the one left longest first. Today puts a lantern on the place you mean to work on.
 - **A living island.** It follows the real season and time of day, it is grown once and stays the same island, and This year's poster shows it with the year's numbers.
 - What you prove is kept with your settings, so it is in your backups.
-- **Recent changes.** ⋯ → Recent changes lists what you and Praxis changed in your tasks, newest first, each with its own **Undo** for when the note is gone.
+
+## 6.23: Recent changes
+
+- **⋯ → Recent changes.** A list of what you and Praxis changed in your tasks, newest first, up to the last hundred changes in 30 days, with **Undo** on nearly all of them (a habit only on the day you ticked it). You can take something back long after the ten-second note is gone. Typing "recent changes" in the command bar opens it too.
+- **The same care as the note's Undo.** A task you have changed since is left alone, and Praxis tells you.
+- **Fixed:** an Undo that had nothing to put back counted as done. It can be tried again now.
 
 ## 6.22: Undo for habits too
 
