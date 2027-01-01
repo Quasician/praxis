@@ -525,6 +525,28 @@ try {
       await page.click('[data-view="day"]'); await tick(500);
     }
   });
+  await check("the atlas: today's place goes on today's list with half an hour, and finishing it there opens its wall for the proof", async () => {
+    const sentBefore = fake.sent.length;
+    await page.click('[data-view="atlas"]'); await tick();
+    await page.click('.isl-name[data-go="drawing"]'); await tick(300);
+    await page.locator('.atl-art [data-go="drawing-0-0"]').first().click({ force: true }); await tick(300);
+    await page.click("#atl-today"); await tick(1500);
+    const add = await waitFor(() => fake.sent.slice(sentBefore).find((x) => x.type === "item_add" && x.args?.content === "Drawing: Confident lines"), "the task sent to Todoist");
+    if (add.args.due?.date !== today || add.args.duration?.amount !== 30) throw new Error(`the task is ${JSON.stringify(add.args)}`);
+    const c = await waitFor(async () => { const x = await config(); return x.atlas?.tonight?.task ? x : null; }, "today's place with its task");
+    if (c.atlas.tonight.place !== "drawing-0-0" || c.atlas.tonight.day !== today) throw new Error(`kept ${JSON.stringify(c.atlas.tonight)}`);
+    await waitFor(async () => { await tick(1000); return (await page.locator("#atl-on-list").count()) === 1; }, "the place saying it is on today's list", 20000);
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "atlas-on-todays-list.png") });
+    // In Day it is a task like any other; finishing it asks for the proof at its place.
+    await page.click('[data-view="day"]'); await tick(800);
+    const row = page.locator("#list li.task", { hasText: "Drawing: Confident lines" });
+    await waitFor(async () => { await tick(1000); return (await row.count()) === 1; }, "the place in today's list", 20000);
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "atlas-task-in-day.png") });
+    await row.locator("button.check").click(); await tick(800);
+    await page.waitForSelector("#atl-note");
+    if ((await page.locator("#atl-panel .atl-title").innerText()) !== "Confident lines") throw new Error("the atlas didn't open at the place");
+    await page.click('[data-view="day"]'); await tick(500);
+  });
   await check("the morning commit opens in the ritual panel and commits", async () => {
     await page.click('[data-view="day"]'); await tick(500);
     await page.keyboard.press("m"); await tick(3000);

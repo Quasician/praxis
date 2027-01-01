@@ -159,6 +159,7 @@ export async function completeTask(task: Task): Promise<boolean> {
     if (task.due && task.due.is_recurring) reconcileSoon(500); // moves to its next date
     else reconcileSoon();
     import("./habits").then((h) => h.celebrateIfEarned(task.id)).catch(() => undefined);
+    import("./atlas").then((m) => m.askForProof(task.id)).catch(() => undefined);   // today's place in the atlas: its proof is asked for
     import("../lib/chime").then((m) => m.chime(queryClient.getQueryData<Config>(qk.config)?.planner?.chime)).catch(() => undefined);
     setTimeout(() => queryClient.invalidateQueries({ queryKey: qk.completed }), 800); // streak + progress update promptly
     return true;
@@ -300,6 +301,7 @@ export async function finishTask(task: Task, how: "done" | "skip" | "drop") {
   const name = short(task, 40);
   const msg = how === "skip" ? `Skipped to the next “${name}”` : how === "drop" ? `Dropped “${name}” (still in Todoist's completed list)` : `Done: “${name}”`;
   toast(msg, undoAction(change));
+  if (how === "done") import("./atlas").then((m) => m.askForProof(task.id)).catch(() => undefined);
   reconcileSoon();
 }
 

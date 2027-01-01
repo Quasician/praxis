@@ -1,14 +1,17 @@
 // The atlas's side of the window: what is kept in settings (atlas), read through the rules (domain/atlas.ts), and the
 // proof that comes in from your workouts without typing (domain/atlasMeasures.ts).
 import { useEffect, useMemo } from "react";
-import { addProof, charted, emptyAtlas, lookAt, readAtlas, unlocks, type Atlas, type AtlasLook, type Chart, type Hobby, type Redrawn, type Unlock } from "../domain/atlas";
+import { addProof, charted, emptyAtlas, lookAt, placeOfTask, projectFor, readAtlas, setTonight, setTonightTask, SITTING_MIN, taskName, unlocks,
+  type Atlas, type AtlasLook, type Chart, type Hobby, type Place, type Redrawn, type Unlock } from "../domain/atlas";
 import { STARTER_CHART } from "../domain/atlasCharts";
 import { measuredProofs, type LiftDone, type RowDone } from "../domain/atlasMeasures";
 import { ABOUT_MAX, fitRedrawn, outlineOf, redraw, unredraw } from "../domain/atlasRedraw";
-import { api } from "../lib/api";
+import { api, sendChange, uuid } from "../lib/api";
 import { ymd } from "../lib/dates";
 import type { Config } from "../lib/types";
-import { updateConfig } from "./actions";
+import { reconcileSoon, undoAction, updateConfig } from "./actions";
+import { qk, queryClient } from "./queries";
+import { toast, useUi } from "../state/ui";
 import { areteOp } from "./areteEngine";
 import { useData } from "./useData";
 
@@ -77,4 +80,27 @@ export const startChartOver = (hobby: string) => changeAtlas((a) => unredraw(BAS
 export function previewChart(look: AtlasLook, hobby: string, r: Redrawn): AtlasLook {
   const a = redraw(BASE, look.atlas, hobby, r);
   return lookAt(chartOf(a), a, look.today);
+}
+
+/** Makes a place today's, and puts it on today's list as a task with half an hour, so the day's plan gives it time. The
+ *  task goes through the one path for task changes, so Undo takes it back. Returns false when Todoist didn't take it
+ *  (the place is still today's). */
+export async function addPlaceToToday(look: AtlasLook, place: Place, projects: readonly { id: string; name: string }[]): Promise<boolean> {
+  const today = look.today, key = uuid(), project = projectFor(place.hobby, projects);
+  const lit = (task?: string) => changeAtlas((a) => { const t = setTonight(chartOf(a), a, place.id, today); return task ? setTonightTask(t, place.id, today, task) : t; }, today);
+  let r: Awaited<ReturnType<typeof sendChange>>;
+  try {
+    r = await sendChange("add", { adds: [{ key, content: taskName(place), due: { date: today }, duration: { amount: SITTING_MIN, unit: "minute" }, ...(project ? { project_id: project } : {}) }] });
+  } catch { await lit(); return false; }
+  if (r.rejected.includes(key)) { await lit(); return false; }
+  await lit(r.ids[key]);
+  toast(r.waiting ? "Todoist is down right now, so it's saved here and will be added when it's back." : `“${place.name}” is on today’s list`, undoAction(r.id));
+  reconcileSoon(0);
+  return true;
+}
+
+/** A task was finished: when it was today's place, the atlas opens at that place, to hang what came of it. */
+export function askForProof(taskId: string, today = ymd(new Date())): void {
+  const a = kept(queryClient.getQueryData<Config>(qk.config)), place = placeOfTask(chartOf(a), a, taskId, today);
+  if (place) useUi.getState().openAtlasAt(place.id);
 }

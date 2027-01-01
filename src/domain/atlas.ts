@@ -50,8 +50,8 @@ export interface Atlas {
   goals: Record<string, string>;
   /** The level a hobby started at: everything before it was yours already. */
   starts: Record<string, number>;
-  /** The place picked for today. */
-  tonight?: { place: string; day: string };
+  /** The place picked for today, and its task in your day once it has one. */
+  tonight?: { place: string; day: string; task?: string };
   /** A hobby's places as redrawn for you, by hobby: the names only, never how many there are. */
   charts: Record<string, Redrawn>;
 }
@@ -161,7 +161,7 @@ export function readAtlas(chart: Chart, raw: unknown, seed: number): Atlas {
     if (r) out.charts[id] = r;
   }
   const t = raw.tonight;
-  if (isRecord(t) && typeof t.place === "string" && typeof t.day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(t.day) && placeOf(chart, t.place)) out.tonight = { place: t.place, day: t.day };
+  if (isRecord(t) && typeof t.place === "string" && typeof t.day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(t.day) && placeOf(chart, t.place)) out.tonight = { place: t.place, day: t.day, ...(typeof t.task === "string" && t.task && t.task.length <= 64 ? { task: t.task } : {}) };
   return out;
 }
 
@@ -287,8 +287,32 @@ export function setStart(chart: Chart, atlas: Atlas, hobbyId: string, level: num
 }
 /** Picks the place for today (the lantern), or puts it out with null. */
 export function setTonight(chart: Chart, atlas: Atlas, place: string | null, day: string): Atlas {
-  const { tonight: _old, ...rest } = atlas;
-  return place !== null && placeOf(chart, place) ? { ...rest, tonight: { place, day } } : rest;
+  const { tonight: old, ...rest } = atlas;
+  if (place === null || !placeOf(chart, place)) return rest;
+  // The same place on the same day keeps its task.
+  return { ...rest, tonight: { place, day, ...(old?.place === place && old.day === day && old.task ? { task: old.task } : {}) } };
+}
+
+/** How long a sitting at a place is planned for. */
+export const SITTING_MIN = 30;
+/** Today's place as a task in your day: what it is called. */
+export const taskName = (p: Place) => `${p.hobby.name}: ${p.name}`;
+/** The project a hobby's task goes to: one named for the hobby, else one named Hobbies, else none (the Inbox). */
+export function projectFor(hobby: Hobby, projects: readonly { id: string; name: string }[]): string | null {
+  const plain = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const name = plain(hobby.name), first = name.split(" ")[0] ?? name;
+  const named = projects.find((p) => plain(p.name) === name) ?? projects.find((p) => plain(p.name).split(" ").includes(first)) ?? projects.find((p) => /^hobb(y|ies)$/.test(plain(p.name)));
+  return named?.id ?? null;
+}
+/** Today's place with the task that was made for it. Nothing changes when the place isn't today's any more. */
+export function setTonightTask(atlas: Atlas, place: string, day: string, task: string): Atlas {
+  const t = atlas.tonight;
+  return t && t.place === place && t.day === day && task ? { ...atlas, tonight: { ...t, task } } : atlas;
+}
+/** The place a task was made for, when it is still the place picked for that day: finishing the task asks for its proof. */
+export function placeOfTask(chart: Chart, atlas: Atlas, task: string, day: string): Place | null {
+  const t = atlas.tonight;
+  return t && t.task === task && t.day === day ? placeOf(chart, t.place) : null;
 }
 
 // ---------- what to work on ----------

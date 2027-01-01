@@ -7,10 +7,11 @@ import { addProof, allPlaces, findFor, hobbyCount, hobbyOf, levelCount, levelNam
   timeOfDay, toggleFocus, yearProofs, type AtlasLook, type Hobby, type Place, type PlaceState, type Redrawn, type Unlock } from "../../domain/atlas";
 import { MEASURED_PLACES } from "../../domain/atlasMeasures";
 import { canRedraw, changesOf } from "../../domain/atlasRedraw";
-import { askChart, atNow, changeAtlas, keepChart, previewChart, startChartOver, takeMeasuredProof, useAtlas } from "../../data/atlas";
+import { addPlaceToToday, askChart, atNow, changeAtlas, keepChart, previewChart, startChartOver, takeMeasuredProof, useAtlas } from "../../data/atlas";
+import { useData } from "../../data/useData";
 import type { AreteEngineState } from "../../data/areteEngine";
 import { ymd } from "../../lib/dates";
-import { toast } from "../../state/ui";
+import { toast, useUi } from "../../state/ui";
 import { setSeed } from "../../island/geom";
 import { renderAtlas } from "../../island/atlas";
 import { renderHobby } from "../../island/hobby";
@@ -57,6 +58,13 @@ export function AtlasZoom({ engine }: { engine: AreteEngineState }) {
   const [fresh, setFresh] = useState<Fresh>(CALM);
   const lookRef = useRef(look);
   lookRef.current = look;
+  // A finished task that was today's place opens the atlas at that place.
+  const at = useUi((s) => s.atlasAt), openAtlasAt = useUi((s) => s.openAtlasAt);
+  useEffect(() => {
+    if (!at) return;
+    if (placeOf(chart, at)) { setDraft(null); setRoute({ view: "place", place: at }); }
+    openAtlasAt(null);
+  }, [at, chart, openAtlasAt]);
 
   const go = useCallback((next: Route) => {
     setDraft(null);
@@ -400,6 +408,15 @@ function PlacePanel({ look, place, go, change }: { look: AtlasLook; place: Place
     catch { toast("Couldn’t save that."); }
     finally { setBusy(false); }
   };
+  // Today's place is a task in the day too: added through the one path for task changes, so Undo takes it back.
+  const { today: dueToday, projectsQ } = useData();
+  const onList = !!atlas.tonight?.task && atlas.tonight.place === place.id && dueToday.some((t) => t.id === atlas.tonight?.task);
+  const toToday = async () => {
+    setBusy(true);
+    try { if (!(await addPlaceToToday(look, place, projectsQ.data ?? []))) toast("This is today’s place. Todoist didn’t take the task."); }
+    catch { toast("Couldn’t save that."); }
+    finally { setBusy(false); }
+  };
   const before = placeOf(chart, `${h.id}-${place.line}-${place.level - 1}`), after = placeOf(chart, `${h.id}-${place.line}-${place.level + 1}`);
   return (
     <>
@@ -421,9 +438,10 @@ function PlacePanel({ look, place, go, change }: { look: AtlasLook; place: Place
           <textarea id="atl-note" rows={3} maxLength={400} value={note} onChange={(e) => setNote(e.target.value)} />
           <div className="atl-row">
             <button type="button" className="primary" id="atl-hang" disabled={busy || !note.trim()} onClick={() => { void hang(); }}>Hang it here</button>
-            {state === "next" && <button type="button" className="ghost-btn" id="atl-today" onClick={() => save((a) => setTonight(chart, a, place.id, look.today), "This is today’s place.")}>Work on this today</button>}
-            {state === "tonight" && <button type="button" className="ghost-btn" onClick={() => save((a) => setTonight(chart, a, null, look.today))}>Not today</button>}
+            {(state === "next" || (state === "tonight" && !onList)) && <button type="button" className="ghost-btn" id="atl-today" disabled={busy} onClick={() => { void toToday(); }}>Add to today</button>}
+            {state === "tonight" && !onList && <button type="button" className="ghost-btn" onClick={() => save((a) => setTonight(chart, a, null, look.today))}>Not today</button>}
           </div>
+          {state === "tonight" && onList && <p id="atl-on-list">It is on today’s list, with half an hour.</p>}
           <p className="atl-fine">{measured ? "This one also clears by itself when the number comes in from a workout." : h.proof}</p>
         </section>
       )}

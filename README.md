@@ -405,9 +405,12 @@ island, and each small skill is a place on it, under mist until you prove it.
   came out of the mist, and **See it on the island** shows it lifting.
 - **Gates.** Each level ends at a wall with one door. Small proof clears places; only one finished piece, which you
   name, opens the gate, and nothing past a closed gate is charted. A wonder waits at the far end of every hobby.
-- **Two in focus.** Pick up to two hobbies; **Next** then comes from those (the one left longest first), and **Today**
-  puts a lantern on the place you mean to work on. **Where you start** on a hobby's page counts the earlier levels as
-  yours already.
+- **Two in focus.** Pick up to two hobbies; **Next** then comes from those (the one left longest first). **Where you
+  start** on a hobby's page counts the earlier levels as yours already.
+- **Today's place is a task in your day.** **Add to today** on a place lights a lantern on it and puts it on today's
+  list as a task with half an hour (in the project named for the hobby, or Hobbies, else your Inbox), so **Plan my
+  day** gives it time. **Undo** takes the task back. Finish it in Day and the Atlas opens at the place, to hang what
+  came of it.
 - **Your own places.** Every hobby starts on the same breakdown. On a hobby's page, **Chart it with Claude**: say
   where you are and what you want to get good at, or paste a course outline, and Claude redraws the places ahead. You
   look them over on the hill first, and nothing changes until you **Keep these places**. A place you have proven keeps

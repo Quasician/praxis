@@ -44,6 +44,8 @@ export interface PlanState { active: boolean; items: PlanItem[]; unplaced: Candi
 
 interface UiState {
   view: View; setView: (v: View) => void;
+  /** A place the atlas should open at the next time it shows (a finished task asks for its proof there). */
+  atlasAt: string | null; openAtlasAt: (place: string | null) => void;
   tab: "today" | "inbox"; setTab: (t: "today" | "inbox") => void;
   project: string | null; setProject: (p: string | null) => void;
   toast: Toast | null; showToast: (msg: string, action?: Toast["action"]) => void; hideToast: () => void;
@@ -81,6 +83,7 @@ let toastTimer: ReturnType<typeof setTimeout> | undefined;
 
 export const useUi = create<UiState>((set) => ({
   view: "day", setView: (view) => set({ view }),
+  atlasAt: null, openAtlasAt: (place) => set(place ? { atlasAt: place, view: "atlas" } : { atlasAt: null }),
   taskPop: null, openTaskPop: (taskPop) => set({ taskPop }),
   tab: "today", setTab: (tab) => set({ tab, project: null }),
   project: null, setProject: (project) => set({ project }),

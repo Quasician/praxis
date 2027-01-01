@@ -2,8 +2,8 @@
 // ends each level and opens for one finished piece, and a change says what it uncovered. Every name here is made up.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { addProof, allPlaces, emptyAtlas, FADE_DAYS, findFor, hobbyCount, hobbyOf, isletFound, levelCount, lookAt, openGate, placeOf, readAtlas, removeProof,
-  seasonOf, setGoal, setStart, setTonight, stats, suggest, timeOfDay, toggleFocus, unlocks, yearProofs, type Atlas } from "../src/domain/atlas";
+import { addProof, allPlaces, emptyAtlas, FADE_DAYS, findFor, hobbyCount, hobbyOf, isletFound, levelCount, lookAt, openGate, placeOf, placeOfTask, projectFor, readAtlas, removeProof,
+  seasonOf, setGoal, setStart, setTonight, setTonightTask, stats, suggest, taskName, timeOfDay, toggleFocus, unlocks, yearProofs, type Atlas } from "../src/domain/atlas";
 import { STARTER_CHART } from "../src/domain/atlasCharts";
 import { MEASURED_PLACES, measuredProofs } from "../src/domain/atlasMeasures";
 
@@ -173,6 +173,35 @@ test("readAtlas keeps what is the chart's and the right shape, and nothing else"
   });
   assert.deepEqual(readAtlas(C, null, 5), emptyAtlas(5));
   assert.deepEqual(readAtlas(C, [1], 5), emptyAtlas(5));
+});
+
+test("today's place carries its task: named for the hobby, kept for the day, and finishing it points back to the place", () => {
+  const place = placeOf(C, "cooking-0-0");
+  assert.ok(place);
+  assert.equal(taskName(place), "Cooking: Knife work");
+  let a = setTonight(C, emptyAtlas(1), "cooking-0-0", TODAY);
+  assert.equal(setTonightTask(a, "cooking-0-1", TODAY, "t1"), a);                    // not today's place
+  assert.equal(setTonightTask(a, "cooking-0-0", "2027-03-11", "t1"), a);             // not today
+  a = setTonightTask(a, "cooking-0-0", TODAY, "t1");
+  assert.deepEqual(a.tonight, { place: "cooking-0-0", day: TODAY, task: "t1" });
+  assert.equal(setTonight(C, a, "cooking-0-0", TODAY).tonight?.task, "t1");           // picked again the same day: the task stays
+  assert.equal(setTonight(C, a, "cooking-1-0", TODAY).tonight?.task, undefined);      // another place has none yet
+  assert.equal(placeOfTask(C, a, "t1", TODAY)?.id, "cooking-0-0");
+  assert.equal(placeOfTask(C, a, "t2", TODAY), null);
+  assert.equal(placeOfTask(C, a, "t1", "2027-03-11"), null);                          // finished another day: nothing is asked
+  assert.equal(placeOfTask(C, prove(a, "cooking-0-0"), "t1", TODAY), null);           // proof already hung: the lantern is out
+  assert.deepEqual(readAtlas(C, { seed: 1, tonight: { place: "cooking-0-0", day: TODAY, task: "t1" } }, 1).tonight, { place: "cooking-0-0", day: TODAY, task: "t1" });
+  assert.deepEqual(readAtlas(C, { seed: 1, tonight: { place: "cooking-0-0", day: TODAY, task: 7 } }, 1).tonight, { place: "cooking-0-0", day: TODAY });
+});
+
+test("a hobby's task goes to the project named for it, else one named Hobbies, else nowhere in particular", () => {
+  const projects = [{ id: "1", name: "Inbox" }, { id: "2", name: "Hobbies" }, { id: "3", name: "🎹 Piano" }, { id: "4", name: "Rowing and exercise" }, { id: "5", name: "Music" }];
+  assert.equal(projectFor(hobby("piano"), projects), "3");
+  assert.equal(projectFor(hobby("rowing"), projects), "4");
+  assert.equal(projectFor(hobby("music"), projects), "5");                           // "Music creation" by its first word
+  assert.equal(projectFor(hobby("cooking"), projects), "2");
+  assert.equal(projectFor(hobby("cooking"), projects.slice(0, 1)), null);
+  assert.equal(projectFor(hobby("reading"), [{ id: "9", name: "Proofreading" }]), null);   // a word of its own, not part of one
 });
 
 test("the island's clock and calendar, and a year's proof in order", () => {
