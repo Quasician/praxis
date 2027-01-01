@@ -46,6 +46,15 @@ export const LetterBody = loose({
 export const ConstellationBody = loose({ goal: optText(600), notes: optText(2000), deadline: optText(10), area: optText(60), today: optText(40) });
 export const UnstickBody = loose({ task: optText(300), notes: optText(1000), project: optText(80), tried: optTexts(8, 200), minutesIn: optNum, today: optText(40) });
 
+/** A hobby as the atlas hands it over to be redrawn (domain/atlasRedraw.ts): its lines and places as they stand, and which keep their names. */
+const ChartName = v.pipe(v.string(), v.transform((s) => s.slice(0, 80)));
+export const ChartBody = loose({
+  hobby: optText(60), about: optText(6000), gatePiece: optText(200), levels: optTexts(12, 40),
+  lines: v.pipe(
+    v.array(loose({ name: ChartName, keep: v.nullish(v.boolean()), places: v.pipe(v.array(loose({ name: ChartName, keep: v.nullish(v.boolean()) })), v.minLength(1), v.maxLength(12)) })),
+    v.minLength(1), v.maxLength(6)),
+});
+
 export const CommandBody = loose({
   text: optText(300), now: optText(20), today: optText(40),
   tasks: v.pipe(v.nullish(v.array(loose({ id: v.union([v.string(), v.number()]), title: optText(200), when: optText(40) })), []),

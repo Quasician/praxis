@@ -169,7 +169,7 @@ test("readAtlas keeps what is the chart's and the right shape, and nothing else"
   assert.deepEqual(readAtlas(C, raw, 5), {
     seed: 12, proofs: [{ place: "drawing-0-0", at: "2027-01-02T10:00", note: "a page of lines" }],
     gates: [{ hobby: "drawing", level: 1, at: "2027-01-03T10:00", piece: "A page" }],
-    focus: ["piano", "reading"], goals: { drawing: "drawing-0-4" }, starts: { piano: 3 }, tonight: { place: "drawing-0-1", day: "2027-01-04" },
+    focus: ["piano", "reading"], goals: { drawing: "drawing-0-4" }, starts: { piano: 3 }, tonight: { place: "drawing-0-1", day: "2027-01-04" }, charts: {},
   });
   assert.deepEqual(readAtlas(C, null, 5), emptyAtlas(5));
   assert.deepEqual(readAtlas(C, [1], 5), emptyAtlas(5));

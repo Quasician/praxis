@@ -408,6 +408,11 @@ island, and each small skill is a place on it, under mist until you prove it.
 - **Two in focus.** Pick up to two hobbies; **Next** then comes from those (the one left longest first), and **Today**
   puts a lantern on the place you mean to work on. **Where you start** on a hobby's page counts the earlier levels as
   yours already.
+- **Your own places.** Every hobby starts on the same breakdown. On a hobby's page, **Chart it with Claude**: say
+  where you are and what you want to get good at, or paste a course outline, and Claude redraws the places ahead. You
+  look them over on the hill first, and nothing changes until you **Keep these places**. A place you have proven keeps
+  its name, and so does a skill two hobbies share; the lines, levels and gates stay where they are. **Back to the
+  starting places** undoes it. What you type is sent to Claude, as a brain dump is, so Claude has to be connected.
 - **A place fades** when it is the furthest you have got on its line and its newest proof is four months old: one new
   proof brings it back.
 - **A living island.** It follows the real season and time of day, and it is grown once for you from a number it keeps,

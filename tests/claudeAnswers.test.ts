@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import http from "http";
 import fc from "fast-check";
 import * as A from "../src/domain/claudeAnswers";
-import { ClaudeError, drawConstellation, readCommand, sortDump, tagMottos, type Auth } from "../server/claude";
+import { chartHobby, ClaudeError, drawConstellation, readCommand, sortDump, tagMottos, type Auth } from "../server/claude";
 
 test("a list keeps the items that fit and counts the rest", () => {
   const r = A.readList(A.FirstStep, [{ id: "1", step: "Open the form" }, { id: 2, step: "x" }, null, "step", { id: "3", step: "  " }, { id: "4", step: " Call ", extra: 1 }]);
@@ -28,7 +28,7 @@ test("the command bar only passes on a known kind and the fields Praxis reads", 
 });
 
 test("property: every answer schema reads any JSON without throwing", () => {
-  const items = [A.SortedTask, A.Question, A.FirstStep, A.BacklogDecision, A.TinyVersion, A.ConstellationStep, A.NextMove, A.MottoTag, A.Legend, A.Paragraph, A.Command];
+  const items = [A.SortedTask, A.Question, A.FirstStep, A.BacklogDecision, A.TinyVersion, A.ConstellationStep, A.ChartLine, A.NextMove, A.MottoTag, A.Legend, A.Paragraph, A.Command];
   fc.assert(fc.property(fc.jsonValue(), fc.array(fc.jsonValue(), { maxLength: 6 }), (one, many) => {
     for (const s of items) {
       assert.equal(A.readList(s, one) === null, !Array.isArray(one));
@@ -83,6 +83,26 @@ test("motto tags only for the names asked about, the command only with a known k
     const r = await drawConstellation(auth, { goal: "Run a 5k", today: "Monday" });
     assert.equal(r.name, "Run a 5k");
     assert.deepEqual(r.steps.map((s) => s.title), ["Start"]);
+  });
+});
+
+test("a hobby handed over to be redrawn says which names stay, and the answer's lines are read whatever they hold", async () => {
+  let asked: { system?: string; messages?: { content: string }[] } = {};
+  const lines = [{ name: "Basics", keep: true, places: [{ name: "Scales", keep: true }, { name: "Chords", keep: false }] }, { name: "Pieces", keep: false, places: [{ name: "A tune", keep: false }, { name: "A duet", keep: false }] }];
+  await withFakeApi((b) => { asked = b as typeof asked; return toolUse({ gate_piece: "  A tune played through  ", lines: [{ name: " Basics ", places: ["Scales", 4] }, { places: ["x"] }, "no", { name: "Pieces", places: ["A round", "A duet"] }] })(b); }, async () => {
+    const r = await chartHobby(auth, { hobby: "Piano", about: "I play a little", gatePiece: "A piece", levels: ["Level 1", "Level 2"], lines });
+    assert.deepEqual(r.lines.map((l) => l.name), ["Basics", "Pieces"]);          // the two that aren't lines are dropped
+    assert.deepEqual(r.lines[0]?.places, ["Scales", 4]);
+    assert.equal(r.gatePiece, "A tune played through");
+  });
+  const user = asked.messages?.[0]?.content ?? "";
+  assert.match(user, /^Hobby: Piano$/m);
+  assert.match(user, /^1\. Basics \[keep\]: Scales \[keep\] \| Chords$/m);
+  assert.match(user, /^2\. Pieces: A tune \| A duet$/m);
+  assert.match(user, /I play a little$/);
+  assert.match(asked.system ?? "", /exactly 2 lines.*exactly 2 places/);
+  await withFakeApi(toolUse({ lines: "none" }), async () => {
+    await assert.rejects(chartHobby(auth, { hobby: "Piano", about: "x", gatePiece: "", levels: [], lines }), (e: unknown) => e instanceof ClaudeError && e.status === 502);
   });
 });
 

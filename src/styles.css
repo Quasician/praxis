@@ -2317,6 +2317,10 @@ dialog.settings-dialog { width: min(980px, calc(100vw - 40px)); max-width: none;
 .atl-title { margin: 0; font: 650 22px/1.2 var(--display); color: var(--ink); }
 .atl-sub { margin-top: 4px !important; font-size: 13px !important; color: var(--ink-3) !important; }
 .atl-fine { font-size: 13px !important; color: var(--ink-3) !important; }
+.atl-error { font-size: 13px !important; color: var(--p4) !important; }
+.atl-draft-line { display: flex; flex-direction: column; gap: 4px; }
+.atl-draft-line ol { margin: 0; padding-left: 52px; font-size: 13px; color: var(--ink-3); }
+.atl-draft-line li.new { font-weight: 600; color: var(--ink); }
 .atl-back { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; }
 .atl-start { align-self: flex-start; }
 .atl-row { display: flex; flex-wrap: wrap; gap: 8px; }

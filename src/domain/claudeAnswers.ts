@@ -35,6 +35,8 @@ export const BacklogDecision = v.looseObject({
 });
 export const TinyVersion = v.looseObject({ id: text(100), tiny: text(300) });
 export const ConstellationStep = v.looseObject({ title: text(300), minutes: maybe(int), effort: maybe(v.picklist(["light", "medium", "deep"])) });
+/** One line of a redrawn hobby; the atlas fits the names itself (domain/atlasRedraw.ts). */
+export const ChartLine = v.looseObject({ name: text(200), places: v.array(v.unknown()) });
 export const NextMove = v.looseObject({ move: text(200), why: maybeText(100) });
 export const MottoTag = v.object({ name: v.string(), time: v.picklist(["morning", "day", "evening", "night", "any"]) });
 export const Legend = v.looseObject({ legend: v.pipe(v.string(), v.transform((s) => s.replace(/\s+/g, " ").trim().slice(0, 180)), v.minLength(1)) });

@@ -6,7 +6,7 @@ import fs from "fs";
 import path from "path";
 import { createStore } from "./store";
 import { eventsForRange, testCalendar } from "./calendar";
-import { ClaudeError, firstSteps, looksLikeKey, reviewBacklog, sortDump, tinyVersions, drawConstellation, nextMove, tagMottos, writeLegend, writeLetter, verifyKey, readCommand, type Auth, type SortContext } from "./claude";
+import { ClaudeError, firstSteps, looksLikeKey, reviewBacklog, sortDump, tinyVersions, drawConstellation, chartHobby, nextMove, tagMottos, writeLegend, writeLetter, verifyKey, readCommand, type Auth, type SortContext } from "./claude";
 import { cachedCliStatus, cliStatus } from "./claudecode";
 import { mergeIncomingConfig } from "./configMerge";
 import { applyConfigPatch } from "../src/lib/configPatch";
@@ -397,6 +397,19 @@ export function createPraxisServer(opts: ServerOptions) {
         const task = body.task?.trim();
         if (!task) return sendJSON(res, 400, { error: "Which task?" });
         return sendJSON(res, 200, await nextMove(a, { task, notes: body.notes, project: body.project, tried: body.tried, minutesIn: body.minutesIn || 0, today: body.today || new Date().toDateString() }));
+      } catch (e) { return sendJSON(res, e instanceof ClaudeError ? e.status : 500, { error: (e as Error).message }); }
+    }
+    if (route === "POST /api/claude/chart") {
+      const a = await auth();
+      if (!a) return sendJSON(res, 401, { error: NO_AUTH });
+      try {
+        const body = await bodyOf(B.ChartBody); if (!body) return;
+        const about = body.about?.trim();
+        if (!about) return sendJSON(res, 400, { error: "Say where you are with it first." });
+        return sendJSON(res, 200, await chartHobby(a, {
+          hobby: body.hobby || "A hobby", about, gatePiece: body.gatePiece || "", levels: body.levels,
+          lines: body.lines.map((l) => ({ name: l.name, keep: !!l.keep, places: l.places.map((p) => ({ name: p.name, keep: !!p.keep })) })),
+        }));
       } catch (e) { return sendJSON(res, e instanceof ClaudeError ? e.status : 500, { error: (e as Error).message }); }
     }
     if (route === "POST /api/claude/command") {

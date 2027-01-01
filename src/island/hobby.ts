@@ -107,7 +107,8 @@ function wallMotif(motif: string, L: Tier, i: number, rnd: () => number) {
   return `<path d="${d}" stroke="${motif === 'chalk' ? '#9a774c' : '#5f7a6c'}" stroke-width="1.4" stroke-linecap="round" fill="none" opacity="0.8"/>`;
 }
 
-export function renderHobby(look: AtlasLook, h: Hobby, opts: { peek: boolean }): string {
+/** `all` names every place, charted or not, for looking over a hobby's places before they are kept. */
+export function renderHobby(look: AtlasLook, h: Hobby, opts: { peek: boolean; all?: boolean }): string {
   const n = levelCount(h), nl = h.lines.length, paint = lookOf(h.id);
   const LV = tiers(n), OFF = offsets(nl);
   const rnd = rng(hash(h.id));
@@ -168,9 +169,9 @@ export function renderHobby(look: AtlasLook, h: Hobby, opts: { peek: boolean }):
     for (let lv = 0; lv < n; lv++) {
       const [x, y] = xy(lv, li), sv = st(li, lv);
       const charted = look.charted(placeId(h.id, li, lv));
-      const name = charted ? line.places[lv] ?? '' : 'Not charted yet';
+      const name = charted || opts.all ? line.places[lv] ?? '' : 'Not charted yet';
       const stateWord = WORD[sv];
-      const showName = !h.levels && sv !== 'N';
+      const showName = !h.levels && (sv !== 'N' || !!opts.all);
       const right = off >= 0 || (nl === 3 && li === 1);
       const lx = right ? x + 14 : x - 14;
       const lab = `<text class="isl-lab${showName ? '' : ' hover'}" x="${n1(lx)}" y="${n1(y + 4.5)}" text-anchor="${right ? 'start' : 'end'}" font-size="13" font-weight="700" fill="#1d2433" stroke="#fff6dc" stroke-width="4" stroke-linejoin="round" paint-order="stroke">${esc(name)}</text>`;

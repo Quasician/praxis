@@ -81,6 +81,7 @@ export function startFakeTodoist(port, now = new Date(), opts = {}) {
     return true;
   };
   let added = 0, down = false;
+  const claude = { asked: [], answer: null };
   const page = (xs) => JSON.stringify({ results: xs, next_cursor: null });
   const server = http.createServer((req, res) => {
     const u = new URL(req.url, "http://x");
@@ -88,6 +89,14 @@ export function startFakeTodoist(port, now = new Date(), opts = {}) {
     req.on("data", (c) => (body += c)).on("end", () => {
       res.setHeader("content-type", "application/json");
       const p = u.pathname;
+      // Claude's side, for the one check that asks it something: a made-up answer to whichever tool was asked for.
+      if (p === "/v1/models") return res.end(JSON.stringify({ data: [] }));
+      if (p === "/v1/messages") {
+        const asked = JSON.parse(body || "{}");
+        claude.asked.push(asked);
+        if (!claude.answer) { res.statusCode = 404; return res.end("{}"); }
+        return res.end(JSON.stringify({ stop_reason: "tool_use", content: [{ type: "tool_use", name: asked.tools?.[0]?.name, input: claude.answer(asked) }] }));
+      }
       if (down) { res.statusCode = 503; return res.end("{}"); }
       if (p === "/projects") return res.end(page(projects));
       // Arete's engine asks for its habits by label (the combined app); Praxis asks for what's due.
@@ -130,5 +139,5 @@ export function startFakeTodoist(port, now = new Date(), opts = {}) {
   server.listen(port, "127.0.0.1");
   /** Moves a task as if on another device. */
   const moveOutside = (id, date) => { tasks = tasks.map((t) => (t.id === id ? { ...t, due: { ...t.due, date } } : t)); };
-  return { server, sent, tasks: () => tasks, completeOutside, moveOutside, setDown: (on) => { down = on; }, addTask: (t) => { tasks.push(T(t)); } };
+  return { server, sent, tasks: () => tasks, completeOutside, moveOutside, setDown: (on) => { down = on; }, addTask: (t) => { tasks.push(T(t)); }, claude };
 }

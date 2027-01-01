@@ -44,7 +44,7 @@ fs.writeFileSync(path.join(dataDir, "praxis.config.json"), JSON.stringify({
 
 const fake = startFakeTodoist(FAKE_PORT, now);
 const app = spawn(process.execPath, ["dist/server/standalone.cjs"], {
-  env: { ...process.env, PORT: String(APP_PORT), PRAXIS_DATA_DIR: dataDir, TODOIST_TOKEN: "check", TODOIST_BASE: `http://127.0.0.1:${FAKE_PORT}`,
+  env: { ...process.env, PORT: String(APP_PORT), PRAXIS_DATA_DIR: dataDir, TODOIST_TOKEN: "check", TODOIST_BASE: `http://127.0.0.1:${FAKE_PORT}`, ANTHROPIC_BASE: `http://127.0.0.1:${FAKE_PORT}`,
     // Praxis on its own: Arete's engine is checked in combined.mjs.
     PRAXIS_COMBINED: "off" },
   stdio: ["ignore", "pipe", "pipe"],
@@ -491,6 +491,40 @@ try {
     await page.click("#atl-card-close"); await tick(300);
     await page.click('[data-view="day"]'); await tick(500);
   });
+  await check("the atlas: Claude redraws a hobby's places, shown first and kept only when you say, and a proven place keeps its name", async () => {
+    const H = { "Content-Type": "application/json", "X-Planner": "1" };
+    const key = await fetch(`${BASE}/api/claude/key`, { method: "POST", headers: H, body: JSON.stringify({ key: `sk-ant-${"check".repeat(5)}` }) });
+    if (!key.ok) throw new Error(`the made-up key wasn't taken: ${key.status}`);
+    try {
+      // Claude answers with a name for every place, the proven one included: that one must not change.
+      fake.claude.answer = () => ({ gate_piece: "Check supper for six", lines: [0, 1, 2].map((l) => ({ name: `Check line ${l}`, places: [0, 1, 2, 3, 4].map((n) => `Check skill ${l}.${n}`) })) });
+      await page.click('[data-view="atlas"]'); await tick();
+      await page.click('.isl-name[data-go="cooking"]'); await tick(300);
+      await page.click("#atl-chart"); await tick(300);
+      await page.fill("#atl-about", "Check words: I can dice, I want to bake bread"); await page.click("#atl-chart-ask");
+      await waitFor(async () => { await tick(300); return (await page.locator("#atl-draft").count()) === 1; }, "Claude's places to look over");
+      const said = fake.claude.asked.at(-1)?.messages?.[0]?.content ?? "";
+      if (!said.includes("Knife work [keep]") || !said.includes("I want to bake bread")) throw new Error(`Claude was told: ${said.slice(0, 300)}`);
+      if (Object.keys((await config()).atlas?.charts ?? {}).length) throw new Error("the places were kept before you said so");
+      if ((await page.locator("#atl-draft li.new").count()) !== 14) throw new Error(`${await page.locator("#atl-draft li.new").count()} places are marked new, not 14`);
+      if (!(await page.locator(".atl-art").innerText()).includes("Check skill 2.4")) throw new Error("the hill doesn't show the places to look over");
+      if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "atlas-chart-look-over.png") });
+      await page.click("#atl-chart-keep"); await tick(500);
+      const c = await waitFor(async () => { const x = await config(); return x.atlas?.charts?.cooking ? x : null; }, "the places in the settings");
+      const line = c.atlas.charts.cooking.lines[0];
+      if (line.places[0] !== "Knife work" || line.name !== "Technique" || line.places[1] !== "Check skill 0.1") throw new Error(`kept ${JSON.stringify(line)}`);
+      if (c.atlas.proofs.length !== 1 || c.atlas.gates.length !== 1) throw new Error("the proof or the gate moved");
+      await waitFor(async () => (await page.locator(".atl-art").innerText()).includes("Check skill 0.1"), "the hill under its new names");
+      if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "atlas-chart-kept.png") });
+      // Back to the starting places: the proven one stays, the rest get their first names.
+      await page.click("#atl-chart"); await tick(300); await page.click("#atl-chart-reset"); await tick(500);
+      await waitFor(async () => !(await config()).atlas?.charts?.cooking, "the starting places back");
+    } finally {
+      fake.claude.answer = null;
+      await fetch(`${BASE}/api/claude/key`, { method: "DELETE", headers: H });
+      await page.click('[data-view="day"]'); await tick(500);
+    }
+  });
   await check("the morning commit opens in the ritual panel and commits", async () => {
     await page.click('[data-view="day"]'); await tick(500);
     await page.keyboard.press("m"); await tick(3000);
@@ -685,7 +719,7 @@ try {
     const d = await (await fetch(`${BASE}/api/diagnostics`, { headers: { "X-Planner": "1" } })).json();
     if (!d.settings || !(d.settings.configVersion >= 2)) throw new Error("no settings in the diagnostics");
     const text = JSON.stringify(d);
-    for (const secret of ["check", "Learn the piano piece", "Morning block", "Check onion", "Check dinner"]) if (text.includes(`"${secret}"`) || text.includes(secret + "\"")) throw new Error(`diagnostics include "${secret}"`);
+    for (const secret of ["check", "Learn the piano piece", "Morning block", "Check onion", "Check dinner", "I can dice", "Check skill"]) if (text.includes(`"${secret}"`) || text.includes(secret + "\"")) throw new Error(`diagnostics include "${secret}"`);
   });
   await check("no errors in the page", async () => { if (pageErrors.length) throw new Error(pageErrors.slice(0, 3).join(" | ")); });
   // And nothing landed in errors.log (the windows' own reports, the server's uncaught errors, blocked loads).

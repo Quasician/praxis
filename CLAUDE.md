@@ -65,7 +65,8 @@ times with that in mind, and remember DST when a test crosses March or November.
   `src/livingsky/` draws the living-sky wallpaper; `src/canvas/` the canvas backdrop. Styles are one file, `src/styles.css`.
   The Atlas (the hobbies as one island, `src/components/atlas/`) is a zoom of its own, loaded lazily: its rules are
   `src/domain/atlas.ts` (places, mist, gates, what a proof uncovers), `atlasCharts.ts` (the starting breakdown of each
-  hobby) and `atlasMeasures.ts` (rowing and lifting places proved from synced workouts); `src/island/` draws it as SVG
+  hobby), `atlasMeasures.ts` (rowing and lifting places proved from synced workouts) and `atlasRedraw.ts` (a hobby's
+  places renamed for you by Claude, `chartHobby` in `server/claude.ts`: names only, never the shape, and a proven place keeps its name); `src/island/` draws it as SVG
   strings from a seed; `src/data/atlas.ts` keeps it in the settings file under `atlas`. In that zoom the island is the
   one loud thing.
 - `server/`: the local server the UI talks to (`app.ts`), which relays to Todoist so the token never reaches the

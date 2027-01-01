@@ -4,9 +4,10 @@
 // In this zoom the island is the one loud thing, and it is information: it is drawn from your proof, the season and the hour.
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { addProof, allPlaces, findFor, hobbyCount, hobbyOf, levelCount, levelName, openGate, placeOf, removeProof, seasonOf, setGoal, setStart, setTonight, stats, suggest,
-  timeOfDay, toggleFocus, yearProofs, type AtlasLook, type Hobby, type Place, type PlaceState, type Unlock } from "../../domain/atlas";
+  timeOfDay, toggleFocus, yearProofs, type AtlasLook, type Hobby, type Place, type PlaceState, type Redrawn, type Unlock } from "../../domain/atlas";
 import { MEASURED_PLACES } from "../../domain/atlasMeasures";
-import { atNow, CHART, changeAtlas, takeMeasuredProof, useAtlas } from "../../data/atlas";
+import { canRedraw, changesOf } from "../../domain/atlasRedraw";
+import { askChart, atNow, changeAtlas, keepChart, previewChart, startChartOver, takeMeasuredProof, useAtlas } from "../../data/atlas";
 import type { AreteEngineState } from "../../data/areteEngine";
 import { ymd } from "../../lib/dates";
 import { toast } from "../../state/ui";
@@ -47,8 +48,10 @@ export function AtlasZoom({ engine }: { engine: AreteEngineState }) {
   const now = useNow();
   const today = ymd(now), season = seasonOf(now.getMonth()), time = timeOfDay(now.getHours());
   const look = useAtlas(today);
-  const { atlas } = look;
+  const { atlas, chart } = look;
   const [route, setRoute] = useState<Route>({ view: "island" });
+  /** Claude's places for a hobby, being looked over: nothing is kept until they are. */
+  const [draft, setDraft] = useState<{ hobby: string; places: Redrawn } | null>(null);
   const [peek, setPeek] = useState(false);
   const [card, setCard] = useState<Card | null>(null);
   const [fresh, setFresh] = useState<Fresh>(CALM);
@@ -56,6 +59,7 @@ export function AtlasZoom({ engine }: { engine: AreteEngineState }) {
   lookRef.current = look;
 
   const go = useCallback((next: Route) => {
+    setDraft(null);
     // What has been shown once is calm the next time.
     setRoute((cur) => { if (cur.view === "island" && next.view !== "island") setFresh(CALM); return next; });
   }, []);
@@ -89,20 +93,25 @@ export function AtlasZoom({ engine }: { engine: AreteEngineState }) {
   // ---------- the picture
   const picture = useMemo(() => {
     setSeed(atlas.seed);
-    if (route.view === "hobby") { const h = hobbyOf(CHART, route.hobby); if (h) return renderHobby(look, h, { peek }); }
-    if (route.view === "place") { const p = placeOf(CHART, route.place); if (p) return renderWall(look, p, findFor(atlas.seed, p)); }
-    if (route.view === "gate") { const h = hobbyOf(CHART, route.hobby); if (h) { const g = look.gate(h); return renderGate(h, g ? (g.reach ? "reach" : "far") : "none"); } }
+    if (route.view === "hobby" && draft?.hobby === route.hobby) {
+      // Looking over Claude's places: the hill as it would stand, with every name in view.
+      const would = previewChart(look, draft.hobby, draft.places), h = hobbyOf(would.chart, draft.hobby);
+      if (h) return renderHobby(would, h, { peek: true, all: true });
+    }
+    if (route.view === "hobby") { const h = hobbyOf(chart, route.hobby); if (h) return renderHobby(look, h, { peek }); }
+    if (route.view === "place") { const p = placeOf(chart, route.place); if (p) return renderWall(look, p, findFor(atlas.seed, p)); }
+    if (route.view === "gate") { const h = hobbyOf(chart, route.hobby); if (h) { const g = look.gate(h); return renderGate(h, g ? (g.reach ? "reach" : "far") : "none"); } }
     if (route.view === "poster") {
       const d = new Date();
       return renderPoster({
         atlas: renderAtlas({ look, time: "day", peek: false, fresh: {}, freshSpans: [], freshGate: null, freshIslet: false, replay: null, poster: true }),
         terrain: terrainURL(atlas.seed, season), stats: stats(look), seed: atlas.seed, season,
         date: `${d.getDate()} ${MONTH_NAMES[d.getMonth()] ?? ""} ${d.getFullYear()}`, year: d.getFullYear(), yearEnd: d.getMonth() === 11 && d.getDate() === 31,
-        hobbies: CHART.hobbies.map((h) => ({ name: h.name, col: lookOf(h.id).col, ...hobbyCount(look, h) })),
+        hobbies: chart.hobbies.map((h) => ({ name: h.name, col: lookOf(h.id).col, ...hobbyCount(look, h) })),
       });
     }
     return renderAtlas({ look, time, peek, fresh: fresh.mist, freshSpans: fresh.spans, freshGate: fresh.gate, freshIslet: fresh.islet, replay: fresh.replay });
-  }, [look, route, peek, fresh, time, season, atlas.seed]);
+  }, [look, chart, route, draft, peek, fresh, time, season, atlas.seed]);
   const island = route.view === "island" || !picture;
 
   // ---------- clicks, keys and the tip that follows the pointer
@@ -111,9 +120,9 @@ export function AtlasZoom({ engine }: { engine: AreteEngineState }) {
   const open = (target: string) => {
     setTip(null);
     if (target === "island") go({ view: "island" });
-    else if (hobbyOf(CHART, target)) go({ view: "hobby", hobby: target });
-    else if (target.endsWith("-gate") && hobbyOf(CHART, target.slice(0, -5))) go({ view: "gate", hobby: target.slice(0, -5) });
-    else if (placeOf(CHART, target)) go({ view: "place", place: target });
+    else if (hobbyOf(chart, target)) go({ view: "hobby", hobby: target });
+    else if (target.endsWith("-gate") && hobbyOf(chart, target.slice(0, -5))) go({ view: "gate", hobby: target.slice(0, -5) });
+    else if (placeOf(chart, target)) go({ view: "place", place: target });
   };
   const target = (e: { target: EventTarget }) => (e.target instanceof Element ? e.target.closest("[data-go]")?.getAttribute("data-go") ?? null : null);
   const onClick = (e: MouseEvent) => { const t = target(e); if (t) open(t); };
@@ -127,9 +136,9 @@ export function AtlasZoom({ engine }: { engine: AreteEngineState }) {
     <>
       <aside className="cv-left atl-side" aria-label="Atlas">
         <div className="cv-panel atl-panel" id="atl-panel">
-          {route.view === "hobby" && hobbyOf(CHART, route.hobby) ? <HobbyPanel look={look} h={hobbyOf(CHART, route.hobby) as Hobby} go={go} />
-            : route.view === "place" && placeOf(CHART, route.place) ? <PlacePanel look={look} place={placeOf(CHART, route.place) as Place} go={go} change={change} />
-            : route.view === "gate" && hobbyOf(CHART, route.hobby) ? <GatePanel look={look} h={hobbyOf(CHART, route.hobby) as Hobby} go={go} change={change} />
+          {route.view === "hobby" && hobbyOf(chart, route.hobby) ? <HobbyPanel key={route.hobby} look={look} h={hobbyOf(chart, route.hobby) as Hobby} go={go} draft={draft?.hobby === route.hobby ? draft.places : null} setDraft={(places) => setDraft(places ? { hobby: route.hobby, places } : null)} />
+            : route.view === "place" && placeOf(chart, route.place) ? <PlacePanel look={look} place={placeOf(chart, route.place) as Place} go={go} change={change} />
+            : route.view === "gate" && hobbyOf(chart, route.hobby) ? <GatePanel look={look} h={hobbyOf(chart, route.hobby) as Hobby} go={go} change={change} />
             : route.view === "poster" ? <PosterPanel look={look} go={go} onReplay={() => { setFresh({ ...CALM, replay: yearProofs(atlas, now.getFullYear()).map((p) => p.place).filter((id, i, all) => all.indexOf(id) === i) }); setRoute({ view: "island" }); }} />
             : <IslandPanel look={look} go={go} peek={peek} setPeek={setPeek} season={season} time={time} />}
         </div>
@@ -172,6 +181,73 @@ const where = (p: Place) => `${p.hobby.name} · ${p.hobby.lines[p.line]?.name ??
 
 function Back({ to, label, go }: { to: Route; label: string; go: Go }) {
   return <button type="button" className="link-btn atl-back" onClick={() => go(to)}><Icon name="arrow-left" size={14} />{label}</button>;
+}
+
+/** Your own places for a hobby: say where you are, look over what Claude drew, keep it or not. */
+function ChartForm({ look, h, draft, setDraft, close }: { look: AtlasLook; h: Hobby; draft: Redrawn | null; setDraft: (r: Redrawn | null) => void; close: () => void }) {
+  const [about, setAbout] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const redrawn = !!look.atlas.charts[h.id];
+  const ask = () => {
+    setBusy(true); setError("");
+    askChart(look, h, about).then(setDraft).catch((e: unknown) => setError(e instanceof Error ? e.message : "Couldn’t reach Claude.")).finally(() => setBusy(false));
+  };
+  const keep = () => {
+    if (!draft) return;
+    setBusy(true);
+    keepChart(h.id, draft).then(() => { toast(`${h.name} has your own places now.`); close(); }).catch(() => { setBusy(false); toast("Couldn’t save that."); });
+  };
+  const startOver = () => { startChartOver(h.id).then(() => { toast(`${h.name} is back on its starting places.`); close(); }).catch(() => toast("Couldn’t save that.")); };
+  const head = (
+    <>
+      <button type="button" className="link-btn atl-back" onClick={close}><Icon name="arrow-left" size={14} />{h.name}</button>
+      <h2 className="atl-title">Your own places</h2>
+    </>
+  );
+  if (draft) {
+    const changes = changesOf(h, draft), places = changes.filter((c) => c.what === "place").length;
+    return (
+      <>
+        {head}
+        <section id="atl-draft">
+          <p>{places === 1 ? "1 place has a new name" : `${places} places have new names`}, in bold here. The hill shows them all.</p>
+          {draft.lines.map((l, li) => (
+            <div key={li} className="atl-draft-line">
+              <div className="atl-line"><i style={{ background: LINE_COLS[li % LINE_COLS.length] }} /><b>{l.name}</b></div>
+              <ol>{l.places.map((name, lv) => <li key={lv} className={name === h.lines[li]?.places[lv] ? undefined : "new"}>{name}</li>)}</ol>
+            </div>
+          ))}
+          {draft.gatePiece !== h.gatePiece && <p>Each gate would open for: {draft.gatePiece}</p>}
+        </section>
+        <section className="atl-foot">
+          <div className="atl-row">
+            <button type="button" className="primary" id="atl-chart-keep" disabled={busy} onClick={keep}>Keep these places</button>
+            <button type="button" className="ghost-btn" id="atl-chart-again" disabled={busy} onClick={() => setDraft(null)}>Ask again</button>
+          </div>
+        </section>
+      </>
+    );
+  }
+  return (
+    <>
+      {head}
+      <section>
+        <label className="atl-field" htmlFor="atl-about">Where are you with it, and what do you want to get good at?</label>
+        <textarea id="atl-about" rows={9} maxLength={6000} value={about} placeholder="A course outline can be pasted here." onChange={(e) => setAbout(e.target.value)} />
+        <div className="atl-row">
+          <button type="button" className="primary atl-back" id="atl-chart-ask" disabled={busy || !about.trim()} onClick={ask}><Icon name="sparkles" size={14} />{busy ? "Claude is drawing…" : "Draw my places"}</button>
+        </div>
+        {error && <p className="atl-error" role="alert">{error}</p>}
+        <p className="atl-fine">Places that are yours keep their names, and nothing changes until you keep it.</p>
+      </section>
+      {redrawn && (
+        <section className="atl-foot">
+          <button type="button" className="link-btn atl-start" id="atl-chart-reset" onClick={startOver}>Back to the starting places</button>
+        </section>
+      )}
+    </>
+  );
 }
 
 function PlaceRow({ p, sub, go }: { p: Place; sub: string; go: Go }) {
@@ -248,12 +324,14 @@ function IslandPanel({ look, go, peek, setPeek, season, time }: { look: AtlasLoo
   );
 }
 
-function HobbyPanel({ look, h, go }: { look: AtlasLook; h: Hobby; go: Go }) {
+function HobbyPanel({ look, h, go, draft, setDraft }: { look: AtlasLook; h: Hobby; go: Go; draft: Redrawn | null; setDraft: (r: Redrawn | null) => void }) {
+  const [charting, setCharting] = useState(false);
   const { atlas, chart } = look, c = hobbyCount(look, h), gate = look.gate(h), start = atlas.starts[h.id] ?? 0;
   const next = allPlaces(chart).filter((p) => p.hobby.id === h.id).find((p) => look.state(p.id) === "tonight" || look.state(p.id) === "next");
   const goal = placeOf(chart, atlas.goals[h.id] ?? "");
   const inFocus = atlas.focus.includes(h.id);
   const save = (fn: Parameters<typeof changeAtlas>[0]) => { changeAtlas(fn).catch(() => toast("Couldn’t save that.")); };
+  if (charting) return <ChartForm look={look} h={h} draft={draft} setDraft={setDraft} close={() => { setDraft(null); setCharting(false); }} />;
   return (
     <>
       <Back to={{ view: "island" }} label="The island" go={go} />
@@ -286,6 +364,13 @@ function HobbyPanel({ look, h, go }: { look: AtlasLook; h: Hobby; go: Go }) {
         <h3>How a place clears</h3>
         <p>{h.proof}</p>
       </section>
+      {canRedraw(chart, atlas, h) && (
+        <section>
+          <h3>Your own places</h3>
+          <p>Say where you are and what you want, and the places ahead are redrawn for you.</p>
+          <button type="button" className="ghost-btn atl-back" id="atl-chart" onClick={() => setCharting(true)}><Icon name="sparkles" size={14} />Chart it with Claude</button>
+        </section>
+      )}
       <section className="atl-foot">
         <label className="atl-field">Where you start
           <select id="atl-start" value={start} onChange={(e) => save((a) => setStart(chart, a, h.id, Number(e.target.value)))}>

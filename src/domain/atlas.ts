@@ -52,7 +52,11 @@ export interface Atlas {
   starts: Record<string, number>;
   /** The place picked for today. */
   tonight?: { place: string; day: string };
+  /** A hobby's places as redrawn for you, by hobby: the names only, never how many there are. */
+  charts: Record<string, Redrawn>;
 }
+/** A hobby's lines and places under names of your own, and its gates' piece. Same lines, same levels. */
+export interface Redrawn { lines: { name: string; places: string[] }[]; gatePiece: string }
 
 export type PlaceState = "proven" | "fading" | "tonight" | "next" | "planned" | "uncharted";
 
@@ -100,7 +104,35 @@ export function allPlaces(chart: Chart): Place[] {
 }
 
 // ---------- what is kept ----------
-export const emptyAtlas = (seed: number): Atlas => ({ seed, proofs: [], gates: [], focus: [], goals: {}, starts: {} });
+export const emptyAtlas = (seed: number): Atlas => ({ seed, proofs: [], gates: [], focus: [], goals: {}, starts: {}, charts: {} });
+
+export const NAME_MAX = 48;
+export const PIECE_MAX = 140;
+/** A name as the map writes it: one line, no list marker in front, not too long. Empty when nothing is left. */
+export const cleanName = (v: unknown, max = NAME_MAX): string =>
+  typeof v === "string" ? v.replace(/\s+/g, " ").replace(/^\s*(?:[-*\u2022]|\d+[.):])\s+/, "").trim().slice(0, max).trim() : "";
+
+/** A redrawn hobby as it was kept, fitted to the hobby it is for: a name that is missing stays as it was. Null when it
+ *  isn't the hobby's shape (another number of lines), or the hobby is measured, which no one names. */
+export function readRedrawn(h: Hobby, raw: unknown): Redrawn | null {
+  if (!isRecord(raw) || !Array.isArray(raw.lines) || raw.lines.length !== h.lines.length || h.lines.every((l) => l.form === "measured")) return null;
+  const lines = h.lines.map((l, i) => {
+    const r: unknown = (raw.lines as unknown[])[i];
+    const places: unknown[] = isRecord(r) && Array.isArray(r.places) ? r.places : [];
+    return { name: (isRecord(r) ? cleanName(r.name) : "") || l.name, places: l.places.map((was, level) => cleanName(places[level]) || was) };
+  });
+  return { lines, gatePiece: cleanName(raw.gatePiece, PIECE_MAX) || h.gatePiece };
+}
+
+/** The chart as it stands for you: the starting one, under the names each redrawn hobby was given. */
+export function charted(base: Chart, charts: Readonly<Record<string, Redrawn>>): Chart {
+  if (!Object.keys(charts).length) return base;
+  return { ...base, hobbies: base.hobbies.map((h) => {
+    const r = charts[h.id];
+    if (!r || r.lines.length !== h.lines.length) return h;
+    return { ...h, gatePiece: r.gatePiece || h.gatePiece, lines: h.lines.map((l, i) => l.form === "measured" ? l : { ...l, name: r.lines[i]?.name || l.name, places: l.places.map((was, level) => r.lines[i]?.places[level] || was) }) };
+  }) };
+}
 
 const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 const AT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
@@ -123,6 +155,10 @@ export function readAtlas(chart: Chart, raw: unknown, seed: number): Atlas {
   for (const [id, lv] of Object.entries(isRecord(raw.starts) ? raw.starts : {})) {
     const h = hobbyOf(chart, id);
     if (h && typeof lv === "number" && Number.isInteger(lv) && lv > 0 && lv < levelCount(h)) out.starts[id] = lv;
+  }
+  for (const [id, c] of Object.entries(isRecord(raw.charts) ? raw.charts : {})) {
+    const h = hobbyOf(chart, id), r = h ? readRedrawn(h, c) : null;
+    if (r) out.charts[id] = r;
   }
   const t = raw.tonight;
   if (isRecord(t) && typeof t.place === "string" && typeof t.day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(t.day) && placeOf(chart, t.place)) out.tonight = { place: t.place, day: t.day };

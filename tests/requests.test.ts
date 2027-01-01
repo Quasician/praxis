@@ -27,6 +27,11 @@ test("the bodies the window sends are accepted, with text cut to the old lengths
   assert.equal(letter.projects.length, 1);
   ok(check(B.ConstellationBody, { goal: "Ship it", notes: "", deadline: undefined, area: "Work", today: "Monday, March 2" }));
   ok(check(B.UnstickBody, { task: "Write", notes: "", project: "Book", tried: ["Open the doc"], minutesIn: 12, today: "Monday" }));
+  const chart = ok(check(B.ChartBody, { hobby: "Piano", about: "a".repeat(7000), gatePiece: "A piece", levels: ["Level 1"], lines: [{ name: "Basics", keep: true, places: [{ name: "n".repeat(200), keep: false }, { name: "Chords" }] }] }));
+  assert.equal(chart.about?.length, 6000);
+  assert.equal(chart.lines[0]?.places[0]?.name.length, 80);
+  refused(check(B.ChartBody, { hobby: "Piano", about: "x", lines: [] }), "a hobby with no lines");
+  refused(check(B.ChartBody, { hobby: "Piano", about: "x", lines: [{ name: "Basics", places: "Scales" }] }), "places that aren't a list");
   const cmd = ok(check(B.CommandBody, { text: "move dentist to 3pm", now: "2:05 PM", today: "Mon", tasks: [{ id: "1", title: "Dentist", when: undefined }] }));
   assert.deepEqual(cmd.tasks, [{ id: "1", title: "Dentist", when: undefined }]);
   ok(check(B.SortBody, { text: "buy milk", inbox: [{ id: "1", content: "x", description: "" }], today: "Monday, 2026-03-02", timezone: "America/Los_Angeles",
